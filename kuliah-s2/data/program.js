@@ -191,7 +191,7 @@
             }
           },
           {
-            id: "dirasat-uq", hari: 0, ikon: "quran", tema: 4, motif: "gulungan", motifOpt: { lbl: "دراسات في علوم القرآن" }, jumlah: 12, siap: 4,
+            id: "dirasat-uq", hari: 0, ikon: "quran", tema: 4, motif: "gulungan", motifOpt: { lbl: "دراسات في علوم القرآن" }, jumlah: 12, siap: 5,
             nama: { id: "Ulumul Qur'an 2", ar: "علوم القرآن" },
             kitab: { id: "Dirasat fi 'Ulum al-Qur'an al-Karim", ar: "دراسات في علوم القرآن الكريم" },
             penulis: null,
