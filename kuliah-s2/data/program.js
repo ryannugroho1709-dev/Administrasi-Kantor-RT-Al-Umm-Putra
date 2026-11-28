@@ -191,11 +191,15 @@
             }
           },
           {
-            id: "dirasat-uq", hari: 0, ikon: "quran", tema: 4, motif: "gulungan", motifOpt: { lbl: "دراسات في علوم القرآن" }, jumlah: 12, siap: 0,
+            id: "dirasat-uq", hari: 0, ikon: "quran", tema: 4, motif: "gulungan", motifOpt: { lbl: "دراسات في علوم القرآن" }, jumlah: 12, siap: 1,
             nama: { id: "Ulumul Qur'an 2", ar: "علوم القرآن" },
             kitab: { id: "Dirasat fi 'Ulum al-Qur'an al-Karim", ar: "دراسات في علوم القرآن الكريم" },
             penulis: null,
-            dosen: { id: "Syaikh Sami bin Bali", ar: "الشيخ سامي بن بالي" }
+            dosen: { id: "Syaikh Sami bin Bali", ar: "الشيخ سامي بن بالي" },
+            tentang: {
+              id: "Lanjutan 'Ulumul Qur'an dengan kitab *Dirasat fi 'Ulum al-Qur'an al-Karim*. Dibuka dengan **definisi 'Ulum al-Qur'an**, nama dan sifat Al-Qur'an, **perbedaan Al-Qur'an dan hadits qudsi**, serta **sejarah lahir dan berkembangnya ilmu ini** dari masa Nabi ﷺ hingga karya-karya modern; lalu berlanjut ke bab-bab pokok 'Ulumul Qur'an bersama Syaikh Sami bin Bali.",
+              ar: "تعريف علوم القرآن، وأسماء القرآن وصفاته، والفروق بين القرآن والأحاديث القدسية، ونشأة علوم القرآن وتطوره إلى العصر الحديث، ثم مباحث علوم القرآن."
+            }
           },
           {
             id: "wujuh", hari: 1, ikon: "prism", tema: 5, motif: "spektrum", motifOpt: { l1: "الوجوه", l2: "النظائر" }, jumlah: 12, siap: 0,
