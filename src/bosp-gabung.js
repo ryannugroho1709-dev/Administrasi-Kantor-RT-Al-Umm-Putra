@@ -116,7 +116,7 @@ const bspCekBedaHarga = (rows, bulan) => gbCekBeda(_gbItemKK(rows, bulan));
 function gbHtmlPeringatan(cek, rp) {
   rp = rp || bspRp;
   const nm = (r) => _bspE(typeof _bspNamaRuang === "function" ? _bspNamaRuang(r) : r);
-  const kons = cek.konsumsi.length ? `<details class="bsp-beda" open><summary>⚠️ Harga konsumsi belum seragam — samakan dulu sebelum disusun di ARKAS</summary>
+  const kons = cek.konsumsi.length ? `<details class="bsp-beda" ${innerWidth > 700 ? "open" : ""}><summary>⚠️ Harga konsumsi belum seragam — samakan dulu sebelum disusun di ARKAS</summary>
     <p class="bsp-beda-ket">Di Arsip ARKAS${GB.arsipTh ? " " + GB.arsipTh : ""}, konsumsi di semua kegiatan (kombel, kombel antarsatuan, asesmen) memakai satu harga yang sama.</p><ul>
     ${cek.konsumsi.map((g) => `<li><b>${_GB_LABEL[g.sub]}</b>${g.acuan ? ` — patokan Arsip ${g.acuan.th}: <span class="bsp-beda-acuan">${rp(g.acuan.harga)} per ${g.acuan.sat}</span>` : ""}<br>${g.rincian.map((x) => `<span class="bsp-beda-chip ${g.acuan && x.harga === g.acuan.harga ? "sama" : ""}" title="${_bspE([...x.ket].join(" · "))}">${nm(x.ruang)} ${rp(x.harga)}</span>`).join(" ")}</li>`).join("")}</ul></details>`
     : `<div class="bsp-beda ok">✓ Harga konsumsi (snack & makan) sudah seragam${GB.arsipTh ? ` dan sama dengan Arsip ARKAS ${GB.arsipTh}` : ""}.</div>`;
@@ -238,12 +238,16 @@ function _rkGambarGabungan() {
     g.jumlah += v; g.ruang[x.ruang] = (g.ruang[x.ruang] || 0) + v; g.asal.add(x.uraian);
     K.ruang[x.ruang] = (K.ruang[x.ruang] || 0) + v;
   });
-  const kelompok = [...kel.values()].map((K) => {
+  const kelompokSemua = [...kel.entries()].map(([kunci, K]) => ({ kunci, ...K })).map((K) => {
     const b = [...K.baris.values()];
     b.forEach((g) => { if (g.tagihan) { const n = Object.keys(g.bulan).length || 1; g.vol = n; g.harga = Math.round(g.jumlah / n); } });
     b.sort((x, y) => y.jumlah - x.jumlah);
     return { ...K, baris: b, jumlah: b.reduce((a, g) => a + g.jumlah, 0) };
   }).sort((a, b) => b.jumlah - a.jumlah);
+  // pencarian uraian / kelompok; lipat kelompok
+  const cari = _gbNorm(RK.gabCari || ""), tutup = RK.gabTutup || (RK.gabTutup = new Set()), ringkas = !!RK.gabRingkas;
+  const kelompok = kelompokSemua.map((K) => (!cari || _gbNorm(K.nama).includes(cari) ? K : { ...K, baris: K.baris.filter((g) => _gbNorm(g.uraian + " " + [...g.asal].join(" ")).includes(cari)) })).filter((K) => K.baris.length);
+  RK._gabExcel = { kelompok: kelompokSemua, m };
   const perRuang = Object.fromEntries(R.map((r) => [r, semua.filter((x) => x.ruang === r).reduce((a, x) => a + nilai(x), 0)]));
   const total = R.reduce((a, r) => a + perRuang[r], 0);
   const pagu = (BSP.umum && BSP.umum.pagu) || {}, paguTot = Number(pagu.total) || R.reduce((a, r) => a + (Number(pagu[r]) || 0), 0);
@@ -273,19 +277,47 @@ function _rkGambarGabungan() {
     <section class="gbx-bulanan" aria-label="Kebutuhan per bulan">${perBulan.map((v, i) => `<button class="${m === i + 1 ? "aktif" : ""}" onclick="RK.gabBulan=${m === i + 1 ? 0 : i + 1};_rkGambarGabungan()" title="${RK_BLN_PANJANG[i]}: Rp ${rp(v)}"><i style="height:${Math.max(3, (v / maksB) * 100)}%"></i><span>${RK_BLN[i]}</span></button>`).join("")}</section>
     <div class="bsp-bulan gbx-tab">${["Setahun", ...RK_BLN_PANJANG].map((n, i) => `<button class="${i === m ? "aktif" : ""} ${i && perBulan[i - 1] ? "ada" : ""}" onclick="RK.gabBulan=${i};_rkGambarGabungan()">${n}</button>`).join("")}</div>
     ${gbHtmlPeringatan(cek, (h) => "Rp " + _rkRp(h))}
-    <div class="table-wrap bsp-tabel-wrap gbx-wadah"><table class="gbx-tabel">
+    <div class="gbx-alat">
+      <label class="gbx-cari"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gbx-cari" placeholder="Cari uraian atau kelompok…" value="${_rkE(RK.gabCari || "")}" oninput="RK.gabCari=this.value;_rkGambarGabungan();const i=qs('gbx-cari');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}">${RK.gabCari ? `<button title="Hapus pencarian" onclick="RK.gabCari='';_rkGambarGabungan()">×</button>` : ""}</label>
+      <div class="gbx-segmen"><button class="${ringkas ? "" : "aktif"}" onclick="RK.gabRingkas=false;RK.gabTutup=new Set();_rkGambarGabungan()">Rinci</button><button class="${ringkas ? "aktif" : ""}" onclick="RK.gabRingkas=true;_rkGambarGabungan()">Ringkas</button></div>
+      <button class="gbx-tombol" onclick="rkUnduhGabungan()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>Unduh Excel</button>
+    </div>
+    <div class="gbx-wadah"><table class="gbx-tabel">
       <colgroup><col class="c-ur"><col class="c-vol"><col class="c-sat"><col class="c-hrg">${R.map(() => `<col class="c-rg">`).join("")}<col class="c-jml"></colgroup>
-      <thead><tr><th class="kiri">Uraian</th><th>Volume</th><th class="kiri">Satuan</th><th>Harga Satuan</th>${R.map((r) => `<th><i class="gbx-titik" style="background:${warna(r)}"></i>${nm(r)}</th>`).join("")}<th>Jumlah</th></tr></thead>
-      ${kelompok.map((K) => `<tbody class="gbx-kel">
-        <tr class="gbx-kel-h"><th colspan="4" class="kiri">${_rkE(K.nama)} <small>${K.baris.length} rincian</small></th>${R.map((r) => `<td>${rp(K.ruang[r] || 0)}</td>`).join("")}<td class="jml">${rp(K.jumlah)}<small>${pct(K.jumlah, total).toFixed(1)}%</small></td></tr>
-        ${K.baris.map((g) => `<tr class="${g.otomatis ? "oto" : ""}"><td class="kiri ur">${_rkE(g.uraian)}${g.tagihan ? `<small>gabungan ${_rkE([...g.asal].join(", "))} · harga = total semua jenjang per bulan</small>` : ""}${g.otomatis ? `<small>otomatis dari Bendahara</small>` : ""}</td>
+      <thead><tr><th class="kiri">Uraian</th><th>Volume</th><th class="kiri">Satuan</th><th>Harga Satuan</th>${R.map((r) => `<th class="rg" style="--rw:${warna(r)}">${nm(r)}</th>`).join("")}<th class="jml">Jumlah</th></tr></thead>
+      ${kelompok.map((K) => { const lipat = ringkas ? !tutup.has("+" + K.kunci) : tutup.has(K.kunci); return `<tbody class="gbx-kel ${lipat ? "lipat" : ""}">
+        <tr class="gbx-kel-h" onclick="rkLipatKel('${_rkE(K.kunci).replace(/'/g, "\\'")}')"><th class="kiri"><i class="gbx-panah">▾</i>${_rkE(K.nama)} <small>${K.baris.length} rincian</small></th><td></td><td></td><td></td>${R.map((r) => `<td class="rg" style="--rw:${warna(r)}">${rp(K.ruang[r] || 0)}</td>`).join("")}<td class="jml">${rp(K.jumlah)}<small>${pct(K.jumlah, total).toFixed(1)}%</small></td></tr>
+        ${lipat ? "" : K.baris.map((g) => `<tr class="${g.otomatis ? "oto" : ""}"><td class="kiri ur">${g.otomatis ? "Bagian " + R.filter((r) => g.ruang[r]).map(nm).join(", ") : _rkE(g.uraian)}${g.tagihan ? `<small title="${_rkE([...g.asal].join(", "))}">Σ tagihan semua jenjang per bulan</small>` : ""}${g.otomatis ? `<small>otomatis dari Bendahara</small>` : ""}</td>
           <td>${g.otomatis ? "–" : _rkTampil(Math.round(g.vol * 100) / 100)}</td><td class="kiri sat">${g.otomatis ? "–" : _rkE(g.sat)}</td><td>${g.otomatis ? "–" : rp(g.harga)}</td>
-          ${R.map((r) => `<td class="rg">${rp(g.ruang[r] || 0)}</td>`).join("")}<td class="jml">${rp(g.jumlah)}</td></tr>`).join("")}
-      </tbody>`).join("") || `<tbody><tr><td colspan="8" class="gbx-kosong">${m ? `Tidak ada belanja di bulan ${RK_BLN_PANJANG[m - 1]}.` : "Belum ada Draft RKAS dari jenjang."}</td></tr></tbody>`}
-      <tfoot><tr><th colspan="4" class="kiri">Total ${m ? RK_BLN_PANJANG[m - 1] : "Setahun"} <small>dalam Rupiah</small></th>${R.map((r) => `<td>${rp(perRuang[r])}</td>`).join("")}<td class="jml total">${rp(total)}</td></tr></tfoot>
+          ${R.map((r) => `<td class="rg" style="--rw:${warna(r)}">${rp(g.ruang[r] || 0)}</td>`).join("")}<td class="jml">${rp(g.jumlah)}</td></tr>`).join("")}
+      </tbody>`; }).join("") || `<tbody><tr><td colspan="8" class="gbx-kosong">${cari ? `Tidak ada uraian yang cocok dengan "${_rkE(RK.gabCari)}".` : m ? `Tidak ada belanja di bulan ${RK_BLN_PANJANG[m - 1]}.` : "Belum ada Draft RKAS dari jenjang."}</td></tr></tbody>`}
+      <tfoot><tr><th class="kiri">Total ${m ? RK_BLN_PANJANG[m - 1] : "Setahun"}${cari ? " <small>(semua uraian)</small>" : ""}</th><td></td><td></td><td></td>${R.map((r) => `<td class="rg" style="--rw:${warna(r)}">${rp(perRuang[r])}</td>`).join("")}<td class="jml total">${rp(total)}</td></tr></tfoot>
     </table></div>
-    <p class="gbx-catatan">Semua angka dalam Rupiah. Tanda – berarti nol. Halaman ini hanya untuk dibaca; Draft disusun oleh masing-masing jenjang.</p>
+    <p class="gbx-catatan">Semua angka dalam Rupiah · tanda – berarti nol · ketuk judul kelompok untuk melipat/membuka · halaman ini hanya untuk dibaca, Draft disusun oleh masing-masing jenjang.</p>
   </div>`;
+}
+// lipat/buka kelompok (mode Ringkas: semua terlipat, kecuali yang dibuka)
+function rkLipatKel(kunci) {
+  const t = RK.gabTutup || (RK.gabTutup = new Set()), k = RK.gabRingkas ? "+" + kunci : kunci;
+  t.has(k) ? t.delete(k) : t.add(k);
+  _rkGambarGabungan();
+}
+// Unduh Draft RKAS gabungan ke Excel (kelompok, subtotal, kolom per jenjang, total)
+function rkUnduhGabungan() {
+  const d = RK._gabExcel; if (!d || !window.XLSX) { toast("Pustaka Excel belum termuat", "err"); return; }
+  const R = ["A", "Pa", "Pi"], nm = (r) => (typeof _bspNamaRuang === "function" ? _bspNamaRuang(r) : r);
+  const baris = [], tot = { A: 0, Pa: 0, Pi: 0, j: 0 };
+  d.kelompok.forEach((K) => {
+    baris.push({ Kelompok: K.nama, Uraian: "", Volume: "", Satuan: "", "Harga Satuan": "", ...Object.fromEntries(R.map((r) => [nm(r), Math.round(K.ruang[r] || 0)])), Jumlah: Math.round(K.jumlah) });
+    K.baris.forEach((g) => baris.push({ Kelompok: "", Uraian: g.uraian, Volume: g.otomatis ? "" : Math.round(g.vol * 100) / 100, Satuan: g.otomatis ? "" : g.sat, "Harga Satuan": g.otomatis ? "" : Math.round(g.harga), ...Object.fromEntries(R.map((r) => [nm(r), Math.round(g.ruang[r] || 0)])), Jumlah: Math.round(g.jumlah) }));
+    R.forEach((r) => { tot[r] += K.ruang[r] || 0; }); tot.j += K.jumlah;
+  });
+  baris.push({ Kelompok: "TOTAL", Uraian: "", Volume: "", Satuan: "", "Harga Satuan": "", ...Object.fromEntries(R.map((r) => [nm(r), Math.round(tot[r])])), Jumlah: Math.round(tot.j) });
+  const ws = XLSX.utils.json_to_sheet(baris);
+  ws["!cols"] = [{ wch: 34 }, { wch: 40 }, { wch: 9 }, { wch: 10 }, { wch: 14 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 16 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, (d.m ? RK_BLN_PANJANG[d.m - 1] : "Setahun") + " " + RK.th);
+  XLSX.writeFile(wb, `Draft RKAS Gabungan ${RK.th}${d.m ? " - " + RK_BLN_PANJANG[d.m - 1] : ""} - PKBM Al-Umm.xlsx`);
 }
 
 // ============================================================
@@ -312,7 +344,7 @@ function _rkGambarGabungan() {
     if (pindah && !tenang()) {
       garis.style.transition = "none"; pasang(lama.kiri, lama.lebar); garis.getBoundingClientRect();
       garis.style.transition = ""; requestAnimationFrame(() => pasang(a.offsetLeft, a.offsetWidth));
-      const isi = document.querySelector("#page-rg .bsp-tabel-wrap");
+      const isi = document.querySelector("#page-rg .gbx-wadah, #page-rg .bsp-tabel-wrap");
       if (isi) { isi.classList.remove("gb-masuk-kanan", "gb-masuk-kiri"); isi.getBoundingClientRect(); isi.classList.add(i > lama.i ? "gb-masuk-kanan" : "gb-masuk-kiri"); }
       document.querySelectorAll("#page-rg .bsp-beda, #page-rg .rkx-ringkas, #page-rg .bsp-ringkas").forEach((el) => { el.classList.remove("gb-pudar"); el.getBoundingClientRect(); el.classList.add("gb-pudar"); });
     } else pasang(a.offsetLeft, a.offsetWidth);
@@ -325,3 +357,5 @@ function _rkGambarGabungan() {
     window[nama] = function () { const lama = ambil(); const h = asli.apply(this, arguments); try { setelah(lama); } catch (e) { console.warn(e); } return h; };
   }
 })();
+// bayangan kolom Uraian saat tabel digeser ke samping
+document.addEventListener("scroll", (e) => { const t = e.target; if (t && t.classList && t.classList.contains("gbx-wadah")) t.classList.toggle("geser", t.scrollLeft > 2); }, true);

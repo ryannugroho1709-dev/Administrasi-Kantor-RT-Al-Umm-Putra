@@ -86,3 +86,45 @@
 .gbx .gbx-tabel,.gbx .gbx-tabel thead,.gbx .gbx-tabel tbody,.gbx .gbx-tabel tfoot,.gbx .gbx-tabel tr{display:revert}
 .gbx .gbx-tabel th,.gbx .gbx-tabel td{display:table-cell}
 .gbx .gbx-tabel td::before{content:none!important}
+
+/* ── v2: tabel bergulir sendiri — judul kolom, kolom Uraian, dan baris Total selalu terlihat ── */
+.gbx-wadah{overflow:auto;max-height:calc(100vh - 150px);min-height:280px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;position:relative}
+.gbx-tabel{border-collapse:separate;border-spacing:0}
+.gbx-tabel thead th{top:0;z-index:3;box-shadow:inset 0 -1.5px 0 var(--gx-tinta);border-bottom:0}
+.gbx-tabel tfoot th,.gbx-tabel tfoot td{position:sticky;bottom:0;z-index:3;border-top:0;box-shadow:inset 0 1.5px 0 var(--gx-tinta),0 -6px 12px -10px rgba(15,23,42,.35)}
+.gbx-tabel th:first-child,.gbx-tabel td:first-child{position:sticky;left:0;z-index:2;background:var(--gx-dasar);min-width:220px;max-width:300px;box-shadow:1px 0 0 var(--gx-garis)}
+.gbx-tabel thead th:first-child,.gbx-tabel tfoot th:first-child{z-index:4}
+.gbx-kel-h th:first-child{background:var(--gx-lembut)}
+.gbx-tabel tfoot th:first-child{box-shadow:inset 0 1.5px 0 var(--gx-tinta),1px 0 0 var(--gx-garis)}
+.gbx-wadah.geser .gbx-tabel th:first-child,.gbx-wadah.geser .gbx-tabel td:first-child{box-shadow:6px 0 10px -8px rgba(15,23,42,.35)}
+/* kolom jenjang berwarna */
+.gbx-tabel .rg{background:color-mix(in srgb,var(--rw) 5.5%,var(--gx-dasar))}
+.gbx-tabel thead th.rg{color:var(--rw);background:color-mix(in srgb,var(--rw) 9%,var(--gx-dasar));box-shadow:inset 0 3px 0 var(--rw),inset 0 -1.5px 0 var(--gx-tinta)}
+.gbx-kel-h td.rg{background:color-mix(in srgb,var(--rw) 11%,var(--gx-lembut))}
+.gbx-tabel tfoot td.rg{background:color-mix(in srgb,var(--rw) 10%,var(--gx-dasar));color:color-mix(in srgb,var(--rw) 70%,var(--gx-tinta))}
+.gbx-kel tr:not(.gbx-kel-h):hover td.rg{background:color-mix(in srgb,var(--rw) 12%,var(--gx-dasar))}
+.gbx-tabel thead th.jml,.gbx-tabel td.jml{background:color-mix(in srgb,var(--gx-aksen) 4%,var(--gx-dasar))}
+.gbx-kel-h td.jml{background:color-mix(in srgb,var(--gx-aksen) 8%,var(--gx-lembut))}
+/* lipat kelompok */
+.gbx-kel-h{cursor:pointer;user-select:none}
+.gbx-panah{display:inline-block;font-style:normal;width:16px;color:var(--gx-redup);transition:transform .22s ease}
+.gbx-kel.lipat .gbx-panah{transform:rotate(-90deg)}
+.gbx-kel-h:hover th{color:var(--gx-aksen)}
+/* alat: cari, Rinci/Ringkas, Unduh */
+.gbx-alat{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gbx-cari{flex:1;min-width:200px;display:flex;align-items:center;gap:8px;border:1px solid var(--gx-garis);border-radius:10px;background:var(--gx-dasar);padding:0 10px}
+.gbx-cari svg,.gbx-tombol svg{width:16px;height:16px;color:var(--gx-redup);flex:none}
+.gbx-cari input{flex:1;border:0;background:none;font:inherit;font-size:13.5px;padding:9px 0;color:var(--gx-tinta);outline:none;min-width:0}
+.gbx-cari button{border:0;background:var(--gx-lembut);border-radius:99px;width:22px;height:22px;cursor:pointer;color:var(--gx-redup);font-size:15px;line-height:1}
+.gbx-cari:focus-within{border-color:var(--gx-aksen);box-shadow:0 0 0 3px color-mix(in srgb,var(--gx-aksen) 15%,transparent)}
+.gbx-segmen{display:inline-flex;border:1px solid var(--gx-garis);border-radius:10px;overflow:hidden;background:var(--gx-dasar)}
+.gbx-segmen button{border:0;background:none;font:inherit;font-size:13px;font-weight:600;padding:9px 14px;cursor:pointer;color:var(--gx-redup)}
+.gbx-segmen button.aktif{background:var(--gx-aksen);color:#fff}
+.gbx-tombol{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--gx-garis);background:var(--gx-dasar);border-radius:10px;font:inherit;font-size:13px;font-weight:600;padding:9px 14px;cursor:pointer;color:var(--gx-tinta)}
+.gbx-tombol:hover{border-color:var(--gx-aksen)}
+@media (max-width:640px){
+  .gbx-wadah{max-height:calc(100vh - 120px)}
+  .gbx-tabel th:first-child,.gbx-tabel td:first-child{min-width:150px;max-width:180px}
+  .gbx-cari{flex-basis:100%}
+}
+.gbx-kel-h th:first-child,.gbx-tabel tfoot th:first-child{white-space:normal}
