@@ -35,7 +35,7 @@
 </script>
 <!-- Tema elegan + pilihan palet (menu ✨ di topbar). "klasik" = tampilan hijau lama. Dipasang
      sedini mungkin supaya tidak sempat "berkedip" tampilan lain dulu. Disimpan per perangkat. -->
-<link rel="stylesheet" href="src/tema-elegan.css?v=52">
+<link rel="stylesheet" href="src/tema-elegan.css?v=53">
 <link rel="stylesheet" href="src/bosp-rkas.css?v=4">
 <link rel="stylesheet" href="src/kantor.css?v=28">
 <link rel="stylesheet" href="src/silabus-prosem.css?v=5">
@@ -10500,7 +10500,7 @@ async function gambarTabelNilai() {
   const nLama = subs.length ? _nlJumlahLama() : 0;
   const pitaLama = nLama ? `<div class="nl2-lama">⚠️ <b>${nLama} santri punya nilai lama</b> yang diisi sebelum mapel ini dipisah. Nilai lama itu <b>tidak ikut dihitung</b> lagi. Bila nilai itu milik <b>${escapeHtml(subAktif)}</b>, pindahkan ke sini: <button class="btn btn-sm btn-accent" onclick="nlPindahLama()">📥 Pindahkan ke ${escapeHtml(subAktif)}</button></div>` : "";
   const bobotChip = P.pola === "otomatis" ? `<span class="nl2-chip" title="Dideteksi per santri">🤖 ada UH/Tugas → ${_chipB(P.bobot(adaUTS, "standar"))}</span><span class="nl2-chip" title="Dideteksi per santri">🤖 hanya ujian → ${_chipB(P.bobot(adaUTS, "ujian"))}</span>` : satu ? `<span class="nl2-chip">nilai akhir = nilai yang diisi</span>` : Object.entries(NAMA_K).filter(([k]) => bSet[k] > 0 && (k !== "uts" || adaUTS)).map(([k, l]) => `<span class="nl2-chip">${l} ${bSet[k]}%</span>`).join("");
-  const sel = (cls, kolom, val, label) => `<td class="nl-sel" data-label="${escapeHtml(label)}"><input type="number" inputmode="decimal" min="0" max="100" step="0.5" class="input nl-in ${cls}"${kolom ? ` data-kolom="${escapeHtml(kolom)}"` : ""} value="${val}" aria-label="${escapeHtml(label)}"/></td>`;
+  const sel = (cls, kolom, val, label) => `<td class="nl-sel" data-label="${escapeHtml(label)}"><input type="number" inputmode="decimal" min="0" max="100" step="any" class="input nl-in ${cls}"${kolom ? ` data-kolom="${escapeHtml(kolom)}"` : ""} value="${val}" aria-label="${escapeHtml(label)}"/></td>`;
   const jmlUjian = (adaUTS ? 1 : 0) + (pk.uas ? 1 : 0);
   const bolehAtur = isAdmin() || (typeof isKepsek === "function" && isKepsek());
 
@@ -16249,7 +16249,7 @@ async function handleImportSiswa(evt) {
 <script src="src/soal-word.js?v=13"></script>
 <script src="src/jurnal-mengawas.js?v=5"></script>
 <script src="src/mengawas-plus.js?v=4"></script>
-<script src="src/nilai-tempel.js?v=3"></script>
+<script src="src/nilai-tempel.js?v=4"></script>
 <script src="src/dapodik.js?v=2"></script>
 <script src="src/modul-urut.js?v=1"></script>
 <script src="src/ruang.js?v=19"></script>
@@ -16257,8 +16257,8 @@ async function handleImportSiswa(evt) {
 <script src="src/keamanan-admin.js?v=12"></script>
 <script src="src/siswa-tampil.js?v=5"></script>
 <script src="src/pengelola.js?v=4"></script>
-<script src="src/bosp-data.js?v=2"></script>
-<script src="src/bosp.js?v=13"></script>
+<script src="src/bosp-data.js?v=3"></script>
+<script src="src/bosp.js?v=14"></script>
 <script src="src/bosp-plus.js?v=2"></script>
 <script src="src/rapi-tampil.js?v=2"></script>
 <script src="src/wajib-profil.js?v=2"></script>

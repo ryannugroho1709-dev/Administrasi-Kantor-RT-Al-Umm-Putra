@@ -81,6 +81,7 @@ async function _bspMuatUmum(th) {
   ]);
   BSP.umum = (u.data && u.data.nilai) || {};
   BSP.bend = (b.data && b.data.nilai && b.data.nilai.ids) || [];
+  if (typeof bspMuatRekening === "function") await bspMuatRekening().catch(() => {});
 }
 async function _bspMuatKK(th) {
   const r = await supa.from("kuliah_pengaturan").select("nilai").eq("kunci", _bspKunciKK(th)).maybeSingle();
@@ -305,7 +306,7 @@ function _bspPilihKeg(kode) {
 function _bspDaftarRek(q) {
   const el = qs("bsp-rek"); if (!el) return;
   const urut = JSON.parse(el.dataset.urut || "[]"), s = String(q || "").toLowerCase().trim();
-  el.innerHTML = urut.map((i) => BSP_REK[i]).filter((r) => !s || r.nama.toLowerCase().includes(s)).map((r) => { const j = BSP_JENIS[r.jenis]; return `<button class="bsp-opsi" onclick="_bspPilihRek(${BSP_REK.indexOf(r)})"><span class="bsp-jenis-chip" style="--jw:${j[1]}">${j[0]}</span><span><b>${_bspE(r.nama)}</b>${r.kode ? `<small>${r.kode}</small>` : ""}</span></button>`; }).join("")
+  el.innerHTML = urut.map((i) => BSP_REK[i]).filter((r) => !s || (r.nama + " " + (r.kode || "")).toLowerCase().includes(s)).map((r) => { const j = BSP_JENIS[r.jenis]; return `<button class="bsp-opsi" onclick="_bspPilihRek(${BSP_REK.indexOf(r)})"><span class="bsp-jenis-chip" style="--jw:${j[1]}">${j[0]}</span><span><b>${_bspE(r.nama)}</b><small>${bspKodeRekHtml(r)}</small></span></button>`; }).join("")
     + `<button class="bsp-opsi" onclick="_bspRekLain()"><span class="bsp-jenis-chip" style="--jw:#94a3b8">Lainnya</span><span><b>Rekening lain (ketik sendiri)</b><small>Kode lengkapnya diisi Bendahara</small></span></button>`;
 }
 async function _bspRekLain() {
@@ -789,6 +790,46 @@ function bspBukaRek(dariKK) {
   const sec = _rgBukaHal("pg-rek", "Data Rekening ARKAS", "");
   BSP.dariKK = !!dariKK;
   _bspGambarRek(sec);
+  bspMuatRekening().then(() => { if (qs("page-rg")) _bspGambarRek(); }).catch(() => {});
+}
+// ── Nomor rekening: asal & perubahan oleh Admin / Kepala PKBM ─────────────
+// Asal kode: (tanpa tanda) = daftar resmi / cetakan ARKAS yang sudah dicocokkan; "arsip" = diambil dari Arsip ARKAS 2026
+// untuk barang/kegiatan yang sama (kuning); "ubah" = diubah Admin/Kepala PKBM di aplikasi (biru).
+const BSP_REK_ASLI = BSP_REK.map((r) => ({ kode: r.kode, asal: r.asal, ket: r.ket }));
+const _BSP_KUNCI_REK = "bosp:rekening";
+const bspBolehUbahRek = () => !!((typeof isAdmin === "function" && isAdmin()) || (typeof rkKepalaPkbm === "function" && rkKepalaPkbm()));
+function _bspTerapkanRek(nilai) {
+  const ubah = (nilai && nilai.ubah) || {};
+  BSP_REK.forEach((r, i) => {
+    const a = BSP_REK_ASLI[i], u = ubah[r.nama];
+    if (u && u.kode !== undefined) { r.kode = u.kode || undefined; r.asal = "ubah"; r.ket = `Diubah ${u.oleh || "Admin"}${u.t ? " · " + new Date(u.t).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : ""}${a.kode && a.kode !== u.kode ? " · sebelumnya " + a.kode : ""}`; }
+    else { r.kode = a.kode; r.asal = a.asal; r.ket = a.ket; }
+  });
+}
+async function bspMuatRekening() {
+  const r = await supaSemua.from("kuliah_pengaturan").select("nilai").eq("kunci", _BSP_KUNCI_REK).eq("ruang_id", "*").maybeSingle();
+  if (!r.error) _bspTerapkanRek(r.data && r.data.nilai);
+}
+function bspKodeRekHtml(r) {
+  if (!r.kode) return `<code class="bsp-rek-kode kosong">Belum Ada Kode</code>`;
+  const tanda = r.asal === "arsip" ? `<em class="bsp-rek-tanda arsip">Arsip 2026</em>` : r.asal === "ubah" ? `<em class="bsp-rek-tanda ubah">Diubah</em>` : "";
+  return `<code class="bsp-rek-kode ${r.asal || ""}" title="${_bspE(r.ket || "")}">${_bspE(r.kode)}</code>${tanda}`;
+}
+function bspLegendaRek() {
+  const n = (a) => BSP_REK.filter((r) => (a === "kosong" ? !r.kode : r.kode && (r.asal || "") === a)).length;
+  return `<div class="bsp-rek-legenda"><span><code class="bsp-rek-kode">5.1.02…</code> Resmi / cetakan ARKAS (${n("")})</span><span><code class="bsp-rek-kode arsip">5.1.02…</code> Diambil dari Arsip ARKAS 2026, barang/kegiatan sama — periksa lagi (${n("arsip")})</span><span><code class="bsp-rek-kode ubah">5.1.02…</code> Diubah Admin/Kepala PKBM (${n("ubah")})</span><span><code class="bsp-rek-kode kosong">Belum Ada Kode</code> (${n("kosong")})</span>${bspBolehUbahRek() ? "" : "<small>Nomor rekening hanya bisa diubah Admin atau Kepala PKBM.</small>"}</div>`;
+}
+async function bspUbahKodeRek(i) {
+  const r = BSP_REK[i]; if (!r || !bspBolehUbahRek()) return;
+  const isi = await promptTema(`Nomor rekening untuk "${r.nama}" (contoh 5.1.02.01.01.0024). Kosongkan untuk menghapus kode.`, r.kode || "");
+  if (isi === null || isi === undefined) return;
+  const kode = String(isi).replace(/s+/g, "").trim();
+  if (kode && !/^5.[12].d{2}.d{2}.d{2}.d{4}$/.test(kode)) { toast("Format nomor rekening: 5.x.xx.xx.xx.xxxx (contoh 5.1.02.01.01.0024)", "err"); return; }
+  if (kode === (r.kode || "")) return;
+  try {
+    const hasil = await _bspGabungUmum(_BSP_KUNCI_REK, { ubah: { [r.nama]: { kode, oleh: STATE.guruNama || "", t: Date.now() } } });
+    _bspTerapkanRek(hasil); toast("Nomor rekening tersimpan", "ok"); _bspGambarRek();
+  } catch (e) { toast("Gagal menyimpan: " + (e.message || e), "err"); }
 }
 function _bspGambarRek(sec) {
   sec = sec || qs("page-rg"); if (!sec) return;
@@ -799,7 +840,8 @@ function _bspGambarRek(sec) {
   else if (tab === "bos") isi = `<p class="bsp-ket">Pembanding: kode untuk SD/SMP/SMA/SMK penerima <b>BOS Reguler</b>. Jangan dipakai untuk Kertas Kerja PKBM.</p>${tabelKode(BSP_REF.bos)}`;
   else if (tab === "paud") isi = `<p class="bsp-ket">Pembanding: kode untuk satuan PAUD penerima <b>BOP PAUD Reguler</b> (memakai istilah APE).</p>${tabelKode(BSP_REF.paud)}`;
   else if (tab === "rekening") isi = `<div class="bsp-tiga">${Object.entries(BSP_JENIS).map(([k, [n, w]]) => `<div class="card bsp-jenis-kartu" style="--jw:${w}"><b>${n}</b><small>${k === "pegawai" ? "Honor pendidik/tutor & tenaga kependidikan (5.1.01 / 5.1.02.02)" : k === "barang" ? "Bahan habis pakai, jasa, langganan, pemeliharaan, perjalanan dinas (5.1.02)" : "Barang yang menjadi aset tetap: komputer, laptop, printer, proyektor, mebel, buku koleksi (5.2)"}</small>
-      <ul>${BSP_REK.filter((r) => r.jenis === k && (!s || r.nama.toLowerCase().includes(s))).map((r) => `<li>${_bspE(r.nama)}${r.kode ? ` <code>${r.kode}</code>` : ""}</li>`).join("")}</ul></div>`).join("")}</div>
+      <ul>${BSP_REK.filter((r) => r.jenis === k && (!s || r.nama.toLowerCase().includes(s))).map((r) => `<li>${_bspE(r.nama)} ${bspKodeRekHtml(r)}${bspBolehUbahRek() ? ` <button class="bsp-rek-ubah" title="Ubah nomor rekening" onclick="bspUbahKodeRek(${BSP_REK.indexOf(r)})">✏️ Ubah</button>` : ""}${r.ket ? `<small class="bsp-rek-ket">${_bspE(r.ket)}</small>` : ""}</li>`).join("")}</ul></div>`).join("")}</div>
+    ${bspLegendaRek()}
     <p class="bsp-ket">Secara resmi rekening belanja ARKAS hanya terbagi 3 kategori di atas. Nama di daftar ini adalah rekening yang umum dipakai di ARKAS; <b>kode lengkapnya diisi Bendahara/Admin ARKAS</b> mengikuti daftar terbaru di aplikasi ARKAS (dimutakhirkan Dinas lewat "Perbarui Data Referensi"). Kode yang tercantum di laman resmi Kemendikdasmen: <code>5.1.02.02.01.0013</code> Belanja Jasa Tenaga Pendidikan (honor) dan <code>5.2.02.05.02.0001</code> Belanja Modal Mebel.</p>`;
   else isi = `<div class="bsp-penting">
       <div class="card bsp-p-merah"><h4>🚫 Belanja Modal dan Barang/Jasa Tidak Boleh Tertukar</h4><p>Salah mengategorikan belanja modal sebagai belanja barang/jasa (atau sebaliknya) membuat laporan pertanggungjawaban BOSP tidak sinkron dengan pencatatan aset, dan berpotensi menjadi <b>temuan audit</b> atau pemeriksaan Dinas Pendidikan.</p>

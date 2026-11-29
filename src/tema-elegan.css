@@ -1131,3 +1131,15 @@ textarea.dlg-input{resize:vertical;min-height:90px;font-family:inherit}
 .ka-kop.pratinjau .ka-garis{border-top:3px solid #000;border-bottom:1px solid #000;height:3px;margin:4px 0 6px}
 .ka-kop.pratinjau .ka-isi{display:grid;grid-template-columns:1.15fr 1fr;gap:10px}.ka-kop.pratinjau table{border-collapse:collapse;width:100%}.ka-kop.pratinjau td{padding:2px 0;font-size:13px;vertical-align:top}.ka-kop.pratinjau td.l{width:118px}.ka-kop.pratinjau td.t{width:10px}.ka-kop.pratinjau td.v{font-weight:700;border-bottom:1px dotted #999}
 .ka-cth{display:grid!important;place-items:center;gap:2px}.ka-cth span{font-size:26px;background:none!important}.ka-cth i{font-style:normal;font-size:11px;text-align:center;color:var(--text-secondary)}
+/* Nomor rekening ARKAS: asal kode diberi warna (resmi · arsip 2026 · diubah) */
+.bsp-rek-kode{font-family:ui-monospace,Consolas,monospace;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;background:color-mix(in srgb,var(--text-secondary) 12%,transparent);color:var(--text-primary);white-space:nowrap}
+.bsp-rek-kode.arsip{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}
+.bsp-rek-kode.ubah{background:#dbeafe;color:#1e40af;border:1px solid #3b82f6}
+.bsp-rek-kode.kosong{background:transparent;color:var(--bad,#b91c1c);border:1px dashed currentColor;font-family:inherit;font-weight:600}
+.bsp-rek-tanda{font-style:normal;font-size:9.5px;font-weight:800;border-radius:99px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.bsp-rek-tanda.arsip{background:#f59e0b;color:#fff}.bsp-rek-tanda.ubah{background:#3b82f6;color:#fff}
+.bsp-rek-ket{display:block;font-size:10.5px;color:var(--text-secondary);margin-top:2px}
+.bsp-rek-ubah{border:1px solid var(--border-soft);background:var(--surface);color:var(--text-primary);border-radius:7px;font:inherit;font-size:10.5px;padding:1px 7px;margin-left:4px;cursor:pointer}
+.bsp-rek-legenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 4px;font-size:11.5px;color:var(--text-secondary)}
+.bsp-rek-legenda span{display:inline-flex;align-items:center;gap:6px}.bsp-rek-legenda small{flex-basis:100%}
+.bsp-jenis-kartu li{margin-bottom:6px}

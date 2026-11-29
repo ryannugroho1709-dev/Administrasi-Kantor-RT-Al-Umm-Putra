@@ -790,11 +790,31 @@ document.addEventListener("visibilitychange", () => {
 let _blurT = null;
 window.addEventListener("blur", () => { if (!ujianBerjalan() || REKAM.abaikan) return; clearTimeout(_blurT); _blurT = setTimeout(() => { if (!document.hidden && !document.hasFocus()) { S.pindahTab++; simpanServer(); } }, 400); });
 // Selama UJIAN: salin, tempel, potong & menu tekan-lama dimatikan (mencegah menyalin soal ke AI / menempel jawaban)
-["copy", "cut", "paste", "contextmenu", "dragstart"].forEach((ev) => document.addEventListener(ev, (e) => {
+const _pesanTempel = () => { const el = $("simpan-info"); if (el) { el.textContent = "🚫 salin/tempel dimatikan saat ujian"; setTimeout(() => { if ($("simpan-info")) $("simpan-info").textContent = "☁️ tersimpan"; }, 2500); } };
+["copy", "cut", "paste", "contextmenu", "dragstart", "drop"].forEach((ev) => document.addEventListener(ev, (e) => {
   if (!ujianBerjalan()) return;
   e.preventDefault();
-  if (ev === "paste" || ev === "copy") { const el = $("simpan-info"); if (el) { el.textContent = "🚫 salin/tempel dimatikan saat ujian"; setTimeout(() => { if ($("simpan-info")) $("simpan-info").textContent = "☁️ tersimpan"; }, 2500); } }
+  if (ev === "paste" || ev === "copy" || ev === "drop") _pesanTempel();
 }, true));
+// Papan klip keyboard HP (Gboard dll.) tidak memicu "paste": sisipan tempel/seret ditolak, dan sisipan sekaligus
+// yang panjang (≥ 40 huruf dalam satu ketukan) di kotak jawaban dikembalikan. Pendengar fase capture → berjalan
+// sebelum penyimpan jawaban, jadi yang tersimpan adalah isi yang sudah dikembalikan.
+const _BATAS_SISIP = 40, _isiLama = new WeakMap();
+const _kotakJawab = (t) => t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && /^(text|search)?$/.test(t.type || "")));
+document.addEventListener("focusin", (e) => { if (_kotakJawab(e.target)) _isiLama.set(e.target, e.target.value); }, true);
+document.addEventListener("beforeinput", (e) => {
+  if (!ujianBerjalan() || !_kotakJawab(e.target)) return;
+  const tempel = /^insertFrom(Paste|Drop|PasteAsQuotation)/.test(e.inputType || "");
+  if (e.cancelable && (tempel || (e.data || "").length >= _BATAS_SISIP)) { e.preventDefault(); _pesanTempel(); return; }
+  _isiLama.set(e.target, e.target.value);
+}, true);
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (!ujianBerjalan() || !_kotakJawab(t)) return;
+  const lama = _isiLama.has(t) ? _isiLama.get(t) : t.value;
+  if (t.value.length - lama.length >= _BATAS_SISIP) { t.value = lama; _pesanTempel(); return; }
+  _isiLama.set(t, t.value);
+}, true);
 window.addEventListener("beforeunload", (e) => { if (S.soal.length && !S.terkirim) { e.preventDefault(); e.returnValue = ""; } });
 
 function tanyaKirim() {

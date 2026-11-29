@@ -56,16 +56,22 @@ function _ntSkor(pt, st) {
   const sisa = st.filter((s, i) => !pakai.has(i) && bobot(s) === 1).length;
   return skor * (1 - Math.min(0.15, sisa * 0.04));
 }
-// "1. M Fadhil 65" · "M Fadhil = 65" · "M Fadhil<TAB>65" · "Fadhil: 87,5"
+// Pembulatan seperti kebiasaan guru (pembulatan biasa): ,4 ke bawah → 70; ,5 ke atas → 71. Pilihan diingat per perangkat.
+const _NT_KUNCI_BULAT = "nt:bulat";
+function _ntPakaiBulat() { try { return localStorage.getItem(_NT_KUNCI_BULAT) !== "0"; } catch (e) { return true; } }
+function _ntSetBulat(v) { try { localStorage.setItem(_NT_KUNCI_BULAT, v ? "1" : "0"); } catch (e) {} }
+// dibulatkan ke 2 angka dulu supaya galat pecahan komputer tidak menggeser hasil
+const _ntBulat = (n) => (!Number.isFinite(n) ? n : _ntPakaiBulat() ? Math.floor(Math.round(n * 100) / 100 + 0.5) : Math.round(n * 100) / 100);
+// "1. M Fadhil 65" · "M Fadhil = 65" · "M Fadhil<TAB>65" · "Fadhil: 87,5" · "Fadhil 87.5"
 function _ntUrai(teks) {
   return String(teks || "").replace(/\r/g, "").split("\n").map((b, i) => {
     let s = _ntAngka(b).replace(/[‎‏*_~]/g, "").trim();
     if (!s) return null;
     s = s.replace(/^[0-9]{1,3}\s*[.)\-:]\s*/, "");
-    const m = s.match(/^(.*?)[\s:=|,;–\-]*([0-9]{1,3}(?:[.,][0-9]{1,2})?)\s*(?:\/\s*100)?\s*$/);
+    const m = s.match(/^(.*?)[\s:=|,;–\-]*([0-9]{1,3}(?:[.,][0-9]{1,3})?)\s*(?:\/\s*100)?\s*$/);
     if (!m || !m[1].trim()) return { no: i + 1, nama: s.replace(/[\s:=|,;–\-]+$/, ""), nilai: null, galat: "nilai tidak ditemukan di baris ini" };
-    const nilai = Number(m[2].replace(",", "."));
-    return { no: i + 1, nama: m[1].replace(/^[0-9]{1,3}\s+(?=\D)/, "").replace(/[\s:=|,;–\-]+$/, "").trim(), nilai, galat: nilai < 0 || nilai > 100 ? "nilai harus 0–100" : null };
+    const asli = Number(m[2].replace(",", ".")), nilai = _ntBulat(asli);
+    return { no: i + 1, nama: m[1].replace(/^[0-9]{1,3}\s+(?=\D)/, "").replace(/[\s:=|,;–\-]+$/, "").trim(), nilai, asli: m[2], dibulatkan: nilai !== asli, galat: nilai < 0 || nilai > 100 ? "nilai harus 0–100" : null };
   }).filter(Boolean);
 }
 const _ntKunciAlias = () => "nt:alias:" + (qs("nl-kelas")?.value || "");
@@ -123,13 +129,15 @@ function nlTempelNilai() {
     <label class="field"><span class="form-label">1. Nilai ini untuk kolom</span><select id="nt-target" class="input">${opsi.map(([v, l]) => `<option value="${e(v)}" ${v === bawaan ? "selected" : ""}>${e(l)}</option>`).join("")}</select></label>
     <label class="field"><span class="form-label">2. Tempel nama & nilai (satu santri per baris)</span>
       <textarea id="nt-teks" class="input nt-teks" rows="10" placeholder="1. M Fadhil 65&#10;2. M Dafa 90&#10;3. Rayhan 50&#10;…">${e(NT.teksTerakhir || "")}</textarea></label>
-    <div class="nt-kaki">Boleh dari WA, catatan HP, atau salin dari Excel (kolom nama & nilai). Nomor urut di depan diabaikan · "M" dibaca Muhammad · salah ketik nama dikenali.</div>
+    <label class="nt-timpa"><input type="checkbox" id="nt-bulat" ${_ntPakaiBulat() ? "checked" : ""}> Bulatkan ke angka bulat (70,4 → 70 · 70,5 → 71 · 70,6 → 71)</label>
+    <div class="nt-kaki">Angka desimal boleh pakai koma (70,5) atau titik (70.5). Boleh dari WA, catatan HP, atau salin dari Excel (kolom nama & nilai). Nomor urut di depan diabaikan · "M" dibaca Muhammad · salah ketik nama dikenali.</div>
     <button class="btn btn-accent" style="width:100%;margin-top:10px" onclick="_ntLanjut()">🔎 Cocokkan Nama →</button></div>`);
   setTimeout(() => qs("nt-teks")?.focus(), 60);
 }
 function _ntLanjut() {
   const teks = qs("nt-teks").value;
   NT.target = qs("nt-target").value; NT.teksTerakhir = teks;
+  _ntSetBulat(qs("nt-bulat")?.checked !== false);
   const baris = _ntUrai(teks);
   if (!baris.length) { toast("Tempel daftar nama & nilainya dulu", "err"); return; }
   NT.santri = NILAI_STATE.rows.map((r) => r.siswa);
@@ -162,7 +170,7 @@ function _ntGambar() {
       const lama = b.siswaId ? _ntNilaiLama(b.siswaId) : "";
       const saranId = new Set(b.saran.map(([, si]) => NT.santri[si].id));
       return `<div class="nt-b ${st}">
-        <div class="nt-asal"><small>${b.no}.</small><b>${e(b.nama || "(tanpa nama)")}</b><em>${b.nilai ?? "–"}</em></div>
+        <div class="nt-asal"><small>${b.no}.</small><b>${e(b.nama || "(tanpa nama)")}</b><em>${b.nilai === null ? "–" : b.dibulatkan ? `<s>${e(b.asli)}</s> → ${b.nilai}` : String(b.nilai).replace(".", ",")}</em></div>
         ${b.galat ? `<div class="nt-pesan">⛔ ${e(b.galat)} — baris ini dilewati</div>` : `
         <select class="input nt-pilih" onchange="_ntPilih(${i},this.value)">
           <option value="">— Lewati Baris Ini —</option>
