@@ -147,9 +147,13 @@ function _swRuns(teks, o) {
 }
 function _swPara(teks, o = {}) {
   const ar = !!o.ar;
-  const ind = o.kiri || o.gantung ? `<w:ind w:left="${o.kiri || 0}"${o.gantung ? ` w:hanging="${o.gantung}"` : ""}/>` : "";
-  const pPr = `<w:pPr>${o.simpan ? "<w:keepNext/>" : ""}${ar ? "<w:bidi/>" : ""}<w:spacing w:before="${o.sebelum || 0}" w:after="${o.sesudah ?? 100}" w:line="${o.spasi || (ar ? 300 : 360)}" w:lineRule="auto"/>${ind}<w:jc w:val="${o.rata || "both"}"/></w:pPr>`;
-  return `<w:p>${pPr}${o.label ? _swRuns(o.label + "\t", { ...o, tebal: o.tebalLabel ?? o.tebal }) : ""}${_swRuns(teks, o)}</w:p>`;
+  // indentasi SELALU ditulis lengkap: kop tertentu punya bawaan "menggantung 1,3 cm" (docDefaults) yang membuat
+  // baris pertama paragraf terdorong keluar halaman bila hanging tidak disetel ulang
+  const ind = `<w:ind w:left="${o.kiri || 0}" w:right="0" w:hanging="${o.gantung || 0}"/>`;
+  const pPr = `<w:pPr>${o.simpan ? "<w:keepNext/>" : ""}${ar ? "<w:bidi/>" : `<w:bidi w:val="0"/>`}<w:spacing w:before="${o.sebelum || 0}" w:after="${o.sesudah ?? 100}" w:line="${o.spasi || (ar ? 300 : 360)}" w:lineRule="auto"/>${ind}<w:jc w:val="${o.rata || "both"}"/></w:pPr>`;
+  // label huruf Latin ("A.", "b.") tetap ditulis kiri-ke-kanan walau paragrafnya Arab → tampil "A." bukan ".A"
+  const labelAr = o.label && /^[A-Za-z]/.test(o.label) ? false : ar;
+  return `<w:p>${pPr}${o.label ? _swRuns(o.label + "\t", { ...o, ar: labelAr, tebal: o.tebalLabel ?? o.tebal }) : ""}${_swRuns(teks, o)}</w:p>`;
 }
 // Hemat kertas: spasi rapat, pilihan jawaban berjajar dalam tabel tanpa garis (contoh rapi dari admin).
 const _SW_PETUNJUK = { pg: "Pilihlah salah satu jawaban yang paling tepat!", esai: "Jawablah pertanyaan di bawah ini dengan tepat!" };
@@ -196,7 +200,8 @@ function _swParagrafSoal(urai, lebar = 10000) {
       const grup = []; let k = i;
       while (k < urai.length && urai[k].jenis === "butir" && /^([a-eA-E]|هـ|[أابجده])\.$/.test(urai[k].label || "")) grup.push(urai[k++]);
       if (tipe !== "esai" && grup.length >= 2 && urai[k]?.jenis !== "lanjutButir") {
-        const tbl = _swTabelPilihan(grup, lebar, grup.some((z) => _swArab(z.teks)) && /[أابجده]/.test(grup[0].label));
+        // pilihan berbahasa Arab (label Arab maupun Latin) → tabel kanan-ke-kiri: A/أ di paling kanan
+        const tbl = _swTabelPilihan(grup, lebar, grup.filter((z) => _swArab(z.teks)).length * 2 > grup.length);
         if (tbl) { keluar.push(tbl); i = k - 1; continue; }
       }
       keluar.push(_swPara(x.teks, { ar, label: x.label, kiri: BUTIR + 284, gantung: 284, sesudah: 0, spasi: 264 }));
