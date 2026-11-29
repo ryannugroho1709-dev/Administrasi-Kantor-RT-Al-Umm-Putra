@@ -39,7 +39,7 @@ const G2_MAIN_JALUR = function (isi, s) {
       <button class="g5-arah" data-a="1" aria-label="Pindah ke jalur kanan">▶</button>
     </div>
     <div class="g5-opsi" ${arab ? 'dir="rtl"' : ""}>${s.urutanOpsi.map((asli, k) => `<button data-k="${k}" style="--w:${G2_WARNA[k % G2_WARNA.length]}"><b>${g2Huruf(s, k)}</b><span dir="auto">${fmt(s.o[asli])}${s.og && s.og[asli] ? gambarHTML(s.og[asli]) : ""}</span>${pgk ? `<em class="g5-bendera">🚩</em>` : ""}</button>`).join("")}</div>
-    <p class="g2-tip">${pgk ? "Ketuk jalur atau kartu jawaban — boleh <b>lebih dari satu</b> (gerbangnya diberi 🚩). Lalu tekan <b>Lewati Gerbang</b>: tokoh melompat zig-zag melewati semua pilihanmu." : "Geser kiri/kanan (atau ketuk jalur/kartu) untuk memilih jalur, lalu tekan <b>Lewati Gerbang</b> atau geser ke atas. Tidak ada batas waktu — baca soalnya dulu dengan tenang."}</p></div>`;
+    <p class="g2-tip">${pgk ? "Ketuk jalur atau kartu jawaban (atau <b>A</b>/<b>D</b> lalu <b>S</b>) — boleh <b>lebih dari satu</b> (gerbangnya diberi 🚩). Lalu tekan <b>Lewati Gerbang</b>: tokoh melompat zig-zag melewati semua pilihanmu." : "Geser kiri/kanan (atau ketuk jalur/kartu, atau tombol <b>A</b>/<b>D</b>) untuk memilih jalur, lalu tekan <b>Lewati Gerbang</b>, geser ke atas, atau tombol <b>W</b>. Tidak ada batas waktu — baca soalnya dulu dengan tenang."}</p></div>`;
 
   const cv = isi.querySelector("#g5-cv"), ctx = cv.getContext("2d"), tombolLewat = isi.querySelector("#g5-lewat");
   let Wc = 320, Hc = 260, dpr = 1;
@@ -47,11 +47,14 @@ const G2_MAIN_JALUR = function (isi, s) {
     // lebar isi bersih (tanpa padding) supaya kanvas pas dengan bingkainya — kalau lebih lebar, jalur kanan terpotong
     const g5 = isi.querySelector(".g5"), cs = g5 ? getComputedStyle(g5) : null;
     const bersih = g5 ? g5.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) : isi.clientWidth;
-    Wc = Math.floor(Math.min(bersih || 320, 680)); Hc = Math.round(Math.max(230, Math.min(330, Wc * 0.62)));
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pg = isi.querySelector(".g5-panggung"), penuh = document.body.classList.contains("mode-penuh") && document.body.classList.contains("layar-soal");
+    if (penuh && pg && pg.clientHeight > 100) { Wc = Math.floor(pg.clientWidth); Hc = Math.floor(pg.clientHeight); }
+    else { Wc = Math.floor(Math.min(bersih || 320, 680)); Hc = Math.round(Math.max(230, Math.min(330, Wc * 0.62))); }
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
     cv.width = Wc * dpr; cv.height = Hc * dpr; cv.style.width = Wc + "px"; cv.style.height = Hc + "px";
   }
   ukur(); g2Dengar(window, "resize", ukur);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { const pg = isi.querySelector(".g5-panggung"); if (pg && (Math.abs(pg.clientWidth - Wc) > 2 || (document.body.classList.contains("mode-penuh") && Math.abs(pg.clientHeight - Hc) > 2))) ukur(); }); ro.observe(isi.querySelector(".g5-panggung")); G2.bersih.push(() => ro.disconnect()); }
   const pesan = (t, ms) => { const el = isi.querySelector("#g5-pesan"); if (!el) return; el.innerHTML = t; el.classList.add("on"); clearTimeout(pesan.t); pesan.t = setTimeout(() => el.classList.remove("on"), ms || 1400); };
 
   // ── proyeksi 3D sederhana ──
@@ -342,8 +345,10 @@ const G2_MAIN_JALUR = function (isi, s) {
   g2Dengar(document, "keydown", (e) => {
     if (e.target && e.target.matches && e.target.matches("input,textarea,select")) return;
     if (e.target && e.target.matches && e.target.matches("button") && (e.key === "Enter" || e.key === " ")) return; // tombol yang fokus: Enter/Spasi menekan tombol itu saja
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); if (bolehUbah()) setLajur(L.lajur + (e.key === "ArrowRight" ? 1 : -1), true, true); }
-    else if (e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); if (pgk && e.key === " ") tandaiPgk(L.lajur); else lewat(); }
+    const t = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (t === "ArrowLeft" || t === "ArrowRight" || t === "a" || t === "d") { e.preventDefault(); e.stopPropagation(); if (bolehUbah()) setLajur(L.lajur + (t === "ArrowRight" || t === "d" ? 1 : -1), true, true); }
+    else if (t === "ArrowUp" || t === "w" || t === "Enter") { e.preventDefault(); e.stopPropagation(); lewat(); }
+    else if (t === "ArrowDown" || t === "s" || t === " ") { e.preventDefault(); e.stopPropagation(); if (bolehUbah()) { if (pgk) tandaiPgk(L.lajur); else setLajur(L.lajur, false, true); } }
   }, true);
 };
 G2_MAIN.jalur = G2_MAIN_JALUR;
@@ -364,6 +369,7 @@ G2_MAIN.jalur = G2_MAIN_JALUR;
   .g5-panggung canvas{display:block}
   .g5-pesan{position:absolute;left:50%;top:14px;transform:translate(-50%,-10px);background:rgba(17,24,39,.82);color:#fff;font-weight:700;font-size:14px;padding:7px 14px;border-radius:99px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
   .g5-pesan.on{opacity:1;transform:translate(-50%,0)}
+  .g5-akhir[hidden]{display:none!important}
   .g5-akhir{position:absolute;inset:0;display:grid;place-items:center;background:rgba(255,255,255,.25);backdrop-filter:blur(1.5px)}
   .g5-akhir>div{background:#fff;border-radius:18px;padding:16px 18px;text-align:center;box-shadow:0 14px 30px -12px rgba(0,0,0,.35);max-width:88%;animation:g5Masuk .45s cubic-bezier(.22,1,.36,1)}
   @keyframes g5Masuk{from{opacity:0;transform:translateY(18px) scale(.94)}}
@@ -384,6 +390,16 @@ G2_MAIN.jalur = G2_MAIN_JALUR;
   .g5-opsi>button.on{background:color-mix(in srgb,var(--w) 12%,#fff);border-color:var(--w);box-shadow:0 0 0 3px color-mix(in srgb,var(--w) 22%,transparent)}
   .g5-bendera{display:none;font-style:normal;position:absolute;right:10px;top:8px}.g5-opsi>button.on .g5-bendera{display:block}
   @media (prefers-reduced-motion:reduce){.g5-lewat.siap{animation:none}}
+  body.mode-penuh.layar-soal .g5{height:100%;padding:6px 6px 6px;gap:6px}
+  body.mode-penuh.layar-soal .g5-panggung{flex:1 1 0;min-height:150px;width:100%;align-self:stretch}
+  body.mode-penuh.layar-soal .g5-panggung canvas{position:absolute;inset:0}
+  body.mode-penuh.layar-soal .g5-kendali{grid-template-columns:48px 1fr 48px;gap:6px}
+  body.mode-penuh.layar-soal .g5-lewat{padding:9px;font-size:15px}
+  body.mode-penuh.layar-soal .g5-opsi{grid-template-columns:1fr 1fr;gap:5px}
+  body.mode-penuh.layar-soal .g5-opsi>button{padding:6px 8px;gap:7px;font-size:13.5px;border-radius:12px}
+  body.mode-penuh.layar-soal .g5-opsi>button b{width:22px;height:22px;font-size:12px}
+  body.mode-penuh.layar-soal .g5-opsi>button.lajur{transform:none}
+  body.mode-penuh.layar-soal .g5-hud{gap:8px}
   `;
   document.head.appendChild(st);
 })();

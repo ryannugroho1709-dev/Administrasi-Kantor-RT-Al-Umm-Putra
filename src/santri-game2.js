@@ -162,7 +162,9 @@ const G2_MAIN_LABIRIN = function (isi, s) {
   const latar = document.createElement("canvas");
   function ukur() {
     const lebar = Math.min(isi.clientWidth, 520);
-    T = Math.floor(lebar / W); dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // layar penuh (HP): ukuran petak juga dibatasi tinggi ruang yang tersisa → labirin & pilihan muat tanpa menggulir
+    const pg = isi.querySelector(".g2-lab-panggung"), penuh = document.body.classList.contains("mode-penuh") && document.body.classList.contains("layar-soal");
+    T = Math.floor(penuh && pg && pg.clientHeight > 80 ? Math.min(lebar / W, (pg.clientHeight - 4) / H) : lebar / W); dpr = Math.min(window.devicePixelRatio || 1, 3);
     cv.width = W * T * dpr; cv.height = H * T * dpr; cv.style.width = W * T + "px"; cv.style.height = H * T + "px";
     latar.width = cv.width; latar.height = cv.height;
     const l = latar.getContext("2d"); l.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -306,6 +308,7 @@ const G2_MAIN_LABIRIN = function (isi, s) {
     const d = peta[e.key]; if (!d || (e.target && e.target.matches && e.target.matches("input,textarea,select"))) return; e.preventDefault(); e.stopPropagation(); arah(d);
   }, true);
   g2Dengar(window, "resize", () => { ukur(); });
+  if (window.ResizeObserver && document.body.classList.contains("mode-penuh")) { let h0 = 0; const ro = new ResizeObserver(() => { const pg = isi.querySelector(".g2-lab-panggung"); if (pg && Math.abs(pg.clientHeight - h0) > 3) { h0 = pg.clientHeight; ukur(); } }); ro.observe(isi.querySelector(".g2-lab-panggung")); G2.bersih.push(() => ro.disconnect()); }
 };
 
 // ============================================================
