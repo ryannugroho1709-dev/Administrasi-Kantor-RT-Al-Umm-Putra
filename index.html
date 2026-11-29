@@ -10464,7 +10464,7 @@ async function renderInputNilai() {
       (nilai.tugas || []).forEach((x) => kolomTugasSet.add(x.nama));
       if (nilai.ada_uts) adaUTS = true;
     });
-    NILAI_STATE = { kolomUH: [...kolomUHSet], kolomTugas: [...kolomTugasSet], rows: data, adaUTS, kehadiranMap: {}, subs, sub, asli };
+    NILAI_STATE = { kolomUH: [...kolomUHSet], kolomTugas: [...kolomTugasSet], rows: data, adaUTS, kehadiranMap: {}, subs, sub, asli, _tawarDraf: true };
     await gambarTabelNilai();
   } catch (e) { console.error(e); target.innerHTML = `<div class="card empty-state">Gagal memuat nilai.</div>`; }
 }
@@ -10600,6 +10600,8 @@ async function gambarTabelNilai() {
       if (tr) { _hitungUlangBarisNilai(tr); _perbaruiProgresNilai(); }
     } catch (e) { /* biarkan tanda "…" jika gagal */ }
   });
+  // draf hanya ditawarkan sekali saat kelas/mapel dibuka (bukan saat tabel digambar ulang karena tambah kolom dsb.)
+  if (NILAI_STATE._tawarDraf) { NILAI_STATE._tawarDraf = false; setTimeout(() => _nlDrafTawarkan(), 50); }
 }
 
 // Hitung rata UH/Tugas + Nilai Akhir satu baris langsung dari isi kotak (pakai rumus resmi
@@ -10649,8 +10651,49 @@ function _perbaruiProgresNilai() {
     <div class="nl2-ubin ok"><b>${tuntas}</b><span>✅ tuntas ≥ ${kkm || "-"}</span></div>
     <div class="nl2-ubin bahaya"><b>${akhir.length - tuntas}</b><span>⚠️ di bawah KKM</span></div>`;
 }
+// ── Draf nilai di perangkat: isian yang belum disimpan tidak hilang walau halaman ditutup/dimuat ulang.
+//    (pengganti peringatan bawaan browser "Leave site?" yang tampilannya tidak bisa diubah)
+const _nlDrafKunci = () => `nl:draf:${qs("nl-kelas")?.value}|${qs("nl-mapel")?.value}|${qs("nl-semester")?.value}|${qs("nl-tahun")?.value}|${(typeof NILAI_STATE !== "undefined" && NILAI_STATE?.sub) || ""}`;
+function _nlDrafSimpan() {
+  try {
+    const isi = {};
+    qsa("#input-nilai-table tbody tr[data-siswa]").forEach((tr) => {
+      const o = {};
+      qsa(".nl-in", tr).forEach((i) => { const c = [...i.classList].find((x) => /^nilai-(uh|tugas|uts|uas)$/.test(x)); if (c) o[c + "|" + (i.dataset.kolom || "")] = i.value; });
+      const cp = tr.querySelector(".nilai-cp"); if (cp) o.cp = cp.value;
+      isi[tr.dataset.siswa] = o;
+    });
+    localStorage.setItem(_nlDrafKunci(), JSON.stringify({ t: Date.now(), kolomUH: NILAI_STATE.kolomUH, kolomTugas: NILAI_STATE.kolomTugas, adaUTS: NILAI_STATE.adaUTS, isi }));
+  } catch (e) {}
+}
+function _nlDrafHapus() { try { localStorage.removeItem(_nlDrafKunci()); } catch (e) {} }
+async function _nlDrafTawarkan() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(_nlDrafKunci()) || "null"); } catch (e) {}
+  if (!d || !d.isi) return;
+  // bandingkan dengan isi tabel sekarang — kalau sama persis, draf tidak perlu ditawarkan
+  const beda = Object.entries(d.isi).some(([sid, o]) => { const tr = document.querySelector(`#input-nilai-table tr[data-siswa="${sid}"]`); if (!tr) return false;
+    return Object.entries(o).some(([k, v]) => { if (k === "cp") return (tr.querySelector(".nilai-cp")?.value || "") !== v; const [c, kol] = k.split("|"); const i = tr.querySelector(`.${c}${kol ? `[data-kolom="${CSS.escape(kol)}"]` : ""}`); return i ? i.value !== v : v !== ""; }); });
+  if (!beda) { _nlDrafHapus(); return; }
+  const kapan = new Date(d.t).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const ok = await konfirmasiTema(`Ada nilai yang sudah diketik tetapi belum disimpan (${kapan}) untuk kelas & mapel ini. Pulihkan ke tabel?`, { ikon: "📝", judul: "Lanjutkan Isian Sebelumnya?", teksYa: "Pulihkan", teksTidak: "Buang" });
+  if (!ok) { _nlDrafHapus(); return; }
+  _simpanIsianTabelKeState();
+  const tambah = (daftar, baru) => (baru || []).forEach((k) => { if (!daftar.includes(k)) daftar.push(k); });
+  tambah(NILAI_STATE.kolomUH, d.kolomUH); tambah(NILAI_STATE.kolomTugas, d.kolomTugas); if (d.adaUTS) NILAI_STATE.adaUTS = true;
+  NILAI_STATE._pulihkan = true;
+  await gambarTabelNilai();
+  NILAI_STATE._pulihkan = false;
+  Object.entries(d.isi).forEach(([sid, o]) => {
+    const tr = document.querySelector(`#input-nilai-table tr[data-siswa="${sid}"]`); if (!tr) return;
+    Object.entries(o).forEach(([k, v]) => { if (k === "cp") { const c = tr.querySelector(".nilai-cp"); if (c) { c.value = v; _perbaruiTombolCP(tr); } return; } const [c, kol] = k.split("|"); const i = tr.querySelector(`.${c}${kol ? `[data-kolom="${CSS.escape(kol)}"]` : ""}`); if (i) i.value = v; });
+    _hitungUlangBarisNilai(tr);
+  });
+  _tandaiNilaiBelumDisimpan();
+  toast("Isian sebelumnya dipulihkan. Periksa lalu tekan 💾 Simpan.", "ok");
+}
 function _tandaiNilaiBelumDisimpan() {
   NILAI_STATE.dirty = true;
+  clearTimeout(window._nlDrafT); window._nlDrafT = setTimeout(_nlDrafSimpan, 400);
   const el = qs("nl-status-simpan");
   if (el) { el.textContent = "● Belum disimpan"; el.classList.add("nl-dirty"); }
   _perbaruiProgresNilai();
@@ -10697,9 +10740,9 @@ function _salinCPKeSemua(siswaId) {
   closeModal();
   toast(`CP disalin ke ${n} siswa yang masih kosong`, "ok");
 }
-window.addEventListener("beforeunload", (e) => {
-  if (STATE.currentPage === "input-nilai" && typeof NILAI_STATE !== "undefined" && NILAI_STATE?.dirty) { e.preventDefault(); e.returnValue = ""; }
-});
+// Tanpa peringatan bawaan browser saat menutup halaman: isian yang belum disimpan sudah tersimpan sebagai draf
+// di perangkat dan ditawarkan untuk dipulihkan (dialog bertema) saat kelas & mapel yang sama dibuka lagi.
+window.addEventListener("pagehide", () => { if (STATE.currentPage === "input-nilai" && typeof NILAI_STATE !== "undefined" && NILAI_STATE?.dirty) _nlDrafSimpan(); });
 
 async function nlPilihSub(sub) {
   if (NILAI_STATE?.dirty) {
@@ -10814,6 +10857,7 @@ async function simpanSemuaNilai() {
       await apiSimpanNilaiRapor(row);
     }
     toast(t("jurnalTersimpan"), "ok");
+    _nlDrafHapus();
     renderInputNilai();
   } catch (e) { console.error(e); toast("Gagal menyimpan nilai: " + e.message, "err"); }
 }
@@ -16248,7 +16292,7 @@ async function handleImportSiswa(evt) {
 <script src="src/lipat-kartu.js?v=1"></script>
 <script src="src/tur.js?v=4"></script>
 <script src="src/rapi-soal.js?v=1"></script>
-<script src="src/soal-word.js?v=13"></script>
+<script src="src/soal-word.js?v=14"></script>
 <script src="src/jurnal-mengawas.js?v=5"></script>
 <script src="src/mengawas-plus.js?v=4"></script>
 <script src="src/nilai-tempel.js?v=4"></script>

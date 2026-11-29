@@ -815,7 +815,9 @@ document.addEventListener("input", (e) => {
   if (t.value.length - lama.length >= _BATAS_SISIP) { t.value = lama; _pesanTempel(); return; }
   _isiLama.set(t, t.value);
 }, true);
-window.addEventListener("beforeunload", (e) => { if (S.soal.length && !S.terkirim) { e.preventDefault(); e.returnValue = ""; } });
+// Tanpa peringatan bawaan browser ("Leave site?"): jawaban sudah tersimpan di HP setiap kali diubah dan di server
+// berkala, jadi saat halaman ditutup cukup simpan sekali lagi. Buka lagi & pilih nama → jawaban kembali.
+window.addEventListener("pagehide", () => { if (S.soal.length && !S.terkirim && !S.coba) { try { simpanLokal(); simpanServer(); } catch (e) {} } });
 
 function tanyaKirim() {
   const kosong = S.soal.filter((s) => !sudahDijawab(s)).length;

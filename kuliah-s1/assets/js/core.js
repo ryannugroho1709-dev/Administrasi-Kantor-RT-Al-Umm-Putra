@@ -127,6 +127,32 @@ window.U = (function () {
     setTimeout(() => { el.classList.remove("show"); setTimeout(() => el.remove(), 400); }, ms || 2600);
   }
 
+
+  /* Dialog konfirmasi bertema (pengganti confirm() bawaan browser) → Promise<boolean> */
+  function tanya(teks, opsi) {
+    opsi = opsi || {};
+    if (!document.getElementById("tanya-gaya")) {
+      const st = document.createElement("style"); st.id = "tanya-gaya";
+      st.textContent = ".tanya-lapis{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:rgba(10,20,18,.5);backdrop-filter:blur(4px);opacity:0;transition:opacity .2s}.tanya-lapis.show{opacity:1}" +
+        ".tanya-kotak{width:min(420px,100%);background:var(--bg,#fff);color:var(--ink,#111);border-radius:20px;padding:22px 20px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35);transform:translateY(14px) scale(.97);transition:transform .25s cubic-bezier(.22,1,.36,1)}.tanya-lapis.show .tanya-kotak{transform:none}" +
+        ".tanya-kotak h4{margin:0 0 6px;font-size:18px}.tanya-kotak p{margin:0 0 18px;line-height:1.55;opacity:.85}.tanya-tombol{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}";
+      document.head.appendChild(st);
+    }
+    return new Promise((res) => {
+      const lap = document.createElement("div"); lap.className = "tanya-lapis";
+      lap.innerHTML = '<div class="tanya-kotak" role="alertdialog" aria-modal="true"><h4>' + (opsi.judul || "Yakin?") + '</h4><p></p><div class="tanya-tombol"><button class="btn ghost tanya-tidak">' + (opsi.tidak || "Batal") + '</button><button class="btn ' + (opsi.bahaya ? "danger" : "gold") + ' tanya-ya">' + (opsi.ya || "Ya") + "</button></div></div>";
+      lap.querySelector("p").textContent = teks;
+      const tutup = (v) => { lap.classList.remove("show"); setTimeout(() => lap.remove(), 220); document.removeEventListener("keydown", kunci); res(v); };
+      const kunci = (e) => { if (e.key === "Escape") tutup(false); };
+      lap.querySelector(".tanya-ya").onclick = () => tutup(true);
+      lap.querySelector(".tanya-tidak").onclick = () => tutup(false);
+      lap.onclick = (e) => { if (e.target === lap) tutup(false); };
+      document.addEventListener("keydown", kunci);
+      document.body.appendChild(lap); requestAnimationFrame(() => lap.classList.add("show"));
+      setTimeout(() => lap.querySelector(".tanya-ya").focus(), 60);
+    });
+  }
+
   /* Memuat file data tambahan saat dibutuhkan (mis. teks asli) */
   const loaded = {};
   function loadScript(src) {
@@ -141,7 +167,7 @@ window.U = (function () {
 
   return {
     esc, fmt, arFmt, one, bi, plain, pickId, pickAr, isObj, arNum, shuffle, pick, $, $$, clamp,
-    todayKey, dayNum, hijri, hijriAr, masehi, debounce, toast, loadScript,
+    todayKey, dayNum, hijri, hijriAr, masehi, debounce, toast, tanya, loadScript,
     get lang() { return lang; }, set lang(v) { lang = v; }
   };
 })();

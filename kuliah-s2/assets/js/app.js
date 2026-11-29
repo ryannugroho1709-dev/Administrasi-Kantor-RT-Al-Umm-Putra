@@ -1044,7 +1044,7 @@
     $$("[data-rp]").forEach(b => b.onclick = () => { S().set.raporMk = b.dataset.rp; Store.save(); Audio2.sfx("tap"); route(true); });
     $(".bk-ex").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([Store.ekspor()], { type: "application/json" })); a.download = "cadangan-forum-kuliah-" + U.todayKey() + ".json"; a.click(); U.toast(Icon("check") + " Cadangan diunduh", "ok"); };
     $(".bk-im").onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { Store.impor(t); applySettings(); chrome(); route(); U.toast(Icon("check") + " Kemajuan dipulihkan", "ok"); }).catch(err => U.toast(esc(err.message), "warn")); };
-    $(".bk-rs").onclick = () => { if (confirm("Hapus semua kemajuan belajar di perangkat ini? Tindakan ini tidak bisa dibatalkan.")) { Store.reset(); location.hash = "#/"; location.reload(); } };
+    $(".bk-rs").onclick = async () => { if (await U.tanya("Semua kemajuan belajar di perangkat ini akan dihapus dan tidak bisa dikembalikan.", { judul: "Hapus Semua Kemajuan?", ya: "Ya, Hapus", bahaya: true })) { Store.reset(); location.hash = "#/"; location.reload(); } };
   }
 
   /* ===================== TENTANG ===================== */

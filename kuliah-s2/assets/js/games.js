@@ -452,7 +452,7 @@ window.Games = (function () {
         tick(); iv = setInterval(tick, 1000);
         const first = root.querySelector(".tg-in"); if (first) first.focus();
       };
-      end.onclick = () => { if (confirm("Akhiri ujian dan buka kunci jawaban?")) selesai(false); };
+      end.onclick = async () => { if (await U.tanya("Ujian diakhiri dan kunci jawaban dibuka.", { judul: "Akhiri Ujian?", ya: "Ya, Akhiri" })) selesai(false); };
     }
   }
 

@@ -444,8 +444,7 @@ async function _swKumpulLatar(t) {
     toast(`Soal ${t.label} belum terkumpul — tekan Coba Lagi di bawah layar`, "err");
   } finally { clearTimeout(tLama); }
 }
-// jangan sampai aplikasi tertutup saat masih mengumpulkan
-window.addEventListener("beforeunload", (e) => { if ([...SW_ANTRI.values()].some((x) => x.st === "jalan")) { e.preventDefault(); e.returnValue = ""; } });
+// (peringatan bawaan browser "Leave site?" dihapus — pita di bawah layar sudah memberi tahu proses yang berjalan)
 (function () {
   const st = document.createElement("style");
   st.textContent = `#sw-pita{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9000;display:flex;flex-direction:column;gap:6px;width:min(440px,calc(100vw - 24px));pointer-events:none}
