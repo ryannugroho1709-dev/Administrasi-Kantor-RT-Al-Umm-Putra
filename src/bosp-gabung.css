@@ -128,3 +128,20 @@
   .gbx-cari{flex-basis:100%}
 }
 .gbx-kel-h th:first-child,.gbx-tabel tfoot th:first-child{white-space:normal}
+
+/* v3: klik angka jenjang, sorot baris, banding arsip */
+.gbx-tabel td.rg.buka{cursor:pointer;text-decoration:underline dotted color-mix(in srgb,var(--rw) 60%,transparent);text-underline-offset:3px}
+.gbx-tabel td.rg.buka:hover{background:color-mix(in srgb,var(--rw) 20%,var(--gx-dasar));color:var(--rw);font-weight:700}
+@keyframes gbxSorot{0%,60%{background:color-mix(in srgb,#f59e0b 28%,transparent);box-shadow:0 0 0 2px #f59e0b}100%{background:transparent;box-shadow:none}}
+.rkx-baris.gbx-sorot{animation:gbxSorot 4s ease both;border-radius:10px}
+.gbx-banding{border:1px solid var(--gx-garis);border-radius:14px;background:var(--gx-dasar);padding:12px 16px}
+.gbx-banding summary{cursor:pointer;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;font-size:13.5px}
+.gbx-banding summary span{font-weight:700}
+.gbx-banding em{font-style:normal;font-weight:800;font-size:12px;border-radius:99px;padding:1px 8px;margin-left:4px;background:var(--gx-lembut);color:var(--gx-redup)}
+.gbx-banding em.naik{background:#fee2e2;color:#b91c1c}.gbx-banding em.turun{background:#dcfce7;color:#166534}.gbx-banding em.baru{background:#dbeafe;color:#1e40af}
+.gbx-banding-isi{display:grid;gap:8px;margin:12px 0 6px}
+.gbx-bd{display:grid;grid-template-columns:140px 1fr auto auto;align-items:center;gap:10px;font-size:12.5px}
+.gbx-bd b{font-weight:700;white-space:nowrap}
+.gbx-bd-batang{display:grid;gap:3px}.gbx-bd-batang i{display:block;height:7px;border-radius:99px;min-width:2px}
+.gbx-bd-batang i.lama{background:color-mix(in srgb,var(--gx-redup) 35%,transparent)}.gbx-bd-batang i.baru{background:#15803d}
+@media (max-width:640px){.gbx-bd{grid-template-columns:1fr auto}.gbx-bd-batang{grid-column:1/-1;order:3}.gbx-bd em{justify-self:end}}
