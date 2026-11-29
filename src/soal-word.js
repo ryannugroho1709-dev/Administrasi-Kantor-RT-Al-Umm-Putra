@@ -148,7 +148,35 @@ function _swArahSoal(teks) {
   if (m && !_SW_AR_HURUF.test(m[1])) t = m[2].trim() + " (" + m[1].trim() + ")";
   const inti = t.replace(/\([^()]*\)/g, (p) => (_SW_AR_HURUF.test(p) ? p : " "));
   const pertama = (inti.match(/[A-Za-zÀ-ɏ]|[ء-يٱ-ۓ]/) || [""])[0];
-  return { teks: t, ar: _SW_AR_HURUF.test(pertama) && _swArab(inti) };
+  const ar = _SW_AR_HURUF.test(pertama) && _swArab(inti);
+  if (ar) {
+    // titik isian di AWAL soal Arab (guru mengetik di paragraf kiri-ke-kanan, jadi titiknya tampak di ujung kiri)
+    // → pindah ke akhir kalimat Arab, sebelum terjemahan dalam kurung: "مَا ذَلِكَ؟ ذَلِكَ ... (Perahu)"
+    const d = t.match(/^([.…·]{2,}|…)\s*(?=\S)/);
+    const kurungAkhir = (s) => { const p = s.match(/\s*(\([^()]*\))\s*$/); return p && !_SW_AR_HURUF.test(p[1]) ? p : null; };
+    if (d) {
+      let isi = t.slice(d[0].length).trim(), ekor = "";
+      const p = kurungAkhir(isi); if (p) { ekor = " " + p[1]; isi = isi.slice(0, isi.length - p[0].length).trim(); }
+      t = isi + " " + (d[1].length >= 6 ? d[1] : "...") + ekor;
+    }
+    // titik isian SESUDAH terjemahan: "هَذَا (Ini guru)........" → "هَذَا ........ (Ini guru)"
+    const e = t.match(/^(.*\S)\s*(\([^()]*\))\s*([.…]{2,})\s*$/);
+    if (e && !_SW_AR_HURUF.test(e[2])) t = e[1] + " " + e[3] + " " + e[2];
+  }
+  return { teks: t, ar };
+}
+// Dugaan salah ketik yang TIDAK diperbaiki otomatis (perlu dipastikan guru), mis. kata Arab diawali harakat
+// tanpa huruf ("ِي الحَدِيْقَةِ" → kemungkinan "فِي"; "َيْنَ" → kemungkinan "أَيْنَ")
+function _swCekKetik(urai) {
+  const hasil = []; let no = 0, bagian = "";
+  (urai || []).forEach((x) => {
+    if (x.jenis === "bagian") { no = 0; bagian = x.huruf ? `Bagian ${x.huruf}, ` : ""; return; }
+    if (x.jenis === "soal") no++;
+    const tempat = no ? `${bagian}soal ${no}` : "teks pembuka";
+    const re = /(?:^|[\s(«"“])([ً-ْٰ]+[^\s.…،؟!:)»"”]*)/g; let m;
+    while ((m = re.exec(String(x.teks || "")))) hasil.push(`${tempat}${x.jenis === "butir" ? ` (pilihan ${x.label.replace(".", "")})` : ""}: kata «${m[1]}» diawali harakat tanpa huruf, mungkin huruf depannya terhapus`);
+  });
+  return hasil;
 }
 // Judul bagian soal: "A. Pilihan Ganda", "II. Essay", "Isian Singkat", "أَوَّلًا: ..." dsb.
 const _SW_TANPA_HARAKAT = (t) => String(t).replace(/[\u064B-\u065F\u0670\u0640]/g, "");
@@ -237,8 +265,8 @@ function _swParagrafSoal(urai, lebar = 10000) {
   });
   let tipe = "", noKe = 0, arSoal = false;
   const keluar = [];
-  // nomor soal selalu urut 1, 2, 3, … per bagian (angka Arab ١، ٢ tetap dipakai bila guru memakainya)
-  const nomor = (asli, n) => (/[٠-٩]/.test(asli) ? String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]) : String(n)) + ".";
+  // nomor soal selalu urut 1, 2, 3, … per bagian; soal kanan-ke-kiri WAJIB angka Arab ١، ٢، ٣
+  const nomor = (ar, n) => (ar ? String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]) : String(n)) + ".";
   for (let i = 0; i < urai.length; i++) {
     const x = urai[i], ar = typeof x.ar === "boolean" && (x.jenis === "soal" || x.jenis === "lanjut") ? x.ar : _swArab(x.teks);
     if (x.jenis === "bagian") {
@@ -251,7 +279,7 @@ function _swParagrafSoal(urai, lebar = 10000) {
     }
     if (x.jenis === "petunjuk") { keluar.push(_swPara(x.teks, { ar, kiri: ar ? 0 : NOMOR, sesudah: 60, spasi: 276, rata: ar ? "right" : "left", miring: !ar, simpan: true })); continue; }
     if (x.jenis === "judul") { keluar.push(_swPara(x.teks, { ar, rata: "center", tebal: true, sz: 28, szAr: 40, sesudah: i === urai.length - 1 || urai[i + 1]?.jenis !== "judul" ? 160 : 20, spasi: ar ? 264 : 276 })); continue; }
-    if (x.jenis === "soal") { noKe++; arSoal = ar; keluar.push(_swPara(x.teks, { ar, label: nomor(x.label, noKe), kiri: NOMOR, gantung: NOMOR, sebelum: 40, sesudah: 20, spasi: 276, simpan: urai[i + 1]?.jenis === "butir" })); continue; }
+    if (x.jenis === "soal") { noKe++; arSoal = ar; keluar.push(_swPara(x.teks, { ar, label: nomor(ar, noKe), kiri: NOMOR, gantung: NOMOR, sebelum: 40, sesudah: 20, spasi: 276, simpan: urai[i + 1]?.jenis === "butir" })); continue; }
     if (x.jenis === "lanjut") { keluar.push(_swPara(x.teks, { ar, kiri: NOMOR, sesudah: 20, spasi: 276, simpan: urai[i + 1]?.jenis === "butir" })); continue; }
     if (x.jenis === "butir") {
       // pilihan berhuruf (a–e / أ–هـ) sesudah soal → berjajar dalam tabel (tidak di bagian esai/isian)
@@ -482,7 +510,7 @@ function _swPratinjau() {
   qs("sw-prat").innerHTML = urai.length ? urai.map((x) => {
     const ar = (typeof x.ar === "boolean" && (x.jenis === "soal" || x.jenis === "lanjut") ? x.ar : _swArab(x.teks)) ? ' dir="rtl" class="ar"' : "";
     return `<div class="sw-b ${x.jenis}"${ar}>${x.label ? `<i>${e(x.label)}</i>` : ""}<span>${e(x.teks)}</span></div>`;
-  }).join("") + (_swKatAktif(qs("sw-mapel")?.value) === "umum" && _swArab(ta.value) ? `<div class="sw-awas">💡 Teks soal berbahasa Arab, tetapi mapel ini tercatat <b>Umum</b> di Data Mapel sehingga memakai kop Umum. Bila seharusnya Diniyyah, minta admin mengubah kategorinya di menu <b>Data Mapel</b>.</div>` : "") + (nSoal ? "" : `<div class="sw-awas">⚠️ Belum ada soal bernomor. Awali tiap soal dengan nomor, mis. "1." atau "١."</div>`) : `<div class="sw-kosong">Belum ada teks.</div>`;
+  }).join("") + ((k) => (k.length ? `<div class="sw-awas">✍️ <b>Mohon dipastikan, mungkin salah ketik:</b><br>${k.map((t) => "• " + e(t)).join("<br>")}<br><small>Perbaiki di kotak teks bila memang salah. Bila sudah benar, abaikan pesan ini.</small></div>` : ""))(_swCekKetik(urai)) + (_swKatAktif(qs("sw-mapel")?.value) === "umum" && _swArab(ta.value) ? `<div class="sw-awas">💡 Teks soal berbahasa Arab, tetapi mapel ini tercatat <b>Umum</b> di Data Mapel sehingga memakai kop Umum. Bila seharusnya Diniyyah, minta admin mengubah kategorinya di menu <b>Data Mapel</b>.</div>` : "") + (nSoal ? "" : `<div class="sw-awas">⚠️ Belum ada soal bernomor. Awali tiap soal dengan nomor, mis. "1." atau "١."</div>`) : `<div class="sw-kosong">Belum ada teks.</div>`;
 }
 async function swProses(aksi) {
   const j = JU.daftar.find((x) => x.id === SW.jadwalId), kelasId = qs("sw-kelas").value, mapelId = qs("sw-mapel").value, teks = qs("sw-teks").value;
@@ -495,6 +523,8 @@ async function swProses(aksi) {
   if (aksi !== "cetak" && typeof rapiPengingat === "function" && !rapiPengingat(qs("sw-teks"))) return;
   const urai = _swUrai(teks);
   if (!urai.some((x) => x.jenis === "soal") && !(await konfirmasiTema("Tidak ada soal bernomor (1., 2., …). Tetap buat?", { ikon: "⚠️", judul: "Periksa teks", teksYa: "Tetap buat" }))) return;
+  const ketik = _swCekKetik(urai);
+  if (ketik.length && aksi !== "cetak" && !(await konfirmasiTema("Ada yang mungkin salah ketik. Mohon dipastikan dulu sebelum dikirim:\n\n" + ketik.map((t) => "• " + _uaEsc(t)).join("\n") + "\n\nBila sudah benar, tekan Sudah Benar, Lanjutkan.", { ikon: "✍️", judul: "Periksa Ketikan", teksYa: "Sudah Benar, Lanjutkan", teksTidak: "Perbaiki Dulu" }))) { qs("sw-teks")?.focus(); return; }
   const info = _swInfoUjian(j, mapelId, kelasId, urai); info.kat = _swKatAktif(mapelId);
   const namaFile = `Soal ${j.jenis === "uts" ? "UTS" : "PAS"} ${_juNamaMapel(mapelId)} Kelas ${_juAngkaKelas(kelasId)}`.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim() + ".docx";
   if (aksi === "cetak") return _swCetak(j, mapelId, kelasId, urai, info);
