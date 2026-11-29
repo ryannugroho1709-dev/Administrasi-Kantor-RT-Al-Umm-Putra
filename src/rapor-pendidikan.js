@@ -46,6 +46,28 @@ const RP_BAWAAN = {
     literasi: { n: "Baik", tren: "naik", sorot: "tertinggi" }, numerasi: { n: "Baik", tren: "naik" }, kualitas: { n: "Baik", tren: "beda" },
     keamanan: { n: "Baik", tren: "turun" }, karakter: { n: "Sedang", tren: "beda", sorot: "perlu" }, kebinekaan: { n: "Baik", tren: "naik" } } } },
 };
+// Saran kegiatan ARKAS (kode referensi BOP Kesetaraan yang ada di aplikasi) untuk tiap indikator + contoh rincian
+const RP_ARKAS = {
+  literasi: ["04.06.14", "02.02.01"], numerasi: ["04.06.22", "03.03.05"], kualitas: ["04.06.23", "04.06.27", "03.04.01"],
+  keamanan: ["03.03.10", "03.03.11", "03.01.03", "05.05.02"], karakter: ["03.03.04", "03.03.14", "03.03.08", "04.06.11"], kebinekaan: ["03.03.04"],
+};
+const RP_ARKAS_ISI = {
+  "04.06.14": "pelatihan/IHT literasi untuk tutor: narasumber, konsumsi, bahan cetak",
+  "02.02.01": "buku bacaan nonteks & pojok baca kelas",
+  "04.06.22": "IHT pembelajaran matematika kontekstual: narasumber, konsumsi",
+  "03.03.05": "remedial & pengayaan: bahan cetak soal, konsumsi bila di luar jam",
+  "04.06.23": "workshop Kurikulum / pembelajaran mendalam untuk tutor",
+  "04.06.27": "pelatihan asesmen & umpan balik",
+  "03.04.01": "supervisi pembelajaran: instrumen, bahan cetak",
+  "03.03.10": "pembentukan & sosialisasi TPPK: spanduk/poster, bahan cetak, konsumsi, narasumber",
+  "03.03.11": "program anti perundungan: sosialisasi murid & wali, kotak aduan, materi cetak",
+  "03.01.03": "MPLS / orientasi tanpa kekerasan: bahan cetak, konsumsi",
+  "05.05.02": "satuan pendidikan aman & ramah anak: rambu/poster, kotak aduan",
+  "03.03.04": "kokurikuler / projek profil lulusan: bahan praktik, konsumsi panen projek",
+  "03.03.14": "pesantren kilat, mabit, kajian adab: konsumsi, narasumber, bahan cetak",
+  "03.03.08": "pembinaan kesiswaan & kepemimpinan (LDK): konsumsi, narasumber",
+  "04.06.11": "parenting / pertemuan wali tentang karakter: narasumber, konsumsi",
+};
 const _rpE = (s) => (typeof escapeHtml === "function" ? escapeHtml(String(s ?? "")) : String(s ?? ""));
 const rpBolehUbah = () => !!((typeof isAdmin === "function" && isAdmin()) || (typeof rkKepalaPkbm === "function" && rkKepalaPkbm()) || (typeof isKepsek === "function" && isKepsek()));
 const _rpJenjangRuang = () => (STATE.ruang === "A" ? "A" : "B");
@@ -68,6 +90,7 @@ async function rpBuka(th, jenjang) {
   rpGambar();
   rpMuatNilai().then(() => { if (STATE.currentPage === "rapor-pend") rpGambarAnalisis(); });
   rpMuatCp().then(() => { if (STATE.currentPage === "rapor-pend") rpGambarAnalisis(); });
+  rpMuatKK().then(() => { if (STATE.currentPage === "rapor-pend") rpGambarAnalisis(); });
 }
 
 // ── Lembar Rapor Pendidikan (meniru tampilan resmi) ──
@@ -126,12 +149,36 @@ function rpGambarAnalisis() {
       <h4>${_rpE(ind.judul)} <span class="rpd-pil kecil ${RP_NILAI[v.n]}">${_rpE(v.n)}</span>${v.tren === "turun" ? `<span class="rpd-tanda turun">↓ turun</span>` : ""}</h4>
       <p class="rpd-arti">${_rpE(ind.arti)}</p>
       <div class="rpd-langkah"><b>Langkah perbaikan</b><ol>${ind.langkah.map((l) => `<li>${_rpE(l)}</li>`).join("")}</ol></div>
+      ${_rpHtmlArkas(ind.id)}
       ${ind.cp.length ? `<div class="rpd-cp"><b>Mapel & CP ${_rpE(J.nama)} (Fase ${J.fase}) yang perlu dipelajari guru</b>${ind.cp.map((c) => _rpHtmlCp(c, J.fase)).join("")}</div>` : ""}
     </div></article>`;
   el.innerHTML = `<div class="rpd-a-kepala"><span class="rpd-label">Identifikasi · Refleksi · Benahi</span><h3>Rencana Peningkatan ${_rpE(J.nama)}</h3><p>Disusun dari hasil Rapor Pendidikan ${th} dan nilai rapor semester berjalan. Bahan rapat guru dan perencanaan pembelajaran (RKT/KOSP).</p></div>
     ${prioritas.length ? `<h4 class="rpd-sub">🎯 Prioritas yang perlu ditingkatkan</h4>${prioritas.map(kartuP).join("")}` : ""}
     ${_rpHtmlNilai()}
     ${pertahankan.length ? `<h4 class="rpd-sub">✅ Sudah baik — pertahankan</h4><div class="rpd-tahan">${pertahankan.map(({ ind, v }) => `<details class="rpd-t"><summary><span class="rpd-pil kecil ${RP_NILAI[v.n]}">${_rpE(v.n)}</span><b>${_rpE(ind.judul)}</b><em>${v.tren === "naik" ? "↑ naik" : v.tren === "beda" ? "alat ukur berbeda" : ""}</em></summary><ol>${ind.langkah.map((l) => `<li>${_rpE(l)}</li>`).join("")}</ol>${ind.cp.length ? ind.cp.map((c) => _rpHtmlCp(c, J.fase)).join("") : ""}</details>`).join("")}</div>` : ""}`;
+}
+// Saran kegiatan ARKAS + status: sudah/belum ada di Kertas Kerja BOSP tahun anggaran berikutnya (semua jenjang)
+function _rpHtmlArkas(id) {
+  const kode = RP_ARKAS[id] || []; if (!kode.length || typeof BSP_KEG === "undefined") return "";
+  const K = RP.kk, thA = RP.th + 1;
+  return `<div class="rpd-arkas"><b>Saran kegiatan yang dianggarkan di ARKAS ${thA}</b><ul>${kode.map((k) => {
+    const keg = BSP_KEG.find((x) => x.kode === k); if (!keg) return "";
+    const ada = K && K.kode[k];
+    return `<li><span class="rpd-kode">${_rpE(k)}</span><div><b>${_rpE(keg.uraian)}</b><small>${_rpE(RP_ARKAS_ISI[k] || "")}</small></div>${!K ? `<em class="rpd-st">memeriksa…</em>` : ada ? `<em class="rpd-st ada" title="${_rpE(ada.ruang.join(", "))}">✓ sudah ada Rp ${Math.round(ada.rp).toLocaleString("id-ID")}</em>` : `<em class="rpd-st belum">belum dianggarkan</em>`}</li>`;
+  }).join("")}</ul></div>`;
+}
+async function rpMuatKK() {
+  const th = RP.th + 1; RP.kk = null;
+  try {
+    const r = await supaSemua.from("kuliah_pengaturan").select("ruang_id,nilai").eq("kunci", "bosp:kk:" + th);
+    const kode = {};
+    (r.data || []).forEach((x) => (typeof _bspBaris === "function" ? _bspBaris(x.nilai) : []).forEach((b) => {
+      const rp = typeof bspTotalBaris === "function" ? bspTotalBaris(b) : 0; if (!rp) return;
+      const o = kode[b.kode] || (kode[b.kode] = { rp: 0, ruang: [] }); o.rp += rp;
+      const nm = typeof _bspNamaRuang === "function" ? _bspNamaRuang(x.ruang_id) : x.ruang_id; if (!o.ruang.includes(nm)) o.ruang.push(nm);
+    }));
+    RP.kk = { th, kode };
+  } catch (e) { console.warn(e); RP.kk = { th, kode: {} }; }
 }
 // elemen CP 2025 sesuai fase (dari berkas JSON CP di aplikasi)
 function _rpHtmlCp(c, fase) {
