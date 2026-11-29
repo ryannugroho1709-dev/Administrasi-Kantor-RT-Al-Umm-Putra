@@ -1,0 +1,346 @@
+// ============================================================
+//  🛤️ LARI JALUR — game untuk soal PILIHAN GANDA & PG KOMPLEKS (Ruang Santri)
+//  • Jalan 3D dengan 2–5 jalur; tiap jalur berujung GERBANG berhuruf (A, B, C, …) = pilihan jawaban.
+//  • Tokoh santri berlari sendiri lalu BERHENTI di depan gerbang → santri bebas membaca soal (tanpa
+//    dikejar waktu), geser kiri/kanan untuk pindah jalur (tokoh melompat), lalu "Lewati Gerbang".
+//  • PG Kompleks: ketuk beberapa jalur → gerbangnya ditandai bendera; saat lewat tokoh melompat zig-zag
+//    melewati semua gerbang yang dipilih.
+//  • BERSAMBUNG: jarak lari, pemandangan, dan bintang tidak diulang tiap soal — jalan terus maju dari soal
+//    ke soal, dan setelah soal terakhir tokoh sampai di TAMAN BERMAIN.
+//  • Kunci jawaban tidak ada di HP → game tidak tahu benar/salah; game hanya cara menjawab.
+//    Format jawaban sama dengan tampilan biasa (S.jawab.pg[no] = indeks asli; S.jawab.pgk[no] = [indeks]).
+//  • Semua gambar (tokoh, gerbang, pohon, masjid, taman) digambar dengan kode → ringan & orisinal.
+// ============================================================
+G2_NAMA.pg.jalur = ["🛤️", "Lari Jalur"];
+G2_NAMA.pgk.jalur = ["🛤️", "Lari Jalur"];
+// keadaan dunia yang BERSAMBUNG antarsoal (tidak direset saat soal berganti)
+const G5 = { W: 0, v: 0, keadaan: "maju", lajurX: null, bintang: 0, ambil: new Set(), tamanW: null, sesi: null, mulaiT: 0 };
+const _g5Hash = (n) => { let h = Math.imul((n | 0) ^ 0x9e3779b9, 2654435761); h ^= h >>> 15; return (h >>> 0) / 4294967296; };
+const _g5Akhwat = () => { try { const m = S.murid || {}; return /^(p|perempuan|akhwat)$/i.test(String(m.jk || m.jenis_kelamin || m.kelamin || "")) || (S.sesi && S.sesi.ruang_id === "Pi"); } catch (e) { return false; } };
+
+const G2_MAIN_JALUR = function (isi, s) {
+  const pgk = s.jenis === "pgk", n = s.urutanOpsi.length, arab = soalArab(s);
+  if (G5.sesi !== (S.sesi && S.sesi.id) + "|" + (S.murid && S.murid.id)) { G5.sesi = (S.sesi && S.sesi.id) + "|" + (S.murid && S.murid.id); G5.W = 0; G5.v = 0; G5.bintang = 0; G5.ambil = new Set(); G5.tamanW = null; }
+  const pilihPgk = () => new Set(S.jawab.pgk[s.no] || []);
+  const lajurAwal = () => { if (pgk) return Math.floor((n - 1) / 2); const k = s.urutanOpsi.indexOf(S.jawab.pg[s.no]); return k >= 0 ? k : Math.floor((n - 1) / 2); };
+  const L = { lajur: lajurAwal(), loncat: 0, urutan: null };
+  if (G5.lajurX === null || G5.lajurN !== n) G5.lajurX = L.lajur; G5.lajurN = n;
+  G5.gerbangW = G5.W + (G5.v > 4 ? 34 : 26); G5.keadaan = "maju"; G5.lewatSoal = false; G5.tamanW = null;
+  const total = S.soal.length, terjawab = () => S.soal.filter((x) => (x.jenis === "pg" ? S.jawab.pg[x.no] !== undefined : x.jenis === "pgk" ? (S.jawab.pgk[x.no] || []).length : false) || (S.jawab.isian && S.jawab.isian[x.no]) || (S.jawab.uraian && S.jawab.uraian[x.no])).length;
+
+  isi.innerHTML = `<div class="g5">
+    <div class="g5-hud"><div class="g5-jejak">${S.soal.map((x, i) => `<i class="${i === S.idx ? "kini" : ""} ${i < S.idx ? "lalu" : ""}"></i>`).join("")}<span class="g5-tokoh-kecil" style="left:${total > 1 ? (S.idx / (total - 1)) * 100 : 0}%">🛤️</span></div>
+      <span class="g5-bintang">⭐ <b id="g5-bintang">${G5.bintang}</b></span></div>
+    <div class="g5-panggung"><canvas id="g5-cv"></canvas><div class="g5-pesan" id="g5-pesan"></div>
+      <div class="g5-akhir" id="g5-akhir" hidden></div></div>
+    <div class="g5-kendali">
+      <button class="g5-arah" data-a="-1" aria-label="Pindah ke jalur kiri">◀</button>
+      <button class="g5-lewat" id="g5-lewat">🏃 Lewati Gerbang</button>
+      <button class="g5-arah" data-a="1" aria-label="Pindah ke jalur kanan">▶</button>
+    </div>
+    <div class="g5-opsi" ${arab ? 'dir="rtl"' : ""}>${s.urutanOpsi.map((asli, k) => `<button data-k="${k}" style="--w:${G2_WARNA[k % G2_WARNA.length]}"><b>${g2Huruf(s, k)}</b><span dir="auto">${fmt(s.o[asli])}${s.og && s.og[asli] ? gambarHTML(s.og[asli]) : ""}</span>${pgk ? `<em class="g5-bendera">🚩</em>` : ""}</button>`).join("")}</div>
+    <p class="g2-tip">${pgk ? "Ketuk jalur atau kartu jawaban — boleh <b>lebih dari satu</b> (gerbangnya diberi 🚩). Lalu tekan <b>Lewati Gerbang</b>: tokoh melompat zig-zag melewati semua pilihanmu." : "Geser kiri/kanan (atau ketuk jalur/kartu) untuk memilih jalur, lalu tekan <b>Lewati Gerbang</b> atau geser ke atas. Tidak ada batas waktu — baca soalnya dulu dengan tenang."}</p></div>`;
+
+  const cv = isi.querySelector("#g5-cv"), ctx = cv.getContext("2d"), tombolLewat = isi.querySelector("#g5-lewat");
+  let Wc = 320, Hc = 260, dpr = 1;
+  function ukur() {
+    Wc = Math.min(isi.clientWidth || 320, 680); Hc = Math.round(Math.max(230, Math.min(330, Wc * 0.62)));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Wc * dpr; cv.height = Hc * dpr; cv.style.width = Wc + "px"; cv.style.height = Hc + "px";
+  }
+  ukur(); g2Dengar(window, "resize", ukur);
+  const pesan = (t, ms) => { const el = isi.querySelector("#g5-pesan"); if (!el) return; el.innerHTML = t; el.classList.add("on"); clearTimeout(pesan.t); pesan.t = setTimeout(() => el.classList.remove("on"), ms || 1400); };
+
+  // ── proyeksi 3D sederhana ──
+  const F = 7, ZMAKS = 90;
+  const H0 = () => Hc * 0.36;
+  const sk = (z) => F / (Math.max(z, -F * 0.6) + F);
+  const yZ = (z) => H0() + (Hc - H0()) * sk(z);
+  const lebarJalan = (z) => Wc * 0.47 * sk(z);
+  const xLajur = (i, z) => Wc / 2 + ((i + 0.5) / n * 2 - 1) * lebarJalan(z) * 0.9;
+  const ZTOKOH = 1.4;
+
+  // ── gambar-gambar ──
+  function langit(now) {
+    const g = ctx.createLinearGradient(0, 0, 0, H0());
+    g.addColorStop(0, "#5ec8ff"); g.addColorStop(1, "#c9f0ff"); ctx.fillStyle = g; ctx.fillRect(0, 0, Wc, H0() + 2);
+    ctx.fillStyle = "#fff6b0"; ctx.beginPath(); ctx.arc(Wc * 0.82, H0() * 0.32, 18, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,236,120,.35)"; ctx.beginPath(); ctx.arc(Wc * 0.82, H0() * 0.32, 28, 0, 7); ctx.fill();
+    for (let i = 0; i < 4; i++) { // awan bergerak pelan
+      const x = ((i * 173 + now * 0.008 + G5.W * 0.6) % (Wc + 160)) - 80, y = 14 + ((i * 37) % 40);
+      ctx.fillStyle = "rgba(255,255,255,.9)";
+      [[0, 0, 14], [14, -6, 17], [30, 0, 13], [16, 5, 13]].forEach(([dx, dy, r]) => { ctx.beginPath(); ctx.arc(Wc - x + dx, y + dy, r, 0, 7); ctx.fill(); });
+    }
+    // bukit jauh + masjid di kejauhan
+    const geser = (G5.W * 0.8) % Wc;
+    ctx.fillStyle = "#8fd694";
+    for (let k = -1; k < 2; k++) { ctx.beginPath(); ctx.moveTo(k * Wc - geser, H0()); for (let x = 0; x <= Wc; x += 20) ctx.lineTo(k * Wc - geser + x, H0() - 16 - Math.sin(x / 60) * 10 - Math.sin(x / 23) * 4); ctx.lineTo(k * Wc - geser + Wc, H0()); ctx.fill(); }
+    const mx = Wc * 0.22 - ((G5.W * 0.3) % (Wc * 1.4)) + Wc * 0.4;
+    if (mx > -40 && mx < Wc + 40) {
+      ctx.fillStyle = "#e9f7ef"; ctx.fillRect(mx - 16, H0() - 22, 32, 22);
+      ctx.fillStyle = "#3fb37f"; ctx.beginPath(); ctx.arc(mx, H0() - 22, 12, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#e9f7ef"; ctx.fillRect(mx + 20, H0() - 38, 6, 38); ctx.fillStyle = "#3fb37f"; ctx.beginPath(); ctx.moveTo(mx + 19, H0() - 38); ctx.lineTo(mx + 23, H0() - 46); ctx.lineTo(mx + 27, H0() - 38); ctx.fill();
+    }
+  }
+  function tanah() {
+    ctx.fillStyle = "#58c46b"; ctx.fillRect(0, H0(), Wc, Hc - H0());
+    // pita rumput & jalan bergaris mengikuti jarak dunia (memberi rasa bergerak)
+    for (let z = ZMAKS; z > -2; z -= 1.5) {
+      const z2 = z - 1.5, y1 = yZ(z), y2 = yZ(z2), w1 = lebarJalan(z), w2 = lebarJalan(z2);
+      const band = Math.floor((G5.W + z) / 3) % 2 === 0;
+      ctx.fillStyle = band ? "#5ccb70" : "#4fbb63"; ctx.fillRect(0, y1, Wc, y2 - y1 + 1);
+      ctx.fillStyle = band ? "#f3d9a6" : "#ecce93";
+      ctx.beginPath(); ctx.moveTo(Wc / 2 - w1, y1); ctx.lineTo(Wc / 2 + w1, y1); ctx.lineTo(Wc / 2 + w2, y2); ctx.lineTo(Wc / 2 - w2, y2); ctx.fill();
+      ctx.fillStyle = band ? "#e2574c" : "#ffffff"; // tepi jalan merah-putih
+      ctx.beginPath(); ctx.moveTo(Wc / 2 - w1 * 1.05, y1); ctx.lineTo(Wc / 2 - w1, y1); ctx.lineTo(Wc / 2 - w2, y2); ctx.lineTo(Wc / 2 - w2 * 1.05, y2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(Wc / 2 + w1, y1); ctx.lineTo(Wc / 2 + w1 * 1.05, y1); ctx.lineTo(Wc / 2 + w2 * 1.05, y2); ctx.lineTo(Wc / 2 + w2, y2); ctx.fill();
+      if (Math.floor((G5.W + z) / 2) % 2 === 0) for (let i = 1; i < n; i++) { // garis jalur putus-putus
+        const t = i / n * 2 - 1; ctx.fillStyle = "rgba(255,255,255,.85)";
+        const a = Wc / 2 + t * w1 * 0.9, b = Wc / 2 + t * w2 * 0.9, tb1 = Math.max(1, 3 * sk(z)), tb2 = Math.max(1, 3 * sk(z2));
+        ctx.beginPath(); ctx.moveTo(a - tb1, y1); ctx.lineTo(a + tb1, y1); ctx.lineTo(b + tb2, y2); ctx.lineTo(b - tb2, y2); ctx.fill();
+      }
+    }
+  }
+  function pohon(x, y, s, jenis) {
+    if (jenis === 0) { // pohon bulat
+      ctx.fillStyle = "#8a5a2b"; ctx.fillRect(x - 4 * s, y - 26 * s, 8 * s, 26 * s);
+      ctx.fillStyle = "#2f9e44"; ctx.beginPath(); ctx.arc(x, y - 36 * s, 20 * s, 0, 7); ctx.fill();
+      ctx.fillStyle = "#40c057"; ctx.beginPath(); ctx.arc(x - 7 * s, y - 42 * s, 11 * s, 0, 7); ctx.fill();
+    } else if (jenis === 1) { // pohon kelapa
+      ctx.strokeStyle = "#a26a33"; ctx.lineWidth = 6 * s; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 8 * s, y - 30 * s, x + 2 * s, y - 58 * s); ctx.stroke();
+      ctx.fillStyle = "#2b8a3e"; for (let a = 0; a < 5; a++) { ctx.save(); ctx.translate(x + 2 * s, y - 58 * s); ctx.rotate(-2.6 + a * 1.1); ctx.beginPath(); ctx.ellipse(18 * s, 0, 20 * s, 5 * s, 0.3, 0, 7); ctx.fill(); ctx.restore(); }
+    } else if (jenis === 2) { // lampu taman
+      ctx.fillStyle = "#495057"; ctx.fillRect(x - 2 * s, y - 50 * s, 4 * s, 50 * s);
+      ctx.fillStyle = "#ffe066"; ctx.beginPath(); ctx.arc(x, y - 52 * s, 6 * s, 0, 7); ctx.fill();
+    } else { // semak berbunga
+      ctx.fillStyle = "#37b24d"; ctx.beginPath(); ctx.ellipse(x, y - 8 * s, 16 * s, 10 * s, 0, 0, 7); ctx.fill();
+      ["#ff6b6b", "#fcc419", "#f783ac"].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x - 8 * s + i * 8 * s, y - 13 * s + (i % 2) * 4 * s, 3 * s, 0, 7); ctx.fill(); });
+    }
+  }
+  function pemandangan(daftar) { // pohon/lampu di kiri-kanan, posisi tetap di dunia
+    const awal = Math.floor(G5.W / 5) * 5;
+    for (let p = awal + ZMAKS; p >= awal; p -= 5) {
+      const z = p - G5.W; if (z < -1 || z > ZMAKS) continue;
+      for (const sisi of [-1, 1]) {
+        const h = _g5Hash(p * 2 + (sisi > 0 ? 1 : 0)); if (h < 0.25) continue;
+        const jenis = Math.floor(_g5Hash(p * 7 + sisi) * 4), jarak = 1.18 + _g5Hash(p * 3 + sisi) * 0.5;
+        daftar.push({ z, gambar: () => pohon(Wc / 2 + sisi * lebarJalan(z) * jarak, yZ(z), sk(z) * 1.6, jenis) });
+      }
+    }
+  }
+  function bintangJalan(daftar) {
+    const awal = Math.floor(G5.W / 7) * 7;
+    for (let p = awal + ZMAKS; p >= awal; p -= 7) {
+      const z = p - G5.W; if (z < 0 || z > ZMAKS || G5.ambil.has(p)) continue;
+      if (Math.abs(p - G5.gerbangW) < 6 || (G5.tamanW && p > G5.tamanW - 8)) continue;
+      const lj = Math.floor(_g5Hash(p * 11) * n), sc = sk(z);
+      daftar.push({ z, gambar: () => {
+        const x = xLajur(lj, z), y = yZ(z) - 16 * sc * 1.6 - Math.sin(performance.now() / 200 + p) * 3 * sc;
+        ctx.save(); ctx.translate(x, y); ctx.scale(sc * 1.6, sc * 1.6); ctx.fillStyle = "#ffd43b"; ctx.strokeStyle = "#f08c00"; ctx.lineWidth = 1.5;
+        ctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 4 : 9, a = -Math.PI / 2 + i * Math.PI / 5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      } });
+      if (z < ZTOKOH + 0.6 && z > ZTOKOH - 0.9 && Math.round(G5.lajurX) === lj && G5.v > 1) { G5.ambil.add(p); G5.bintang++; const b = isi.querySelector("#g5-bintang"); if (b) { b.textContent = G5.bintang; b.parentElement.classList.remove("pop"); void b.offsetWidth; b.parentElement.classList.add("pop"); } }
+    }
+  }
+  function gerbang(daftar) {
+    const z = G5.gerbangW - G5.W; if (z < -1 || z > ZMAKS || G5.tamanW) return;
+    const pil = pgk ? pilihPgk() : null, dipilih = pgk ? null : S.jawab.pg[s.no];
+    for (let k = 0; k < n; k++) daftar.push({ z: z + 0.001 * k, gambar: () => {
+      const sc = sk(z), x = xLajur(k, z), y = yZ(z), w = lebarJalan(z) * 1.8 / n * 0.86, h = 70 * sc * 1.6, warna = G2_WARNA[k % G2_WARNA.length];
+      const aktif = Math.round(G5.lajurX) === k && !pgk, tanda = pgk ? pil.has(s.urutanOpsi[k]) : dipilih === s.urutanOpsi[k];
+      ctx.fillStyle = "rgba(0,0,0,.15)"; ctx.fillRect(x - w / 2, y - 2 * sc, w, 4 * sc);
+      ctx.fillStyle = warna; ctx.fillRect(x - w / 2, y - h, 6 * sc * 1.6, h); ctx.fillRect(x + w / 2 - 6 * sc * 1.6, y - h, 6 * sc * 1.6, h);
+      ctx.beginPath(); ctx.moveTo(x - w / 2, y - h); ctx.quadraticCurveTo(x, y - h - 22 * sc * 1.6, x + w / 2, y - h); ctx.lineTo(x + w / 2, y - h + 10 * sc * 1.6); ctx.quadraticCurveTo(x, y - h - 10 * sc * 1.6, x - w / 2, y - h + 10 * sc * 1.6); ctx.fill();
+      const r = 13 * sc * 1.6; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y - h - 4 * sc, r, 0, 7); ctx.fill();
+      ctx.lineWidth = Math.max(1.5, 3 * sc); ctx.strokeStyle = aktif || tanda ? "#ffd43b" : warna; ctx.stroke();
+      ctx.fillStyle = warna; ctx.font = `800 ${Math.round(r * 1.25)}px system-ui,Arial`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(g2Huruf(s, k), x, y - h - 3 * sc);
+      if (aktif) { ctx.fillStyle = "rgba(255,212,59,.22)"; ctx.fillRect(x - w / 2 + 6 * sc, y - h + 10 * sc, w - 12 * sc, h - 10 * sc); }
+      if (tanda) { ctx.font = `${Math.round(r * 1.3)}px "Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.fillText(pgk ? "🚩" : "✓", x + w / 2, y - h - r); }
+    } });
+  }
+  function taman(daftar) {
+    if (!G5.tamanW) return;
+    const z = G5.tamanW - G5.W; if (z > ZMAKS || z < -3) return;
+    daftar.push({ z: z + 2, gambar: () => {
+      const sc = sk(z) * 1.6, x = Wc / 2, y = yZ(z), t = performance.now() / 600;
+      // gapura taman
+      ctx.fillStyle = "#7048e8"; ctx.fillRect(x - 120 * sc, y - 90 * sc, 12 * sc, 90 * sc); ctx.fillRect(x + 108 * sc, y - 90 * sc, 12 * sc, 90 * sc);
+      ctx.fillStyle = "#ff922b"; ctx.fillRect(x - 126 * sc, y - 112 * sc, 252 * sc, 26 * sc);
+      ctx.fillStyle = "#fff"; ctx.font = `800 ${Math.round(16 * sc)}px system-ui,Arial`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("TAMAN BERMAIN", x, y - 99 * sc);
+      // ayunan
+      const ax = x - 70 * sc; ctx.strokeStyle = "#e03131"; ctx.lineWidth = 4 * sc; ctx.beginPath(); ctx.moveTo(ax - 26 * sc, y); ctx.lineTo(ax, y - 60 * sc); ctx.lineTo(ax + 26 * sc, y); ctx.stroke();
+      const ay = Math.sin(t * 2) * 0.5; ctx.strokeStyle = "#495057"; ctx.lineWidth = 1.5 * sc; ctx.beginPath(); ctx.moveTo(ax, y - 60 * sc); ctx.lineTo(ax + Math.sin(ay) * 40 * sc, y - 60 * sc + Math.cos(ay) * 40 * sc); ctx.stroke();
+      ctx.fillStyle = "#fab005"; ctx.fillRect(ax + Math.sin(ay) * 40 * sc - 7 * sc, y - 60 * sc + Math.cos(ay) * 40 * sc, 14 * sc, 4 * sc);
+      // perosotan
+      const px = x + 60 * sc; ctx.fillStyle = "#1c7ed6"; ctx.fillRect(px, y - 52 * sc, 6 * sc, 52 * sc);
+      ctx.strokeStyle = "#fcc419"; ctx.lineWidth = 7 * sc; ctx.beginPath(); ctx.moveTo(px + 3 * sc, y - 50 * sc); ctx.quadraticCurveTo(px + 30 * sc, y - 40 * sc, px + 50 * sc, y - 2 * sc); ctx.stroke();
+      // balon
+      ["#ff6b6b", "#4dabf7", "#69db7c", "#ffd43b"].forEach((c, i) => { const bx = x + (i - 1.5) * 30 * sc, by = y - 140 * sc - Math.sin(t + i) * 6 * sc; ctx.strokeStyle = "#868e96"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx, by + 12 * sc); ctx.lineTo(bx, by + 34 * sc); ctx.stroke(); ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(bx, by, 9 * sc, 12 * sc, 0, 0, 7); ctx.fill(); });
+    } });
+  }
+  function tokoh(now) {
+    const z = ZTOKOH, sc = sk(z) * 1.75, lari = G5.v > 0.5, fase = now / 85;
+    let lompat = 0;
+    if (L.loncat > 0) lompat = Math.sin((1 - L.loncat / 0.32) * Math.PI) * 26 * sc;
+    if (G5.keadaan === "selesai") lompat = Math.abs(Math.sin(now / 220)) * 18 * sc;
+    const x = Wc / 2 + ((G5.lajurX + 0.5) / n * 2 - 1) * lebarJalan(z) * 0.9, y = yZ(z) - lompat, akhwat = _g5Akhwat();
+    ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(x, yZ(z), 16 * sc * (1 - lompat / (80 * sc)), 5 * sc, 0, 0, 7); ctx.fill();
+    const kaki = lari ? Math.sin(fase) : 0;
+    ctx.strokeStyle = "#343a40"; ctx.lineWidth = 6 * sc; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x - 5 * sc, y - 20 * sc); ctx.lineTo(x - 5 * sc - kaki * 7 * sc, y - 2 * sc); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 5 * sc, y - 20 * sc); ctx.lineTo(x + 5 * sc + kaki * 7 * sc, y - 2 * sc); ctx.stroke();
+    // badan (dari belakang): baju koko hijau / gamis ungu untuk akhwat
+    ctx.fillStyle = akhwat ? "#7950f2" : "#2b9348";
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 13 * sc, y - (akhwat ? 50 : 46) * sc, 26 * sc, (akhwat ? 40 : 28) * sc, 7 * sc) : ctx.rect(x - 13 * sc, y - 46 * sc, 26 * sc, 28 * sc); ctx.fill();
+    ctx.strokeStyle = akhwat ? "#7950f2" : "#2b9348"; ctx.lineWidth = 5 * sc;
+    ctx.beginPath(); ctx.moveTo(x - 12 * sc, y - 42 * sc); ctx.lineTo(x - 19 * sc + kaki * 6 * sc, y - 26 * sc); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 12 * sc, y - 42 * sc); ctx.lineTo(x + 19 * sc - kaki * 6 * sc, y - 26 * sc); ctx.stroke();
+    ctx.fillStyle = "#ffd43b"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 9 * sc, y - 44 * sc, 18 * sc, 16 * sc, 4 * sc) : ctx.rect(x - 9 * sc, y - 44 * sc, 18 * sc, 16 * sc); ctx.fill(); // tas
+    if (akhwat) { ctx.fillStyle = "#e599f7"; ctx.beginPath(); ctx.arc(x, y - 58 * sc, 13 * sc, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 13 * sc, y - 58 * sc); ctx.lineTo(x - 15 * sc, y - 44 * sc); ctx.lineTo(x + 15 * sc, y - 44 * sc); ctx.lineTo(x + 13 * sc, y - 58 * sc); ctx.fill(); }
+    else { ctx.fillStyle = "#3d2a1e"; ctx.beginPath(); ctx.arc(x, y - 57 * sc, 11 * sc, 0, 7); ctx.fill(); ctx.fillStyle = "#212529"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 11 * sc, y - 70 * sc, 22 * sc, 9 * sc, 3 * sc) : ctx.rect(x - 11 * sc, y - 70 * sc, 22 * sc, 9 * sc); ctx.fill(); }
+    if (lari && Math.floor(now / 120) % 2 && L.loncat <= 0) { ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.arc(x - 10 * sc, yZ(z) + 2, 4 * sc, 0, 7); ctx.arc(x + 9 * sc, yZ(z) + 3, 3 * sc, 0, 7); ctx.fill(); }
+  }
+
+  // ── jalannya permainan ──
+  function setLajur(k, lompat) {
+    k = Math.max(0, Math.min(n - 1, k));
+    if (k !== L.lajur && lompat !== false) L.loncat = 0.32;
+    L.lajur = k; segarkan();
+  }
+  function lewat() {
+    if (G5.keadaan === "lewat" || G5.keadaan === "taman" || G5.keadaan === "selesai") return;
+    if (pgk) {
+      const p = [...pilihPgk()].map((a) => s.urutanOpsi.indexOf(a)).filter((k) => k >= 0);
+      if (!p.length) { pesan("Tandai dulu minimal satu jalur 🚩", 1500); return; }
+      p.sort((a, b) => Math.abs(a - L.lajur) - Math.abs(b - L.lajur)); L.urutan = p;
+    }
+    G5.keadaan = "lewat"; tombolLewat.disabled = true;
+  }
+  function lolosGerbang() {
+    G5.lewatSoal = true;
+    if (pgk) { const arr = [...pilihPgk()].sort((a, b) => a - b); if (arr.length) S.jawab.pgk[s.no] = arr; }
+    else S.jawab.pg[s.no] = s.urutanOpsi[L.lajur];
+    berubah(); segarkan();
+    pesan(pgk ? `🎉 Melewati ${(S.jawab.pgk[s.no] || []).length} gerbang` : `🎉 Kamu memilih <b>${g2Huruf(s, L.lajur)}</b>`, 1300);
+    g2Konfeti(cv);
+    if (S.idx >= S.soal.length - 1) { G5.tamanW = G5.W + 30; G5.keadaan = "taman"; }
+    else g2Lanjut(900);
+  }
+  function sampaiTaman() {
+    G5.keadaan = "selesai"; G5.v = 0;
+    const el = isi.querySelector("#g5-akhir"), sudah = terjawab();
+    el.hidden = false;
+    el.innerHTML = `<div><b>🎉 Sampai di Taman Bermain!</b><span>⭐ ${G5.bintang} bintang terkumpul · ${sudah} dari ${total} soal sudah dijawab</span>
+      ${sudah < total ? `<small>Masih ada ${total - sudah} soal belum dijawab — geser ke soal itu dulu ya.</small>` : `<small>Periksa lagi jawabanmu, lalu kirim.</small>`}
+      <div class="g5-akhir-tombol">${typeof tanyaKirim === "function" ? `<button class="g5-kirim" onclick="tanyaKirim()">📨 Periksa & Kirim</button>` : ""}<button class="g5-lagi" onclick="G5.keadaan='maju';tampilSoal()">↩️ Ubah Jawaban</button></div></div>`;
+    g2Konfeti(cv); setTimeout(() => g2Konfeti(cv), 500);
+  }
+  function segarkan() {
+    const p = pgk ? pilihPgk() : null;
+    isi.querySelectorAll(".g5-opsi > button").forEach((b) => { const k = +b.dataset.k, asli = s.urutanOpsi[k]; b.classList.toggle("on", pgk ? p.has(asli) : S.jawab.pg[s.no] === asli); b.classList.toggle("lajur", k === L.lajur); });
+  }
+  function tandaiPgk(k) {
+    const asli = s.urutanOpsi[k], p = pilihPgk(); p.has(asli) ? p.delete(asli) : p.add(asli);
+    const arr = [...p].sort((a, b) => a - b); if (arr.length) S.jawab.pgk[s.no] = arr; else delete S.jawab.pgk[s.no];
+    berubah(); setLajur(k); segarkan();
+  }
+  let last = performance.now();
+  function putar(now) {
+    if (!cv.isConnected) return;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!document.hidden) {
+      // kecepatan: maju → berhenti di depan gerbang; lewat → kencang melewati; taman → pelan berhenti
+      // berhenti mulus: kecepatan maksimum ditentukan sisa jarak (v = √(2·a·jarak)) → melambat wajar sampai titik henti
+      const rem = (titik) => Math.max(0, titik - G5.W), REM = 9;
+      let target = 0;
+      if (G5.keadaan === "maju") target = Math.min(13, Math.sqrt(2 * REM * rem(G5.gerbangW - 6.5)));
+      else if (G5.keadaan === "lewat") target = 15;
+      else if (G5.keadaan === "taman") target = Math.min(11, Math.sqrt(2 * REM * rem(G5.tamanW - 2)));
+      G5.v = target > G5.v ? G5.v + (target - G5.v) * Math.min(1, dt * 2.6) : target;
+      G5.W += G5.v * dt;
+      if (G5.keadaan === "maju" && rem(G5.gerbangW - 6.5) < 0.05) { G5.v = 0; G5.keadaan = "tunggu"; tombolLewat.disabled = false; tombolLewat.classList.add("siap"); }
+      if (G5.keadaan === "lewat") {
+        // PG Kompleks: zig-zag ke tiap jalur pilihan sebelum gerbang
+        if (L.urutan && L.urutan.length) { const sisa = G5.gerbangW - G5.W; const idx = Math.min(L.urutan.length - 1, Math.max(0, Math.floor((6.5 - sisa) / (6.5 / L.urutan.length)))); if (L.lajur !== L.urutan[idx]) setLajur(L.urutan[idx]); }
+        if (!G5.lewatSoal && G5.W >= G5.gerbangW - ZTOKOH + 0.2) lolosGerbang();
+      }
+      if (G5.keadaan === "taman" && G5.tamanW - G5.W <= 2.05) sampaiTaman();
+      if (L.loncat > 0) L.loncat = Math.max(0, L.loncat - dt);
+      G5.lajurX += (L.lajur - G5.lajurX) * Math.min(1, dt * 12);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    langit(now); tanah();
+    const daftar = []; pemandangan(daftar); bintangJalan(daftar); gerbang(daftar); taman(daftar);
+    daftar.filter((o) => o.z > ZTOKOH).sort((a, b) => b.z - a.z).forEach((o) => o.gambar());
+    tokoh(now);
+    daftar.filter((o) => o.z <= ZTOKOH).sort((a, b) => b.z - a.z).forEach((o) => o.gambar());
+    G2.raf = requestAnimationFrame(putar);
+  }
+  // keadaan tombol saat soal dibuka
+  tombolLewat.disabled = true;
+  G2.raf = requestAnimationFrame((t) => { last = t; putar(t); });
+  segarkan();
+
+  // ── kendali: geser, ketuk jalur, tombol, keyboard, kartu jawaban ──
+  isi.querySelectorAll(".g5-arah").forEach((b) => g2Dengar(b, "click", () => { if (G5.keadaan === "lewat") return; setLajur(L.lajur + Number(b.dataset.a) * (arab ? -1 : 1)); }));
+  g2Dengar(tombolLewat, "click", lewat);
+  isi.querySelectorAll(".g5-opsi > button").forEach((b) => g2Dengar(b, "click", () => { if (G5.keadaan === "lewat") return; const k = +b.dataset.k; if (pgk) tandaiPgk(k); else setLajur(k); }));
+  let awal = null;
+  g2Dengar(cv, "pointerdown", (e) => { awal = [e.clientX, e.clientY, performance.now()]; });
+  g2Dengar(cv, "pointerup", (e) => {
+    if (!awal || G5.keadaan === "lewat") return; const dx = e.clientX - awal[0], dy = e.clientY - awal[1]; awal = null;
+    if (Math.abs(dy) > 40 && dy < 0 && Math.abs(dy) > Math.abs(dx)) { lewat(); return; }
+    if (Math.abs(dx) > 30) { setLajur(L.lajur + Math.sign(dx)); return; }
+    // ketuk: pilih jalur di posisi ketukan
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, z = ZTOKOH + 2, w = lebarJalan(z) * 0.9;
+    const k = Math.floor(((x - Wc / 2) / w + 1) / 2 * n);
+    if (k >= 0 && k < n) { if (pgk) tandaiPgk(k); else setLajur(k); }
+  });
+  g2Dengar(cv, "touchmove", (e) => { if (awal) e.preventDefault(); }, { passive: false });
+  g2Dengar(document, "keydown", (e) => {
+    if (e.target && e.target.matches && e.target.matches("input,textarea,select")) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); if (G5.keadaan !== "lewat") setLajur(L.lajur + (e.key === "ArrowRight" ? 1 : -1)); }
+    else if (e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); if (pgk && e.key === " ") tandaiPgk(L.lajur); else lewat(); }
+  }, true);
+};
+G2_MAIN.jalur = G2_MAIN_JALUR;
+
+(function gayaLariJalur() {
+  const st = document.createElement("style");
+  st.textContent = `
+  .g2w-jalur .g2-isi{padding:0}
+  .g5{display:flex;flex-direction:column;gap:10px;padding:10px 12px 12px;background:linear-gradient(180deg,#eef9ff,#fff 60%)}
+  .g5-hud{display:flex;align-items:center;gap:12px}
+  .g5-jejak{position:relative;flex:1;display:flex;justify-content:space-between;align-items:center;height:24px;padding:0 6px;background:#fff;border-radius:99px;box-shadow:inset 0 0 0 1.5px #d0ebff}
+  .g5-jejak::before{content:"";position:absolute;left:10px;right:10px;top:50%;height:3px;background:repeating-linear-gradient(90deg,#74c0fc 0 8px,transparent 8px 14px);transform:translateY(-50%)}
+  .g5-jejak i{position:relative;width:9px;height:9px;border-radius:50%;background:#dee2e6;z-index:1}.g5-jejak i.lalu{background:#40c057}.g5-jejak i.kini{background:#fab005;box-shadow:0 0 0 4px rgba(250,176,5,.3)}
+  .g5-tokoh-kecil{position:absolute;top:-14px;transform:translateX(-50%);font-size:16px;transition:left .6s cubic-bezier(.22,1,.36,1);margin-left:6px}
+  .g5-bintang{font-weight:800;background:#fff9db;border:1.5px solid #ffe066;border-radius:99px;padding:3px 12px;color:#e67700;white-space:nowrap}
+  .g5-bintang.pop{animation:g5Pop .35s ease}@keyframes g5Pop{50%{transform:scale(1.25)}}
+  .g5-panggung{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 10px 24px -14px rgba(13,59,102,.55);touch-action:none;align-self:center;max-width:100%}
+  .g5-panggung canvas{display:block}
+  .g5-pesan{position:absolute;left:50%;top:14px;transform:translate(-50%,-10px);background:rgba(17,24,39,.82);color:#fff;font-weight:700;font-size:14px;padding:7px 14px;border-radius:99px;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
+  .g5-pesan.on{opacity:1;transform:translate(-50%,0)}
+  .g5-akhir{position:absolute;inset:0;display:grid;place-items:center;background:rgba(255,255,255,.25);backdrop-filter:blur(1.5px)}
+  .g5-akhir>div{background:#fff;border-radius:18px;padding:16px 18px;text-align:center;box-shadow:0 14px 30px -12px rgba(0,0,0,.35);max-width:88%;animation:g5Masuk .45s cubic-bezier(.22,1,.36,1)}
+  @keyframes g5Masuk{from{opacity:0;transform:translateY(18px) scale(.94)}}
+  .g5-akhir b{display:block;font-size:18px;margin-bottom:4px}.g5-akhir span{display:block;font-size:13.5px;color:#495057}.g5-akhir small{display:block;margin-top:6px;color:#868e96}
+  .g5-akhir-tombol{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+  .g5-akhir-tombol button{border:0;border-radius:12px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer}.g5-kirim{background:#2b9348;color:#fff}.g5-lagi{background:#e7f5ff;color:#1864ab}
+  .g5-kendali{display:grid;grid-template-columns:56px 1fr 56px;gap:8px}
+  .g5-arah{border:0;border-radius:14px;background:#e7f5ff;color:#1864ab;font-size:22px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #a5d8ff}
+  .g5-arah:active{transform:translateY(2px);box-shadow:0 1px 0 #a5d8ff}
+  .g5-lewat{border:0;border-radius:14px;padding:12px;font:inherit;font-size:16px;font-weight:800;color:#fff;background:linear-gradient(180deg,#40c057,#2b9348);box-shadow:0 4px 0 #1e6b33;cursor:pointer}
+  .g5-lewat:disabled{filter:grayscale(.7);opacity:.55;cursor:default}
+  .g5-lewat.siap:not(:disabled){animation:g5Denyut 1.4s ease-in-out infinite}@keyframes g5Denyut{50%{transform:scale(1.03);box-shadow:0 4px 0 #1e6b33,0 0 0 6px rgba(64,192,87,.25)}}
+  .g5-opsi{display:grid;gap:7px}
+  .g5-opsi>button{position:relative;display:flex;gap:10px;align-items:flex-start;text-align:start;border:2px solid color-mix(in srgb,var(--w) 30%,#fff);background:#fff;border-radius:14px;padding:9px 12px;font:inherit;cursor:pointer;transition:transform .15s,border-color .15s,background .15s}
+  .g5-opsi>button b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--w);font-weight:800}
+  .g5-opsi>button span{flex:1;line-height:1.45}
+  .g5-opsi>button.lajur{border-color:var(--w);transform:translateX(4px)}
+  .g5-opsi>button.on{background:color-mix(in srgb,var(--w) 12%,#fff);border-color:var(--w);box-shadow:0 0 0 3px color-mix(in srgb,var(--w) 22%,transparent)}
+  .g5-bendera{display:none;font-style:normal;position:absolute;right:10px;top:8px}.g5-opsi>button.on .g5-bendera{display:block}
+  @media (prefers-reduced-motion:reduce){.g5-lewat.siap{animation:none}}
+  `;
+  document.head.appendChild(st);
+})();
