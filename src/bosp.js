@@ -251,7 +251,7 @@ function _bspGambar() {
         <td class="bsp-uraian" title="${_bspE(b.uraian)}">${_bspE(b.uraian)}</td><td>${b.otomatis ? "—" : _bspE(x.jml)}</td><td>${b.otomatis ? "—" : _bspE(x.sat || "")}</td>
         <td>${b.otomatis ? "—" : bspRp(x.harga ?? b.harga)}</td><td><b>${bspRp(bspTotalBulan(b, BSP.bulan))}</b></td>
         <td>${b.otomatis ? '<small class="bsp-oto" title="Diisi Bendahara di ruang Pengelola">Otomatis</small>' : `<button class="bsp-titik" ${ubah ? "" : "disabled"} onclick="bspMenuAksi(event,'${b.id}')">···</button>`}</td></tr>`; }).join("") || `<tr><td colspan="10" class="bsp-kosong">${baris.length ? `Tidak ada kegiatan di bulan ${BSP_BULAN[BSP.bulan - 1]}${cari ? " yang cocok" : ""}.` : `Belum ada kegiatan. Klik <b>+ Tambah Kegiatan</b> untuk mulai menyusun.`}</td></tr>`}
-    </tbody></table></div>
+    </tbody>${_bspKakiTotal(9, tampil.reduce((t, b) => t + bspTotalBulan(b, BSP.bulan), 0), `Total ${BSP_BULAN[BSP.bulan - 1]}`, 1)}</table></div>
   </div>`;
 }
 function bspCari() { BSP.cariBuka = !BSP.cariBuka; BSP.cari = ""; _bspGambar(); setTimeout(() => qs("bsp-cari")?.focus(), 0); }
@@ -534,14 +534,7 @@ function _bspGambarGab() {
       ${bend ? `<div><button class="btn btn-accent btn-sm" onclick="bspSimpanPagu()">Simpan Pagu</button></div>` : ""}</div>
     <div class="bsp-ruang-grid">${kartuRuang}${_bspKartuPengelola(bend)}</div>
     <div class="card"><h4 style="margin-top:0">Pemeriksaan Juknis (dari Total Pagu PKBM)</h4><div class="bsp-cek-baris">${cek("Honor", h.honor, 40, "maks")}${cek("Buku", h.buku, 10, "min")}${cek("Sarpras", h.sarpras, 20, "maks")}<span class="bsp-cek">Sudah dianggarkan ${bspRp(h.tot)} dari ${bspRp(total)}</span></div></div>
-    <div class="bsp-saring"><select onchange="BSP.f.ruang=this.value;_bspGambarGab()"><option value="">Semua Ruang</option>${[...BSP_RUANG, "Pg"].map((r) => `<option value="${r}" ${f.ruang === r ? "selected" : ""}>${_bspE(_bspNamaRuang(r))}</option>`).join("")}</select>
-      <select onchange="BSP.f.bulan=+this.value;_bspGambarGab()"><option value="0">Semua Bulan</option>${BSP_BULAN.map((n, i) => `<option value="${i + 1}" ${f.bulan === i + 1 ? "selected" : ""}>${n}</option>`).join("")}</select><span>${tampil.length} uraian</span></div>
-    <div class="table-wrap bsp-tabel-wrap"><table class="bsp-tabel"><thead><tr><th>No</th><th>Ruang</th><th>Program Kegiatan</th><th>Kegiatan</th><th>Rekening Belanja</th><th>Kode Rekening</th><th>Uraian</th><th>Volume</th><th>Harga Satuan</th><th>Total</th></tr></thead><tbody>
-      ${tampil.map((b, i) => { const p = bspProgram(b.kode), bl = f.bulan ? [f.bulan] : Object.keys(b.bulan || {}).map(Number), vol = bl.reduce((s, m) => s + ((b.bulan || {})[m] ? Number(b.bulan[m].jml) || 0 : 0), 0), tot = bl.reduce((s, m) => s + bspTotalBulan(b, m), 0);
-        return `<tr><td>${i + 1}</td><td>${_bspE(_bspNamaRuang(b.ruang))}</td><td class="bsp-prog" style="--pw:${p[1]}">${_bspE(p[0])}</td><td><small>${_bspE(b.kode)}</small> ${_bspE(b.kegiatan)}</td><td><i class="bsp-jenis" style="--jw:${(BSP_JENIS[b.jenis] || BSP_JENIS.barang)[1]}"></i>${_bspE(b.rek)}</td>
-          <td>${bend ? `<input class="bsp-kode-rek" value="${_bspE(b.kodeRek)}" placeholder="5.1.02.…" onchange="bspSimpanKodeRek('${b.ruang}','${b.id}',this.value)">` : _bspE(b.kodeRek || "—")}</td>
-          <td class="bsp-uraian" title="${_bspE(b.uraian)}">${_bspE(b.uraian)}<small>${bl.map((m) => BSP_BULAN[m - 1].slice(0, 3)).join(", ")}</small></td><td>${vol} ${_bspE(Object.values(b.bulan || {})[0]?.sat || "")}</td><td>${bspRp(b.harga)}</td><td><b>${bspRp(tot)}</b></td></tr>`; }).join("") || `<tr><td colspan="10" class="bsp-kosong">Belum ada usulan dari ruang.</td></tr>`}
-    </tbody></table></div></div>`;
+    ${_bspHtmlTabelGab(semua, tampil, bend)}</div>`;
 }
 function _bspCekPagu() {
   const v = (id) => _bspAngka(qs(id)?.value), total = v("bsp-p-total"), bagi = BSP_RUANG.reduce((a, r) => a + v("bsp-p-" + r), 0), el = qs("bsp-p-cek"); if (!el) return;

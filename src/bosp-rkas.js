@@ -108,6 +108,8 @@ async function rkBuka(th, ruang) {
   const diPg = STATE.ruang === "Pg";
   if (diPg ? !_rkBolehLihatSemua() : !_rkBoleh()) { toast(diPg ? "Draft RKAS jenjang dapat dilihat Bendahara / Admin." : "Draft RKAS disusun oleh Admin, Admin Pendamping, Bendahara jenjang, dan Penyelenggara ruang ini.", "warn"); return; }
   RK.th = th || RK.th || (typeof _bspTahunAwal === "function" ? _bspTahunAwal() : new Date().getFullYear());
+  // Ruang Pengelola: bawaan Gabungan 3 Jenjang (baca saja), bisa dipilih per jenjang
+  if (diPg && typeof rkBukaGabungan === "function" && (ruang === "gab" || (!ruang && (!RK.ruang || RK.ruang === "gab" || RK.ruang === "Pg")))) return rkBukaGabungan(RK.th);
   RK.ruang = diPg ? (ruang || (RK.ruang && RK.ruang !== "Pg" ? RK.ruang : "Pa")) : STATE.ruang;
   RK.baca = diPg;
   const sec = _rgBukaHal("bsp-rkas", "Draft RKAS", `<div class="card"><div class="rg-memuat">Memuat Draft RKAS…</div></div>`);
@@ -132,7 +134,7 @@ function _rkGambar() {
         <div class="rkx-hero-chip">
           <span>${_rkIk('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')} Tahun
             <select onchange="rkBuka(+this.value,RK.ruang)">${[th - 1, th, th + 1].map((y) => `<option ${y === th ? "selected" : ""}>${y}</option>`).join("")}</select></span>
-          ${RK.baca ? `<span>${_rkIk('<path d="M3 21h18M5 21V8l7-5 7 5v13"/>')} Jenjang <select onchange="rkBuka(RK.th,this.value)">${["A", "Pa", "Pi"].map((r) => `<option value="${r}" ${r === RK.ruang ? "selected" : ""}>${_rkE(typeof _bspNamaRuang === "function" ? _bspNamaRuang(r) : r)}</option>`).join("")}</select></span>` : ""}
+          ${RK.baca ? `<span>${_rkIk('<path d="M3 21h18M5 21V8l7-5 7 5v13"/>')} Jenjang <select onchange="rkBuka(RK.th,this.value)"><option value="gab">Gabungan 3 Jenjang</option>${["A", "Pa", "Pi"].map((r) => `<option value="${r}" ${r === RK.ruang ? "selected" : ""}>${_rkE(typeof _bspNamaRuang === "function" ? _bspNamaRuang(r) : r)}</option>`).join("")}</select></span>` : ""}
           <span>${_rkIk('<path d="M4 6h16M4 12h16M4 18h10"/>')} <b>${_rkKel().length}</b> kelompok · <b>${_rkItem().length}</b> rincian</span>
         </div>
       </div>
