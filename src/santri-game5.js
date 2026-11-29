@@ -25,7 +25,10 @@ const G2_MAIN_JALUR = function (isi, s) {
   const lajurAwal = () => { if (pgk) return Math.floor((n - 1) / 2); const k = s.urutanOpsi.indexOf(S.jawab.pg[s.no]); return k >= 0 ? k : Math.floor((n - 1) / 2); };
   const L = { lajur: lajurAwal(), loncat: 0, urutan: null };
   if (G5.lajurX === null || G5.lajurN !== n) G5.lajurX = L.lajur; G5.lajurN = n;
+  const mundur = G5.idxLalu != null && S.idx < G5.idxLalu && G5.sesiIdx === G5.sesi;
+  G5.idxLalu = S.idx; G5.sesiIdx = G5.sesi;
   G5.gerbangW = G5.W + (G5.v > 4 ? 34 : 26); G5.keadaan = "maju"; G5.lewatSoal = false; G5.tamanW = null;
+  if (mundur) { G5.keadaan = "mundur"; G5.mundurT = 1.7; G5.tandaW = G5.W + 5; G5.tandaNo = S.idx + 1; }
   const total = S.soal.length, terjawab = () => S.soal.filter((x) => (x.jenis === "pg" ? S.jawab.pg[x.no] !== undefined : x.jenis === "pgk" ? (S.jawab.pgk[x.no] || []).length : false) || (S.jawab.isian && S.jawab.isian[x.no]) || (S.jawab.uraian && S.jawab.uraian[x.no])).length;
 
   isi.innerHTML = `<div class="g5">
@@ -34,9 +37,7 @@ const G2_MAIN_JALUR = function (isi, s) {
     <div class="g5-panggung"><canvas id="g5-cv"></canvas><div class="g5-pesan" id="g5-pesan"></div>
       <div class="g5-akhir" id="g5-akhir" hidden></div></div>
     <div class="g5-kendali">
-      <button class="g5-arah" data-a="-1" aria-label="Pindah ke jalur kiri">◀</button>
       <button class="g5-lewat" id="g5-lewat">🏃 Lewati Gerbang</button>
-      <button class="g5-arah" data-a="1" aria-label="Pindah ke jalur kanan">▶</button>
     </div>
     <div class="g5-opsi" ${arab ? 'dir="rtl"' : ""}>${s.urutanOpsi.map((asli, k) => `<button data-k="${k}" style="--w:${G2_WARNA[k % G2_WARNA.length]}"><b>${g2Huruf(s, k)}</b><span dir="auto">${fmt(s.o[asli])}${s.og && s.og[asli] ? gambarHTML(s.og[asli]) : ""}</span>${pgk ? `<em class="g5-bendera">🚩</em>` : ""}</button>`).join("")}</div>
     <p class="g2-tip">${pgk ? "Ketuk jalur atau kartu jawaban (atau <b>A</b>/<b>D</b> lalu <b>S</b>) — boleh <b>lebih dari satu</b> (gerbangnya diberi 🚩). Lalu tekan <b>Lewati Gerbang</b>: tokoh melompat zig-zag melewati semua pilihanmu." : "Geser kiri/kanan (atau ketuk jalur/kartu, atau tombol <b>A</b>/<b>D</b>) untuk memilih jalur, lalu tekan <b>Lewati Gerbang</b>, geser ke atas, atau tombol <b>W</b>. Tidak ada batas waktu — baca soalnya dulu dengan tenang."}</p></div>`;
@@ -206,6 +207,17 @@ const G2_MAIN_JALUR = function (isi, s) {
       }
     } });
   }
+  function papanBalik(daftar) {
+    if (G5.tandaW == null) return;
+    const z = G5.tandaW - G5.W; if (z < 0.5 || z > ZMAKS) { if (G5.keadaan !== "mundur" && z > 40) G5.tandaW = null; return; }
+    daftar.push({ z, gambar: () => {
+      const sc = sk(z) * 1.6, x = Wc / 2, y = yZ(z), w = lebarJalan(z) * 0.95;
+      ctx.fillStyle = "#e8590c"; ctx.fillRect(x - w, y - 78 * sc, 7 * sc, 78 * sc); ctx.fillRect(x + w - 7 * sc, y - 78 * sc, 7 * sc, 78 * sc);
+      ctx.fillStyle = "#fd7e14"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w - 4 * sc, y - 104 * sc, w * 2 + 8 * sc, 28 * sc, 8 * sc) : ctx.rect(x - w, y - 104 * sc, w * 2, 28 * sc); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = `800 ${Math.max(8, Math.round(13 * sc))}px system-ui,Arial`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(`↩ KEMBALI KE SOAL ${G5.tandaNo}`, x, y - 90 * sc);
+    } });
+  }
   function tokoh(now) {
     const z = ZTOKOH, sc = sk(z) * 1.75, lari = G5.v > 0.5, fase = now / 85;
     let lompat = 0;
@@ -217,15 +229,22 @@ const G2_MAIN_JALUR = function (isi, s) {
     ctx.strokeStyle = "#343a40"; ctx.lineWidth = 6 * sc; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(x - 5 * sc, y - 20 * sc); ctx.lineTo(x - 5 * sc - kaki * 7 * sc, y - 2 * sc); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x + 5 * sc, y - 20 * sc); ctx.lineTo(x + 5 * sc + kaki * 7 * sc, y - 2 * sc); ctx.stroke();
-    // badan (dari belakang): baju koko hijau / gamis ungu untuk akhwat
+    const depan = G5.keadaan === "mundur";
+    // badan: baju koko hijau / gamis ungu untuk akhwat
     ctx.fillStyle = akhwat ? "#7950f2" : "#2b9348";
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 13 * sc, y - (akhwat ? 50 : 46) * sc, 26 * sc, (akhwat ? 40 : 28) * sc, 7 * sc) : ctx.rect(x - 13 * sc, y - 46 * sc, 26 * sc, 28 * sc); ctx.fill();
     ctx.strokeStyle = akhwat ? "#7950f2" : "#2b9348"; ctx.lineWidth = 5 * sc;
     ctx.beginPath(); ctx.moveTo(x - 12 * sc, y - 42 * sc); ctx.lineTo(x - 19 * sc + kaki * 6 * sc, y - 26 * sc); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x + 12 * sc, y - 42 * sc); ctx.lineTo(x + 19 * sc - kaki * 6 * sc, y - 26 * sc); ctx.stroke();
-    ctx.fillStyle = "#ffd43b"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 9 * sc, y - 44 * sc, 18 * sc, 16 * sc, 4 * sc) : ctx.rect(x - 9 * sc, y - 44 * sc, 18 * sc, 16 * sc); ctx.fill(); // tas
+    if (!depan) { ctx.fillStyle = "#ffd43b"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 9 * sc, y - 44 * sc, 18 * sc, 16 * sc, 4 * sc) : ctx.rect(x - 9 * sc, y - 44 * sc, 18 * sc, 16 * sc); ctx.fill(); } // tas di punggung
+    else { ctx.strokeStyle = "#ffd43b"; ctx.lineWidth = 2.5 * sc; ctx.beginPath(); ctx.moveTo(x - 8 * sc, y - 46 * sc); ctx.lineTo(x - 6 * sc, y - 30 * sc); ctx.moveTo(x + 8 * sc, y - 46 * sc); ctx.lineTo(x + 6 * sc, y - 30 * sc); ctx.stroke(); } // tali tas
     if (akhwat) { ctx.fillStyle = "#e599f7"; ctx.beginPath(); ctx.arc(x, y - 58 * sc, 13 * sc, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 13 * sc, y - 58 * sc); ctx.lineTo(x - 15 * sc, y - 44 * sc); ctx.lineTo(x + 15 * sc, y - 44 * sc); ctx.lineTo(x + 13 * sc, y - 58 * sc); ctx.fill(); }
-    else { ctx.fillStyle = "#3d2a1e"; ctx.beginPath(); ctx.arc(x, y - 57 * sc, 11 * sc, 0, 7); ctx.fill(); ctx.fillStyle = "#212529"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 11 * sc, y - 70 * sc, 22 * sc, 9 * sc, 3 * sc) : ctx.rect(x - 11 * sc, y - 70 * sc, 22 * sc, 9 * sc); ctx.fill(); }
+    else { ctx.fillStyle = depan ? "#f1c27d" : "#3d2a1e"; ctx.beginPath(); ctx.arc(x, y - 57 * sc, 11 * sc, 0, 7); ctx.fill(); ctx.fillStyle = "#212529"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 11 * sc, y - 70 * sc, 22 * sc, 9 * sc, 3 * sc) : ctx.rect(x - 11 * sc, y - 70 * sc, 22 * sc, 9 * sc); ctx.fill(); }
+    if (depan) { // wajah: mata & senyum (akhwat: wajah di dalam jilbab)
+      if (akhwat) { ctx.fillStyle = "#f1c27d"; ctx.beginPath(); ctx.ellipse(x, y - 57 * sc, 8 * sc, 9 * sc, 0, 0, 7); ctx.fill(); }
+      ctx.fillStyle = "#212529"; ctx.beginPath(); ctx.arc(x - 4 * sc, y - 58 * sc, 1.6 * sc, 0, 7); ctx.arc(x + 4 * sc, y - 58 * sc, 1.6 * sc, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#c92a2a"; ctx.lineWidth = 1.6 * sc; ctx.beginPath(); ctx.arc(x, y - 55 * sc, 4 * sc, 0.2, Math.PI - 0.2); ctx.stroke();
+    }
     if (G5.keadaan === "selesai") { // topi wisuda saat tiba di kampus impian
       const ty = y - (akhwat ? 70 : 72) * sc;
       ctx.fillStyle = "#212529"; ctx.beginPath(); ctx.moveTo(x - 18 * sc, ty); ctx.lineTo(x, ty - 7 * sc); ctx.lineTo(x + 18 * sc, ty); ctx.lineTo(x, ty + 7 * sc); ctx.fill();
@@ -291,11 +310,17 @@ const G2_MAIN_JALUR = function (isi, s) {
       // berhenti mulus: kecepatan maksimum ditentukan sisa jarak (v = √(2·a·jarak)) → melambat wajar sampai titik henti
       const rem = (titik) => Math.max(0, titik - G5.W), REM = 9;
       let target = 0;
-      if (G5.keadaan === "maju") target = Math.min(13, Math.sqrt(2 * REM * rem(G5.gerbangW - 6.5)));
+      if (G5.keadaan === "mundur") {
+        G5.mundurT -= dt;
+        const k = G5.mundurT > 1.3 ? (1.7 - G5.mundurT) / 0.4 : G5.mundurT > 0.4 ? 1 : Math.max(0, G5.mundurT / 0.4); // naik–tahan–turun
+        G5.v = -11 * k; G5.W += G5.v * dt;
+        if (G5.mundurT <= 0) { G5.keadaan = "maju"; G5.v = 0; G5.gerbangW = G5.W + 22; }
+      }
+      if (G5.keadaan === "mundur") target = null;
+      else if (G5.keadaan === "maju") target = Math.min(13, Math.sqrt(2 * REM * rem(G5.gerbangW - 6.5)));
       else if (G5.keadaan === "lewat") target = 15;
       else if (G5.keadaan === "taman") target = Math.min(11, Math.sqrt(2 * REM * rem(G5.tamanW - 2)));
-      G5.v = target > G5.v ? G5.v + (target - G5.v) * Math.min(1, dt * 2.6) : target;
-      G5.W += G5.v * dt;
+      if (target !== null) { G5.v = target > G5.v ? G5.v + (target - G5.v) * Math.min(1, dt * 2.6) : target; G5.W += G5.v * dt; }
       if (G5.keadaan === "maju" && rem(G5.gerbangW - 6.5) < 0.05) { G5.v = 0; G5.keadaan = "tunggu"; tombolLewat.disabled = false; tombolLewat.classList.add("siap"); }
       if (G5.keadaan === "lewat") {
         // PG Kompleks: zig-zag ke tiap jalur pilihan sebelum gerbang
@@ -308,7 +333,7 @@ const G2_MAIN_JALUR = function (isi, s) {
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     langit(now); tanah();
-    const daftar = []; pemandangan(daftar); bintangJalan(daftar); gerbang(daftar); taman(daftar);
+    const daftar = []; pemandangan(daftar); bintangJalan(daftar); if (G5.keadaan !== "mundur") gerbang(daftar); taman(daftar); papanBalik(daftar);
     daftar.filter((o) => o.z > ZTOKOH).sort((a, b) => b.z - a.z).forEach((o) => o.gambar());
     tokoh(now);
     daftar.filter((o) => o.z <= ZTOKOH).sort((a, b) => b.z - a.z).forEach((o) => o.gambar());
@@ -316,12 +341,12 @@ const G2_MAIN_JALUR = function (isi, s) {
   }
   // keadaan tombol saat soal dibuka
   tombolLewat.disabled = true;
+  if (G5.keadaan === "mundur") setTimeout(() => pesan(`↩️ Putar balik ke soal ${S.idx + 1}…`, 1500), 30);
   G2.raf = requestAnimationFrame((t) => { last = t; putar(t); });
   segarkan();
 
   // ── kendali: geser, ketuk jalur, tombol, keyboard, kartu jawaban ──
-  const bolehUbah = () => G5.keadaan !== "lewat" && G5.keadaan !== "taman" && G5.keadaan !== "selesai";
-  isi.querySelectorAll(".g5-arah").forEach((b) => g2Dengar(b, "click", () => { if (!bolehUbah()) return; setLajur(L.lajur + Number(b.dataset.a) * (arab ? -1 : 1), true, true); }));
+  const bolehUbah = () => G5.keadaan !== "lewat" && G5.keadaan !== "taman" && G5.keadaan !== "selesai" && G5.keadaan !== "mundur";
   g2Dengar(tombolLewat, "click", lewat);
   isi.querySelectorAll(".g5-opsi > button").forEach((b) => g2Dengar(b, "click", () => { if (!bolehUbah()) return; const k = +b.dataset.k; if (pgk) tandaiPgk(k); else setLajur(k, true, true); }));
   // jalur di titik ketukan: kedalaman (z) dihitung balik dari tinggi ketukan → ketuk gerbang yang jauh pun tepat
@@ -376,7 +401,7 @@ G2_MAIN.jalur = G2_MAIN_JALUR;
   .g5-akhir b{display:block;font-size:18px;margin-bottom:4px}.g5-akhir span{display:block;font-size:13.5px;color:#495057}.g5-akhir small{display:block;margin-top:6px;color:#868e96}
   .g5-akhir-tombol{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
   .g5-akhir-tombol button{border:0;border-radius:12px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer}.g5-kirim{background:#2b9348;color:#fff}.g5-lagi{background:#e7f5ff;color:#1864ab}
-  .g5-kendali{display:grid;grid-template-columns:56px 1fr 56px;gap:8px}
+  .g5-kendali{display:grid;grid-template-columns:1fr;gap:8px}
   .g5-arah{border:0;border-radius:14px;background:#e7f5ff;color:#1864ab;font-size:22px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #a5d8ff}
   .g5-arah:active{transform:translateY(2px);box-shadow:0 1px 0 #a5d8ff}
   .g5-lewat{border:0;border-radius:14px;padding:12px;font:inherit;font-size:16px;font-weight:800;color:#fff;background:linear-gradient(180deg,#40c057,#2b9348);box-shadow:0 4px 0 #1e6b33;cursor:pointer}
@@ -393,7 +418,7 @@ G2_MAIN.jalur = G2_MAIN_JALUR;
   body.mode-penuh.layar-soal .g5{height:100%;padding:6px 6px 6px;gap:6px}
   body.mode-penuh.layar-soal .g5-panggung{flex:1 1 0;min-height:150px;width:100%;align-self:stretch}
   body.mode-penuh.layar-soal .g5-panggung canvas{position:absolute;inset:0}
-  body.mode-penuh.layar-soal .g5-kendali{grid-template-columns:48px 1fr 48px;gap:6px}
+  body.mode-penuh.layar-soal .g5-kendali{gap:6px}
   body.mode-penuh.layar-soal .g5-lewat{padding:9px;font-size:15px}
   body.mode-penuh.layar-soal .g5-opsi{grid-template-columns:1fr 1fr;gap:5px}
   body.mode-penuh.layar-soal .g5-opsi>button{padding:6px 8px;gap:7px;font-size:13.5px;border-radius:12px}

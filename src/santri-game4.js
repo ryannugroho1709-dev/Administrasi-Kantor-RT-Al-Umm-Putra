@@ -170,8 +170,7 @@ const G2_MAIN_PETI = function (isi, s) {
   isi.innerHTML = `<div class="g4-hud"><span id="g4-skor"></span><span class="ket">Cari peti, buka, jawab. Selesai? Datangi 👳 Ustadz untuk mengumpulkan.</span></div>
     <div class="g4-layar"><canvas id="g4-cv"></canvas><div class="g4-pesan" id="g4-pesan"></div></div>
     <div class="g4-aksibar" id="g4-aksibar"></div>
-    <div class="g2-dpad g4-dpad"><button data-d="0,-1">▲</button><button data-d="-1,0">◀</button><button data-d="1,0">▶</button><button data-d="0,1">▼</button></div>
-    <p class="g2-tip">Ketuk peti di peta → tokohmu berjalan sendiri ke sana. Tiap peti terjawab = 💰 ${EMAS_PETI} gold untuk belanja di 🏪 Toko Al Umm. Waspada lubang jebakan! 🕳️</p>`;
+    <p class="g2-tip">Ketuk/klik tempat tujuan di peta → tokohmu berjalan sendiri ke sana (di laptop juga bisa tombol panah atau <b>W A S D</b>). Tiap peti terjawab = 💰 ${EMAS_PETI} gold untuk belanja di 🏪 Toko Al Umm. Waspada lubang jebakan! 🕳️</p>`;
   const cv = isi.querySelector("#g4-cv"), ctx = cv.getContext("2d");
   const VW = 13, VH = 10;
   let T = 24, dpr = 1;
@@ -438,7 +437,10 @@ const G2_MAIN_PETI = function (isi, s) {
     { const X = PINTU[0] * T, Y = PINTU[1] * T;
       if (st.pintuTangga) { ctx.fillStyle = "#1c1917"; ctx.fillRect(X + T * 0.1, Y + T * 0.15, T * 0.8, T * 0.7); ctx.fillStyle = "#a16207"; ctx.fillRect(X + T * 0.18, Y, T * 0.12, T); ctx.fillRect(X + T * 0.7, Y, T * 0.12, T); for (let r = 0; r < 4; r++) ctx.fillRect(X + T * 0.18, Y + T * (0.12 + r * 0.24), T * 0.64, T * 0.08); }
       else { ctx.fillStyle = "#0c0a09"; ctx.beginPath(); ctx.ellipse(X + T / 2, Y + T / 2, T * 0.44, T * 0.32, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#44403c"; ctx.fillRect(X + T * 0.12, Y + T * 0.78, T * 0.76, T * 0.06);
-        ctx.font = `${Math.round(T * 0.42)}px system-ui`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪜", X + T / 2, Y - T * 0.3 + Math.sin(now / 300) * T * 0.06); } }
+        if (Math.hypot(P.x - PINTU[0], P.y - PINTU[1]) <= 2.6) ikonDekat("🪜", X + T / 2, Y - T * 0.35, now, st.inv.tangga ? "#16a34a" : "#f59e0b"); } }
+    // ikon 🎣 di tepi kolam hanya saat tokoh mendekat
+    { let best = null, m = 2.6; for (let yy = Math.round(P.y) - 3; yy <= Math.round(P.y) + 3; yy++) for (let xx = Math.round(P.x) - 3; xx <= Math.round(P.x) + 3; xx++) if (g[yy] && g[yy][xx] === 2) { const dd = Math.hypot(xx - P.x, yy - P.y); if (dd < m) { m = dd; best = [xx, yy]; } }
+      if (best && !pancingAktif) ikonDekat("🎣", best[0] * T + T / 2, best[1] * T - T * 0.1, now, st.inv.pancing ? "#0ea5e9" : "#f59e0b"); }
     // kios Toko Al Umm
     g4Kotak(ctx, T, TK[0] * T, TK[1] * T - T * 0.1, G4_TOKO);
     // pelampung pancing
@@ -564,6 +566,13 @@ const G2_MAIN_PETI = function (isi, s) {
   }
   const dekatAir = () => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g[Math.round(P.y) + dy] && g[Math.round(P.y) + dy][Math.round(P.x) + dx] === 2);
   let pancingAktif = null; // pelampung di air { x, y, t }
+  function ikonDekat(ik, cx, cy, now, warna) {
+    const r = T * (0.36 + Math.sin(now / 220) * 0.03), y = cy + Math.sin(now / 300) * T * 0.06;
+    ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.strokeStyle = warna; ctx.lineWidth = Math.max(2, T * 0.09);
+    ctx.beginPath(); ctx.arc(cx, y, r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.35, y + r * 0.85); ctx.lineTo(cx, y + r * 1.35); ctx.lineTo(cx + r * 0.35, y + r * 0.85); ctx.fillStyle = warna; ctx.fill();
+    ctx.font = `${Math.round(T * 0.42)}px "Segoe UI Emoji","Noto Color Emoji",system-ui`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ik, cx, y + 1);
+  }
   function mancing() {
     if (pancingAktif) return;
     if (!st.inv.pancing) { pesan(`🎣 Beli pancing di Toko Al Umm (${HARGA.pancing} gold)`, 2000); return; }
@@ -689,14 +698,11 @@ const G2_MAIN_PETI = function (isi, s) {
   g2Dengar(cv, "pointerdown", (e) => { awal = [e.clientX, e.clientY]; geser = false; });
   g2Dengar(cv, "pointermove", (e) => { if (!awal) return; const dx = e.clientX - awal[0], dy = e.clientY - awal[1]; if (Math.max(Math.abs(dx), Math.abs(dy)) > 18) { geser = true; P.jalur = []; P.mau = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]; awal = [e.clientX, e.clientY]; } });
   g2Dengar(cv, "pointerup", (e) => { if (!geser) keTujuan(e); else P.mau = [0, 0]; awal = null; });
-  isi.querySelectorAll(".g4-dpad button").forEach((b) => {
-    const d = b.dataset.d.split(",").map(Number);
-    g2Dengar(b, "pointerdown", (e) => { e.preventDefault(); P.jalur = []; P.mau = d; });
-    ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => g2Dengar(b, ev, () => { if (P.mau[0] === d[0] && P.mau[1] === d[1]) P.mau = [0, 0]; }));
-  });
-  const peta2 = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
-  g2Dengar(document, "keydown", (e) => { const d = peta2[e.key]; if (!d || (e.target && e.target.matches && e.target.matches("input,textarea,select"))) return; e.preventDefault(); P.jalur = []; P.mau = d; }, true);
-  g2Dengar(document, "keyup", (e) => { const d = peta2[e.key]; if (d && P.mau[0] === d[0] && P.mau[1] === d[1]) P.mau = [0, 0]; }, true);
+  // keyboard: panah & W A S D (tidak aktif saat sedang mengetik jawaban)
+  const peta2 = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
+  const tombolArah = (e) => peta2[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  g2Dengar(document, "keydown", (e) => { const d = tombolArah(e); if (!d || (e.target && e.target.matches && e.target.matches("input,textarea,select")) || document.querySelector("#g4-panel, .g4-dlg")) return; e.preventDefault(); P.jalur = []; P.mau = d; }, true);
+  g2Dengar(document, "keyup", (e) => { const d = tombolArah(e); if (d && P.mau[0] === d[0] && P.mau[1] === d[1]) P.mau = [0, 0]; }, true);
   g2Dengar(window, "resize", ukur);
   // peti yang sedang dibuka sebelum digambar ulang (mis. setelah menyalakan keyboard Arab) dibuka lagi
   if (st.buka != null) { const k = uraian.findIndex((x) => x.s.no === st.buka); if (k >= 0) setTimeout(() => bukaPeti(k), 60); }

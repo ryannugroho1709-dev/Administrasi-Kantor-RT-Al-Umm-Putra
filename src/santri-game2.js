@@ -154,9 +154,8 @@ const G2_MAIN_LABIRIN = function (isi, s) {
   const dipilih = S.jawab.pg[s.no];
   isi.innerHTML = `<div class="g2-lab-hud"><span id="g2-lab-waktu">⏳ 30</span><span id="g2-lab-ket">Lari ke huruf jawabanmu! Awas ${hewan}</span><span id="g2-lab-tangkap"></span></div>
     <div class="g2-lab-panggung"><canvas id="g2-lab"></canvas><div class="g2-lab-pesan" id="g2-lab-pesan"></div></div>
-    <div class="g2-dpad"><button data-d="0,-1">▲</button><button data-d="-1,0">◀</button><button data-d="1,0">▶</button><button data-d="0,1">▼</button></div>
     <div class="g2-lab-opsi" ${soalArab(s) ? 'dir="rtl"' : ""}>${s.urutanOpsi.map((asli, k) => `<div class="${dipilih === asli ? "on" : ""}" style="--w:${G2_WARNA[k % G2_WARNA.length]}"><b>${g2Huruf(s, k)}</b><span dir="auto">${fmt(s.o[asli])}${s.og && s.og[asli] ? gambarHTML(s.og[asli]) : ""}</span></div>`).join("")}</div>
-    <p class="g2-tip">Geser layar / tombol panah untuk berlari. Sampai di huruf = memilih jawaban itu. Tertangkap? Kembali ke tengah, jawaban tidak berkurang.</p>`;
+    <p class="g2-tip">Ketuk/klik tempat tujuan di labirin → tokoh berlari sendiri ke sana. Bisa juga geser layar, tombol panah, atau <b>W A S D</b>. Sampai di huruf = memilih jawaban itu. Tertangkap? Kembali ke tengah, jawaban tidak berkurang.</p>`;
   const cv = isi.querySelector("#g2-lab"), ctx = cv.getContext("2d");
   let T = 20, dpr = 1;
   const latar = document.createElement("canvas");
@@ -196,7 +195,14 @@ const G2_MAIN_LABIRIN = function (isi, s) {
         cekSampai(); if (selesai) return;
         // huruf di jalan tembus: tokoh BERHENTI di atasnya (kecuali sedang menahan arah) → pilih dengan diam sebentar
         const kH = pos.findIndex((p) => p[0] === P.x && p[1] === P.y);
-        if (kH >= 0 && !(P.mau[0] || P.mau[1])) { if (P.dir[0] || P.dir[1]) pesan(`Diam sebentar untuk memilih <b>${g2Huruf(s, kH)}</b> · geser untuk lewat`, 1200); P.dir = [0, 0]; return; }
+        if (kH >= 0 && !P.tujuan && !(P.mau[0] || P.mau[1])) { if (P.dir[0] || P.dir[1]) pesan(`Diam sebentar untuk memilih <b>${g2Huruf(s, kH)}</b> · geser untuk lewat`, 1200); P.dir = [0, 0]; return; }
+        if (P.tujuan) { // jalan otomatis: pilih tetangga yang makin dekat ke tujuan
+          if (P.x === P.tujuan[0] && P.y === P.tujuan[1]) { P.tujuan = null; P.mau = [0, 0]; P.dir = [0, 0]; return; }
+          const d = P.jarakTujuan; let best = null, m = d[P.y][P.x];
+          for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = P.x + ax, ny = P.y + ay; if (buka(nx, ny) && d[ny][nx] >= 0 && d[ny][nx] < m) { m = d[ny][nx]; best = [ax, ay]; } }
+          if (!best) { P.tujuan = null; P.mau = [0, 0]; P.dir = [0, 0]; return; }
+          P.mau = best;
+        }
         const [mx, my] = P.mau, [cx, cy] = P.dir;
         if ((mx || my) && buka(P.x + mx, P.y + my)) P.dir = [mx, my];
         else if (!((cx || cy) && buka(P.x + cx, P.y + cy))) { P.dir = [0, 0]; return; }
@@ -259,6 +265,7 @@ const G2_MAIN_LABIRIN = function (isi, s) {
       ctx.save(); ctx.translate(x * T + T / 2, y * T + T / 2 - lompat); ctx.scale(-hadap, 1);
       ctx.globalAlpha = 1; ctx.fillStyle = "#000"; ctx.font = `${Math.round(T * 0.95)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(e, 0, 0); ctx.restore();
     };
+    if (P.tujuan && tandaKetuk) { const a = Math.max(0.25, 1 - (now - tandaKetuk.t) / 900); ctx.strokeStyle = `rgba(37,99,235,${a})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(P.tujuan[0] * T + T / 2, P.tujuan[1] * T + T / 2, T * (0.25 + ((now / 500) % 1) * 0.25), 0, 7); ctx.stroke(); }
     // cincin pengisi saat diam di atas huruf
     if (diamT > 0) { ctx.strokeStyle = "#fde047"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(P.x * T + T / 2, P.y * T + T / 2, T * 0.62, -Math.PI / 2, -Math.PI / 2 + (diamT / 0.6) * Math.PI * 2); ctx.stroke(); }
     const gerakP = P.dir[0] || P.dir[1] ? Math.abs(Math.sin(now / 90)) * T * 0.12 : 0;
@@ -294,7 +301,17 @@ const G2_MAIN_LABIRIN = function (isi, s) {
   }
   G2.raf = requestAnimationFrame((t) => { last = t; putar(t); });
   // kendali: geser layar, tombol panah layar, keyboard
-  const arah = (d) => { P.mau = d; };
+  const arah = (d) => { P.tujuan = null; P.mau = d; };
+  function keTujuan(px, py) {
+    const r = cv.getBoundingClientRect(); let x = Math.floor((px - r.left) / (r.width / W)), y = Math.floor((py - r.top) / (r.height / H));
+    if (!(g[y] && g[y][x] === 0)) { // ketuk dinding → petak jalan terdekat
+      let best = null, m = 9; for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) if (g[yy] && g[yy][xx] === 0) { const dd = Math.abs(xx - x) + Math.abs(yy - y); if (dd < m) { m = dd; best = [xx, yy]; } }
+      if (!best) return; [x, y] = best;
+    }
+    P.tujuan = [x, y]; P.jarakTujuan = g2Jarak(g, x, y); P.mau = [0, 0];
+    tandaKetuk = { x, y, t: performance.now() };
+  }
+  let tandaKetuk = null;
   let awal = null;
   g2Dengar(cv, "touchstart", (e) => { const t = e.touches[0]; awal = [t.clientX, t.clientY]; }, { passive: true });
   g2Dengar(cv, "touchmove", (e) => {
@@ -302,7 +319,9 @@ const G2_MAIN_LABIRIN = function (isi, s) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return;
     e.preventDefault(); arah(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]); awal = [t.clientX, t.clientY];
   }, { passive: false });
-  isi.querySelectorAll(".g2-dpad button").forEach((b) => { const d = b.dataset.d.split(",").map(Number); g2Dengar(b, "pointerdown", (e) => { e.preventDefault(); arah(d); }); });
+  let tekan = null;
+  g2Dengar(cv, "pointerdown", (e) => { tekan = [e.clientX, e.clientY]; });
+  g2Dengar(cv, "pointerup", (e) => { if (!tekan) return; const dx = e.clientX - tekan[0], dy = e.clientY - tekan[1]; tekan = null; if (Math.hypot(dx, dy) < 14) keTujuan(e.clientX, e.clientY); });
   g2Dengar(document, "keydown", (e) => {
     const peta = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
     const d = peta[e.key]; if (!d || (e.target && e.target.matches && e.target.matches("input,textarea,select"))) return; e.preventDefault(); e.stopPropagation(); arah(d);
