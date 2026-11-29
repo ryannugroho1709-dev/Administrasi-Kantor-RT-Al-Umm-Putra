@@ -469,7 +469,7 @@ async function swBuatUlangSemua() {
         const hasil = await _swBuatDocx({ kat: info.kat, uts: _swJenisUts(j), sem: _swSemester(j), paket: _swPaket(kelasId), teks: d.teks, info });
         const namaFile = d.nama_file || `Soal ${_juNamaMapel(mapelId)} Kelas ${_juAngkaKelas(kelasId)}.docx`;
         const bk = await uaSimpanBerkasSoal(new File([hasil.blob], namaFile, { type: hasil.blob.type }), j, `Soal ${_juNamaMapel(mapelId)} Kelas ${_juAngkaKelas(kelasId)} · dirapikan`);
-        UA.data = await _kvGabung("ujian:soal:" + j.id, { [kunci]: { file_url: bk.url, drive_id: bk.drive_id || null, dirapikan: new Date().toISOString(), dirapikanOleh: STATE.guruNama || "" } });
+        UA.data = await _kvGabung("ujian:soal:" + j.id, { [kunci]: { file_url: bk.url, drive_id: bk.drive_id || null, file_url_lama: d.file_url_lama || d.file_url, drive_id_lama: d.drive_id_lama || d.drive_id || null, dirapikan: new Date().toISOString(), dirapikanOleh: STATE.guruNama || "" } });
         ok++;
       } catch (e) { console.error(e); gagal.push(`${_juNamaMapel(mapelId)} Kelas ${_juAngkaKelas(kelasId)}`); }
       const lbl = document.getElementById("gl-label-text"); if (lbl) lbl.textContent = `Merapikan Word… ${ok + gagal.length}/${daftar.length}`;
