@@ -1,0 +1,88 @@
+/* ============================================================
+   DRAFT RKAS GABUNGAN — gaya laporan keuangan
+   Angka rata kanan & lebar sama (tabular), garis tipis, subtotal kelompok, total bergaris ganda,
+   ikhtisar di atas, komposisi per jenjang, grafik kebutuhan per bulan.
+   ============================================================ */
+.gbx{--gx-tinta:var(--text-primary,#0f172a);--gx-redup:var(--text-secondary,#64748b);--gx-garis:var(--border-soft,#e2e8f0);
+  --gx-dasar:var(--surface,#fff);--gx-lembut:color-mix(in srgb,var(--gx-tinta) 3.5%,var(--gx-dasar));--gx-hijau:#15803d;--gx-aksen:#0f3d2e;
+  color:var(--gx-tinta);font-variant-numeric:tabular-nums lining-nums;display:flex;flex-direction:column;gap:14px;padding-bottom:24px}
+.gbx-kepala{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:4px 2px 14px;border-bottom:1px solid var(--gx-garis)}
+.gbx-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gx-redup)}
+.gbx-kepala h2{margin:4px 0 4px;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.gbx-kepala h2 span{color:var(--gx-redup);font-weight:600}
+.gbx-kepala p{margin:0;max-width:640px;font-size:13px;color:var(--gx-redup);line-height:1.5}
+.gbx-pilih{display:flex;gap:8px;flex-wrap:wrap}
+.gbx-pilih label{display:flex;flex-direction:column;gap:3px;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--gx-redup)}
+.gbx-pilih select{font:inherit;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--gx-tinta);background:var(--gx-dasar);border:1px solid var(--gx-garis);border-radius:9px;padding:7px 30px 7px 11px;cursor:pointer}
+
+/* Ikhtisar */
+.gbx-ikhtisar{display:grid;grid-template-columns:1.25fr 1fr 1fr 1.6fr;border:1px solid var(--gx-garis);border-radius:14px;background:var(--gx-dasar);overflow:hidden}
+.gbx-angka,.gbx-komposisi{padding:16px 18px;border-right:1px solid var(--gx-garis);min-width:0}
+.gbx-komposisi{border-right:0}
+.gbx-angka span,.gbx-komposisi>span{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gx-redup)}
+.gbx-angka b{display:block;margin:6px 0 3px;font-size:21px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.gbx-angka.utama b{font-size:25px;color:var(--gx-aksen)}
+.gbx-angka small{font-size:12px;color:var(--gx-redup)}
+.gbx-angka.minus b{color:#b91c1c}
+.gbx-batang{display:flex;height:10px;border-radius:99px;overflow:hidden;margin:10px 0 10px;background:var(--gx-lembut)}
+.gbx-batang i{display:block;height:100%;transition:width .5s cubic-bezier(.22,1,.36,1)}
+.gbx-komposisi ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.gbx-komposisi li{display:grid;grid-template-columns:10px 1fr auto;align-items:baseline;gap:4px 8px;font-size:12.5px}
+.gbx-komposisi li i{width:9px;height:9px;border-radius:3px;align-self:center}
+.gbx-komposisi li b{font-weight:700;text-align:right}
+.gbx-komposisi li em{grid-column:2/4;font-style:normal;font-size:11px;color:var(--gx-redup);margin-top:-3px}
+
+/* Grafik per bulan */
+.gbx-bulanan{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:92px;padding:12px 14px 8px;border:1px solid var(--gx-garis);border-radius:14px;background:var(--gx-dasar)}
+.gbx-bulanan button{all:unset;cursor:pointer;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}
+.gbx-bulanan i{display:block;width:72%;max-width:34px;border-radius:5px 5px 2px 2px;background:color-mix(in srgb,var(--gx-aksen) 22%,var(--gx-dasar));transition:background .25s,height .5s cubic-bezier(.22,1,.36,1)}
+.gbx-bulanan span{font-size:10.5px;font-weight:600;color:var(--gx-redup)}
+.gbx-bulanan button:hover i{background:color-mix(in srgb,var(--gx-aksen) 45%,var(--gx-dasar))}
+.gbx-bulanan button.aktif i{background:var(--gx-aksen)}.gbx-bulanan button.aktif span{color:var(--gx-tinta);font-weight:800}
+.gbx-tab{margin-top:-4px}
+
+/* Tabel laporan */
+.gbx-wadah{border:1px solid var(--gx-garis);border-radius:14px;background:var(--gx-dasar);overflow:auto}
+.gbx-tabel{width:100%;min-width:860px;border-collapse:collapse;font-size:13px}
+.gbx-tabel col.c-ur{width:auto}.gbx-tabel col.c-vol{width:76px}.gbx-tabel col.c-sat{width:78px}.gbx-tabel col.c-hrg{width:112px}.gbx-tabel col.c-rg{width:118px}.gbx-tabel col.c-jml{width:132px}
+.gbx-tabel th,.gbx-tabel td{padding:9px 12px;text-align:right;white-space:nowrap;vertical-align:baseline}
+.gbx-tabel .kiri{text-align:left}
+.gbx-tabel thead th{position:sticky;top:0;z-index:1;background:var(--gx-dasar);font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--gx-redup);border-bottom:1.5px solid var(--gx-tinta)}
+.gbx-titik{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:1px}
+.gbx-kel-h th,.gbx-kel-h td{background:var(--gx-lembut);font-weight:800;border-top:1px solid var(--gx-garis);border-bottom:1px solid var(--gx-garis);padding-top:11px;padding-bottom:11px}
+.gbx-kel-h th small{font-weight:600;color:var(--gx-redup);margin-left:6px;font-size:11px}
+.gbx-kel-h td.jml small{display:block;font-weight:600;color:var(--gx-redup);font-size:10.5px}
+.gbx-kel tr:not(.gbx-kel-h) td{border-bottom:1px solid color-mix(in srgb,var(--gx-garis) 65%,transparent)}
+.gbx-kel tr:not(.gbx-kel-h):hover td{background:color-mix(in srgb,#3b82f6 5%,var(--gx-dasar))}
+.gbx-tabel td.ur{white-space:normal;padding-left:26px;font-weight:500}
+.gbx-tabel td.ur small{display:block;font-size:11px;color:var(--gx-redup);margin-top:2px}
+.gbx-tabel td.sat{color:var(--gx-redup)}
+.gbx-tabel td.rg{color:color-mix(in srgb,var(--gx-tinta) 82%,var(--gx-redup))}
+.gbx-tabel td.jml{font-weight:700}
+.gbx-tabel tr.oto td{color:var(--gx-redup);font-style:italic}
+.gbx-tabel tfoot th,.gbx-tabel tfoot td{font-weight:800;font-size:13.5px;border-top:1.5px solid var(--gx-tinta);padding-top:12px;padding-bottom:12px;background:var(--gx-dasar)}
+.gbx-tabel tfoot th small{font-weight:600;font-size:11px;color:var(--gx-redup);margin-left:6px}
+.gbx-tabel tfoot td.total{color:var(--gx-hijau);font-size:15.5px;border-bottom:3px double var(--gx-hijau)}
+.gbx-kosong{text-align:center!important;color:var(--gx-redup);padding:36px!important}
+.gbx-catatan{margin:0;font-size:11.5px;color:var(--gx-redup)}
+
+/* HP: ikhtisar bertumpuk, tabel digeser dengan kolom uraian tetap terlihat */
+@media (max-width:900px){
+  .gbx-ikhtisar{grid-template-columns:1fr 1fr}
+  .gbx-angka.utama{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--gx-garis)}
+  .gbx-komposisi{grid-column:1/-1;border-top:1px solid var(--gx-garis)}
+  .gbx-angka:nth-child(3){border-right:0}
+}
+@media (max-width:640px){
+  .gbx-kepala h2{font-size:20px}
+  .gbx-angka b{font-size:18px}.gbx-angka.utama b{font-size:22px}
+  .gbx-bulanan{height:78px;gap:3px;padding:10px 8px 6px}.gbx-bulanan span{font-size:9.5px}
+  .gbx-tabel{font-size:12.5px}
+  .gbx-tabel th:first-child,.gbx-tabel td:first-child{position:sticky;left:0;z-index:1;background:var(--gx-dasar);box-shadow:1px 0 0 var(--gx-garis);min-width:170px;max-width:200px}
+  .gbx-kel-h th:first-child{background:var(--gx-lembut)}
+  .gbx-tabel thead th:first-child{z-index:2}
+}
+/* tabel laporan ini tidak diubah menjadi kartu di HP (beda dari tabel Kertas Kerja) */
+.gbx .gbx-tabel,.gbx .gbx-tabel thead,.gbx .gbx-tabel tbody,.gbx .gbx-tabel tfoot,.gbx .gbx-tabel tr{display:revert}
+.gbx .gbx-tabel th,.gbx .gbx-tabel td{display:table-cell}
+.gbx .gbx-tabel td::before{content:none!important}

@@ -217,39 +217,111 @@ function _rkItemJenjang(r) {
 }
 function _rkGambarGabungan() {
   const sec = qs("page-rg"); if (!sec || STATE.currentPage !== "bsp-rkas" || RK.ruang !== "gab") return;
-  const th = RK.th, m = RK.gabBulan || 0, semua = ["A", "Pa", "Pi"].flatMap((r) => _rkItemJenjang(r));
+  const R = ["A", "Pa", "Pi"], th = RK.th, m = RK.gabBulan || 0, semua = R.flatMap((r) => _rkItemJenjang(r));
   const nilai = (x) => (m ? Number(x.perBulan[m]) || 0 : x.jumlah);
-  // gabung: tagihan per jenis; lainnya kelompok + uraian + satuan + harga sama
-  const peta = new Map();
+  const nm = (r) => _rkE(typeof _bspNamaRuang === "function" ? _bspNamaRuang(r) : r);
+  const warna = (r) => (typeof rgRuang === "function" && rgRuang(r) && rgRuang(r).warna) || { A: "#0f766e", Pa: "#1d4ed8", Pi: "#be185d" }[r];
+  const rp = (n) => (Math.round(n) ? Math.round(n).toLocaleString("id-ID") : "–");
+  // kelompok (nama disamakan antarjenjang) → baris gabungan
+  const kel = new Map();
   semua.forEach((x) => {
     const v = nilai(x); if (!v) return;
     const j = x.otomatis ? { jenis: "otomatis" } : gbJenis(x.uraian), tagihan = j.jenis === "tagihan";
-    const k = tagihan ? "tagihan|" + j.sub : [_gbNorm(x.kelNama), _gbNorm(x.uraian), _gbNorm(x.sat), Number(x.harga) || 0].join("|");
-    let g = peta.get(k);
-    if (!g) { g = { kel: tagihan ? "Tagihan Bulanan (gabungan)" : x.kelNama, uraian: tagihan ? _GB_LABEL[j.sub] : x.uraian, sat: tagihan ? "bulan" : x.sat || "", harga: Number(x.harga) || 0, vol: 0, jumlah: 0, ruang: {}, otomatis: !!x.otomatis, tagihan, bulan: {}, asal: new Set() }; peta.set(k, g); }
+    const kk = tagihan ? "~tagihan" : _gbNorm(x.kelNama) || "~lain";
+    if (!kel.has(kk)) kel.set(kk, { nama: tagihan ? "Tagihan Bulanan (Listrik, Internet, Air)" : x.kelNama || "Lain-lain", baris: new Map(), ruang: {} });
+    const K = kel.get(kk);
+    const k = tagihan ? j.sub : [_gbNorm(x.uraian), _gbNorm(x.sat), Number(x.harga) || 0].join("|");
+    let g = K.baris.get(k);
+    if (!g) { g = { uraian: tagihan ? _GB_LABEL[j.sub] : x.uraian, sat: tagihan ? "bulan" : x.sat || "", harga: Number(x.harga) || 0, vol: 0, jumlah: 0, ruang: {}, otomatis: !!x.otomatis, tagihan, bulan: {}, asal: new Set() }; K.baris.set(k, g); }
     if (!tagihan) g.vol += (Number(x.vol) || 0) * (x.otomatis ? 1 : rkKali(x));
-    Object.entries(x.perBulan).forEach(([bm, rp]) => { if (!m || Number(bm) === m) g.bulan[bm] = (g.bulan[bm] || 0) + Number(rp); });
+    Object.entries(x.perBulan).forEach(([bm, v2]) => { if (!m || Number(bm) === m) g.bulan[bm] = (g.bulan[bm] || 0) + Number(v2); });
     g.jumlah += v; g.ruang[x.ruang] = (g.ruang[x.ruang] || 0) + v; g.asal.add(x.uraian);
+    K.ruang[x.ruang] = (K.ruang[x.ruang] || 0) + v;
   });
-  const baris = [...peta.values()];
-  baris.forEach((g) => { if (!g.tagihan) return; const n = Object.keys(g.bulan).length || 1; g.vol = n; g.harga = Math.round(g.jumlah / n); });
-  baris.sort((a, b) => (b.tagihan - a.tagihan) || a.kel.localeCompare(b.kel) || a.uraian.localeCompare(b.uraian));
+  const kelompok = [...kel.values()].map((K) => {
+    const b = [...K.baris.values()];
+    b.forEach((g) => { if (g.tagihan) { const n = Object.keys(g.bulan).length || 1; g.vol = n; g.harga = Math.round(g.jumlah / n); } });
+    b.sort((x, y) => y.jumlah - x.jumlah);
+    return { ...K, baris: b, jumlah: b.reduce((a, g) => a + g.jumlah, 0) };
+  }).sort((a, b) => b.jumlah - a.jumlah);
+  const perRuang = Object.fromEntries(R.map((r) => [r, semua.filter((x) => x.ruang === r).reduce((a, x) => a + nilai(x), 0)]));
+  const total = R.reduce((a, r) => a + perRuang[r], 0);
+  const pagu = (BSP.umum && BSP.umum.pagu) || {}, paguTot = Number(pagu.total) || R.reduce((a, r) => a + (Number(pagu[r]) || 0), 0);
+  const sisa = paguTot - total, nBaris = kelompok.reduce((a, K) => a + K.baris.length, 0);
   const cek = gbCekBeda(semua.filter((x) => !m || Number(x.perBulan[m])).map((x) => ({ ruang: x.ruang, uraian: x.uraian, harga: Number(x.harga) || 0, otomatis: x.otomatis, ket: x.kelNama })));
-  const perRuang = Object.fromEntries(["A", "Pa", "Pi"].map((r) => [r, semua.filter((x) => x.ruang === r).reduce((a, x) => a + nilai(x), 0)]));
-  const total = baris.reduce((a, x) => a + x.jumlah, 0), nm = (r) => _rkE(typeof _bspNamaRuang === "function" ? _bspNamaRuang(r) : r);
-  const pagu = (BSP.umum && BSP.umum.pagu) || {}, paguTot = Number(pagu.total) || ["A", "Pa", "Pi"].reduce((a, r) => a + (Number(pagu[r]) || 0), 0);
-  sec.innerHTML = `<div class="rkx">
-    <div class="rkx-hero"><div class="rkx-hero-teks"><span class="rkx-hero-label">BOSP Kesetaraan · Ruang Pengelola</span><h3>Draft RKAS ${th} — Gabungan 3 Jenjang</h3>
-      <p>Rincian kebutuhan Paket A, Putra, dan Putri dijumlahkan. Uraian yang sama dengan harga yang sama menjadi satu baris; tagihan listrik, internet/WiFi, air, dan telepon dijumlah menjadi satu baris.</p>
-      <div class="rkx-hero-chip"><span>Tahun <select onchange="rkBukaGabungan(+this.value)">${[th - 1, th, th + 1].map((y) => `<option ${y === th ? "selected" : ""}>${y}</option>`).join("")}</select></span>
-        <span>Jenjang <select onchange="this.value==='gab'?rkBukaGabungan(RK.th):rkBuka(RK.th,this.value)"><option value="gab" selected>Gabungan 3 Jenjang</option>${["A", "Pa", "Pi"].map((r) => `<option value="${r}">${nm(r)}</option>`).join("")}</select></span></div></div></div>
-    <div class="rkx-ringkas">${["A", "Pa", "Pi"].map((r) => `<div class="rkx-kartu"><span>${nm(r)}</span><b>Rp ${_rkRp(perRuang[r])}</b><small>${pagu[r] && !m ? "pagu Rp " + _rkRp(pagu[r]) : ""}</small></div>`).join("")}
-      <div class="rkx-kartu plus"><span>Total Gabungan</span><b>Rp ${_rkRp(total)}</b><small>${paguTot && !m ? "pagu PKBM Rp " + _rkRp(paguTot) : ""}</small></div></div>
-    <div class="bsp-bulan">${["Setahun", ...RK_BLN_PANJANG].map((n, i) => `<button class="${i === m ? "aktif" : ""}" onclick="RK.gabBulan=${i};_rkGambarGabungan()">${n}</button>`).join("")}</div>
+  const perBulan = Array.from({ length: 12 }, (_, i) => semua.reduce((a, x) => a + (Number(x.perBulan[i + 1]) || 0), 0)), maksB = Math.max(1, ...perBulan);
+  const pct = (v, t) => (t ? (v / t) * 100 : 0);
+  sec.innerHTML = `<div class="gbx">
+    <header class="gbx-kepala">
+      <div><div class="gbx-label">Ruang Pengelola · BOSP Kesetaraan Reguler</div>
+        <h2>Draft RKAS Gabungan <span>${th}</span></h2>
+        <p>Rencana kebutuhan Paket A, Putra, dan Putri dalam satu laporan. Uraian yang sama dengan harga yang sama dijumlahkan; tagihan bulanan semua jenjang digabung.</p></div>
+      <div class="gbx-pilih">
+        <label>Tahun<select onchange="rkBukaGabungan(+this.value)">${[th - 1, th, th + 1].map((y) => `<option ${y === th ? "selected" : ""}>${y}</option>`).join("")}</select></label>
+        <label>Jenjang<select onchange="this.value==='gab'?rkBukaGabungan(RK.th):rkBuka(RK.th,this.value)"><option value="gab" selected>Gabungan 3 Jenjang</option>${R.map((r) => `<option value="${r}">${nm(r)}</option>`).join("")}</select></label>
+      </div>
+    </header>
+    <section class="gbx-ikhtisar">
+      <div class="gbx-angka utama"><span>Total Kebutuhan ${m ? RK_BLN_PANJANG[m - 1] : "Setahun"}</span><b>Rp ${rp(total)}</b><small>${nBaris} rincian · ${kelompok.length} kelompok</small></div>
+      ${m ? `<div class="gbx-angka"><span>Bagian dari Setahun</span><b>${pct(total, perBulan.reduce((a, v) => a + v, 0)).toFixed(1)}%</b><small>dari kebutuhan terjadwal</small></div>`
+        : `<div class="gbx-angka"><span>Pagu PKBM</span><b>Rp ${rp(paguTot)}</b><small>${paguTot ? pct(total, paguTot).toFixed(1) + "% sudah direncanakan" : "belum diisi Bendahara"}</small></div>
+      <div class="gbx-angka ${sisa < 0 ? "minus" : ""}"><span>${sisa < 0 ? "Kelebihan" : "Sisa Pagu"}</span><b>Rp ${rp(Math.abs(sisa))}</b><small>${sisa < 0 ? "kebutuhan melebihi pagu" : "belum direncanakan"}</small></div>`}
+      <div class="gbx-komposisi"><span>Komposisi per Jenjang</span>
+        <div class="gbx-batang">${R.map((r) => `<i style="width:${pct(perRuang[r], total)}%;background:${warna(r)}" title="${nm(r)} ${pct(perRuang[r], total).toFixed(1)}%"></i>`).join("")}</div>
+        <ul>${R.map((r) => `<li><i style="background:${warna(r)}"></i>${nm(r)}<b>Rp ${rp(perRuang[r])}</b><em>${pct(perRuang[r], total).toFixed(1)}%${!m && pagu[r] ? ` · pagu ${rp(pagu[r])}` : ""}</em></li>`).join("")}</ul></div>
+    </section>
+    <section class="gbx-bulanan" aria-label="Kebutuhan per bulan">${perBulan.map((v, i) => `<button class="${m === i + 1 ? "aktif" : ""}" onclick="RK.gabBulan=${m === i + 1 ? 0 : i + 1};_rkGambarGabungan()" title="${RK_BLN_PANJANG[i]}: Rp ${rp(v)}"><i style="height:${Math.max(3, (v / maksB) * 100)}%"></i><span>${RK_BLN[i]}</span></button>`).join("")}</section>
+    <div class="bsp-bulan gbx-tab">${["Setahun", ...RK_BLN_PANJANG].map((n, i) => `<button class="${i === m ? "aktif" : ""} ${i && perBulan[i - 1] ? "ada" : ""}" onclick="RK.gabBulan=${i};_rkGambarGabungan()">${n}</button>`).join("")}</div>
     ${gbHtmlPeringatan(cek, (h) => "Rp " + _rkRp(h))}
-    <div class="table-wrap bsp-tabel-wrap"><table class="bsp-tabel"><thead><tr><th>No</th><th>Kelompok</th><th>Uraian</th><th>Volume</th><th>Satuan</th><th>Harga Satuan</th>${["A", "Pa", "Pi"].map((r) => `<th>${nm(r)}</th>`).join("")}<th>Jumlah</th></tr></thead><tbody>
-      ${baris.map((x, i) => `<tr class="${x.otomatis ? "otomatis" : ""}"><td>${i + 1}</td><td>${_rkE(x.kel)}</td><td class="bsp-uraian">${_rkE(x.uraian)}${x.tagihan ? `<small>gabungan: ${_rkE([...x.asal].join(", "))}</small>` : ""}</td><td>${x.otomatis ? "—" : _rkTampil(Math.round(x.vol * 100) / 100)}</td><td>${x.otomatis ? "—" : _rkE(x.sat)}</td><td>${x.otomatis ? "—" : "Rp " + _rkRp(x.harga)}${x.tagihan ? "<small>total semua jenjang per bulan</small>" : ""}</td>
-        ${["A", "Pa", "Pi"].map((r) => `<td>${x.ruang[r] ? "Rp " + _rkRp(x.ruang[r]) : "—"}</td>`).join("")}<td><b>Rp ${_rkRp(x.jumlah)}</b></td></tr>`).join("") || `<tr><td colspan="10" class="bsp-kosong">${m ? `Tidak ada belanja di bulan ${RK_BLN_PANJANG[m - 1]}.` : "Belum ada Draft RKAS dari jenjang."}</td></tr>`}
-    </tbody><tfoot><tr class="bsp-baris-total"><td colspan="6">Total ${m ? RK_BLN_PANJANG[m - 1] : "Setahun"}</td>${["A", "Pa", "Pi"].map((r) => `<td>Rp ${_rkRp(perRuang[r])}</td>`).join("")}<td class="bsp-total-hijau">Rp ${_rkRp(total)}</td></tr></tfoot></table></div>
+    <div class="table-wrap bsp-tabel-wrap gbx-wadah"><table class="gbx-tabel">
+      <colgroup><col class="c-ur"><col class="c-vol"><col class="c-sat"><col class="c-hrg">${R.map(() => `<col class="c-rg">`).join("")}<col class="c-jml"></colgroup>
+      <thead><tr><th class="kiri">Uraian</th><th>Volume</th><th class="kiri">Satuan</th><th>Harga Satuan</th>${R.map((r) => `<th><i class="gbx-titik" style="background:${warna(r)}"></i>${nm(r)}</th>`).join("")}<th>Jumlah</th></tr></thead>
+      ${kelompok.map((K) => `<tbody class="gbx-kel">
+        <tr class="gbx-kel-h"><th colspan="4" class="kiri">${_rkE(K.nama)} <small>${K.baris.length} rincian</small></th>${R.map((r) => `<td>${rp(K.ruang[r] || 0)}</td>`).join("")}<td class="jml">${rp(K.jumlah)}<small>${pct(K.jumlah, total).toFixed(1)}%</small></td></tr>
+        ${K.baris.map((g) => `<tr class="${g.otomatis ? "oto" : ""}"><td class="kiri ur">${_rkE(g.uraian)}${g.tagihan ? `<small>gabungan ${_rkE([...g.asal].join(", "))} · harga = total semua jenjang per bulan</small>` : ""}${g.otomatis ? `<small>otomatis dari Bendahara</small>` : ""}</td>
+          <td>${g.otomatis ? "–" : _rkTampil(Math.round(g.vol * 100) / 100)}</td><td class="kiri sat">${g.otomatis ? "–" : _rkE(g.sat)}</td><td>${g.otomatis ? "–" : rp(g.harga)}</td>
+          ${R.map((r) => `<td class="rg">${rp(g.ruang[r] || 0)}</td>`).join("")}<td class="jml">${rp(g.jumlah)}</td></tr>`).join("")}
+      </tbody>`).join("") || `<tbody><tr><td colspan="8" class="gbx-kosong">${m ? `Tidak ada belanja di bulan ${RK_BLN_PANJANG[m - 1]}.` : "Belum ada Draft RKAS dari jenjang."}</td></tr></tbody>`}
+      <tfoot><tr><th colspan="4" class="kiri">Total ${m ? RK_BLN_PANJANG[m - 1] : "Setahun"} <small>dalam Rupiah</small></th>${R.map((r) => `<td>${rp(perRuang[r])}</td>`).join("")}<td class="jml total">${rp(total)}</td></tr></tfoot>
+    </table></div>
+    <p class="gbx-catatan">Semua angka dalam Rupiah. Tanda – berarti nol. Halaman ini hanya untuk dibaca; Draft disusun oleh masing-masing jenjang.</p>
   </div>`;
 }
+
+// ============================================================
+//  ANIMASI PINDAH BULAN — garis penanda meluncur ke bulan baru, tabel bergeser lembut searah perpindahan,
+//  posisi gulir halaman & deret bulan tidak meloncat. Berlaku di Kertas Kerja jenjang, Kertas Kerja gabungan,
+//  dan Draft RKAS gabungan. Menghormati pengaturan "kurangi gerakan" perangkat.
+// ============================================================
+(function pasangAnimasiBulan() {
+  const tenang = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
+  const wadah = () => { let e = document.querySelector("#page-rg"); while (e) { const o = getComputedStyle(e).overflowY; if (/(auto|scroll)/.test(o) && e.scrollHeight > e.clientHeight) return e; e = e.parentElement; } return document.scrollingElement; };
+  const ambil = () => {
+    const bar = document.querySelector("#page-rg .bsp-bulan"); if (!bar) return null;
+    const tombol = [...bar.querySelectorAll("button")], i = tombol.findIndex((b) => b.classList.contains("aktif")), a = tombol[i];
+    const w = wadah(); return { i, kiri: a ? a.offsetLeft : 0, lebar: a ? a.offsetWidth : 0, gulir: bar.scrollLeft, w, y: w ? w.scrollTop : 0 };
+  };
+  const setelah = (lama) => {
+    const bar = document.querySelector("#page-rg .bsp-bulan"); if (!bar) return;
+    const tombol = [...bar.querySelectorAll("button")], i = tombol.findIndex((b) => b.classList.contains("aktif")), a = tombol[i]; if (!a) return;
+    bar.classList.add("gb-garis-ada");
+    const garis = document.createElement("i"); garis.className = "gb-garis"; bar.appendChild(garis);
+    const pasang = (kiri, lebar) => { garis.style.transform = `translateX(${kiri}px)`; garis.style.width = lebar + "px"; };
+    const pindah = lama && lama.i >= 0 && lama.i !== i;
+    if (lama) { bar.scrollLeft = lama.gulir; if (lama.w && Math.abs(lama.w.scrollTop - lama.y) > 2) lama.w.scrollTop = lama.y; }
+    if (pindah && !tenang()) {
+      garis.style.transition = "none"; pasang(lama.kiri, lama.lebar); garis.getBoundingClientRect();
+      garis.style.transition = ""; requestAnimationFrame(() => pasang(a.offsetLeft, a.offsetWidth));
+      const isi = document.querySelector("#page-rg .bsp-tabel-wrap");
+      if (isi) { isi.classList.remove("gb-masuk-kanan", "gb-masuk-kiri"); isi.getBoundingClientRect(); isi.classList.add(i > lama.i ? "gb-masuk-kanan" : "gb-masuk-kiri"); }
+      document.querySelectorAll("#page-rg .bsp-beda, #page-rg .rkx-ringkas, #page-rg .bsp-ringkas").forEach((el) => { el.classList.remove("gb-pudar"); el.getBoundingClientRect(); el.classList.add("gb-pudar"); });
+    } else pasang(a.offsetLeft, a.offsetWidth);
+    // bulan aktif selalu terlihat (HP: deret bulan bisa digeser)
+    const tengah = a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2;
+    if (a.offsetLeft < bar.scrollLeft || a.offsetLeft + a.offsetWidth > bar.scrollLeft + bar.clientWidth || pindah) bar.scrollTo({ left: Math.max(0, tengah), behavior: tenang() ? "auto" : "smooth" });
+  };
+  for (const nama of ["_bspGambar", "_bspGambarGab", "_rkGambarGabungan"]) {
+    const asli = window[nama]; if (typeof asli !== "function") continue;
+    window[nama] = function () { const lama = ambil(); const h = asli.apply(this, arguments); try { setelah(lama); } catch (e) { console.warn(e); } return h; };
+  }
+})();

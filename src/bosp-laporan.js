@@ -44,9 +44,10 @@ async function bspLaporanBulanan() {
   const bolehUbah = typeof bspBendahara === "function" && bspBendahara();
   const hariIni = new Date().toISOString().slice(0, 10);
   const f = (k, label, nilai, ph = "") => `<label class="bsp-f"><span>${label}</span><input id="bl-${k}" class="input" value="${_bspE(nilai || "")}" placeholder="${_bspE(ph)}" ${bolehUbah ? "" : "disabled"}></label>`;
-  openModal(`<div class="bsp-modal"><h3>📄 Laporan Bulanan untuk Dinas</h3>
+  openModal(`<div class="bsp-modal"><h3>📄 Laporan untuk Dinas</h3>
     <p class="bsp-ket" style="margin:0 0 10px">Rincian Kertas Kerja Perbulan — susunan & kolom mengikuti cetakan ARKAS. Hasilnya dibuka di tab baru, lalu pilih <b>Simpan sebagai PDF</b> atau cetak.</p>
     <div class="bl-grid">
+      <label class="bsp-f"><span>Jenis Laporan</span><select id="bl-jenis" class="input" onchange="const b=qs('bl-bulan');if(b)b.closest('label').style.display=this.value==='tahunan'?'none':''"><option value="bulanan">Rincian Kertas Kerja Perbulan</option><option value="tahunan">Kertas Kerja RKAS Tahunan (seperti cetakan ARKAS)</option></select></label>
       <label class="bsp-f"><span>Bulan</span><select id="bl-bulan" class="input">${BSP_BULAN.map((n, i) => `<option value="${i + 1}" ${i + 1 === (BSP.bulan || new Date().getMonth() + 1) ? "selected" : ""}>${n} ${th}</option>`).join("")}</select></label>
       <label class="bsp-f"><span>Cakupan</span><select id="bl-cakup" class="input"><option value="pkbm">Seluruh PKBM (untuk Dinas)</option>${STATE.ruang && STATE.ruang !== "Pg" ? `<option value="ruang">Hanya ${_bspE(_bspNamaRuang(STATE.ruang))}</option>` : ""}</select></label>
       <label class="bsp-f"><span>Tanggal Tanda Tangan</span><input id="bl-tgl" type="date" class="input" value="${hariIni}"></label>
@@ -56,7 +57,7 @@ async function bspLaporanBulanan() {
         ${f("npsn", "NPSN", id.npsn, "P99…")}${f("nama", "Nama Sekolah", id.nama || "PKBM AL UMM BARABAI")}${f("alamat", "Alamat", id.alamat)}
         ${f("kab", "Kabupaten", id.kab, "Kab. …")}${f("prov", "Provinsi", id.prov, "Prov. …")}${f("tempat", "Tempat Tanda Tangan", id.tempat, "Kec. …")}
         ${kepala ? `<label class="bsp-f"><span>Kepala Sekolah</span><input id="bl-kepsek" class="input" value="${_bspE(kepala.nama)}" disabled title="Otomatis dari Data Guru"><small class="bsp-ket">Otomatis dari Data Guru (jabatan Kepala PKBM). Kalau Kepala PKBM berganti, ubah jabatannya di Data Guru.</small></label>` : f("kepsek", "Kepala Sekolah", id.kepsek, "Belum ada guru berjabatan Kepala PKBM")}${f("nipKepsek", "NIP Kepala Sekolah", id.nipKepsek, "boleh kosong")}
-        ${f("bend", "Bendahara Sekolah", id.bend || bendNama)}${f("nipBend", "NIP Bendahara", id.nipBend, "boleh kosong")}
+        ${f("komite", "Ketua Komite Sekolah", id.komite, "boleh kosong")}${f("bend", "Bendahara Sekolah", id.bend || bendNama)}${f("nipBend", "NIP Bendahara", id.nipBend, "boleh kosong")}
       </div></details>
     <div id="bl-pesan"></div>
     <div class="bsp-aksi-bawah"><button class="btn btn-outline" onclick="closeModal()">Batal</button><button class="btn bsp-hitam" onclick="_bspLaporanBuat()">📄 Buat Laporan</button></div></div>`, { lebar: true });
@@ -65,7 +66,8 @@ async function bspLaporanBulanan() {
 async function _bspLaporanBuat() {
   const v = (k) => (qs("bl-" + k)?.value || "").trim();
   const m = +v("bulan"), cakup = v("cakup"), th = BSP.th || _bspTahunAwal();
-  const id = { npsn: v("npsn"), nama: v("nama"), alamat: v("alamat"), kab: v("kab"), prov: v("prov"), tempat: v("tempat"), kepsek: (_bspKepalaPkbm() || {}).nama || v("kepsek"), nipKepsek: v("nipKepsek"), bend: v("bend"), nipBend: v("nipBend") };
+  const jenis = v("jenis") || "bulanan";
+  const id = { komite: v("komite"), npsn: v("npsn"), nama: v("nama"), alamat: v("alamat"), kab: v("kab"), prov: v("prov"), tempat: v("tempat"), kepsek: (_bspKepalaPkbm() || {}).nama || v("kepsek"), nipKepsek: v("nipKepsek"), bend: v("bend"), nipBend: v("nipBend") };
   const tombol = document.querySelector("#modal-panel .bsp-hitam"); if (tombol) { tombol.disabled = true; tombol.textContent = "Menyiapkan…"; }
   // jendela dibuka dulu (sebelum menunggu data) supaya tidak diblokir browser
   const w = window.open("", "_blank");
@@ -81,6 +83,11 @@ async function _bspLaporanBuat() {
       BSP.gab = Object.fromEntries((r.data || []).map((x) => [x.ruang_id, x.nilai || { baris: {} }]));
       const orang = Object.fromEntries(_bspPengelola().map((p) => [p.id, p]));
       baris = _bspBarisGab().map((b) => (b.ruang === "Pg" && orang[b.id] ? { ...b, uraian: orang[b.id].nama || b.uraian } : b));
+    }
+    if (jenis === "tahunan") {
+      const html = _bspRkasTahunanHtml({ th, id, baris, penerimaan: cakup === "ruang" ? _bspPaguRuang(STATE.ruang) : Number((BSP.umum.pagu || {}).total) || 0, cakup, tgl: v("tgl") });
+      if (!w) { toast("Jendela baru diblokir browser — izinkan pop-up lalu coba lagi", "err"); return; }
+      w.document.open(); w.document.write(html); w.document.close(); closeModal(); return;
     }
     const isi = baris.filter((b) => (b.bulan || {})[m]).map((b) => {
       const x = b.bulan[m], tarif = Number(x.harga ?? b.harga) || 0, jumlah = bspTotalBulan(b, m);

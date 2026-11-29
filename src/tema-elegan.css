@@ -1161,3 +1161,15 @@ textarea.dlg-input{resize:vertical;min-height:90px;font-family:inherit}
 .bsp-beda-acuan{font-weight:800;color:#166534}
 .bsp-beda-chip.sama{background:#dcfce7;border-color:#86efac;color:#166534}
 .bsp-beda-chip.info{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
+/* Animasi pindah bulan (Kertas Kerja & Draft RKAS) */
+.bsp-bulan{position:relative;scroll-behavior:auto;scrollbar-width:none}.bsp-bulan::-webkit-scrollbar{display:none}
+.bsp-bulan button{transition:color .25s ease}
+.bsp-bulan.gb-garis-ada button.aktif{border-bottom-color:transparent}
+.gb-garis{position:absolute;left:0;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--bsp-biru,#1d4ed8);pointer-events:none;transition:transform .42s cubic-bezier(.22,1,.36,1),width .42s cubic-bezier(.22,1,.36,1)}
+@keyframes gbMasukKanan{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes gbMasukKiri{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+@keyframes gbPudar{from{opacity:.35}to{opacity:1}}
+.gb-masuk-kanan{animation:gbMasukKanan .38s cubic-bezier(.22,1,.36,1) both}
+.gb-masuk-kiri{animation:gbMasukKiri .38s cubic-bezier(.22,1,.36,1) both}
+.gb-pudar{animation:gbPudar .35s ease both}
+@media (prefers-reduced-motion:reduce){.gb-masuk-kanan,.gb-masuk-kiri,.gb-pudar{animation:none}.gb-garis{transition:none}}
