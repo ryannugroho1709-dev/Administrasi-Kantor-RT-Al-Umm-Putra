@@ -60,23 +60,48 @@ function _swLabelKop(kode) {
 }
 
 // ── Urai teks tempelan → judul / soal bernomor / pilihan & butir / paragraf ──
+// pilihan berhuruf di awal baris: "a. …", "A.…" (tanpa spasi), "(a) …", "أ. …", "ب- …", "(ج) …", "هـ) …"
+const _SW_OPSI = /^\(?([a-eA-E]|هـ|[أابجده])\s*[.)\-–]\s*(\S.*)$/;
+const _SW_URUT_HURUF = "abcde", _SW_URUT_AR = ["أ", "ب", "ج", "د", "هـ"];
+const _swUrutOpsi = (label) => { const h = String(label).replace(/[.)\s]/g, "").toLowerCase(); const i = _SW_URUT_HURUF.indexOf(h); if (i >= 0) return i; const j = _SW_URUT_AR.indexOf(h === "ا" ? "أ" : h); return j >= 0 ? j : 99; };
+// "A.Imam ibnu Al Jazari<TAB><TAB>C. Imam Asy Syafi'i" → dua baris pilihan (dipisah tab atau ≥2 spasi)
+function _swPecahOpsi(s) {
+  if (!/^\(?([a-eA-E]|هـ|[أابجده])\s*[.)\-–]/.test(s)) return [s];
+  const bagian = s.split(/\t+|\s{2,}(?=\(?(?:[a-eA-E]|هـ|[أابجده])\s*[.)\-–])/).map((x) => x.trim()).filter(Boolean);
+  return bagian.length > 1 && bagian.every((x) => _SW_OPSI.test(x)) ? bagian : [s.replace(/\t+/g, " ")];
+}
 function _swUrai(teks) {
   const hasil = [];
-  String(teks || "").replace(/\r/g, "").split("\n").forEach((b) => {
-    const s = b.replace(/[‎‏]/g, "").trim();
+  let noTerakhir = 0;
+  const dalamSoal = () => { const a = hasil[hasil.length - 1]; return a && ["soal", "lanjut", "butir", "lanjutButir"].includes(a.jenis); };
+  const baris = [];
+  String(teks || "").replace(/\r/g, "").split("\n").forEach((b) => _swPecahOpsi(b.replace(/[‎‏]/g, "").trim()).forEach((x) => baris.push(x)));
+  baris.forEach((s) => {
     if (!s) return;
     let m;
     const bg = _swBagian(s);
-    if (bg) return hasil.push(bg);
+    if (bg) { noTerakhir = 0; return hasil.push(bg); }
     const akhir0 = hasil[hasil.length - 1];
     if (akhir0 && akhir0.jenis === "bagian" && !/^([0-9٠-٩]{1,3})\s*[.)\-–:]/.test(s) && s.length <= 160) return hasil.push({ jenis: "petunjuk", teks: s });
-    if ((m = s.match(/^([0-9٠-٩]{1,3})\s*[.)\-–:]\s*(.*)$/))) return hasil.push({ jenis: "soal", label: m[1] + ".", teks: m[2] });
+    // "(1) …" sengaja TIDAK dianggap nomor soal: biasanya daftar di dalam satu soal
+    if ((m = s.match(/^([0-9٠-٩]{1,3})\s*[.)\-–:]\s*(.*)$/))) { noTerakhir = _rapiAngkaSw(m[1]); return hasil.push({ jenis: "soal", label: m[1] + ".", teks: m[2] }); }
+    // soal Arab dari Word: nomornya tersalin DI TENGAH baris ("مَنْ هَذَا؟ هَذَا 1. (Ini …)") → pindahkan ke depan
+    if (/^[؀-ۿ]/.test(s) && (m = s.match(/^(.*?[؀-ۿ].*?)\s+([0-9٠-٩]{1,3})\s*[.)]\s*(.*)$/)) && _rapiAngkaSw(m[2]) === noTerakhir + 1) {
+      noTerakhir++; return hasil.push({ jenis: "soal", label: m[2] + ".", teks: (m[1] + " " + m[3]).replace(/\s+/g, " ").trim() });
+    }
     if ((m = s.match(/^([-–•*·▪●])\s*(.+)$/))) return hasil.push({ jenis: "butir", label: m[1] === "*" || m[1] === "▪" || m[1] === "●" ? "•" : m[1] === "–" ? "-" : m[1], teks: m[2] });
-    if ((m = s.match(/^([a-eA-E]|[أابجدهـ])\s*[.)]\s+(.+)$/))) return hasil.push({ jenis: "butir", label: m[1] + ".", teks: m[2] });
+    if ((m = s.match(_SW_OPSI)) && (dalamSoal() || /\s/.test(s.slice(0, s.indexOf(m[2]))))) return hasil.push({ jenis: "butir", label: m[1] + ".", teks: m[2].replace(/\t+/g, " ") });
     if (!hasil.length) return hasil.push({ jenis: s.length <= 90 && !/^(petunjuk|perhatian|keterangan)\b/i.test(s) ? "judul" : "paragraf", teks: s });
     const akhir = hasil[hasil.length - 1];
     hasil.push({ jenis: akhir.jenis === "judul" && !hasil.some((x) => x.jenis !== "judul") ? "judul" : akhir.jenis === "soal" || akhir.jenis === "lanjut" ? "lanjut" : akhir.jenis === "butir" || akhir.jenis === "lanjutButir" ? "lanjutButir" : "paragraf", teks: s });
   });
+  for (let i = 0; i < hasil.length; i++) {
+    if (hasil[i].jenis !== "butir" || _swUrutOpsi(hasil[i].label) === 99) continue;
+    let k = i; while (k < hasil.length && hasil[k].jenis === "butir" && _swUrutOpsi(hasil[k].label) !== 99) k++;
+    const grup = hasil.slice(i, k), label = grup.map((x) => _swUrutOpsi(x.label));
+    if (new Set(label).size === label.length) hasil.splice(i, grup.length, ...grup.slice().sort((a, b) => _swUrutOpsi(a.label) - _swUrutOpsi(b.label)));
+    i = k - 1;
+  }
   // baris ke-2 "judul" hanya bila pendek (mis. nama kitab + sub judul); selain itu paragraf petunjuk
   return hasil.map((x, i) => (x.jenis === "judul" && i > 1 ? { ...x, jenis: "paragraf" } : x));
 }
@@ -88,23 +113,32 @@ function _swBagian(s) {
     const nama = m[2].toLowerCase(), tipe = /pilihan|benar/.test(nama) ? "pg" : "esai";
     return { jenis: "bagian", tipe, huruf: m[1] || "", teks: (m[2] + (m[4] || "")).trim().replace(/[:：]\s*$/, ""), ar: false };
   }
+  // "I. Pilihlah jawaban yang benar !", "II. Jawablah pertanyaan berikut", "B. Isilah titik-titik …"
+  const p = s.match(/^(I{1,3}|IV|VI{0,3}|[A-E])\s*[.)]\s*((pilihlah|berilah tanda|beri tanda|silanglah|jawablah|isilah|jodohkanlah|jodohkan|lengkapilah|tulislah|uraikanlah|jelaskanlah)\b.*)$/i);
+  if (p) return { jenis: "bagian", tipe: /pilih|tanda|silang/i.test(p[3]) ? "pg" : "esai", huruf: p[1], teks: p[2].trim(), ar: false, petunjukSendiri: true };
   const a = _SW_TANPA_HARAKAT(s);
   if (/^(اولا|أولا|ثانيا|ثالثا|رابعا|خامسا)\s*[:：.]/.test(a)) return { jenis: "bagian", tipe: /اختر|الاختيار|متعدد/.test(a) ? "pg" : "", huruf: "", teks: s, ar: true };
   return null;
 }
+const _rapiAngkaSw = (s) => Number(String(s).replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660));
 const _swArab = (t) => { const a = (String(t).match(new RegExp(_SW_AR_HURUF.source, "g")) || []).length, l = (String(t).match(/[A-Za-z]/g) || []).length; return a > 0 && a >= l; };
 
 // ── Penulis XML Word ──
 function _swRuns(teks, o) {
-  const seg = [];
-  let cur = null;
-  for (const ch of String(teks)) {
-    const t = _SW_AR.test(ch) ? "a" : /[A-Za-zÀ-ɏ]/.test(ch) ? "l" : null;
-    if (!cur) cur = { t: t || (o.ar ? "a" : "l"), s: "" };
-    else if (t && t !== cur.t) { seg.push(cur); cur = { t, s: "" }; }
-    cur.s += ch;
+  const huruf = [...String(teks)], dasar = o.ar ? "a" : "l";
+  const jenis = huruf.map((ch) => (_SW_AR.test(ch) ? "a" : /[A-Za-zÀ-ɏ]/.test(ch) ? "l" : null));
+  // netral (spasi, tanda baca, angka): ikut tulisan di kiri-kanannya bila sama; di perbatasan Arab–Latin ikut arah paragraf
+  for (let i = 0; i < jenis.length; i++) {
+    if (jenis[i]) continue;
+    let k = i; while (k < jenis.length && !jenis[k]) k++;
+    // aturan arah teks Unicode (N1/N2): awal & akhir paragraf dianggap searah paragraf
+    const kiri = i > 0 ? jenis[i - 1] : dasar, kanan = k < jenis.length ? jenis[k] : dasar;
+    const t = kiri === kanan ? kiri : dasar;
+    for (let j = i; j < k; j++) jenis[j] = t;
+    i = k - 1;
   }
-  if (cur) seg.push(cur);
+  const seg = [];
+  huruf.forEach((ch, i) => { const t = jenis[i]; if (!seg.length || seg[seg.length - 1].t !== t) seg.push({ t, s: "" }); seg[seg.length - 1].s += ch; });
   const sz = o.sz || 24, szAr = o.szAr || 32;
   return seg.map((x) => {
     const rPr = `<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="Times New Roman" w:cs="Traditional Arabic"/>${o.tebal ? "<w:b/><w:bCs/>" : ""}${o.miring ? "<w:i/>" : ""}<w:sz w:val="${sz}"/><w:szCs w:val="${szAr}"/>${x.t === "a" ? "<w:rtl/>" : ""}</w:rPr>`;
@@ -148,9 +182,9 @@ function _swParagrafSoal(urai, lebar = 10000) {
     if (x.jenis === "bagian") {
       tipe = x.tipe;
       const jml = !x.ar && x.jumlah && !/\(\s*\d+\s*soal\s*\)/i.test(x.teks) ? ` (${x.jumlah} Soal)` : "";
-      const judul = x.ar ? x.teks : x.teks.replace(/\b\w/g, (c) => c.toUpperCase()) + jml;
+      const judul = x.ar || x.petunjukSendiri ? x.teks : x.teks.replace(/\b\w/g, (c) => c.toUpperCase()) + jml;
       keluar.push(_swPara(judul, { ar: x.ar, label: x.huruf ? x.huruf + "." : "", kiri: x.huruf ? NOMOR : 0, gantung: x.huruf ? NOMOR : 0, tebal: true, sebelum: keluar.length ? 160 : 0, sesudah: 20, spasi: 276, rata: x.ar ? "right" : "left", simpan: true }));
-      if (!x.ar && x.tipe && urai[i + 1]?.jenis !== "petunjuk") keluar.push(_swPara(_SW_PETUNJUK[x.tipe], { kiri: NOMOR, sesudah: 60, spasi: 276, rata: "left", miring: true, simpan: true }));
+      if (!x.ar && x.tipe && !x.petunjukSendiri && urai[i + 1]?.jenis !== "petunjuk") keluar.push(_swPara(_SW_PETUNJUK[x.tipe], { kiri: NOMOR, sesudah: 60, spasi: 276, rata: "left", miring: true, simpan: true }));
       continue;
     }
     if (x.jenis === "petunjuk") { keluar.push(_swPara(x.teks, { ar, kiri: ar ? 0 : NOMOR, sesudah: 60, spasi: 276, rata: ar ? "right" : "left", miring: !ar, simpan: true })); continue; }
@@ -160,7 +194,7 @@ function _swParagrafSoal(urai, lebar = 10000) {
     if (x.jenis === "butir") {
       // pilihan berhuruf (a–e / أ–هـ) sesudah soal → berjajar dalam tabel (tidak di bagian esai/isian)
       const grup = []; let k = i;
-      while (k < urai.length && urai[k].jenis === "butir" && /^([a-eA-E]|[أابجدهـ]+).$/.test(urai[k].label || "")) grup.push(urai[k++]);
+      while (k < urai.length && urai[k].jenis === "butir" && /^([a-eA-E]|هـ|[أابجده])\.$/.test(urai[k].label || "")) grup.push(urai[k++]);
       if (tipe !== "esai" && grup.length >= 2 && urai[k]?.jenis !== "lanjutButir") {
         const tbl = _swTabelPilihan(grup, lebar, grup.some((z) => _swArab(z.teks)) && /[أابجده]/.test(grup[0].label));
         if (tbl) { keluar.push(tbl); i = k - 1; continue; }
@@ -305,7 +339,7 @@ async function uaBuatWord(jadwalId, mapelId, kelasId) {
     </div>
     <div class="sw-chip" id="sw-info"></div>
     <div id="sw-kunci-bar"></div>
-    <textarea id="sw-teks" class="input sw-teks" dir="auto" rows="9" placeholder="Tempel teks soal di sini, contoh:&#10;Judul / nama kitab&#10;1. Soal pertama …&#10;2. Soal kedua …&#10;   a. pilihan …&#10;- butir …" oninput="_swPratinjau()"></textarea>
+    <textarea id="sw-teks" class="input sw-teks" dir="auto" rows="9" spellcheck="true" lang="id" placeholder="Tempel teks soal di sini, contoh:&#10;Judul / nama kitab&#10;1. Soal pertama …&#10;2. Soal kedua …&#10;   a. pilihan …&#10;- butir …" oninput="_swPratinjau()"></textarea>
     <div class="sw-prat-h"><b>Pratinjau Susunan</b><small id="sw-hitung"></small></div>
     <div class="sw-prat" id="sw-prat"><div class="sw-kosong">Belum ada teks.</div></div>
     <div class="sw-aksi">
@@ -411,6 +445,33 @@ async function swProses(aksi) {
     } else toast("⬇️ File Word terunduh" + (hasil.kop.cadangan ? " (memakai kop PAS karena kop UTS belum diunggah)" : ""), "ok");
   } catch (err) { console.error(err); toast("Gagal: " + (typeof _diagnosaErrorUploadFoto === "function" && /storage|bucket|upload/i.test(err.message) ? _diagnosaErrorUploadFoto(err.message) : err.message || err), "err"); }
   finally { setGlobalLoading(false); }
+}
+// ── Admin: buat ulang SEMUA Word hasil tempel teks dengan susunan terbaru (teks soal tidak diubah) ──
+// Dipakai setelah pembaca teks diperbaiki (pilihan 2 per baris, "A.tanpa spasi", nomor soal Arab di tengah kalimat,
+// campuran Arab–Latin). File lama tetap ada di arsip Drive; tautan di daftar diganti ke file baru.
+async function swBuatUlangSemua() {
+  const j = UA.jadwal; if (!j || !_uaBolehAtur()) return;
+  const daftar = Object.entries(UA.data || {}).filter(([, d]) => d && d.sumber === "tempel" && d.teks && d.file_url);
+  if (!daftar.length) { toast("Tidak ada soal hasil tempel teks di ujian ini", "info"); return; }
+  if (!(await konfirmasiTema(`${daftar.length} file Word hasil tempel teks akan dibuat ulang dengan susunan terbaru: pilihan jawaban berjajar rapi dan urut A–D, teks Arab–Latin tidak terpisah, nomor soal Arab di tempatnya. Isi teks soal tidak berubah.`, { ikon: "🔁", judul: "Rapikan Ulang Word?", teksYa: "Ya, Rapikan" }))) return;
+  let ok = 0; const gagal = [];
+  setGlobalLoading(true, `Merapikan Word… 0/${daftar.length}`);
+  try {
+    for (const [kunci, d] of daftar) {
+      const [mapelId, kelasId] = kunci.split("|");
+      try {
+        const urai = _swUrai(d.teks), info = _swInfoUjian(j, mapelId, kelasId, urai); info.kat = _swKatAktif(mapelId);
+        const hasil = await _swBuatDocx({ kat: info.kat, uts: _swJenisUts(j), sem: _swSemester(j), paket: _swPaket(kelasId), teks: d.teks, info });
+        const namaFile = d.nama_file || `Soal ${_juNamaMapel(mapelId)} Kelas ${_juAngkaKelas(kelasId)}.docx`;
+        const bk = await uaSimpanBerkasSoal(new File([hasil.blob], namaFile, { type: hasil.blob.type }), j, `Soal ${_juNamaMapel(mapelId)} Kelas ${_juAngkaKelas(kelasId)} · dirapikan`);
+        UA.data = await _kvGabung("ujian:soal:" + j.id, { [kunci]: { file_url: bk.url, drive_id: bk.drive_id || null, dirapikan: new Date().toISOString(), dirapikanOleh: STATE.guruNama || "" } });
+        ok++;
+      } catch (e) { console.error(e); gagal.push(`${_juNamaMapel(mapelId)} Kelas ${_juAngkaKelas(kelasId)}`); }
+      const lbl = document.getElementById("gl-label-text"); if (lbl) lbl.textContent = `Merapikan Word… ${ok + gagal.length}/${daftar.length}`;
+    }
+  } finally { setGlobalLoading(false); }
+  _uaGambar();
+  toast(gagal.length ? `${ok} Word dirapikan · ${gagal.length} gagal: ${gagal.join(", ")}` : `✅ ${ok} file Word sudah dirapikan ulang`, gagal.length ? "warn" : "ok");
 }
 // ── Kumpul di latar belakang: pita kecil di bawah layar (⏳ → ✓ / ⚠️ Coba Lagi) ──
 const SW_ANTRI = new Map();
