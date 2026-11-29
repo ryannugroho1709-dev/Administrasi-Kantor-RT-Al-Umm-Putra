@@ -61,14 +61,29 @@ function _swLabelKop(kode) {
 
 // ── Urai teks tempelan → judul / soal bernomor / pilihan & butir / paragraf ──
 // pilihan berhuruf di awal baris: "a. …", "A.…" (tanpa spasi), "(a) …", "أ. …", "ب- …", "(ج) …", "هـ) …"
-const _SW_OPSI = /^\(?([a-eA-E]|هـ|[أابجده])\s*[.)\-–]\s*(\S.*)$/;
+// salah ketik label huruf ganda ("AA. Ikan", "CC. Kucing") ikut dikenali → dirapikan jadi "A.", "C."
+const _SW_OPSI = /^\(?([a-eA-E]|هـ|[أابجده])\1?\s*[.)\-–]\s*(\S.*)$/;
 const _SW_URUT_HURUF = "abcde", _SW_URUT_AR = ["أ", "ب", "ج", "د", "هـ"];
 const _swUrutOpsi = (label) => { const h = String(label).replace(/[.)\s]/g, "").toLowerCase(); const i = _SW_URUT_HURUF.indexOf(h); if (i >= 0) return i; const j = _SW_URUT_AR.indexOf(h === "ا" ? "أ" : h); return j >= 0 ? j : 99; };
 // "A.Imam ibnu Al Jazari<TAB><TAB>C. Imam Asy Syafi'i" → dua baris pilihan (dipisah tab atau ≥2 spasi)
+// "AA. Ikan B. Ayam CC. Kucing" (satu baris, spasi biasa) → dipisah HANYA bila hurufnya berurutan A, B, C, …
 function _swPecahOpsi(s) {
-  if (!/^\(?([a-eA-E]|هـ|[أابجده])\s*[.)\-–]/.test(s)) return [s];
-  const bagian = s.split(/\t+|\s{2,}(?=\(?(?:[a-eA-E]|هـ|[أابجده])\s*[.)\-–])/).map((x) => x.trim()).filter(Boolean);
-  return bagian.length > 1 && bagian.every((x) => _SW_OPSI.test(x)) ? bagian : [s.replace(/\t+/g, " ")];
+  if (!/^\(?([a-eA-E]|هـ|[أابجده])\1?\s*[.)\-–]/.test(s)) return [s];
+  const bagian = s.split(/\t+|\s{2,}(?=\(?(?:[a-eA-E]{1,2}|هـ|[أابجده])\s*[.)\-–])/).map((x) => x.trim()).filter(Boolean);
+  if (bagian.length > 1 && bagian.every((x) => _SW_OPSI.test(x))) return bagian;
+  const satu = s.replace(/\t+/g, " ");
+  const huruf = (t) => _swUrutOpsi((t.match(_SW_OPSI) || [])[1] || "");
+  let harap = huruf(satu) + 1, awal = 0;
+  const pisah = [], re = /\s+(?=\(?(?:([a-eA-E])\1?|هـ|[أابجده])\s*[.)]\s*\S)/g;
+  let m;
+  while ((m = re.exec(satu))) {
+    const sisa = satu.slice(m.index + m[0].length);
+    if (huruf(sisa) !== harap) continue;
+    pisah.push(satu.slice(awal, m.index).trim()); awal = m.index + m[0].length; harap++;
+  }
+  if (!pisah.length || harap - 1 > 99) return [satu];
+  pisah.push(satu.slice(awal).trim());
+  return pisah.every((x) => _SW_OPSI.test(x)) ? pisah : [satu];
 }
 function _swUrai(teks) {
   const hasil = [];
@@ -89,6 +104,8 @@ function _swUrai(teks) {
     if (/^[؀-ۿ]/.test(s) && (m = s.match(/^(.*?[؀-ۿ].*?)\s+([0-9٠-٩]{1,3})\s*[.)]\s*(.*)$/)) && _rapiAngkaSw(m[2]) === noTerakhir + 1) {
       noTerakhir++; return hasil.push({ jenis: "soal", label: m[2] + ".", teks: (m[1] + " " + m[3]).replace(/\s+/g, " ").trim() });
     }
+    // titik nomor lupa diketik: "16 الرَّقْمُ ١٠٠ …" → soal ke-16 bila memang nomor berikutnya
+    if ((m = s.match(/^([0-9٠-٩]{1,3})\s+([؀-ۿ(].*)$/)) && _rapiAngkaSw(m[1]) === noTerakhir + 1) { noTerakhir++; return hasil.push({ jenis: "soal", label: m[1] + ".", teks: m[2] }); }
     if ((m = s.match(/^([-–•*·▪●])\s*(.+)$/))) return hasil.push({ jenis: "butir", label: m[1] === "*" || m[1] === "▪" || m[1] === "●" ? "•" : m[1] === "–" ? "-" : m[1], teks: m[2] });
     if ((m = s.match(_SW_OPSI)) && (dalamSoal() || /\s/.test(s.slice(0, s.indexOf(m[2]))))) return hasil.push({ jenis: "butir", label: m[1] + ".", teks: m[2].replace(/\t+/g, " ") });
     if (!hasil.length) return hasil.push({ jenis: s.length <= 90 && !/^(petunjuk|perhatian|keterangan)\b/i.test(s) ? "judul" : "paragraf", teks: s });
@@ -102,8 +119,36 @@ function _swUrai(teks) {
     if (new Set(label).size === label.length) hasil.splice(i, grup.length, ...grup.slice().sort((a, b) => _swUrutOpsi(a.label) - _swUrutOpsi(b.label)));
     i = k - 1;
   }
+  // nomor otomatis Word sering hilang saat disalin: bagian esai mulai dari "3." padahal di atasnya ada 2 kalimat
+  // perintah ("Terjemahkan …", "Lengkapi …") → keduanya dijadikan soal 1 & 2 (hanya bila jumlahnya pas)
+  const PERINTAH = /^(terjemahkan(lah)?|lengkapi(lah)?|sebutkan(lah)?|tuliskan(lah)?|jelaskan(lah)?|buatlah|isilah|uraikan(lah)?|tentukan(lah)?|ubahlah|susunlah|carilah|bacalah|apa(kah)?|bagaimana(kah)?|mengapa|kenapa|siapa(kah)?|kapan(kah)?|di ?mana(kah)?|berapa(kah)?)\b/i;
+  for (let a = 0; a < hasil.length; ) {
+    let b = a + 1; while (b < hasil.length && hasil[b].jenis !== "bagian") b++;
+    const iSoal = hasil.findIndex((x, i) => i >= a && i < b && x.jenis === "soal");
+    const n = iSoal >= 0 ? _rapiAngkaSw(hasil[iSoal].label.replace(".", "")) : 0;
+    if (n > 1) {
+      const calon = []; for (let i = a; i < iSoal; i++) if (hasil[i].jenis === "paragraf" && PERINTAH.test(hasil[i].teks)) calon.push(i);
+      if (calon.length === n - 1) {
+        calon.forEach((i, k) => { hasil[i] = { ...hasil[i], jenis: "soal", label: k + 1 + "." }; });
+        for (let i = calon[0] + 1; i < iSoal; i++) if (hasil[i].jenis === "paragraf") hasil[i] = { ...hasil[i], jenis: "lanjut" };
+      }
+    }
+    a = b;
+  }
+  // arah soal ditentukan oleh AWAL soalnya; terjemahan Latin dalam kurung di depan soal Arab dipindah ke akhir
+  hasil.forEach((x, i) => { if (x.jenis === "soal" || x.jenis === "lanjut") hasil[i] = { ...x, ..._swArahSoal(x.teks) }; });
   // baris ke-2 "judul" hanya bila pendek (mis. nama kitab + sub judul); selain itu paragraf petunjuk
   return hasil.map((x, i) => (x.jenis === "judul" && i > 1 ? { ...x, jenis: "paragraf" } : x));
+}
+// "(Di tangan petani ada selang air) بِيَدِ الفَلَّاحِ ..." → soal Arab: "بِيَدِ الفَلَّاحِ ... (Di tangan petani ada selang air)"
+// "Arti dari كَلِمَةٌ طَيِّبَةٌ adalah ..." → tetap soal Latin (kiri ke kanan) karena diawali tulisan Latin
+function _swArahSoal(teks) {
+  let t = String(teks || "");
+  const m = t.match(/^\(([^()]*[A-Za-z][^()]*)\)\s*(?:[,:;]|\.(?![.…]))?\s*(?=[^A-Za-z]*[ء-يٱ-ۓ])(\S.*)$/);
+  if (m && !_SW_AR_HURUF.test(m[1])) t = m[2].trim() + " (" + m[1].trim() + ")";
+  const inti = t.replace(/\([^()]*\)/g, (p) => (_SW_AR_HURUF.test(p) ? p : " "));
+  const pertama = (inti.match(/[A-Za-zÀ-ɏ]|[ء-يٱ-ۓ]/) || [""])[0];
+  return { teks: t, ar: _SW_AR_HURUF.test(pertama) && _swArab(inti) };
 }
 // Judul bagian soal: "A. Pilihan Ganda", "II. Essay", "Isian Singkat", "أَوَّلًا: ..." dsb.
 const _SW_TANPA_HARAKAT = (t) => String(t).replace(/[\u064B-\u065F\u0670\u0640]/g, "");
@@ -150,26 +195,37 @@ function _swPara(teks, o = {}) {
   // indentasi SELALU ditulis lengkap: kop tertentu punya bawaan "menggantung 1,3 cm" (docDefaults) yang membuat
   // baris pertama paragraf terdorong keluar halaman bila hanging tidak disetel ulang
   const ind = `<w:ind w:left="${o.kiri || 0}" w:right="0" w:hanging="${o.gantung || 0}"/>`;
-  const pPr = `<w:pPr>${o.simpan ? "<w:keepNext/>" : ""}${ar ? "<w:bidi/>" : `<w:bidi w:val="0"/>`}<w:spacing w:before="${o.sebelum || 0}" w:after="${o.sesudah ?? 100}" w:line="${o.spasi || (ar ? 300 : 360)}" w:lineRule="auto"/>${ind}<w:jc w:val="${o.rata || "both"}"/></w:pPr>`;
+  // di paragraf kanan-ke-kiri Word membaca jc "left/right" sebagai awal/akhir baris → dibalik agar "right" = benar-benar kanan
+  const rata = o.rata || "both", jc = ar && rata === "right" ? "left" : ar && rata === "left" ? "right" : rata;
+  const pPr = `<w:pPr>${o.simpan ? "<w:keepNext/>" : ""}${ar ? "<w:bidi/>" : `<w:bidi w:val="0"/>`}<w:spacing w:before="${o.sebelum || 0}" w:after="${o.sesudah ?? 100}" w:line="${o.spasi || (ar ? 300 : 360)}" w:lineRule="auto"/>${ind}<w:jc w:val="${jc}"/></w:pPr>`;
   // label huruf Latin ("A.", "b.") tetap ditulis kiri-ke-kanan walau paragrafnya Arab → tampil "A." bukan ".A"
   const labelAr = o.label && /^[A-Za-z]/.test(o.label) ? false : ar;
   return `<w:p>${pPr}${o.label ? _swRuns(o.label + "\t", { ...o, ar: labelAr, tebal: o.tebalLabel ?? o.tebal }) : ""}${_swRuns(teks, o)}</w:p>`;
 }
 // Hemat kertas: spasi rapat, pilihan jawaban berjajar dalam tabel tanpa garis (contoh rapi dari admin).
 const _SW_PETUNJUK = { pg: "Pilihlah salah satu jawaban yang paling tepat!", esai: "Jawablah pertanyaan di bawah ini dengan tepat!" };
+// label pilihan: soal Arab memakai huruf hijaiyah أ ب ج د هـ, selain itu A B C D E (salah ketik "AA." → "A.")
+const _swLabelOpsi = (label, ar) => { const i = _swUrutOpsi(label); return i === 99 ? label : (ar ? _SW_URUT_AR[i] : "ABCDE"[i]) + "."; };
+// panjang tampilan: harakat tidak memakan tempat
+const _swPanjang = (t) => _SW_TANPA_HARAKAT(t).length;
 function _swTabelPilihan(xs, lebar, ar) {
-  const n = xs.length, panjang = Math.max(...xs.map((x) => String(x.label + " " + x.teks).length));
-  const kol = panjang <= 20 && n <= 5 ? n : panjang <= 42 ? 2 : 1;
+  const n = xs.length, panjang = Math.max(...xs.map((x) => _swPanjang(x.teks)));
+  // pendek → semua berjajar satu baris; bila tidak muat 3 kolom, lalu 2 kolom; panjang → satu per baris (bukan tabel)
+  // perkiraan lebar huruf (twip): Latin 12 pt ±100, Arab 16 pt ±150 (huruf Arab lebih lebar)
+  const NOMOR = 567, lebarHuruf = ar || xs.some((x) => _swArab(x.teks)) ? 150 : 100;
+  const muat = (k) => Math.floor((lebar - NOMOR) / k) - 397 - 120 >= panjang * lebarHuruf;
+  const kol = n <= 5 && muat(n) ? n : n >= 5 && muat(3) ? 3 : muat(2) ? 2 : 1;
   if (kol === 1) return null;
-  const NOMOR = 567, w = Math.floor((lebar - NOMOR) / kol);
-  const sel = (x) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/></w:tcPr>${x ? _swPara(x.teks, { ar: _swArab(x.teks), label: x.label, kiri: 397, gantung: 397, sesudah: 20, spasi: 264, rata: _swArab(x.teks) ? "right" : "left" }) : "<w:p/>"}</w:tc>`;
+  // huruf A/أ tepat di bawah awal teks soal (1 cm dari tepi; dikurangi margin sel)
+  const w = Math.floor((lebar - NOMOR) / kol);
+  const sel = (x) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/></w:tcPr>${x ? _swPara(x.teks, { ar, label: x.label, kiri: 397, gantung: 397, sesudah: 20, spasi: 264, rata: ar ? "right" : "left" }) : "<w:p/>"}</w:tc>`;
   let baris = "";
   for (let i = 0; i < n; i += kol) baris += `<w:tr><w:trPr><w:cantSplit/></w:trPr>${Array.from({ length: kol }, (_, k) => sel(xs[i + k])).join("")}</w:tr>`;
   const tanpaGaris = ["top", "left", "bottom", "right", "insideH", "insideV"].map((s) => `<w:${s} w:val="nil"/>`).join("");
-  return `<w:tbl><w:tblPr>${ar ? "<w:bidiVisual/>" : ""}<w:tblW w:w="${w * kol}" w:type="dxa"/><w:tblInd w:w="${NOMOR}" w:type="dxa"/><w:tblBorders>${tanpaGaris}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="40" w:type="dxa"/><w:right w:w="40" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${Array.from({ length: kol }, () => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>${baris}</w:tbl>`;
+  return `<w:tbl><w:tblPr>${ar ? "<w:bidiVisual/>" : ""}<w:tblW w:w="${w * kol}" w:type="dxa"/><w:tblInd w:w="${NOMOR - 40}" w:type="dxa"/><w:tblBorders>${tanpaGaris}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="40" w:type="dxa"/><w:right w:w="40" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${Array.from({ length: kol }, () => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>${baris}</w:tbl>`;
 }
 function _swParagrafSoal(urai, lebar = 10000) {
-  const NOMOR = 567, BUTIR = 851; // 1 cm, 1,5 cm
+  const NOMOR = 567; // 1 cm
   // jumlah soal per bagian & huruf A, B, ... bila guru tidak menulisnya
   let hurufKe = 0;
   urai.forEach((x, i) => {
@@ -179,12 +235,14 @@ function _swParagrafSoal(urai, lebar = 10000) {
     if (!x.ar) x.huruf = x.huruf || "ABCDE"[hurufKe] || "";
     hurufKe++;
   });
-  let tipe = "";
+  let tipe = "", noKe = 0, arSoal = false;
   const keluar = [];
+  // nomor soal selalu urut 1, 2, 3, … per bagian (angka Arab ١، ٢ tetap dipakai bila guru memakainya)
+  const nomor = (asli, n) => (/[٠-٩]/.test(asli) ? String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]) : String(n)) + ".";
   for (let i = 0; i < urai.length; i++) {
-    const x = urai[i], ar = _swArab(x.teks);
+    const x = urai[i], ar = typeof x.ar === "boolean" && (x.jenis === "soal" || x.jenis === "lanjut") ? x.ar : _swArab(x.teks);
     if (x.jenis === "bagian") {
-      tipe = x.tipe;
+      tipe = x.tipe; noKe = 0;
       const jml = !x.ar && x.jumlah && !/\(\s*\d+\s*soal\s*\)/i.test(x.teks) ? ` (${x.jumlah} Soal)` : "";
       const judul = x.ar || x.petunjukSendiri ? x.teks : x.teks.replace(/\b\w/g, (c) => c.toUpperCase()) + jml;
       keluar.push(_swPara(judul, { ar: x.ar, label: x.huruf ? x.huruf + "." : "", kiri: x.huruf ? NOMOR : 0, gantung: x.huruf ? NOMOR : 0, tebal: true, sebelum: keluar.length ? 160 : 0, sesudah: 20, spasi: 276, rata: x.ar ? "right" : "left", simpan: true }));
@@ -193,21 +251,27 @@ function _swParagrafSoal(urai, lebar = 10000) {
     }
     if (x.jenis === "petunjuk") { keluar.push(_swPara(x.teks, { ar, kiri: ar ? 0 : NOMOR, sesudah: 60, spasi: 276, rata: ar ? "right" : "left", miring: !ar, simpan: true })); continue; }
     if (x.jenis === "judul") { keluar.push(_swPara(x.teks, { ar, rata: "center", tebal: true, sz: 28, szAr: 40, sesudah: i === urai.length - 1 || urai[i + 1]?.jenis !== "judul" ? 160 : 20, spasi: ar ? 264 : 276 })); continue; }
-    if (x.jenis === "soal") { keluar.push(_swPara(x.teks, { ar, label: x.label, kiri: NOMOR, gantung: NOMOR, sebelum: 40, sesudah: 20, spasi: 276, simpan: urai[i + 1]?.jenis === "butir" })); continue; }
+    if (x.jenis === "soal") { noKe++; arSoal = ar; keluar.push(_swPara(x.teks, { ar, label: nomor(x.label, noKe), kiri: NOMOR, gantung: NOMOR, sebelum: 40, sesudah: 20, spasi: 276, simpan: urai[i + 1]?.jenis === "butir" })); continue; }
     if (x.jenis === "lanjut") { keluar.push(_swPara(x.teks, { ar, kiri: NOMOR, sesudah: 20, spasi: 276, simpan: urai[i + 1]?.jenis === "butir" })); continue; }
     if (x.jenis === "butir") {
       // pilihan berhuruf (a–e / أ–هـ) sesudah soal → berjajar dalam tabel (tidak di bagian esai/isian)
       const grup = []; let k = i;
       while (k < urai.length && urai[k].jenis === "butir" && /^([a-eA-E]|هـ|[أابجده])\.$/.test(urai[k].label || "")) grup.push(urai[k++]);
       if (tipe !== "esai" && grup.length >= 2 && urai[k]?.jenis !== "lanjutButir") {
-        // pilihan berbahasa Arab (label Arab maupun Latin) → tabel kanan-ke-kiri: A/أ di paling kanan
-        const tbl = _swTabelPilihan(grup, lebar, grup.filter((z) => _swArab(z.teks)).length * 2 > grup.length);
+        // soal Arab + pilihan berbahasa Arab → kanan-ke-kiri, huruf hijaiyah أ ب ج د هـ, أ di paling kanan (di bawah awal soal)
+        const labelAr = grup.every((z) => !/^[A-Za-z]/.test(z.label));
+        const grupAr = (arSoal || labelAr) && grup.filter((z) => _swArab(z.teks)).length * 2 > grup.length;
+        const rapi = grup.map((z) => ({ ...z, label: _swLabelOpsi(z.label, grupAr) }));
+        const tbl = _swTabelPilihan(rapi, lebar, grupAr);
         if (tbl) { keluar.push(tbl); i = k - 1; continue; }
+        // terlalu panjang untuk berjajar → satu per baris, huruf tetap lurus di bawah awal soal
+        rapi.forEach((z) => keluar.push(_swPara(z.teks, { ar: grupAr, label: z.label, kiri: NOMOR + 397, gantung: 397, sesudah: 0, spasi: 264, rata: grupAr ? "right" : "both" })));
+        i = k - 1; continue;
       }
-      keluar.push(_swPara(x.teks, { ar, label: x.label, kiri: BUTIR + 284, gantung: 284, sesudah: 0, spasi: 264 }));
+      keluar.push(_swPara(x.teks, { ar, label: x.label, kiri: NOMOR + 397, gantung: 397, sesudah: 0, spasi: 264 }));
       continue;
     }
-    if (x.jenis === "lanjutButir") { keluar.push(_swPara(x.teks, { ar, kiri: BUTIR + 284, sesudah: 0, spasi: 264 })); continue; }
+    if (x.jenis === "lanjutButir") { keluar.push(_swPara(x.teks, { ar, kiri: NOMOR + 397, sesudah: 0, spasi: 264 })); continue; }
     keluar.push(_swPara(x.teks, { ar, sesudah: 60, spasi: 276 }));
   }
   return keluar.join("");
@@ -416,7 +480,7 @@ function _swPratinjau() {
   const nSoal = urai.filter((x) => x.jenis === "soal").length;
   qs("sw-hitung").textContent = urai.length ? `${nSoal} soal bernomor · ${urai.filter((x) => x.jenis === "butir").length} pilihan/butir` : "";
   qs("sw-prat").innerHTML = urai.length ? urai.map((x) => {
-    const ar = _swArab(x.teks) ? ' dir="rtl" class="ar"' : "";
+    const ar = (typeof x.ar === "boolean" && (x.jenis === "soal" || x.jenis === "lanjut") ? x.ar : _swArab(x.teks)) ? ' dir="rtl" class="ar"' : "";
     return `<div class="sw-b ${x.jenis}"${ar}>${x.label ? `<i>${e(x.label)}</i>` : ""}<span>${e(x.teks)}</span></div>`;
   }).join("") + (_swKatAktif(qs("sw-mapel")?.value) === "umum" && _swArab(ta.value) ? `<div class="sw-awas">💡 Teks soal berbahasa Arab, tetapi mapel ini tercatat <b>Umum</b> di Data Mapel sehingga memakai kop Umum. Bila seharusnya Diniyyah, minta admin mengubah kategorinya di menu <b>Data Mapel</b>.</div>` : "") + (nSoal ? "" : `<div class="sw-awas">⚠️ Belum ada soal bernomor. Awali tiap soal dengan nomor, mis. "1." atau "١."</div>`) : `<div class="sw-kosong">Belum ada teks.</div>`;
 }
@@ -534,7 +598,7 @@ async function _swCetak(j, mapelId, kelasId, urai, info) {
   } catch (e) { console.warn(e); }
   const p = STATE.pengaturan || {}, e = _uaEsc, logo = p.logo_kiri_url || (typeof urlLogoSekolah === "function" ? urlLogoSekolah() : "");
   if (!kopTeks.length) kopTeks = [j.jenis === "uts" ? "UJIAN TENGAH SEMESTER" : "ASESMEN SUMATIF", p.nama_lembaga_kop || "PKBM AL UMM BARABAI"];
-  const isi = urai.map((x) => { const ar = _swArab(x.teks); return `<div class="b ${x.jenis}" dir="${ar ? "rtl" : "ltr"}">${x.label ? `<i>${e(x.label)}</i>` : ""}<span>${e(x.teks)}</span></div>`; }).join("");
+  const isi = urai.map((x) => { const ar = typeof x.ar === "boolean" && (x.jenis === "soal" || x.jenis === "lanjut") ? x.ar : _swArab(x.teks); return `<div class="b ${x.jenis}" dir="${ar ? "rtl" : "ltr"}">${x.label ? `<i>${e(x.label)}</i>` : ""}<span>${e(x.teks)}</span></div>`; }).join("");
   const identitas = info.kat === "diniyyah"
     ? `<div class="idn ar" dir="rtl"><span>الإسم :</span><span>المادة : ${e(info.mapel)}</span><span>الفصل : ${e(_swAngkaArab(info.kelas))}</span><span>التاريخ : ${e(info.tanggalAr)}</span></div>`
     : `<table class="idn"><tr><td>Nama</td><td>:</td><td></td><td>Hari/Tanggal</td><td>: ${e(info.hariTanggal)}</td></tr><tr><td>Mata Pelajaran</td><td>:</td><td>${e(info.mapel)}</td><td>Waktu</td><td>: ${e(info.waktu)}</td></tr><tr><td>Kelas</td><td>:</td><td>${e(info.kelasTeks)}</td><td></td><td></td></tr></table>`;
