@@ -6,10 +6,10 @@
 //  • PG Kompleks: ketuk beberapa jalur → gerbangnya ditandai bendera; saat lewat tokoh melompat zig-zag
 //    melewati semua gerbang yang dipilih.
 //  • BERSAMBUNG: jarak lari, pemandangan, dan bintang tidak diulang tiap soal — jalan terus maju dari soal
-//    ke soal, dan setelah soal terakhir tokoh sampai di TAMAN BERMAIN.
+//    ke soal, dan setelah soal terakhir tokoh sampai di KAMPUS INTERNASIONAL (kampus impian) & memakai topi wisuda.
 //  • Kunci jawaban tidak ada di HP → game tidak tahu benar/salah; game hanya cara menjawab.
 //    Format jawaban sama dengan tampilan biasa (S.jawab.pg[no] = indeks asli; S.jawab.pgk[no] = [indeks]).
-//  • Semua gambar (tokoh, gerbang, pohon, masjid, taman) digambar dengan kode → ringan & orisinal.
+//  • Semua gambar (tokoh, gerbang, pohon, masjid, kampus) digambar dengan kode → ringan & orisinal.
 // ============================================================
 G2_NAMA.pg.jalur = ["🛤️", "Lari Jalur"];
 G2_NAMA.pgk.jalur = ["🛤️", "Lari Jalur"];
@@ -44,7 +44,10 @@ const G2_MAIN_JALUR = function (isi, s) {
   const cv = isi.querySelector("#g5-cv"), ctx = cv.getContext("2d"), tombolLewat = isi.querySelector("#g5-lewat");
   let Wc = 320, Hc = 260, dpr = 1;
   function ukur() {
-    Wc = Math.min(isi.clientWidth || 320, 680); Hc = Math.round(Math.max(230, Math.min(330, Wc * 0.62)));
+    // lebar isi bersih (tanpa padding) supaya kanvas pas dengan bingkainya — kalau lebih lebar, jalur kanan terpotong
+    const g5 = isi.querySelector(".g5"), cs = g5 ? getComputedStyle(g5) : null;
+    const bersih = g5 ? g5.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) : isi.clientWidth;
+    Wc = Math.floor(Math.min(bersih || 320, 680)); Hc = Math.round(Math.max(230, Math.min(330, Wc * 0.62)));
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Wc * dpr; cv.height = Hc * dpr; cv.style.width = Wc + "px"; cv.style.height = Hc + "px";
   }
@@ -158,24 +161,46 @@ const G2_MAIN_JALUR = function (isi, s) {
       if (tanda) { ctx.font = `${Math.round(r * 1.3)}px "Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.fillText(pgk ? "🚩" : "✓", x + w / 2, y - h - r); }
     } });
   }
-  function taman(daftar) {
+  function taman(daftar) { // tujuan akhir: KAMPUS INTERNASIONAL (kampus impian)
     if (!G5.tamanW) return;
     const z = G5.tamanW - G5.W; if (z > ZMAKS || z < -3) return;
-    daftar.push({ z: z + 2, gambar: () => {
-      const sc = sk(z) * 1.6, x = Wc / 2, y = yZ(z), t = performance.now() / 600;
-      // gapura taman
-      ctx.fillStyle = "#7048e8"; ctx.fillRect(x - 120 * sc, y - 90 * sc, 12 * sc, 90 * sc); ctx.fillRect(x + 108 * sc, y - 90 * sc, 12 * sc, 90 * sc);
-      ctx.fillStyle = "#ff922b"; ctx.fillRect(x - 126 * sc, y - 112 * sc, 252 * sc, 26 * sc);
-      ctx.fillStyle = "#fff"; ctx.font = `800 ${Math.round(16 * sc)}px system-ui,Arial`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("TAMAN BERMAIN", x, y - 99 * sc);
-      // ayunan
-      const ax = x - 70 * sc; ctx.strokeStyle = "#e03131"; ctx.lineWidth = 4 * sc; ctx.beginPath(); ctx.moveTo(ax - 26 * sc, y); ctx.lineTo(ax, y - 60 * sc); ctx.lineTo(ax + 26 * sc, y); ctx.stroke();
-      const ay = Math.sin(t * 2) * 0.5; ctx.strokeStyle = "#495057"; ctx.lineWidth = 1.5 * sc; ctx.beginPath(); ctx.moveTo(ax, y - 60 * sc); ctx.lineTo(ax + Math.sin(ay) * 40 * sc, y - 60 * sc + Math.cos(ay) * 40 * sc); ctx.stroke();
-      ctx.fillStyle = "#fab005"; ctx.fillRect(ax + Math.sin(ay) * 40 * sc - 7 * sc, y - 60 * sc + Math.cos(ay) * 40 * sc, 14 * sc, 4 * sc);
-      // perosotan
-      const px = x + 60 * sc; ctx.fillStyle = "#1c7ed6"; ctx.fillRect(px, y - 52 * sc, 6 * sc, 52 * sc);
-      ctx.strokeStyle = "#fcc419"; ctx.lineWidth = 7 * sc; ctx.beginPath(); ctx.moveTo(px + 3 * sc, y - 50 * sc); ctx.quadraticCurveTo(px + 30 * sc, y - 40 * sc, px + 50 * sc, y - 2 * sc); ctx.stroke();
-      // balon
-      ["#ff6b6b", "#4dabf7", "#69db7c", "#ffd43b"].forEach((c, i) => { const bx = x + (i - 1.5) * 30 * sc, by = y - 140 * sc - Math.sin(t + i) * 6 * sc; ctx.strokeStyle = "#868e96"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx, by + 12 * sc); ctx.lineTo(bx, by + 34 * sc); ctx.stroke(); ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(bx, by, 9 * sc, 12 * sc, 0, 0, 7); ctx.fill(); });
+    daftar.push({ z: z + 3, gambar: () => {
+      const sc = sk(z) * 1.6, x = Wc / 2, y = yZ(z) - 6 * sc, t = performance.now() / 600;
+      const kotak = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x + a * sc, y + b * sc, w * sc, h * sc); };
+      // gedung utama
+      kotak(-150, -120, 300, 120, "#f8f1e3");
+      ctx.fillStyle = "#c9b28a"; ctx.beginPath(); ctx.moveTo(x - 160 * sc, y - 120 * sc); ctx.lineTo(x, y - 160 * sc); ctx.lineTo(x + 160 * sc, y - 120 * sc); ctx.fill(); // atap segitiga
+      ctx.fillStyle = "#2f6fd0"; ctx.beginPath(); ctx.arc(x, y - 160 * sc, 30 * sc, Math.PI, 0); ctx.fill(); // kubah
+      kotak(-32, -162, 64, 6, "#1c3a8a");
+      ctx.fillStyle = "#ffd43b"; ctx.beginPath(); ctx.arc(x, y - 194 * sc, 4 * sc, 0, 7); ctx.fill();
+      for (const sisi of [-1, 1]) { // dua menara
+        kotak(sisi * 170 - 9, -190, 18, 190, "#efe3cc");
+        ctx.fillStyle = "#2f6fd0"; ctx.beginPath(); ctx.moveTo(x + (sisi * 170 - 12) * sc, y - 190 * sc); ctx.lineTo(x + sisi * 170 * sc, y - 214 * sc); ctx.lineTo(x + (sisi * 170 + 12) * sc, y - 190 * sc); ctx.fill();
+        kotak(sisi * 170 - 12, -150, 24, 5, "#c9b28a");
+      }
+      for (let i = 0; i < 8; i++) kotak(-130 + i * 36, -108, 10, 100, "#fffaf0"); // pilar
+      for (let i = 0; i < 7; i++) kotak(-112 + i * 36, -96, 18, 26, "rgba(47,111,208,.35)"); // jendela
+      kotak(-22, -60, 44, 60, "#7c4a1e"); kotak(-2, -60, 4, 60, "#5b3412"); // pintu
+      kotak(-160, -8, 320, 8, "#d9c7a5"); // tangga
+      // papan nama
+      kotak(-118, -138, 236, 20, "#1c3a8a");
+      ctx.fillStyle = "#fff"; ctx.font = `800 ${Math.max(7, Math.round(12 * sc))}px system-ui,Arial`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("KAMPUS INTERNASIONAL", x, y - 128 * sc);
+      // deretan bendera berkibar di depan kampus
+      const warna = ["#e03131", "#1971c2", "#2f9e44", "#f08c00", "#7048e8", "#0c8599", "#d6336c", "#fab005"];
+      for (let i = 0; i < 8; i++) {
+        const bx = x + (-185 + i * 53) * sc, by = y + 4 * sc;
+        ctx.strokeStyle = "#868e96"; ctx.lineWidth = Math.max(1, 2 * sc); ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by - 70 * sc); ctx.stroke();
+        const k = Math.sin(t * 3 + i) * 4 * sc;
+        ctx.fillStyle = warna[i]; ctx.beginPath(); ctx.moveTo(bx, by - 70 * sc); ctx.quadraticCurveTo(bx + 12 * sc, by - 70 * sc + k, bx + 24 * sc, by - 66 * sc); ctx.lineTo(bx + 24 * sc, by - 54 * sc); ctx.quadraticCurveTo(bx + 12 * sc, by - 58 * sc + k, bx, by - 56 * sc); ctx.fill();
+      }
+      // gapura sambutan di depan
+      const gz = Math.max(z - 6, -2);
+      if (gz > ZTOKOH - 0.5) {
+        const s2 = sk(gz) * 1.6, gy = yZ(gz), w = lebarJalan(gz) * 1.05;
+        ctx.fillStyle = "#1c3a8a"; ctx.fillRect(Wc / 2 - w, gy - 84 * s2, 8 * s2, 84 * s2); ctx.fillRect(Wc / 2 + w - 8 * s2, gy - 84 * s2, 8 * s2, 84 * s2);
+        ctx.fillStyle = "#fab005"; ctx.fillRect(Wc / 2 - w - 4 * s2, gy - 102 * s2, w * 2 + 8 * s2, 20 * s2);
+        ctx.fillStyle = "#1c3a8a"; ctx.font = `800 ${Math.max(7, Math.round(10 * s2))}px system-ui,Arial`; ctx.fillText("SELAMAT DATANG, CALON MAHASISWA", Wc / 2, gy - 92 * s2);
+      }
     } });
   }
   function tokoh(now) {
@@ -198,14 +223,24 @@ const G2_MAIN_JALUR = function (isi, s) {
     ctx.fillStyle = "#ffd43b"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 9 * sc, y - 44 * sc, 18 * sc, 16 * sc, 4 * sc) : ctx.rect(x - 9 * sc, y - 44 * sc, 18 * sc, 16 * sc); ctx.fill(); // tas
     if (akhwat) { ctx.fillStyle = "#e599f7"; ctx.beginPath(); ctx.arc(x, y - 58 * sc, 13 * sc, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 13 * sc, y - 58 * sc); ctx.lineTo(x - 15 * sc, y - 44 * sc); ctx.lineTo(x + 15 * sc, y - 44 * sc); ctx.lineTo(x + 13 * sc, y - 58 * sc); ctx.fill(); }
     else { ctx.fillStyle = "#3d2a1e"; ctx.beginPath(); ctx.arc(x, y - 57 * sc, 11 * sc, 0, 7); ctx.fill(); ctx.fillStyle = "#212529"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 11 * sc, y - 70 * sc, 22 * sc, 9 * sc, 3 * sc) : ctx.rect(x - 11 * sc, y - 70 * sc, 22 * sc, 9 * sc); ctx.fill(); }
+    if (G5.keadaan === "selesai") { // topi wisuda saat tiba di kampus impian
+      const ty = y - (akhwat ? 70 : 72) * sc;
+      ctx.fillStyle = "#212529"; ctx.beginPath(); ctx.moveTo(x - 18 * sc, ty); ctx.lineTo(x, ty - 7 * sc); ctx.lineTo(x + 18 * sc, ty); ctx.lineTo(x, ty + 7 * sc); ctx.fill();
+      ctx.fillRect(x - 8 * sc, ty, 16 * sc, 7 * sc);
+      ctx.strokeStyle = "#fab005"; ctx.lineWidth = 2 * sc; ctx.beginPath(); ctx.moveTo(x, ty); ctx.lineTo(x + 14 * sc, ty + 4 * sc); ctx.lineTo(x + 14 * sc, ty + 14 * sc); ctx.stroke();
+    }
     if (lari && Math.floor(now / 120) % 2 && L.loncat <= 0) { ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.arc(x - 10 * sc, yZ(z) + 2, 4 * sc, 0, 7); ctx.arc(x + 9 * sc, yZ(z) + 3, 3 * sc, 0, 7); ctx.fill(); }
   }
 
   // ── jalannya permainan ──
-  function setLajur(k, lompat) {
+  // pilih: true = santri sengaja memilih jalur ini (ketuk kartu/jalur, panah, geser) → jawaban PG langsung tersimpan,
+  // jadi tetap terjawab walau santri menekan "Berikutnya" tanpa melewati gerbang
+  function setLajur(k, lompat, pilih) {
     k = Math.max(0, Math.min(n - 1, k));
     if (k !== L.lajur && lompat !== false) L.loncat = 0.32;
-    L.lajur = k; segarkan();
+    L.lajur = k;
+    if (pilih && !pgk && S.jawab.pg[s.no] !== s.urutanOpsi[k]) { S.jawab.pg[s.no] = s.urutanOpsi[k]; berubah(); }
+    segarkan();
   }
   function lewat() {
     if (G5.keadaan === "lewat" || G5.keadaan === "taman" || G5.keadaan === "selesai") return;
@@ -230,8 +265,8 @@ const G2_MAIN_JALUR = function (isi, s) {
     G5.keadaan = "selesai"; G5.v = 0;
     const el = isi.querySelector("#g5-akhir"), sudah = terjawab();
     el.hidden = false;
-    el.innerHTML = `<div><b>🎉 Sampai di Taman Bermain!</b><span>⭐ ${G5.bintang} bintang terkumpul · ${sudah} dari ${total} soal sudah dijawab</span>
-      ${sudah < total ? `<small>Masih ada ${total - sudah} soal belum dijawab — geser ke soal itu dulu ya.</small>` : `<small>Periksa lagi jawabanmu, lalu kirim.</small>`}
+    el.innerHTML = `<div><b>🎓 Sampai di Kampus Impian!</b><span>⭐ ${G5.bintang} bintang terkumpul · ${sudah} dari ${total} soal sudah dijawab</span>
+      ${sudah < total ? `<small>Masih ada ${total - sudah} soal belum dijawab — geser ke soal itu dulu ya.</small>` : `<small>Selamat datang, calon mahasiswa! Periksa lagi jawabanmu, lalu kirim.</small>`}
       <div class="g5-akhir-tombol">${typeof tanyaKirim === "function" ? `<button class="g5-kirim" onclick="tanyaKirim()">📨 Periksa & Kirim</button>` : ""}<button class="g5-lagi" onclick="G5.keadaan='maju';tampilSoal()">↩️ Ubah Jawaban</button></div></div>`;
     g2Konfeti(cv); setTimeout(() => g2Konfeti(cv), 500);
   }
@@ -282,24 +317,32 @@ const G2_MAIN_JALUR = function (isi, s) {
   segarkan();
 
   // ── kendali: geser, ketuk jalur, tombol, keyboard, kartu jawaban ──
-  isi.querySelectorAll(".g5-arah").forEach((b) => g2Dengar(b, "click", () => { if (G5.keadaan === "lewat") return; setLajur(L.lajur + Number(b.dataset.a) * (arab ? -1 : 1)); }));
+  const bolehUbah = () => G5.keadaan !== "lewat" && G5.keadaan !== "taman" && G5.keadaan !== "selesai";
+  isi.querySelectorAll(".g5-arah").forEach((b) => g2Dengar(b, "click", () => { if (!bolehUbah()) return; setLajur(L.lajur + Number(b.dataset.a) * (arab ? -1 : 1), true, true); }));
   g2Dengar(tombolLewat, "click", lewat);
-  isi.querySelectorAll(".g5-opsi > button").forEach((b) => g2Dengar(b, "click", () => { if (G5.keadaan === "lewat") return; const k = +b.dataset.k; if (pgk) tandaiPgk(k); else setLajur(k); }));
-  let awal = null;
-  g2Dengar(cv, "pointerdown", (e) => { awal = [e.clientX, e.clientY, performance.now()]; });
-  g2Dengar(cv, "pointerup", (e) => {
-    if (!awal || G5.keadaan === "lewat") return; const dx = e.clientX - awal[0], dy = e.clientY - awal[1]; awal = null;
-    if (Math.abs(dy) > 40 && dy < 0 && Math.abs(dy) > Math.abs(dx)) { lewat(); return; }
-    if (Math.abs(dx) > 30) { setLajur(L.lajur + Math.sign(dx)); return; }
-    // ketuk: pilih jalur di posisi ketukan
-    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, z = ZTOKOH + 2, w = lebarJalan(z) * 0.9;
+  isi.querySelectorAll(".g5-opsi > button").forEach((b) => g2Dengar(b, "click", () => { if (!bolehUbah()) return; const k = +b.dataset.k; if (pgk) tandaiPgk(k); else setLajur(k, true, true); }));
+  // jalur di titik ketukan: kedalaman (z) dihitung balik dari tinggi ketukan → ketuk gerbang yang jauh pun tepat
+  const lajurDi = (x, y) => {
+    const s0 = (y - H0()) / (Hc - H0()); if (s0 <= 0.02) return -1;
+    const z = Math.max(0, F / s0 - F), w = lebarJalan(z) * 0.9;
     const k = Math.floor(((x - Wc / 2) / w + 1) / 2 * n);
-    if (k >= 0 && k < n) { if (pgk) tandaiPgk(k); else setLajur(k); }
+    return k >= 0 && k < n ? k : -1;
+  };
+  let awal = null;
+  g2Dengar(cv, "pointerdown", (e) => { awal = [e.clientX, e.clientY]; });
+  g2Dengar(cv, "pointercancel", () => { awal = null; });
+  g2Dengar(cv, "pointerup", (e) => {
+    if (!awal || !bolehUbah()) { awal = null; return; } const dx = e.clientX - awal[0], dy = e.clientY - awal[1]; awal = null;
+    if (Math.abs(dy) > 40 && dy < 0 && Math.abs(dy) > Math.abs(dx)) { lewat(); return; }
+    if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) { setLajur(L.lajur + Math.sign(dx), true, true); return; }
+    const r = cv.getBoundingClientRect(), k = lajurDi((e.clientX - r.left) * (Wc / r.width), (e.clientY - r.top) * (Hc / r.height));
+    if (k >= 0) { if (pgk) tandaiPgk(k); else setLajur(k, true, true); }
   });
   g2Dengar(cv, "touchmove", (e) => { if (awal) e.preventDefault(); }, { passive: false });
   g2Dengar(document, "keydown", (e) => {
     if (e.target && e.target.matches && e.target.matches("input,textarea,select")) return;
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); if (G5.keadaan !== "lewat") setLajur(L.lajur + (e.key === "ArrowRight" ? 1 : -1)); }
+    if (e.target && e.target.matches && e.target.matches("button") && (e.key === "Enter" || e.key === " ")) return; // tombol yang fokus: Enter/Spasi menekan tombol itu saja
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); if (bolehUbah()) setLajur(L.lajur + (e.key === "ArrowRight" ? 1 : -1), true, true); }
     else if (e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); if (pgk && e.key === " ") tandaiPgk(L.lajur); else lewat(); }
   }, true);
 };
