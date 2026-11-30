@@ -580,6 +580,17 @@ function _ujNilaiResmi(r) {
   const a = r.nilai_akhir != null ? Number(r.nilai_akhir) : null, t = r.nilai_terbaik != null ? Number(r.nilai_terbaik) : null;
   return a == null ? t : t == null ? a : Math.max(a, t);
 }
+// Rincian remedial di rekap: nilai awal, tiap remedial/perbaikan, dan nilai yang DIPAKAI (nilai terbaik)
+function _ujRekapRemedial(riw, r, nr) {
+  const daftar = riw.map((x, i) => ({ label: i === 0 ? "Awal" : x.ubah_oleh != null ? "Diperbaiki" : `Remedial ${i}`, n: Math.round(x.nilai) }));
+  const kini = riw.length, ubah = r.ubah_status === "dipakai" && !riw.some((x) => x.ubah_oleh != null);
+  daftar.push(r.nilai_akhir != null ? { label: ubah ? "Diperbaiki" : `Remedial ${kini}`, n: Math.round(r.nilai_akhir) } : { label: ubah ? "Diperbaiki" : `Remedial ${kini}`, n: null });
+  const pakai = nr != null ? Math.round(nr) : null;
+  let sudah = false;
+  const chip = daftar.map((x) => { const dipakai = !sudah && x.n != null && x.n === pakai; if (dipakai) sudah = true;
+    return `<span style="display:inline-block;margin:2px 3px 0 0;padding:1px 7px;border-radius:99px;font-size:11px;white-space:nowrap;${dipakai ? "background:#dcfce7;color:#166534;font-weight:800;border:1px solid #86efac" : "background:#f1f5f9;color:#475569"}">${x.label}: ${x.n != null ? x.n : "sedang dikerjakan"}${dipakai ? " ✓" : ""}</span>`; }).join("");
+  return `<div class="uj-sub" title="Yang dipakai untuk rapor = nilai terbaik (tanda ✓)">${chip}${pakai != null ? `<div style="font-size:11px;margin-top:2px">Dipakai: <b>${pakai}</b> (nilai terbaik)</div>` : ""}</div>`;
+}
 function _ujMaks(kunci) {
   let obj = 0, ur = 0;
   ((kunci && kunci.bagian) || []).forEach((bg) => (bg.soal || []).forEach((s) => { const p = Number(s.poin || bg.poin || 1); bg.jenis === "uraian" ? (ur += p) : (obj += p); }));
@@ -629,7 +640,7 @@ function _ujGambarRekap() {
         return `<tr><td>${i + 1}</td><td>${escapeHtml(sw.nama)}</td><td style="white-space:nowrap">${r ? (ujian && (r.percobaan || 1) > 1 ? stRem : st)[r.status] : "<span style='color:var(--text-secondary)'>belum</span>"}</td>
         <td>${r && r.skor_otomatis != null ? Number(r.skor_otomatis) : "–"}</td>
         ${ujian && maks.ur ? `<td>${r && r.status !== "mengerjakan" ? `<button class="btn btn-${r.status === "dikirim" ? "accent" : "ghost"} btn-sm" onclick="ujNilaiUraian('${r.id}')">${ur != null ? ur : "Nilai"}</button>` : "–"}</td>` : ""}
-        ${ujian ? (() => { const nr = _ujNilaiResmi(r); const riw = ((r && r.riwayat) || []).filter((x) => x && x.nilai != null); return `<td><b class="${nr != null ? (nr >= kkm ? "uj-tuntas" : "uj-belum") : ""}">${nr != null ? Math.round(nr) : "–"}</b>${riw.length ? `<div class="uj-sub" title="Nilai tiap percobaan">${riw.map((x) => Math.round(x.nilai)).join(" → ")} → ${r.nilai_akhir != null ? Math.round(r.nilai_akhir) : "…"}</div>` : ""}</td>`; })()
+        ${ujian ? (() => { const nr = _ujNilaiResmi(r); const riw = ((r && r.riwayat) || []).filter((x) => x && x.nilai != null); return `<td><b class="${nr != null ? (nr >= kkm ? "uj-tuntas" : "uj-belum") : ""}">${nr != null ? Math.round(nr) : "–"}</b>${riw.length ? _ujRekapRemedial(riw, r, nr) : ""}</td>`; })()
           : `<td><b class="${r && r.nilai_akhir != null ? (Number(r.nilai_akhir) >= kkm ? "uj-tuntas" : "uj-belum") : ""}">${r && r.nilai_akhir != null ? Math.round(r.nilai_akhir) : "–"}</b>${r && r.nilai_terbaik != null ? `<div class="uj-sub">terbaik ${Math.round(r.nilai_terbaik)}</div>` : ""}</td>`}
         <td>${r ? (ujian ? (r.pindah_tab ? `<span style="color:#c0392b;font-weight:700">${r.pindah_tab}×</span>` : "0") : r.percobaan) : ""}</td>
         <td>${r ? `<button class="btn btn-ghost btn-sm" title="Hapus jawaban supaya santri bisa mengulang" onclick="ujResetJawaban('${r.id}','${escapeHtml(sw.nama).replace(/'/g, "")}')">↺</button>`
