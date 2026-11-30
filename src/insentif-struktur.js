@@ -482,7 +482,8 @@ const _ims2BlnPendek = (ym) => { const [t, b] = ym.split("-").map(Number); retur
 //    Baris jabatan nonaktif dibuang hanya bila guru itu punya baris AKTIF dengan jabatan yang sama di bulan yang sama (data dobel).
 //    Bulan berjalan & sesudahnya tetap hanya jabatan aktif.
 function ims2SaringBulan(rs, ym) {
-  const lalu = ym < bulanIniISO();
+  // bulan yang sudah memakai susunan baru (mulai Nov 2026) = jabatan aktif saja (Mudir Madrasah tidak masuk November)
+  const lalu = ym < bulanIniISO() && !(IMS2.mulai && ym >= IMS2.mulai);
   const aktifKey = new Set(rs.filter((r) => r.musyrif_penugasan?.aktif).map((r) => r.guru_id + "|" + _ims2Nm(r.musyrif_penugasan?.jabatan_musyrif?.nama_jabatan)));
   return rs.filter((r) => {
     if (r.musyrif_penugasan?.aktif) return true;
@@ -618,6 +619,59 @@ function ims2Kurva(titik) {
       <div class="ims2-tip" hidden></div>
     </div>
   </div>`;
+}
+// ============================================================
+//  📈 REKAP INSENTIF GURU (JP mengajar) — kurva neon yang sama + rincian per bulan siapa naik/turun & sebabnya
+//  Sumber: tabel slip_gaji (jumlah_jp = JP Paket B + C + mengawas, tunjangan_wali_kelas, potongan, total)
+// ============================================================
+async function ins2BukaTren() {
+  const ym = qs("ins-bulan")?.value || bulanIniISO(), [ty, tb] = ym.split("-").map(Number);
+  setGlobalLoading(true, "Menyusun rekap…");
+  let rows = [];
+  try {
+    const { data, error } = await supa.from("slip_gaji").select("bulan,tahun,guru_id,jumlah_jp,jp_paket_b,jp_paket_c,jp_mengawas,tunjangan_wali_kelas,potongan,total,guru(nama)").in("tahun", [ty - 1, ty]);
+    if (error) throw error; rows = data || [];
+  } catch (e) { toast("Gagal memuat rekap: " + (e.message || e), "err"); return; } finally { setGlobalLoading(false); }
+  const bulanList = []; for (let i = 11; i >= 0; i--) { const d = new Date(ty, tb - 1 - i, 1); bulanList.push(_ims2Ym(d.getMonth() + 1, d.getFullYear())); }
+  const per = {};
+  rows.forEach((r) => {
+    const k = _ims2Ym(r.bulan, r.tahun); if (!bulanList.includes(k)) return;
+    const tot = Number(r.total || 0); if (!tot) return; // guru tanpa insentif bulan itu tidak dihitung
+    const M = (per[k] = per[k] || { total: 0, orang: {} });
+    const wali = Number(r.tunjangan_wali_kelas || 0), pot = Number(r.potongan || 0);
+    M.orang[r.guru_id] = { nama: r.guru?.nama || "-", total: tot, jpB: +r.jp_paket_b || 0, jpC: +r.jp_paket_c || 0, awas: +r.jp_mengawas || 0, wali, pot, honor: tot - wali + pot };
+    M.total += tot;
+  });
+  const ada = bulanList.filter((k) => per[k]);
+  const sel = (d) => (d ? `${d > 0 ? "▲ +" : "▼ −"}${_imrRp(Math.abs(d))}` : "tetap");
+  const jp = (v) => `${v > 0 ? "+" : "−"}${Math.abs(v)} JP`;
+  const rinci = ada.slice(1).map((k, i) => {
+    const A = per[ada[i]], B = per[k], d = B.total - A.total, item = [];
+    const semua = [...new Set([...Object.keys(A.orang), ...Object.keys(B.orang)])]
+      .map((g) => ({ g, a: A.orang[g], b: B.orang[g], dd: (B.orang[g]?.total || 0) - (A.orang[g]?.total || 0) }))
+      .sort((x, y) => Math.abs(y.dd) - Math.abs(x.dd));
+    semua.forEach(({ a, b, dd }) => {
+      if (!a) return item.push(`<li class="naik"><b>${escapeHtml(b.nama)}</b> mulai menerima insentif <span>+${_imrRp(b.total)}</span><small>${b.jpB + b.jpC} JP mengajar${b.awas ? ` · ${b.awas} JP mengawas` : ""}</small></li>`);
+      if (!b) return item.push(`<li class="turun"><b>${escapeHtml(a.nama)}</b> tidak menerima insentif bulan ini <span>−${_imrRp(a.total)}</span></li>`);
+      if (!dd) return;
+      const sebab = [];
+      if (b.jpB - a.jpB) sebab.push(`JP Paket B ${a.jpB} → ${b.jpB} (${jp(b.jpB - a.jpB)})`);
+      if (b.jpC - a.jpC) sebab.push(`JP Paket C ${a.jpC} → ${b.jpC} (${jp(b.jpC - a.jpC)})`);
+      if (b.awas - a.awas) sebab.push(`JP mengawas ${a.awas} → ${b.awas}`);
+      if (b.honor - a.honor) sebab.push(`honor JP ${b.honor > a.honor ? "+" : "−"}${_imrRp(Math.abs(b.honor - a.honor))}`);
+      if (b.wali - a.wali) sebab.push(`tunj. wali kelas ${b.wali > a.wali ? "+" : "−"}${_imrRp(Math.abs(b.wali - a.wali))}`);
+      if (b.pot - a.pot) sebab.push(`potongan ${b.pot > a.pot ? "+" : "−"}${_imrRp(Math.abs(b.pot - a.pot))}`);
+      item.push(`<li class="${dd > 0 ? "naik" : "turun"}"><b>${escapeHtml(b.nama)}</b> <span>${dd > 0 ? "+" : "−"}${_imrRp(Math.abs(dd))}</span><small>${sebab.join(" · ")}</small></li>`);
+    });
+    const jpA = Object.values(A.orang).reduce((s, o) => s + o.jpB + o.jpC, 0), jpBb = Object.values(B.orang).reduce((s, o) => s + o.jpB + o.jpC, 0);
+    return `<details class="ims2-tren-bln" data-ym="${k}" ${i === ada.length - 2 ? "open" : ""}><summary><b>${_ims2NamaBulan(k)}</b> <span class="${d > 0 ? "naik" : d < 0 ? "turun" : ""}">${sel(d)}</span> <small>dari ${_ims2NamaBulan(ada[i])} · total ${_imrRp(B.total)} · ${jpBb} JP (${jpBb - jpA >= 0 ? "+" : "−"}${Math.abs(jpBb - jpA)})</small></summary>
+      <ul>${item.join("") || `<li>Tidak ada perubahan.</li>`}</ul></details>`;
+  }).reverse().join("");
+  openModal(`<h3>📈 Rekap Insentif Guru</h3>
+    <div class="ims2-sub">${ada.length ? `${_ims2NamaBulan(ada[0])} – ${_ims2NamaBulan(ada[ada.length - 1])}` : "Belum ada data"} · insentif JP mengajar, mengawas, dan wali kelas. Ketuk bulan untuk melihat siapa yang naik/turun dan sebabnya.</div>
+    ${ada.length ? ims2Kurva(ada.map((k) => ({ k, v: per[k].total, n: Object.keys(per[k].orang).length }))) : ""}
+    ${rinci ? `<div class="ims2-tren-daftar">${rinci}</div>` : ""}`, { lebar: true });
+  ims2KurvaHidup();
 }
 function ims2KurvaHidup() {
   const el = qs("ims2-kurva"); if (!el) return;
