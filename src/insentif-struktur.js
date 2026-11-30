@@ -357,6 +357,9 @@ async function ims2Terapkan() {
 //  • Jabatan tunggal (Ketua, Wakil, PJ, Bendahara, Kesantrian, Mudir): pemegang lama otomatis dilepas (riwayat tetap).
 //  • Jabatan "Anggota …" boleh dipegang banyak orang → ditambahkan saja.
 const _ims2Banyak = (nama) => /^anggota/i.test(String(nama || "").trim());
+// jatah pemegang: Anggota maks. 3 orang; Ketua, Wakil, PJ, dan jabatan lain maks. 1 orang.
+// Selama masih ada jatah → ditambahkan; bila sudah penuh → tukar jabatan (pemegang lama dilepas).
+const _ims2Kuota = (nama) => (_ims2Banyak(nama) ? 3 : 1);
 function _ims2JabatanTambahan() {
   const pokok = new Set(IMS_PENUGASAN_CACHE.filter((p) => p.is_utama).map((p) => p.jabatan_id));
   return IMS_JABATAN_CACHE.filter((j) => ims2Tingkat(j.nama_jabatan) && !pokok.has(j.id));
@@ -371,28 +374,37 @@ function ims2GambarAmbil() {
   const pemegang = (jid) => IMS_PENUGASAN_CACHE.filter((p) => p.jabatan_id === jid);
   const kartu = _ims2JabatanTambahan().map((j) => {
     const pg = pemegang(j.id), punya = A.guruId && pg.some((p) => p.guru_id === A.guruId), dipilih = A.jabatanId === j.id;
+    const kuota = _ims2Kuota(j.nama_jabatan), isi = `${pg.length}/${kuota}`;
     const ket = pg.length ? `Dipegang: ${pg.map((p) => escapeHtml(p.guru?.nama || "-")).join(", ")}` : "Kosong";
-    return `<button class="ims2-ambil${dipilih ? " pilih" : ""}" ${punya ? "disabled" : ""} onclick="IMS2.ambil.jabatanId='${j.id}';ims2GambarAmbil()">
-      <span>${ims2Chip(j.nama_jabatan)}</span><b>${Number(j.default_kinerja || 0) ? _imrRp(j.default_kinerja) : "–"}</b>
-      <small>${punya ? "✓ sudah dipegang" : ket}</small></button>`;
+    return `<button class="ims2-ambil${dipilih ? " pilih" : ""}" ${punya ? "disabled" : ""} onclick="IMS2.ambil.jabatanId='${j.id}';IMS2.ambil.ganti='';ims2GambarAmbil()">
+      <span class="ims2-ambil-nm">${ims2Chip(j.nama_jabatan)}</span><b>${Number(j.default_kinerja || 0) ? _imrRp(j.default_kinerja) : "–"}</b>
+      <small>${punya ? "✓ sudah dipegang" : ket}</small><i class="${pg.length >= kuota ? "penuh" : ""}">${isi}</i></button>`;
   }).join("");
   const j = IMS_JABATAN_CACHE.find((x) => x.id === A.jabatanId);
-  const lepas = j && !_ims2Banyak(j.nama_jabatan) ? pemegang(j.id).filter((p) => p.guru_id !== A.guruId) : [];
+  const lain = j ? pemegang(j.id).filter((p) => p.guru_id !== A.guruId && !p.is_utama) : [];
+  const penuh = j && lain.length >= _ims2Kuota(j.nama_jabatan), perluPilih = penuh && _ims2Kuota(j.nama_jabatan) > 1;
+  const lepas = !penuh ? [] : perluPilih ? lain.filter((p) => p.id === A.ganti) : lain;
+  const info = !j ? "" : !penuh ? `➕ Masih ada jatah (${lain.length}/${_ims2Kuota(j.nama_jabatan)}), jadi ditambahkan tanpa menukar siapa pun.`
+    : perluPilih ? `🔁 Jatah ${escapeHtml(j.nama_jabatan)} sudah penuh (${lain.length}/${_ims2Kuota(j.nama_jabatan)}). Pilih siapa yang <b>ditukar</b>:
+        <div class="ims2-tukar">${lain.map((p) => `<label><input type="radio" name="ims2-ganti" ${A.ganti === p.id ? "checked" : ""} onchange="IMS2.ambil.ganti='${p.id}';ims2GambarAmbil()"> ${escapeHtml(p.guru?.nama || "-")}</label>`).join("")}</div>`
+    : `🔁 <b>${escapeHtml(j.nama_jabatan)}</b> hanya untuk 1 orang, jadi akan <b>dilepas</b> dari ${lain.map((p) => escapeHtml(p.guru?.nama || "-")).join(", ")} dan diberikan ke ${escapeHtml(guru?.nama || "guru terpilih")}.`;
+  const bisa = j && A.guruId && (!perluPilih || lepas.length);
   const pilihGuru = !A.pilihGuru ? `<div class="ims2-ambil-guru"><b>${escapeHtml(guru?.nama || "-")}</b></div>`
     : `<select class="input" onchange="IMS2.ambil.guruId=this.value;ims2GambarAmbil()"><option value="">— pilih guru —</option>${(LOOKUP.guruAll || []).slice().sort((a, b) => a.nama.localeCompare(b.nama, "id")).map((g) => `<option value="${g.id}" ${g.id === A.guruId ? "selected" : ""}>${escapeHtml(g.nama)}</option>`).join("")}</select>`;
   openModal(`<h3>＋ Tambah / Ambil Alih Jabatan</h3>
     <label class="form-label">Guru</label>${pilihGuru}
     <label class="form-label" style="margin-top:10px">Pilih Jabatan</label>
     <div class="ims2-ambil-grid">${kartu || `<small>Belum ada jabatan tambahan.</small>`}</div>
-    ${j ? `<div class="ims2-ambil-info">${lepas.length ? `🔁 <b>${escapeHtml(j.nama_jabatan)}</b> akan <b>dilepas</b> dari ${lepas.map((p) => escapeHtml(p.guru?.nama || "-")).join(", ")} dan diberikan ke ${escapeHtml(guru?.nama || "guru terpilih")}.` : _ims2Banyak(j.nama_jabatan) ? "➕ Ditambahkan sebagai anggota (jabatan ini boleh dipegang beberapa orang)." : "➕ Jabatan ini masih kosong."}</div>` : ""}
+    ${j ? `<div class="ims2-ambil-info">${info}</div>` : ""}
     <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><label class="form-label" style="margin:0">Mulai</label><input type="date" id="ims2-ambil-tmt" class="input" style="max-width:170px" value="${tanggalISO()}">
-      <button class="btn btn-accent" style="flex:1;min-width:140px" ${j && A.guruId ? "" : "disabled"} onclick="ims2SimpanAmbil()">Simpan</button></div>`, { lebar: true });
+      <button class="btn btn-accent" style="flex:1;min-width:140px" ${bisa ? "" : "disabled"} onclick="ims2SimpanAmbil()">Simpan</button></div>`, { lebar: true });
+  IMS2.ambil.lepas = lepas;
 }
 async function ims2SimpanAmbil() {
   if (IMS2._jalan) return;
   const A = IMS2.ambil, j = IMS_JABATAN_CACHE.find((x) => x.id === A.jabatanId), guru = (LOOKUP.guruAll || []).find((g) => g.id === A.guruId);
   if (!j || !guru) return;
-  const lepas = _ims2Banyak(j.nama_jabatan) ? [] : IMS_PENUGASAN_CACHE.filter((p) => p.jabatan_id === j.id && p.guru_id !== guru.id && !p.is_utama);
+  const lepas = A.lepas || [];
   const tmt = qs("ims2-ambil-tmt")?.value || tanggalISO();
   if (lepas.length && !(await konfirmasiTema(`${j.nama_jabatan} dilepas dari ${lepas.map((p) => p.guru?.nama).join(", ")} dan diberikan ke ${guru.nama}?\n\nInsentif bulan-bulan sebelumnya tetap tercatat atas nama pemegang lama.`, { ikon: "🔁", judul: "Ambil Alih Jabatan", teksYa: "Ya, Pindahkan" }))) return;
   if (IMS2._jalan) return;
@@ -430,11 +442,14 @@ async function ims2SimpanAmbil() {
   const s = document.createElement("style");
   s.textContent = `
   .ims2-ambil-guru{padding:8px 12px;border-radius:10px;background:var(--accent-soft)}
-  .ims2-ambil-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;max-height:48vh;overflow:auto}
-  .ims2-ambil{display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;border:1.5px solid var(--border-soft);background:var(--surface);border-radius:10px;padding:7px 10px;cursor:pointer;font:inherit;color:inherit}
+  .ims2-ambil-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px;max-height:48vh;overflow:auto}
+  .ims2-ambil{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;min-width:0;overflow:hidden;text-align:left;border:1.5px solid var(--border-soft);background:var(--surface);border-radius:10px;padding:7px 10px;cursor:pointer;font:inherit;color:inherit}
   .ims2-ambil b{white-space:nowrap;font-size:11.5px;font-variant-numeric:tabular-nums}.ims2-ambil small{grid-column:1/3;font-size:10.5px;color:var(--text-secondary)}
   .ims2-ambil.pilih{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}.ims2-ambil:disabled{opacity:.5;cursor:default}
   .ims2-ambil-info{margin-top:10px;padding:8px 12px;border-radius:10px;background:#fffbeb;font-size:12px}
+  .ims2-ambil-nm{min-width:0}.ims2-ambil-nm .ims2-chip{white-space:normal;line-height:1.35}
+  .ims2-ambil small{grid-column:1/2!important;min-width:0}.ims2-ambil i{font-style:normal;font-size:10px;font-weight:700;color:#166534;justify-self:end}.ims2-ambil i.penuh{color:#b45309}
+  .ims2-tukar{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px}.ims2-tukar label{display:flex;gap:5px;align-items:center;cursor:pointer;font-weight:600}
   .imr-tabel.rapat td{padding:3px 6px}.imr-tabel.rapat tr.imr-subtotal td{padding:3px 6px;font-size:11px}
   .imr-tabel.rapat td.imr-nama .imr2-tambah{margin-left:6px;vertical-align:middle}
   .imr-tabel.rapat .ims2-chip{font-size:10.5px;padding:0 7px}
