@@ -527,12 +527,15 @@ async function ims2BukaTren() {
   rows.forEach((r) => {
     const k = _ims2Ym(r.bulan, r.tahun); if (!bulanList.includes(k)) return;
     const M = (per[k] = per[k] || { total: 0, orang: {} }), baru = ims2Berlaku(r.bulan, r.tahun);
-    const o = (M.orang[r.guru_id] = M.orang[r.guru_id] || { nama: r.guru?.nama || "-", total: 0, komp: { pokok: 0, tj: 0, asrama: 0, kom: 0, kinerja: 0 }, jab: new Set() });
+    const o = (M.orang[r.guru_id] = M.orang[r.guru_id] || { nama: r.guru?.nama || "-", total: 0, komp: { pokok: 0, tj: 0, asrama: 0, kom: 0, kinerja: 0 }, jab: new Set(), baris: [] });
     const c = _ims2Komp(r, baru); Object.keys(c).forEach((x) => (o.komp[x] += c[x]));
     o.total += Number(r.jumlah || 0); M.total += Number(r.jumlah || 0);
-    if (!r.musyrif_penugasan?.is_utama) o.jab.add(r.musyrif_penugasan?.jabatan_musyrif?.nama_jabatan || "-");
+    const nmJ = r.musyrif_penugasan?.jabatan_musyrif?.nama_jabatan || "-", utama = !!r.musyrif_penugasan?.is_utama;
+    if (!utama) o.jab.add(nmJ);
+    o.baris.push({ nama: nmJ, utama, nominal: utama ? c.tj : Number(r.jumlah || 0) });
   });
   const ada = bulanList.filter((k) => per[k]);
+  IMS2._tren = { per, ada, jenis: "musyrif" };
   const sel = (d) => (d ? `${d > 0 ? "▲ +" : "▼ −"}${_imrRp(Math.abs(d))}` : "tetap");
   // rincian penyebab per bulan dibanding bulan sebelumnya
   const rinci = ada.slice(1).map((k, i) => {
@@ -554,6 +557,7 @@ async function ims2BukaTren() {
   }).reverse().join("");
   const acuan = new Date(ty, tb - 1, 28);
   openModal(`<h3>📈 Rekap &amp; Kenaikan Insentif</h3>
+    ${ada.length > 1 && isAdmin() ? `<button class="btn btn-accent ims2-tbl-pres" onclick="ims2Presentasi('musyrif')">🖥️ Presentasi untuk Yayasan</button>` : ""}
     <div class="ims2-sub">${ada.length ? `${_ims2NamaBulan(ada[0])} – ${_ims2NamaBulan(ada[ada.length - 1])}` : "Belum ada data"} · ketuk bulan untuk melihat siapa yang naik/turun dan sebabnya.</div>
     ${ada.length ? ims2Kurva(ada.map((k) => ({ k, v: per[k].total, n: Object.keys(per[k].orang).length }))) : ""}
     ${rinci ? `<div class="ims2-tren-daftar">${rinci}</div>` : ""}
@@ -563,9 +567,9 @@ async function ims2BukaTren() {
 // ── Kurva total per bulan: garis halus yang "tergambar" saat dibuka, area bergradasi, titik muncul berurutan,
 //    sentuh/arahkan ke titik → garis bantu + kartu info (total, naik/turun, jumlah orang); ketuk titik → buka rincian bulan itu.
 //    Lebar mengikuti layar (rapi di HP); animasi dimatikan bila perangkat meminta gerak dikurangi.
-function ims2Kurva(titik) {
+function ims2Kurva(titik, opsi = {}) {
   // gaya "neon futuristik": panel biru gelap, jaringan titik, batang kaca bercahaya, garis neon berujung panah
-  const W = Math.max(280, Math.min(660, (window.innerWidth || 660) - 70)), H = 230, kiri = 26, kanan = 34, atas = 44, bawah = 30, n = titik.length;
+  const W = opsi.lebar || Math.max(280, Math.min(660, (window.innerWidth || 660) - 70)), H = opsi.tinggi || 230, kiri = 26, kanan = 34, atas = 44, bawah = 30, n = titik.length;
   const jarak = n > 1 ? (W - kiri - kanan) / (n - 1) : W, loncat = jarak < 46 ? Math.ceil(46 / jarak) : 1;
   const tampil = (i) => i === n - 1 || (n - 1 - i) % loncat === 0;
   const vs = titik.map((t) => t.v), min = Math.min(...vs), max = Math.max(...vs), rentang = max - min || max || 1;
@@ -643,6 +647,7 @@ async function ins2BukaTren() {
     M.total += tot;
   });
   const ada = bulanList.filter((k) => per[k]);
+  IMS2._trenGuru = { per, ada, jenis: "guru" };
   const sel = (d) => (d ? `${d > 0 ? "▲ +" : "▼ −"}${_imrRp(Math.abs(d))}` : "tetap");
   const jp = (v) => `${v > 0 ? "+" : "−"}${Math.abs(v)} JP`;
   const rinci = ada.slice(1).map((k, i) => {
@@ -668,6 +673,7 @@ async function ins2BukaTren() {
       <ul>${item.join("") || `<li>Tidak ada perubahan.</li>`}</ul></details>`;
   }).reverse().join("");
   openModal(`<h3>📈 Rekap Insentif Guru</h3>
+    ${ada.length > 1 && isAdmin() ? `<button class="btn btn-accent ims2-tbl-pres" onclick="ims2Presentasi('guru')">🖥️ Presentasi untuk Yayasan</button>` : ""}
     <div class="ims2-sub">${ada.length ? `${_ims2NamaBulan(ada[0])} – ${_ims2NamaBulan(ada[ada.length - 1])}` : "Belum ada data"} · insentif JP mengajar, mengawas, dan wali kelas. Ketuk bulan untuk melihat siapa yang naik/turun dan sebabnya.</div>
     ${ada.length ? ims2Kurva(ada.map((k) => ({ k, v: per[k].total, n: Object.keys(per[k].orang).length }))) : ""}
     ${rinci ? `<div class="ims2-tren-daftar">${rinci}</div>` : ""}`, { lebar: true });
