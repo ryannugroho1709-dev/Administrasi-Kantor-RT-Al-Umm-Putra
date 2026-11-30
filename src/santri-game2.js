@@ -13,7 +13,7 @@
 // ============================================================
 const G2 = { raf: 0, bersih: [], mati: new Set() };
 const G2_NAMA = {
-  pg: { labirin: ["🏃", "Labirin Kejar"] },
+  pg: { labirin: ["🏃", "Labirin Kejar"], kolam: ["🐟", "Kolam Ikan"] },
   pgk: { kolam: ["🐟", "Kolam Ikan"] },
   isian: { balok: ["🔤", "Balok Huruf"] },
   jodoh: { kartu: ["🃏", "Kartu Pasangan"], garis: ["🔗", "Tarik Garis"] },
@@ -335,8 +335,10 @@ const G2_MAIN_LABIRIN = function (isi, s) {
 // ============================================================
 const G2_MAIN_KOLAM = function (isi, s) {
   const ikan = ["🐟", "🐠", "🐡", "🦈", "🐬", "🐳", "🦑", "🐙", "🦐", "🦀"];
-  const pilih = () => new Set(S.jawab.pgk[s.no] || []);
-  isi.innerHTML = `<p class="g2-tip" style="margin-top:0">Ketuk ikan yang membawa jawaban benar — boleh <b>lebih dari satu</b>. Ketuk ikan di ember untuk melepasnya.</p>
+  // dipakai juga untuk Pilihan Ganda biasa: hanya SATU ikan yang boleh masuk ember
+  const satu = s.jenis === "pg";
+  const pilih = () => (satu ? new Set(S.jawab.pg[s.no] !== undefined ? [S.jawab.pg[s.no]] : []) : new Set(S.jawab.pgk[s.no] || []));
+  isi.innerHTML = `<p class="g2-tip" style="margin-top:0">Ketuk ikan yang membawa jawaban benar — ${satu ? "pilih <b>satu</b> saja" : "boleh <b>lebih dari satu</b>"}. Ketuk ikan di ember untuk melepasnya.</p>
     <div class="g2-kolam" style="--n:${s.urutanOpsi.length}">${s.urutanOpsi.map((asli, k) => `<button class="g2-ikan" data-a="${asli}" style="--lajur:${k};--n:${s.urutanOpsi.length};--dur:${11 + ((k * 7) % 6)}s;--tunda:-${(k * 2.7) % 9}s;--w:${G2_WARNA[k % G2_WARNA.length]}">
         <span class="badan"><span class="e">${ikan[k % ikan.length]}</span><b>${g2Huruf(s, k)}</b><span class="t" dir="auto">${fmt(s.o[asli])}</span></span></button>`).join("")}
       <div class="g2-gelembung">${Array.from({ length: 10 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:-${i * 0.9}s"></i>`).join("")}</div></div>
@@ -349,8 +351,9 @@ const G2_MAIN_KOLAM = function (isi, s) {
     isi.querySelector(".g2-ember .isi").innerHTML = [...p].map((a) => { const k = s.urutanOpsi.indexOf(a); return `<button data-a="${a}" style="--w:${G2_WARNA[k % G2_WARNA.length]}">${ikan[k % ikan.length]} <b>${g2Huruf(s, k)}</b></button>`; }).join("") || `<small>Belum ada ikan</small>`;
   };
   const tukar = (a, el) => {
-    const p = pilih(); const tangkap = !p.has(a); tangkap ? p.add(a) : p.delete(a);
-    const arr = [...p].sort((x, y) => x - y); if (arr.length) S.jawab.pgk[s.no] = arr; else delete S.jawab.pgk[s.no];
+    const p = pilih(); const tangkap = !p.has(a);
+    if (satu) { if (tangkap) S.jawab.pg[s.no] = a; else delete S.jawab.pg[s.no]; }
+    else { tangkap ? p.add(a) : p.delete(a); const arr = [...p].sort((x, y) => x - y); if (arr.length) S.jawab.pgk[s.no] = arr; else delete S.jawab.pgk[s.no]; }
     berubah();
     if (tangkap && el) { const j = document.createElement("span"); j.className = "g2-jaring"; j.textContent = "🥅"; el.appendChild(j); setTimeout(() => j.remove(), 600); }
     segarkan();
