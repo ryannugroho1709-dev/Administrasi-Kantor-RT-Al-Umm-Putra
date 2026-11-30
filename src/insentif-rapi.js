@@ -79,7 +79,6 @@ async function imrRenderTabel() {
         <div><small>Total ${new Date(tahun, bulan - 1, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" })}</small><b>${_imrRp(totalSemua)}</b></div>
         <div><small>Pokok</small><b>${_imrRp(total.pokok)}</b></div>
         <div><small>Tunjangan</small><b>${_imrRp(totalSemua - total.pokok)}</b></div>
-        <button class="btn btn-outline" onclick="imrDaftarJabatan()">🏷️ Daftar Jabatan &amp; Tunjangan</button>
       </div>
       <div class="card imr-kartu"><table class="imr-tabel">
       <thead><tr><th>No</th><th>Nama</th><th>Jabatan</th><th>TMT</th><th>Status</th>${KOL.map(([, l]) => `<th>${l}</th>`).join("")}<th>Jumlah</th><th>Aksi</th></tr></thead>
@@ -148,12 +147,14 @@ async function imrDaftarJabatan() {
   await Promise.all([muatJabatanMusyrifCache(), muatPenugasanMusyrifCache()]);
   const K = [["default_pokok", "Pokok"], ["default_kinerja", "Kinerja"], ["default_jabatan", "Jabatan"], ["default_komunikasi", "Komunikasi"], ["default_qism_bahasa", "Q. Bahasa"], ["default_qism_kesehatan", "Q. Kesehatan"], ["default_qism_adm_dok", "Q. Adm/Dok"]];
   openModal(`<h3>🏷️ Daftar Jabatan &amp; Tunjangan</h3>
-    <div style="font-size:11.5px;color:var(--text-secondary);margin:-6px 0 12px">Nominal bawaan tiap jabatan dan pemegangnya. Pokok mengikuti aturan kenaikan berkala (masa kerja), bukan dari jabatan. Ubah nominal lewat <b>⚙️ Atur Nominal</b>.</div>
+    <div style="font-size:11.5px;color:var(--text-secondary);margin:-6px 0 12px">Daftar jabatan dari tertinggi ke bawah (atur dengan ▲▼), tunjangan tiap jabatan, dan pemegangnya. <b>＋ Tugaskan</b> = beri jabatan ke guru · <b>⇄</b> = pindahkan ke guru lain. Gaji <b>pokok</b> tidak tampil di sini karena mengikuti masa kerja (TMT).</div>
     <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button class="btn btn-outline btn-sm" onclick="closeModal();bukaSettingJabatanMusyrif()">⚙️ Atur Nominal / ＋ Jabatan Baru</button></div>
     ${IMS_JABATAN_CACHE.map((j) => {
       const pemegang = IMS_PENUGASAN_CACHE.filter((p) => p.jabatan_id === j.id);
-      const nominal = K.filter(([k]) => Number(j[k] || 0)).map(([k, l]) => `<span>${l} <b>${_imrRp(j[k])}</b></span>`).join("") || `<span style="background:#fef9c3;color:#854d0e">Nominal belum diisi</span>`;
-      return `<div class="imr-jb"><div class="imr-jb-h"><b>${escapeHtml(j.nama_jabatan)}</b><span class="badge badge-gray">${pemegang.length} orang</span>
+      // Pokok TIDAK ditampilkan: pokok mengikuti masa kerja (aturan kenaikan berkala), bukan jabatan
+      const nominal = K.filter(([k]) => k !== "default_pokok" && Number(j[k] || 0)).map(([k, l]) => `<span>Tunj. ${l} <b>${_imrRp(j[k])}</b></span>`).join("") || `<span style="background:#f1f5f9;color:#64748b">Tanpa tunjangan</span>`;
+      const ji = IMS_JABATAN_CACHE.indexOf(j);
+      return `<div class="imr-jb"><div class="imr-jb-h"><span class="imr-urut"><button title="Naikkan" onclick="imrGeserJabatan('${j.id}',-1)" ${ji === 0 ? "disabled" : ""}>▲</button><button title="Turunkan" onclick="imrGeserJabatan('${j.id}',1)" ${ji === IMS_JABATAN_CACHE.length - 1 ? "disabled" : ""}>▼</button></span><b>${ji + 1}. ${escapeHtml(j.nama_jabatan)}</b><span class="badge badge-gray">${pemegang.length} orang</span>
           <button class="btn btn-sm btn-accent" onclick="imrTugaskan('${j.id}')">＋ Tugaskan</button></div>
         <div class="imr-jb-nom">${nominal}</div>
         <div class="imr-jb-p">${pemegang.map((p) => `<span class="imr-chip">${escapeHtml(p.guru?.nama || "-")}${p.is_utama ? "" : " <i>(rangkap)</i>"} <button title="Pindah tangan ke guru lain" onclick="imrPindahTangan('${p.id}')">⇄</button></span>`).join("") || `<small style="color:var(--text-secondary)">Belum ada pemegang</small>`}</div></div>`;
@@ -253,3 +254,31 @@ async function imrSimpanPindah(penugasanId) {
   .imr-chip i{color:var(--text-secondary)}.imr-chip button{border:none;background:var(--accent-soft);border-radius:99px;cursor:pointer;padding:1px 7px}`;
   const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
 })();
+
+// ── Urutan jabatan dari tertinggi ke bawah (bisa diatur ▲▼; disimpan kv "insentif:urutanJabatan", digabung) ──
+const IMR_URUT_BAWAAN = [/mudir.*amm/i, /mudir madrasah/i, /kesantrian/i, /ketua koordinator tahfi/i, /wakil koordinator tahfi/i, /ketua divisi/i, /^pj|penanggung jawab/i, /tata usaha/i, /musyrif halaqah\/kamar/i, /musyrif halaqah/i, /^musyrif$/i];
+function imrUrutkanJabatan() {
+  const atur = IMR.urutan || {};
+  const nilai = (j) => (atur[j.id] != null ? atur[j.id] : (() => { const i = IMR_URUT_BAWAAN.findIndex((re) => re.test(j.nama_jabatan || "")); return (i < 0 ? 50 : i) * 10; })());
+  IMS_JABATAN_CACHE.sort((a, b) => nilai(a) - nilai(b) || String(a.nama_jabatan).localeCompare(String(b.nama_jabatan), "id"));
+}
+(function () {
+  const pasang = () => {
+    const asli = window.muatJabatanMusyrifCache; if (typeof asli !== "function" || asli._urut) return;
+    window.muatJabatanMusyrifCache = async function () {
+      const [r] = await Promise.all([asli.apply(this, arguments), (async () => { try { IMR.urutan = (await _kvAmbil("insentif:urutanJabatan", {})) || {}; } catch (e) { IMR.urutan = IMR.urutan || {}; } })()]);
+      imrUrutkanJabatan(); return r;
+    };
+    window.muatJabatanMusyrifCache._urut = true;
+  };
+  pasang(); setTimeout(pasang, 1000);
+})();
+async function imrGeserJabatan(id, arah) {
+  const i = IMS_JABATAN_CACHE.findIndex((j) => j.id === id), k = i + arah;
+  if (i < 0 || k < 0 || k >= IMS_JABATAN_CACHE.length) return;
+  [IMS_JABATAN_CACHE[i], IMS_JABATAN_CACHE[k]] = [IMS_JABATAN_CACHE[k], IMS_JABATAN_CACHE[i]];
+  const peta = {}; IMS_JABATAN_CACHE.forEach((j, n) => (peta[j.id] = n * 10));
+  try { IMR.urutan = await _kvGabung("insentif:urutanJabatan", peta); } catch (e) { toast("Gagal menyimpan urutan: " + (e.message || e), "err"); }
+  imrDaftarJabatan();
+}
+(function () { const s = document.createElement("style"); s.textContent = ".imr-urut{display:inline-flex;flex-direction:column;margin-right:6px}.imr-urut button{border:none;background:var(--accent-soft);color:var(--accent);font-size:9px;line-height:1;padding:2px 5px;cursor:pointer;border-radius:4px;margin:1px 0}.imr-urut button:disabled{opacity:.3;cursor:default}"; document.head.appendChild(s); })();
