@@ -190,7 +190,26 @@ async function papanPoll() {
   catch (e) { const el = document.getElementById("p3-info"); if (el) el.textContent = /ujian_game_papan|function/.test(e.message || "") ? "⚠️ Jalankan SQL_UJIAN_SANTRI_6_GAME_KELAS.sql di server" : "⚠️ " + pesanGalat(e); }
   P3.t = setTimeout(papanPoll, 2000);
 }
-const p3Nama = (s) => String(s.nama || "").split(/\s+/)[0];
+// Nama panggilan di papan: lewati nama depan yang umum (Muhammad, Muh., M., Ahmad, …) → "Muhammad Fadhil Nasrullah" = "Fadhil".
+// Bila masih kembar di kelas yang sama, tambah huruf kata berikutnya ("Fadhil N.").
+const P3_DEPAN = /^(muhammad|muhamad|muhammmad|mohammad|mohamad|mohammed|muhammed|moh|mohd|muh|mhd|md|m|ahmad|achmad|ahmed|abdul|abd|al|nur|siti|sitti)\.?$/i;
+function p3NamaDasar(nama) {
+  const k = String(nama || "").trim().split(/\s+/).filter(Boolean);
+  let i = 0; while (i < k.length - 1 && P3_DEPAN.test(k[i])) i++;
+  return { inti: k[i] || "", sisa: k.slice(i + 1) };
+}
+function p3Nama(s) {
+  const daftar = P3.siswa || [];
+  if (P3._namaN !== daftar.length) {
+    P3._namaN = daftar.length; P3._nama = {};
+    const dasar = daftar.map((x) => ({ id: x.id, ...p3NamaDasar(x.nama) }));
+    dasar.forEach((x) => {
+      const kembar = dasar.filter((y) => y.inti.toLowerCase() === x.inti.toLowerCase()).length > 1;
+      P3._nama[x.id] = kembar && x.sisa[0] ? `${x.inti} ${x.sisa[0][0].toUpperCase()}.` : x.inti;
+    });
+  }
+  return (P3._nama && P3._nama[s.id]) || p3NamaDasar(s.nama).inti;
+}
 function papanGambarKerangka() {
   const se = P3.sesi, menara = P3.mode === "menara", arena = P3.mode === "arena", tonton = _QS.has("tonton");
   render(`<div class="p3 p3-${P3.mode} ${tonton ? "p3-tonton" : ""}">
@@ -451,7 +470,7 @@ function papanArena(d) {
     }
   });
   P3.urutLama = urut.map((s) => s.id);
-  document.getElementById("p3-samping").innerHTML = `<h4>🏆 Peringkat Arena</h4>${urut.slice(0, 15).map((s, i) => `<div class="p3-klas"><span class="no">${["🥇", "🥈", "🥉"][i] || i + 1}</span><span class="e">${esc(s.st.kar || "🙂")}</span><span class="nm">${esc(s.nama)}</span><span class="pr"><i style="width:${Math.round(s.k * 100)}%"></i></span><b>${Math.round(s.k * 100)}%</b></div>`).join("") || "<p>Belum ada santri yang bergabung.</p>"}`;
+  document.getElementById("p3-samping").innerHTML = `<h4>🏆 Peringkat Arena</h4>${urut.slice(0, 15).map((s, i) => `<div class="p3-klas"><span class="no">${["🥇", "🥈", "🥉"][i] || i + 1}</span><span class="e">${esc(s.st.kar || "🙂")}</span><span class="nm">${esc(p3Nama(s))}</span><span class="pr"><i style="width:${Math.round(s.k * 100)}%"></i></span><b>${Math.round(s.k * 100)}%</b></div>`).join("") || "<p>Belum ada santri yang bergabung.</p>"}`;
 }
 function papanSerang(dariId, keId, kar, nama, poin) {
   const panggung = document.getElementById("p3-panggung"), wadah = document.getElementById("p3-peluru"); if (!panggung || !wadah) return;
@@ -481,7 +500,7 @@ function p3Salip(teks) {
 function papanUpacaraJuara(urut, judul) {
   document.getElementById("p3-upacara")?.remove();
   const el = document.createElement("div"); el.id = "p3-upacara"; el.className = "p3-upacara";
-  const kolom = [1, 0, 2].map((i) => { const s = urut[i]; return `<div class="kol k${i + 1}" data-i="${i}">${s ? `<div class="tokoh"><span class="mahkota">${i === 0 ? "👑" : ""}</span><span class="e">${esc(s.st.kar || "🙂")}</span><b>${esc(s.nama)}</b><em>${Math.round(s.k * 100)}% · ${s.st.b || 0} benar</em></div>` : `<div class="tokoh kosong"><span class="e">—</span></div>`}<div class="alas"><span>${["🥇", "🥈", "🥉"][i]}</span><i>${i + 1}</i></div></div>`; }).join("");
+  const kolom = [1, 0, 2].map((i) => { const s = urut[i]; return `<div class="kol k${i + 1}" data-i="${i}">${s ? `<div class="tokoh"><span class="mahkota">${i === 0 ? "👑" : ""}</span><span class="e">${esc(s.st.kar || "🙂")}</span><b>${esc(p3Nama(s))}</b><em>${Math.round(s.k * 100)}% · ${s.st.b || 0} benar</em></div>` : `<div class="tokoh kosong"><span class="e">—</span></div>`}<div class="alas"><span>${["🥇", "🥈", "🥉"][i]}</span><i>${i + 1}</i></div></div>`; }).join("");
   el.innerHTML = `<div class="sorot s1"></div><div class="sorot s2"></div><div class="sorot s3"></div>
     <h1>${judul}</h1><div class="hitung" id="p3-hitung">Siapakah juaranya…? 🥁</div>
     <div class="panggung-juara">${kolom}</div>
@@ -560,6 +579,23 @@ function g3Tonton() {
   .p3-pejuang .kuat{width:46px;height:5px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:2px}.p3-pejuang .kuat i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#ef4444)}
   .p3-pejuang .mahkota{font-size:30px;margin-bottom:-8px;animation:p3-mahkota 1.6s ease-in-out infinite}
   @keyframes p3-mahkota{50%{transform:translateY(-6px) rotate(-8deg)}}
+  /* ── Drama peringkat: podium naik bergantian, juara 1 bersinar, sinar berputar, klasemen meluncur ── */
+  .p3-podium .ped{transform-origin:50% 100%;animation:p3-angkat 1.1s cubic-bezier(.2,1.5,.4,1) both}
+  .p3-podium .j3{animation-delay:.2s}.p3-podium .j2{animation-delay:.6s}
+  .p3-podium .j1{animation:p3-angkat 1.3s cubic-bezier(.2,1.5,.4,1) 1s both,p3-emas 2.2s ease-in-out 2.4s infinite}
+  @keyframes p3-angkat{from{transform:scaleY(0);opacity:0}to{transform:scaleY(1);opacity:1}}
+  @keyframes p3-emas{50%{box-shadow:inset 0 4px 0 rgba(255,255,255,.5),0 0 34px 8px rgba(253,224,71,.75),0 10px 20px rgba(0,0,0,.4);filter:brightness(1.15)}}
+  .p3-pejuang.podium:has(.mahkota:not(:empty))::before{content:"";position:absolute;left:50%;top:45%;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;z-index:-1;pointer-events:none;
+    background:repeating-conic-gradient(rgba(253,224,71,.42) 0 9deg,transparent 9deg 18deg);-webkit-mask:radial-gradient(circle,#000 25%,transparent 68%);mask:radial-gradient(circle,#000 25%,transparent 68%);animation:p3-putar 9s linear infinite}
+  .p3-pejuang.podium:has(.mahkota:not(:empty)) .e{animation:p3-juara 1.8s ease-in-out infinite}
+  @keyframes p3-juara{50%{transform:translateY(-8px) scale(1.08)}}
+  .p3-pejuang.podium:has(.mahkota:not(:empty)) .n{background:linear-gradient(90deg,#fde047,#f59e0b);color:#422006;font-size:15px;box-shadow:0 0 14px rgba(253,224,71,.8)}
+  .p3-pejuang .n{font-size:13px;padding:2px 9px}
+  .p3-pejuang.podium .n{font-size:14px}
+  .p3-koloseum::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 12% 30%,#fff8,transparent),radial-gradient(2px 2px at 38% 12%,#fde04799,transparent),radial-gradient(3px 3px at 64% 24%,#fff9,transparent),radial-gradient(2px 2px at 86% 16%,#fde047aa,transparent),radial-gradient(2px 2px at 24% 8%,#fff7,transparent);animation:p3-kilau 3s ease-in-out infinite alternate}
+  @keyframes p3-kilau{from{opacity:.35}to{opacity:1}}
+  #p3-samping .p3-klas:nth-of-type(-n+3){background:linear-gradient(100deg,rgba(253,224,71,.28),rgba(253,224,71,.06) 40%,rgba(255,255,255,.35) 50%,rgba(253,224,71,.06) 60%);background-size:250% 100%;animation:p3-kemilau 3.5s linear 1s infinite;border-radius:10px}
+  @keyframes p3-kemilau{from{background-position:120% 0}to{background-position:-120% 0}}
   .p3-pejuang.serang .e{animation:p3-serang .5s ease}@keyframes p3-serang{40%{transform:scale(1.3) rotate(-12deg)}}
   .p3-pejuang.kena .e{animation:p3-kena .5s ease}@keyframes p3-kena{20%{transform:translateX(-8px) rotate(-10deg)}50%{transform:translateX(7px) rotate(8deg);filter:brightness(2)}80%{transform:translateX(-3px)}}
   .p3-sihir{position:absolute;left:0;top:0;font-size:34px;margin:-17px 0 0 -17px;z-index:40;filter:drop-shadow(0 0 10px #fde047)}
