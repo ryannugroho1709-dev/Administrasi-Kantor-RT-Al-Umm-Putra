@@ -100,7 +100,7 @@ async function amSimpanManual(jadwalId) {
     const oleh = "Admin: " + (STATE.guruNama || ""), j = JU.daftar.find((x) => x.id === jadwalId), patch = {};
     pilih.forEach((b) => {
       const mulai = new Date(`${b.t}T${b.sesi.mulai}:00+08:00`).toISOString(), selesai = new Date(`${b.t}T${b.sesi.selesai}:00+08:00`).toISOString();
-      patch[`${b.k}|${b.g}`] = { ...(b.h || { t: mulai }), pulang: (b.h && b.h.pulang) || selesai, oleh: (b.h && b.h.oleh) || oleh, manual: oleh, manualAt: new Date().toISOString() };
+      patch[`${b.k}|${b.g}`] = { ...(b.h || { t: mulai }), pulang: (b.h && b.h.pulang) || selesai, oleh: (b.h && b.h.oleh) || oleh, manual: oleh, bersyarat: true, manualAt: new Date().toISOString() };
     });
     (JU._hadir = JU._hadir || {})[jadwalId] = await _kvGabung("ujian:hadir:" + jadwalId, patch); // digabung, tidak menimpa data lain
     toast(`✓ ${pilih.length} absen mengawas dicatat. Ingatkan guru mengisi Jurnal Mengawas agar dihitung lengkap.`, "ok");
@@ -128,55 +128,85 @@ async function amSimpanManual(jadwalId) {
 // kartu ikut segar (mis. setelah jurnal disimpan → Absen Pulang aktif), hanya saat halaman Absensi terbuka & tidak ada jendela
 setInterval(() => { if (qs("am-wadah") && !document.querySelector("#modal-overlay.open")) amIsiAbsensi(); }, 20000);
 
-// ── Riwayat Absen: bagian "Riwayat Mengawas Ujian" di bawah tabel (guru & bulan mengikuti filter halaman) ──
-async function amRiwayatMengawas() {
-  const target = qs("riwayat-absen-table"); if (!target) return;
-  target.parentNode.querySelector("#am-riwayat")?.remove();
-  const guruId = isAdmin() ? (qs("ra-guru")?.value || null) : (STATE.guruId || null);
-  const bulan = qs("ra-bulan")?.value || bulanIniISO();
-  if (!JU.daftar.length) JU.daftar = (await _kvAmbil(_JU_KUNCI, []).catch(() => [])) || [];
-  const jadwal = JU.daftar.filter((j) => (j.hari || []).some((t) => t.startsWith(bulan)));
-  if (!jadwal.length) return;
-  const ids = jadwal.map((j) => j.id);
-  await _juMuatHadir(ids); if (typeof _jmMuat === "function") await _jmMuat(ids);
-  const hariIni = tanggalISO(), baris = [];
-  jadwal.forEach((j) => Object.entries(j.slot || {}).forEach(([k, s]) => {
-    const [t, sid, kelasId] = k.split("|");
-    if (!t.startsWith(bulan) || !j.hari.includes(t) || t > hariIni || !_juLabelSlot(s)) return;
-    const sesi = _juSesiPada(j, t, j.sesi.find((x) => x.id === sid)), ke = j.sesi.findIndex((x) => x.id === sid) + 1;
-    (s.p || []).forEach((g) => {
-      if (guruId && g !== guruId) return;
-      const h = JU._hadir?.[j.id]?.[`${k}|${g}`] || null, jr = JU._jurnal?.[j.id]?.[`${k}|${g}`] || null;
-      baris.push({ t, ke, sesi, kelasId, g, s, h, jr });
-    });
-  }));
-  if (!baris.length) return;
-  baris.sort((a, b) => b.t.localeCompare(a.t) || a.ke - b.ke || _juNamaGuru(a.g).localeCompare(_juNamaGuru(b.g), "id"));
-  const jam = (iso) => (iso ? new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Makassar" }) : "--:--");
-  const status = (b) => {
-    const lengkap = b.h && b.h.pulang && b.jr;
-    if (lengkap && (b.h.manual || b.h.bersyarat || b.h.disetujui)) return '<span class="badge" style="background:#fef3c7;color:#92400e">▲ Hadir Bersyarat</span>';
-    if (lengkap) return '<span class="badge badge-green">✓ Selesai</span>';
-    if (b.h && !b.jr) return '<span class="badge badge-gray">Belum Jurnal</span>';
-    if (b.h) return '<span class="badge badge-gray">Belum Pulang</span>';
-    return b.t < hariIni || (b.t === hariIni && _juMenit(_juJamWita()) > _juMenit(b.sesi.selesai)) ? '<span class="badge badge-red">✕ Tidak Absen</span>' : '<span class="badge badge-gray">Akan Datang</span>';
-  };
-  const nLengkap = baris.filter((b) => b.h && b.h.pulang && b.jr).length;
-  const div = document.createElement("div");
-  div.id = "am-riwayat"; div.className = "card"; div.style.marginTop = "14px";
-  div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      <div><b>📝 Riwayat Mengawas Ujian</b><div style="font-size:11px;color:var(--text-secondary)">${baris.length} sesi · <b>${nLengkap} lengkap</b> (absen masuk + jurnal + absen pulang) — yang lengkap dihitung insentif sebagai JP mengawas</div></div></div>
-    <div style="overflow-x:auto"><table class="simple-table" style="width:100%;font-size:12px"><thead><tr><th>#</th><th>Tanggal</th>${guruId ? "" : "<th>Guru</th>"}<th>Mengawas</th><th>Kelas</th><th>Sesi</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead><tbody>
-    ${baris.map((b, i) => `<tr><td>${i + 1}</td><td><b>${_juEsc(_juHariPendek(b.t))}</b></td>${guruId ? "" : `<td>${_juEsc(_juNamaGuru(b.g))}</td>`}<td>${_juEsc(_juLabelSlot(b.s))}</td><td>Kelas ${_juEsc(_juAngkaKelas(b.kelasId))}</td><td>Sesi ${b.ke} <small>(${_juEsc(b.sesi.mulai)}–${_juEsc(b.sesi.selesai)})</small></td><td>${jam(b.h?.t)}</td><td>${jam(b.h?.pulang)}</td><td>${status(b)}</td></tr>`).join("")}
-    </tbody></table></div>`;
-  target.after(div);
+// ── Riwayat Absen: sesi MENGAWAS ikut masuk tabel yang sama dengan mengajar ──
+//    (status, 🛠️ perbaiki admin, 💬 konfirmasi WA, 📝 Ajukan Hadir guru, ACC pengajuan) — data tetap di kv ujian:hadir
+async function amGabungRiwayat(rows, dari, sampai, guruId) {
+  try {
+    if (!JU.daftar.length) JU.daftar = (await _kvAmbil(_JU_KUNCI, []).catch(() => [])) || [];
+    const jadwal = JU.daftar.filter((j) => (j.hari || []).some((t) => t >= dari && t <= sampai));
+    if (!jadwal.length) return rows;
+    const ids = jadwal.map((j) => j.id);
+    await _juMuatHadir(ids); if (typeof _jmMuat === "function") await _jmMuat(ids);
+    JU._aju = JU._aju || {};
+    await Promise.all(ids.map(async (id) => { JU._aju[id] = (await _kvAmbil("ujian:pengajuan:" + id, {}).catch(() => ({}))) || {}; }));
+    const hariIni = tanggalISO(), tambah = [];
+    jadwal.forEach((j) => Object.entries(j.slot || {}).forEach(([k, sl]) => {
+      const [t, sid, kelasId] = k.split("|");
+      if (t < dari || t > sampai || t > hariIni || !j.hari.includes(t) || !_juLabelSlot(sl)) return;
+      const sesi = _juSesiPada(j, t, j.sesi.find((x) => x.id === sid)); if (!sesi) return;
+      (sl.p || []).forEach((g) => {
+        if (guruId && g !== guruId) return;
+        const kl = `${k}|${g}`, h = JU._hadir?.[j.id]?.[kl] || null, jr = JU._jurnal?.[j.id]?.[kl] || null;
+        const guru = (LOOKUP.guruAll || []).find((x) => x.id === g);
+        const kelas = (LOOKUP.kelas || []).find((x) => x.id === kelasId);
+        tambah.push({
+          _awas: true, _virtual: true, id: `awas|${j.id}|${kl}`, _jadwalUjian: j.id, _kunci: k, _aju: JU._aju[j.id]?.[kl] || null,
+          tanggal: t, guru_id: g, guru: { nama: guru?.nama || _juNamaGuru(g) }, kelas_id: kelasId,
+          kelas: { nama_kelas: kelas?.nama_kelas || "Kelas " + _juAngkaKelas(kelasId) },
+          mapel: { nama_mapel: "📝 Mengawas " + _juLabelSlot(sl) },
+          jadwal_pelajaran: { jam_mulai: sesi.mulai, jam_selesai: sesi.selesai },
+          jam_masuk: h?.t || null, jam_pulang: h?.pulang || null, jurnal_id: jr ? "awas" : null,
+          hadir_bersyarat: !!(h && (h.bersyarat || h.manual)), status_kehadiran: h ? "hadir" : null,
+        });
+      });
+    }));
+    return rows.concat(tambah);
+  } catch (e) { console.warn("Riwayat mengawas:", e); return rows; }
 }
-(function () {
-  const pasang = () => {
-    if (typeof window.renderRiwayatAbsen !== "function" || window.renderRiwayatAbsen._am) return;
-    const asli = window.renderRiwayatAbsen;
-    window.renderRiwayatAbsen = async function () { const r = await asli.apply(this, arguments); try { await amRiwayatMengawas(); } catch (e) { console.warn("Riwayat mengawas:", e); } return r; };
-    window.renderRiwayatAbsen._am = true;
-  };
-  pasang(); setTimeout(pasang, 1000);
-})();
+function amAksiBaris(r) {
+  const lewat = _sesiSudahLewat(r.tanggal, r.jadwal_pelajaran?.jam_selesai), lengkap = r.jam_masuk && r.jam_pulang && r.jurnal_id;
+  const arg = `'${r._jadwalUjian}','${r._kunci}','${r.guru_id}'`;
+  let badge;
+  if (lengkap && r.hadir_bersyarat) badge = `<span class="badge badge-yellow badge-bersyarat">▲ Hadir Bersyarat</span>`;
+  else if (lengkap) badge = `<span class="badge badge-green">✓ Selesai</span>`;
+  else if (r.jam_masuk && !r.jurnal_id) badge = `<span class="badge badge-gray">Belum Jurnal</span>`;
+  else if (r.jam_masuk) badge = `<span class="badge badge-gray">Belum Pulang</span>`;
+  else badge = lewat ? `<span class="badge badge-red">✕ ${t("statusAlpha")}</span>` : `<span class="badge badge-gray">Akan Datang</span>`;
+  let aksi = "";
+  const aju = r._aju;
+  if (aju && aju.status === "menunggu") {
+    aksi += isAdmin() || (typeof _mpBolehPutus === "function" && _mpBolehPutus())
+      ? ` <button class="btn btn-accent" style="padding:2px 8px;font-size:11px" title="${escapeHtml(aju.alasan || "")}" onclick="mpPutuskan('${r._jadwalUjian}','${r._kunci}|${r.guru_id}',true).then(()=>renderRiwayatAbsen())">✓ ACC</button> <button class="btn btn-outline" style="padding:2px 8px;font-size:11px" onclick="mpPutuskan('${r._jadwalUjian}','${r._kunci}|${r.guru_id}',false).then(()=>renderRiwayatAbsen())">Tolak</button>`
+      : ` <span class="wa-tanda">⏳ Pengajuan menunggu ACC</span>`;
+  } else if (!lengkap && lewat) {
+    if (isAdmin()) aksi += ` <button class="btn btn-outline" style="padding:2px 7px;font-size:13px;line-height:1;" title="Perbaiki: catat hadir mengawas (Hadir Bersyarat)" onclick="amPerbaikiSatu(${arg})">🛠️</button>`;
+    if (r.guru_id === STATE.guruId && typeof juAjukanMengawas === "function") aksi += ` <button class="btn btn-accent btn-ajukan" title="Lupa absen mengawas: ajukan hadir (isi jurnal & alasan)" onclick="juAjukanMengawas('${r._jadwalUjian}','${r._kunci}')">📝 Ajukan Hadir</button>`;
+    if (isAdmin()) aksi += amTombolWa(r);
+  }
+  return badge + aksi;
+}
+function amTombolWa(r) {
+  const g = (LOOKUP.guruAll || []).find((x) => x.id === r.guru_id), wa = typeof normalisasiNomorWa === "function" ? normalisasiNomorWa(g?.no_wa) : null;
+  if (!wa || !wa.valid) return ` <span class="badge badge-gray" title="No. WA belum ada / tidak valid — isi di Data Guru">No. WA ?</span>`;
+  const jp = r.jadwal_pelajaran, jenis = r.jam_masuk ? "lupa" : "alpha";
+  let pesan;
+  try { pesan = _pesanWaKehadiran({ nama: g.nama, tanggal: r.tanggal, mapel: r.mapel.nama_mapel.replace("📝 ", ""), kelas: r.kelas.nama_kelas, jamMulai: jp.jam_mulai, jamSelesai: jp.jam_selesai, jamMasuk: r.jam_masuk, jenis }); }
+  catch (e) { pesan = `Assalamu'alaikum ${g.nama}. Afwan, sesi ${r.mapel.nama_mapel.replace("📝 ", "")} ${r.kelas.nama_kelas} tanggal ${r.tanggal} (${jp.jam_mulai}-${jp.jam_selesai}) belum tercatat absen mengawasnya. Mohon konfirmasi, jazakallahu khairan.`; }
+  if (typeof waAmanKomputer === "function") pesan = waAmanKomputer(pesan);
+  return ` <a class="btn btn-wa" style="padding:2px 9px;font-size:11px" target="_blank" rel="noopener" href="https://wa.me/${wa.nomor}?text=${encodeURIComponent(pesan)}">💬 ${jenis === "lupa" ? "Ingatkan" : "Konfirmasi"}</a>`;
+}
+// Admin: perbaiki satu sesi mengawas langsung dari Riwayat Absen → Hadir Bersyarat (masuk & pulang sesuai jam sesi)
+async function amPerbaikiSatu(jadwalId, kunci, guruId) {
+  const j = JU.daftar.find((x) => x.id === jadwalId); if (!j) return;
+  const [t, sid] = kunci.split("|"), sesi = _juSesiPada(j, t, j.sesi.find((x) => x.id === sid));
+  if (!(await konfirmasiTema(`Catat ${_juNamaGuru(guruId)} HADIR mengawas ${_juLabelSlot(j.slot[kunci])} · ${_juHariPendek(t)} sesi ${sesi.mulai}–${sesi.selesai}?\n\nTercatat sebagai Hadir Bersyarat (dicatat admin). Jurnal mengawas tetap diisi guru agar dihitung insentif.`, { ikon: "🛠️", judul: "Perbaiki Absen Mengawas", teksYa: "Catat Hadir" }))) return;
+  try {
+    setGlobalLoading(true, "Mencatat…");
+    const oleh = "Admin: " + (STATE.guruNama || ""), lama = (JU._hadir?.[jadwalId] || {})[`${kunci}|${guruId}`] || null;
+    const isi = { ...(lama || { t: new Date(`${t}T${sesi.mulai}:00+08:00`).toISOString() }), pulang: lama?.pulang || new Date(`${t}T${sesi.selesai}:00+08:00`).toISOString(), oleh: lama?.oleh || oleh, manual: oleh, bersyarat: true, manualAt: new Date().toISOString() };
+    (JU._hadir = JU._hadir || {})[jadwalId] = await _kvGabung("ujian:hadir:" + jadwalId, { [`${kunci}|${guruId}`]: isi });
+    toast("✓ Hadir mengawas dicatat (Hadir Bersyarat)", "ok");
+    renderRiwayatAbsen();
+  } catch (e) { toast("Gagal: " + (e.message || e), "err"); }
+  finally { setGlobalLoading(false); }
+}

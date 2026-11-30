@@ -8449,6 +8449,8 @@ async function renderRiwayatAbsen(pakaiCache) {
     else {
     rows = await apiGetRiwayatAbsenRange(guruId, dari, sampai);
     rows = await _gabungRiwayatDenganJadwal(rows, dari, sampai, guruId);
+    // sesi MENGAWAS ujian ikut tampil (src/absen-mengawas.js) — tidak di mode hapus massal
+    if (typeof amGabungRiwayat === "function" && !_riwayatBulkMode) rows = await amGabungRiwayat(rows, dari, sampai, guruId);
     // Filter: sembunyikan sesi alpha yang jatuh pada hari libur kaldik atau di luar batas semester
     try {
       const kaldikSemua = await apiGetKaldikSemua();
@@ -8498,6 +8500,7 @@ async function renderRiwayatAbsen(pakaiCache) {
     const jmlLupa = rows.filter(_sesiLupaPulangJurnal).length;
     // Aksi per baris (badge + tombol) — dipakai bersama oleh tabel (desktop) dan kartu (HP)
     const aksiBaris = (r) => {
+      if (r._awas && typeof amAksiBaris === "function") return amAksiBaris(r); // sesi mengawas ujian
       // Guru sendiri: "Ajukan Hadir" untuk sesi terlewat (lupa absen / lupa jurnal) — jurnal diisi
       // langsung, admin/kepala sekolah tinggal ACC → Hadir Bersyarat.
       const bisaLapor = bolehAjukanHadir(r);
@@ -16294,7 +16297,7 @@ async function handleImportSiswa(evt) {
 <script src="src/rapi-soal.js?v=1"></script>
 <script src="src/soal-word.js?v=19"></script>
 <script src="src/jurnal-mengawas.js?v=5"></script>
-<script src="src/absen-mengawas.js?v=2"></script>
+<script src="src/absen-mengawas.js?v=3"></script>
 <script src="src/mengawas-plus.js?v=4"></script>
 <script src="src/nilai-tempel.js?v=4"></script>
 <script src="src/dapodik.js?v=2"></script>
