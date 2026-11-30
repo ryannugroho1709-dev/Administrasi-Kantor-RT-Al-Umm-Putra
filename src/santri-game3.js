@@ -16,7 +16,8 @@ const G3_TIM = [{ nama: "Biru", warna: "#2563eb", muda: "#dbeafe", ikon: "🔵" 
 
 const g3Mode = () => (S.sesi && !S.coba && (S.gameKelasMap || {})[S.sesi.id]) || null;
 function g3Aktif() { return !!g3Mode() && G3.versi !== false; }
-function g3Terkunci(s) { return g3Aktif() && !!G3.x[s.jenis + "-" + s.no]; }
+// guru/admin bisa membuka "Izin Ubah Jawaban" → jawaban yang sudah dikunci boleh diganti lagi
+function g3Terkunci(s) { return g3Aktif() && !G3.bolehUbah && !!G3.x[s.jenis + "-" + s.no]; }
 // Urutan santri sama di HP & proyektor → pembagian tim selang-seling (Biru, Merah, Biru, …)
 const g3Urut = (daftar) => daftar.slice().sort((a, b) => (parseInt(a.nis, 10) || 1e9) - (parseInt(b.nis, 10) || 1e9) || a.nama.localeCompare(b.nama, "id"));
 function g3TimDari(daftar, id) { const i = g3Urut(daftar).findIndex((x) => x.id === id); return i < 0 ? 0 : i % 2; }
@@ -517,6 +518,8 @@ async function g3CekLayar() {
     const { data } = await supa.from("kuliah_pengaturan").select("nilai").eq("kunci", "ujian:tampilan").maybeSingle();
     const v = data && data.nilai && data.nilai[S.sesi.id], baru = !!(v && typeof v === "object" && v.layarHp);
     if (baru !== !!G3.layarHp) { G3.layarHp = baru; g3PerbaruiHud(); }
+    const ubahBaru = !!(v && typeof v === "object" && v.bolehUbah);
+    if (ubahBaru !== !!G3.bolehUbah) { G3.bolehUbah = ubahBaru; if (ubahBaru && typeof toast === "function") toast("✏️ Guru membuka izin: jawaban boleh diperbaiki", "ok"); if (typeof render === "function") try { render(); } catch (e) {} }
   } catch (e) {}
 }
 function g3Tonton() {

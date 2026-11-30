@@ -284,12 +284,18 @@ function _ujGambarSesi() {
         · ${new Date(s.created_at).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short" })}</div>
         ${st ? `<div class="uj-langsung"><span class="kerja">⏳ ${nKerja} mengerjakan</span><span class="kirim">✅ ${nKirim} sudah kirim</span></div>` : ""}</div>
       <div class="uj-aksi">
-        ${(() => { const g = UJ.gaya && UJ.gaya[s.id]; const k = g && typeof g === "object" ? g.kelas : null; return k ? `<button class="btn btn-sm uj-b-papan" onclick="window.open('santri.html?papan=${s.id}','_blank')" title="Buka papan permainan untuk proyektor/TV kelas">📺 Layar ${k === "menara" ? "Perang Menara" : k === "arena" ? "Arena Juara" : "Balap Pelangi"}</button><button class="btn btn-sm ${g.layarHp ? "uj-b-hijau" : "btn-ghost"}" onclick="ujSaklarLayarHp('${s.id}')" title="Santri bisa menonton papan kelas langsung dari HP masing-masing">📱 Papan di HP: ${g.layarHp ? "Aktif" : "Mati"}</button>` : ""; })()}
+        ${(() => { const g = UJ.gaya && UJ.gaya[s.id]; const k = g && typeof g === "object" ? g.kelas : null; return k ? `<button class="btn btn-sm uj-b-papan" onclick="window.open('santri.html?papan=${s.id}','_blank')" title="Buka papan permainan untuk proyektor/TV kelas">📺 Layar ${k === "menara" ? "Perang Menara" : k === "arena" ? "Arena Juara" : "Balap Pelangi"}</button><button class="btn btn-sm ${g.bolehUbah ? "uj-b-hijau" : "btn-ghost"}" onclick="ujSaklarUbah('${s.id}')" title="Izinkan santri memperbaiki jawaban yang sudah dikunci (mis. salah pencet)">✏️ Ubah Jawaban: ${g.bolehUbah ? "Boleh" : "Terkunci"}</button><button class="btn btn-sm ${g.layarHp ? "uj-b-hijau" : "btn-ghost"}" onclick="ujSaklarLayarHp('${s.id}')" title="Santri bisa menonton papan kelas langsung dari HP masing-masing">📱 Papan di HP: ${g.layarHp ? "Aktif" : "Mati"}</button>` : ""; })()}
         <button class="btn btn-accent btn-sm" onclick="ujBukaRekap('${s.id}')">📊 Rekap</button>
         <button class="btn btn-ghost btn-sm" onclick="ujToggleSesi('${s.id}')">${s.dibuka ? "⏹ Tutup" : "▶ Buka lagi"}</button>
         ${_ujBolehSesi(s) ? `<button class="btn btn-sm uj-b-merah" onclick="ujHapusSesi('${s.id}')" title="Hapus sesi beserta semua jawaban & nilainya (perlu PIN)">🗑️</button>` : ""}
       </div>
     </div>`; }).join("")}</div>`;
+}
+// Saklar guru/admin: izinkan santri mengganti jawaban yang sudah dikunci (game kelas)
+async function ujSaklarUbah(id) {
+  const g = (UJ.gaya || {})[id]; if (!g || typeof g !== "object") return;
+  try { UJ.gaya = await _kvGabung("ujian:tampilan", { [id]: { ...g, bolehUbah: !g.bolehUbah } }); toast(!g.bolehUbah ? "✏️ Santri sekarang boleh memperbaiki jawaban (terbaca di HP ±12 detik)" : "Jawaban dikunci lagi", "ok"); _ujGambarSesi(); }
+  catch (e) { toast(_ujPesan(e), "err"); }
 }
 // Saklar guru: tampilkan papan game kelas di HP santri (dibaca santri tiap ±12 detik)
 async function ujSaklarLayarHp(id) {
