@@ -28,6 +28,10 @@ function ims2Muat(paksa) {
         const d = new Date(v.diterapkan), ymD = _ims2Ym(d.getMonth() + 1, d.getFullYear());
         if (v.mulai > ymD && typeof isAdmin === "function" && isAdmin()) { await _kvGabung("insentif:struktur", { mulai: ymD, mulaiDiperbaiki: true }); IMS2.mulai = ymD; }
       }
+      // permintaan 1 Des 2026: insentif yang sedang disusun adalah bulan NOVEMBER → susunan baru berlaku mulai November 2026
+      if (v.selesai && IMS2.mulai === "2026-12" && !v.mulaiNov && typeof isAdmin === "function" && isAdmin()) {
+        await _kvGabung("insentif:struktur", { mulai: "2026-11", mulaiNov: true }); IMS2.mulai = "2026-11";
+      }
     } catch (e) { console.warn("insentif:struktur", e); }
   })();
   return IMS2._muat;
@@ -544,7 +548,7 @@ async function ims2BukaTren() {
       if (lepas.length) sebab.push(`jabatan dilepas: ${lepas.map(escapeHtml).join(", ")}`);
       if (dd || tambah.length || lepas.length) item.push(`<li class="${dd > 0 ? "naik" : dd < 0 ? "turun" : ""}"><b>${escapeHtml(b.nama)}</b> <span>${dd ? (dd > 0 ? "+" : "−") + _imrRp(Math.abs(dd)) : "tetap"}</span><small>${sebab.join(" · ")}</small></li>`);
     });
-    return `<details class="ims2-tren-bln" ${i === ada.length - 2 ? "open" : ""}><summary><b>${_ims2NamaBulan(k)}</b> <span class="${d > 0 ? "naik" : d < 0 ? "turun" : ""}">${sel(d)}</span> <small>dari ${_ims2NamaBulan(ada[i])} · total ${_imrRp(B.total)}</small></summary>
+    return `<details class="ims2-tren-bln" data-ym="${k}" ${i === ada.length - 2 ? "open" : ""}><summary><b>${_ims2NamaBulan(k)}</b> <span class="${d > 0 ? "naik" : d < 0 ? "turun" : ""}">${sel(d)}</span> <small>dari ${_ims2NamaBulan(ada[i])} · total ${_imrRp(B.total)}</small></summary>
       <ul>${item.join("") || `<li>Tidak ada perubahan.</li>`}</ul></details>`;
   }).reverse().join("");
   const acuan = new Date(ty, tb - 1, 28);
@@ -553,25 +557,87 @@ async function ims2BukaTren() {
     ${ada.length ? ims2Kurva(ada.map((k) => ({ k, v: per[k].total, n: Object.keys(per[k].orang).length }))) : ""}
     ${rinci ? `<div class="ims2-tren-daftar">${rinci}</div>` : ""}
     ${imrKartuKenaikan(acuan) || `<div class="card imr-naik"><b>📈 Kenaikan Berkala Gaji Pokok</b><small style="display:block;color:var(--text-secondary)">Tidak ada kenaikan dalam waktu dekat.</small></div>`}`, { lebar: true });
+  ims2KurvaHidup();
 }
-// kurva garis total per bulan (SVG sederhana, warna ikut tema)
+// ── Kurva total per bulan: garis halus yang "tergambar" saat dibuka, area bergradasi, titik muncul berurutan,
+//    sentuh/arahkan ke titik → garis bantu + kartu info (total, naik/turun, jumlah orang); ketuk titik → buka rincian bulan itu.
+//    Lebar mengikuti layar (rapi di HP); animasi dimatikan bila perangkat meminta gerak dikurangi.
 function ims2Kurva(titik) {
-  // lebar gambar mengikuti layar (di HP huruf tidak mengecil/gepeng); label dijarangkan bila titik terlalu rapat
-  const W = Math.max(280, Math.min(640, (window.innerWidth || 640) - 70)), H = 190, kiri = 22, kanan = 22, atas = 34, bawah = 34, n = titik.length;
+  const W = Math.max(280, Math.min(660, (window.innerWidth || 660) - 70)), H = 210, kiri = 24, kanan = 24, atas = 38, bawah = 30, n = titik.length;
   const jarak = n > 1 ? (W - kiri - kanan) / (n - 1) : W, loncat = jarak < 46 ? Math.ceil(46 / jarak) : 1;
   const tampil = (i) => i === n - 1 || (n - 1 - i) % loncat === 0;
   const vs = titik.map((t) => t.v), min = Math.min(...vs), max = Math.max(...vs), rentang = max - min || max || 1;
+  const bawahNilai = min - rentang * 0.35, atasNilai = max + rentang * 0.12;
   const x = (i) => (n === 1 ? W / 2 : kiri + (i * (W - kiri - kanan)) / (n - 1));
-  const y = (v) => atas + (H - atas - bawah) * (1 - (v - (min - rentang * 0.15)) / (rentang * 1.3));
-  const garis = titik.map((t, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(t.v).toFixed(1)}`).join(" ");
-  const area = `${garis} L${x(n - 1).toFixed(1)},${H - bawah} L${x(0).toFixed(1)},${H - bawah} Z`;
-  return `<div class="ims2-kurva"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurva total insentif per bulan">
-    <path d="${area}" class="area"/><path d="${garis}" class="garis"/>
-    ${titik.map((t, i) => { const d = i ? t.v - titik[i - 1].v : 0;
-      return `<g><circle cx="${x(i)}" cy="${y(t.v)}" r="4" class="${d > 0 ? "naik" : d < 0 ? "turun" : ""}"><title>${_ims2NamaBulan(t.k)}: ${_imrRp(t.v)} (${t.n} orang)${i ? ` · ${d >= 0 ? "+" : "−"}${_imrRp(Math.abs(d))}` : ""}</title></circle>
-        ${tampil(i) ? `<text x="${x(i)}" y="${y(t.v) - 10}" class="nilai">${ims2RpPendek(t.v)}</text>
-        <text x="${x(i)}" y="${H - 12}" class="bln">${_ims2BlnPendek(t.k)}</text>` : ""}</g>`; }).join("")}
-  </svg></div>`;
+  const y = (v) => atas + (H - atas - bawah) * (1 - (v - bawahNilai) / (atasNilai - bawahNilai));
+  const P = titik.map((t, i) => [x(i), y(t.v)]);
+  // kurva halus (Catmull-Rom → Bézier) yang tidak melewati batas titik
+  let garis = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2, k = 0.18;
+    const c1 = [p1[0] + (p2[0] - p0[0]) * k, Math.min(Math.max(p1[1] + (p2[1] - p0[1]) * k, Math.min(p1[1], p2[1])), Math.max(p1[1], p2[1]))];
+    const c2 = [p2[0] - (p3[0] - p1[0]) * k, Math.min(Math.max(p2[1] - (p3[1] - p1[1]) * k, Math.min(p1[1], p2[1])), Math.max(p1[1], p2[1]))];
+    garis += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  const dasar = H - bawah, area = `${garis} L${P[n - 1][0].toFixed(1)},${dasar} L${P[0][0].toFixed(1)},${dasar} Z`;
+  const grid = [0.25, 0.5, 0.75].map((f) => { const gy = atas + (dasar - atas) * f; return `<line x1="${kiri}" x2="${W - kanan}" y1="${gy}" y2="${gy}" class="grid"/>`; }).join("");
+  const akhir = titik[n - 1], sblm = titik[n - 2], dAkhir = sblm ? akhir.v - sblm.v : 0;
+  const rata = vs.reduce((s, v) => s + v, 0) / n, tinggi = titik.reduce((a, t) => (t.v > a.v ? t : a), titik[0]);
+  IMS2._kurva = titik.map((t, i) => ({ ...t, x: P[i][0], y: P[i][1], d: i ? t.v - titik[i - 1].v : null }));
+  return `<div class="ims2-kurva" id="ims2-kurva" style="--n:${n}">
+    <div class="ims2-kurva-atas">
+      <div><small>Total ${_ims2NamaBulan(akhir.k)}</small><b class="ims2-hitung" data-nilai="${akhir.v}">${_imrRp(akhir.v)}</b>
+        ${sblm ? `<span class="ims2-pil ${dAkhir > 0 ? "naik" : dAkhir < 0 ? "turun" : ""}">${dAkhir > 0 ? "▲" : dAkhir < 0 ? "▼" : "●"} ${dAkhir ? _imrRp(Math.abs(dAkhir)) : "tetap"}</span>` : ""}</div>
+      <div class="kecil"><small>Rata-rata</small><b>${ims2RpPendek(rata)}</b></div>
+      <div class="kecil"><small>Tertinggi</small><b>${ims2RpPendek(tinggi.v)}</b><small>${_ims2BlnPendek(tinggi.k)}</small></div>
+    </div>
+    <div class="ims2-kurva-kanvas">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurva total insentif per bulan">
+        <defs>
+          <linearGradient id="ims2-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient>
+          <filter id="ims2-sinar" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        ${grid}
+        <path d="${area}" class="area" fill="url(#ims2-grad)"/>
+        <path d="${garis}" class="garis" pathLength="1" filter="url(#ims2-sinar)"/>
+        <line class="bantu" x1="0" x2="0" y1="${atas - 8}" y2="${dasar}"/>
+        ${titik.map((t, i) => { const d = i ? t.v - titik[i - 1].v : 0;
+          return `<g class="titik" style="--i:${i}"><circle cx="${P[i][0]}" cy="${P[i][1]}" r="4.5" class="${d > 0 ? "naik" : d < 0 ? "turun" : ""}"/>
+            ${tampil(i) ? `<text x="${P[i][0]}" y="${P[i][1] - 12}" class="nilai">${ims2RpPendek(t.v)}</text>` : ""}</g>
+            ${tampil(i) ? `<text x="${P[i][0]}" y="${H - 8}" class="bln">${_ims2BlnPendek(t.k)}</text>` : ""}`; }).join("")}
+        ${titik.map((t, i) => `<rect class="sasaran" x="${(i ? (P[i - 1][0] + P[i][0]) / 2 : 0).toFixed(1)}" y="0" width="${((i < n - 1 ? (P[i][0] + P[i + 1][0]) / 2 : W) - (i ? (P[i - 1][0] + P[i][0]) / 2 : 0)).toFixed(1)}" height="${H}" data-i="${i}"/>`).join("")}
+      </svg>
+      <div class="ims2-tip" hidden></div>
+    </div>
+  </div>`;
+}
+function ims2KurvaHidup() {
+  const el = qs("ims2-kurva"); if (!el) return;
+  const svg = el.querySelector("svg"), tip = el.querySelector(".ims2-tip"), bantu = el.querySelector(".bantu"), data = IMS2._kurva || [];
+  const tunjuk = (i) => {
+    const t = data[i]; if (!t) return;
+    const r = svg.getBoundingClientRect(), skala = r.width / svg.viewBox.baseVal.width;
+    bantu.setAttribute("x1", t.x); bantu.setAttribute("x2", t.x); el.classList.add("aktif");
+    svg.querySelectorAll(".titik").forEach((g, j) => g.classList.toggle("pilih", j === +i));
+    tip.innerHTML = `<small>${_ims2NamaBulan(t.k)}</small><b>${_imrRp(t.v)}</b>${t.d == null ? "" : `<span class="${t.d > 0 ? "naik" : t.d < 0 ? "turun" : ""}">${t.d > 0 ? "▲ +" : t.d < 0 ? "▼ −" : "● "}${t.d ? _imrRp(Math.abs(t.d)) : "tetap"}</span>`}<small>${t.n} orang · ketuk untuk rincian</small>`;
+    tip.hidden = false;
+    const lebarTip = tip.offsetWidth, px = t.x * skala, kiri = Math.min(Math.max(px - lebarTip / 2, 0), r.width - lebarTip);
+    tip.style.left = kiri + "px"; tip.style.top = Math.max(t.y * skala - tip.offsetHeight - 16, 0) + "px";
+  };
+  const lepas = () => { el.classList.remove("aktif"); tip.hidden = true; svg.querySelectorAll(".titik.pilih").forEach((g) => g.classList.remove("pilih")); };
+  svg.querySelectorAll(".sasaran").forEach((r) => {
+    r.addEventListener("mouseenter", () => tunjuk(r.dataset.i));
+    r.addEventListener("click", () => { tunjuk(r.dataset.i); const d = document.querySelector(`.ims2-tren-bln[data-ym="${data[r.dataset.i].k}"]`); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "nearest" }); d.classList.add("kedip"); setTimeout(() => d.classList.remove("kedip"), 1200); } });
+  });
+  svg.addEventListener("mouseleave", lepas);
+  // angka total "berhitung" naik saat dibuka
+  const b = el.querySelector(".ims2-hitung"), akhir = +b.dataset.nilai;
+  if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    const mulai = performance.now(), lama = 1100;
+    const langkah = (tm) => { const p = Math.min(1, (tm - mulai) / lama), e = 1 - Math.pow(1 - p, 3); b.textContent = _imrRp(Math.round((akhir * e) / 1000) * 1000); if (p < 1) requestAnimationFrame(langkah); else b.textContent = _imrRp(akhir); };
+    requestAnimationFrame(langkah);
+  }
+  requestAnimationFrame(() => el.classList.add("jalan"));
 }
 (function () {
   const s = document.createElement("style");
@@ -580,8 +646,40 @@ function ims2Kurva(titik) {
   .ims2-bilah-judul{font-size:14px;margin-right:auto;white-space:nowrap}
   .ims2-bilah input[type=month]{width:auto;min-width:150px;padding:6px 10px}
   .ims2-lencana{display:inline-block;min-width:16px;padding:0 4px;border-radius:99px;background:#dc2626;color:#fff;font-size:10px;line-height:16px;margin-left:2px}
-  .ims2-kurva{border:1px solid var(--border-soft);border-radius:12px;padding:6px 4px;margin-bottom:10px}
-  .ims2-kurva svg{width:100%;height:auto;display:block;overflow:visible}
+  .ims2-kurva{position:relative;border:1px solid var(--border-soft);border-radius:16px;padding:12px 10px 6px;margin-bottom:10px;
+    background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 60%),var(--surface);overflow:hidden}
+  .ims2-kurva-atas{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap;padding:0 6px 4px}
+  .ims2-kurva-atas small{display:block;font-size:10px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em}
+  .ims2-kurva-atas b{font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .ims2-kurva-atas .kecil b{font-size:14px}.ims2-kurva-atas .kecil small:last-child{text-transform:none;letter-spacing:0}
+  .ims2-kurva-atas>div:first-child{margin-right:auto}
+  .ims2-pil{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;background:var(--accent-soft);color:var(--accent);vertical-align:middle}
+  .ims2-pil.naik{background:#dcfce7;color:#15803d}.ims2-pil.turun{background:#fee2e2;color:#b91c1c}
+  .ims2-kurva-kanvas{position:relative}
+  .ims2-kurva svg{width:100%;height:auto;display:block;overflow:visible;touch-action:pan-y}
+  .ims2-kurva .grid{stroke:var(--border-soft);stroke-dasharray:3 5;vector-effect:non-scaling-stroke}
+  .ims2-kurva .garis{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1}
+  .ims2-kurva .area{opacity:0}
+  .ims2-kurva .titik{opacity:0;transform-box:fill-box;transform-origin:center}
+  .ims2-kurva .titik circle{fill:var(--surface);stroke:var(--accent);stroke-width:2.5;vector-effect:non-scaling-stroke;transition:r .2s}
+  .ims2-kurva .titik circle.naik{stroke:#16a34a}.ims2-kurva .titik circle.turun{stroke:#dc2626}
+  .ims2-kurva .titik.pilih circle{r:7;fill:var(--accent);stroke:var(--surface)}
+  .ims2-kurva text{text-anchor:middle;font-size:10.5px;fill:var(--text-secondary)}.ims2-kurva text.nilai{font-weight:700;fill:var(--text-primary,currentColor)}
+  .ims2-kurva .bantu{stroke:var(--accent);stroke-width:1;stroke-dasharray:2 3;opacity:0;transition:opacity .15s;vector-effect:non-scaling-stroke}
+  .ims2-kurva.aktif .bantu{opacity:.7}
+  .ims2-kurva .sasaran{fill:transparent;cursor:pointer}
+  .ims2-kurva.jalan .garis{animation:ims2Gambar 1.3s cubic-bezier(.65,0,.35,1) forwards}
+  .ims2-kurva.jalan .area{animation:ims2Muncul .9s ease .7s forwards}
+  .ims2-kurva.jalan .titik{animation:ims2Letup .45s cubic-bezier(.34,1.56,.64,1) forwards;animation-delay:calc(.25s + var(--i) * (1s / var(--n)))}
+  @keyframes ims2Gambar{to{stroke-dashoffset:0}}
+  @keyframes ims2Muncul{to{opacity:1}}
+  @keyframes ims2Letup{0%{opacity:0;transform:scale(.2)}100%{opacity:1;transform:scale(1)}}
+  .ims2-tip{position:absolute;z-index:2;pointer-events:none;min-width:130px;padding:7px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--border-soft);box-shadow:0 8px 24px rgba(15,23,42,.16);font-size:11.5px}
+  .ims2-tip small{display:block;color:var(--text-secondary);font-size:10px}.ims2-tip b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
+  .ims2-tip span{font-weight:700;font-size:11px}.ims2-tip span.naik{color:#15803d}.ims2-tip span.turun{color:#b91c1c}
+  .ims2-tren-bln.kedip{animation:ims2Kedip 1.2s ease}
+  @keyframes ims2Kedip{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--accent-soft)}}
+  @media (prefers-reduced-motion:reduce){.ims2-kurva .garis{stroke-dashoffset:0;animation:none!important}.ims2-kurva .area,.ims2-kurva .titik{opacity:1;animation:none!important}}
   .ims2-lepas{display:inline-block;margin-left:4px;padding:0 6px;border-radius:99px;background:#f1f5f9;color:#64748b;font-size:9.5px;font-style:normal}
   .imr-tabel tr.ims2-baris-lepas td{color:var(--text-secondary)}
   @media (max-width:640px){
