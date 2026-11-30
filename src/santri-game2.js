@@ -13,8 +13,8 @@
 // ============================================================
 const G2 = { raf: 0, bersih: [], mati: new Set() };
 const G2_NAMA = {
-  pg: { labirin: ["🏃", "Labirin Kejar"], kolam: ["🐟", "Kolam Ikan"] },
-  pgk: { kolam: ["🐟", "Kolam Ikan"] },
+  pg: { labirin: ["🏃", "Labirin Kejar"], jalur: ["🛤️", "Lari Jalur"], kolam: ["🐟", "Kolam Ikan"] },
+  pgk: { kolam: ["🐟", "Kolam Ikan"], jalur: ["🛤️", "Lari Jalur"] },
   isian: { balok: ["🔤", "Balok Huruf"] },
   jodoh: { kartu: ["🃏", "Kartu Pasangan"], garis: ["🔗", "Tarik Garis"] },
   urut: { kereta: ["🚂", "Gerbong Kereta"] },
