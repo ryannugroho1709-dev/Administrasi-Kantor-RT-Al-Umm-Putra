@@ -4476,7 +4476,7 @@ function _tlSegarkan() {
 // ── AJUKAN HADIR (guru) — untuk sesi yang terlewat: lupa absen masuk, atau sudah masuk tapi lupa
 // jurnal & pulang. Guru langsung mengisi jurnal + alasan; admin/kepala sekolah ACC di menu
 // Perizinan → jurnal tersimpan & sesi tercatat HADIR BERSYARAT. Batas pengajuan 14 hari.
-const AJUKAN_HADIR_MAKS_HARI = 14;
+const AJUKAN_HADIR_MAKS_HARI = 45; // cukup untuk sesi bulan berjalan & akhir bulan lalu (sebelumnya 14 hari — guru yang baru dikonfirmasi admin jadi tidak bisa mengajukan)
 function bolehAjukanHadir(r) {
   if (!r || r.guru_id !== STATE.guruId || r.jurnal_id || r.hadir_bersyarat) return false;
   if (["izin", "sakit"].includes(r.status_kehadiran)) return false;
