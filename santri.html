@@ -810,11 +810,19 @@ async function simpanServer() {
   if (S.coba) { const el = $("simpan-info"); if (el) el.textContent = "🧪 uji coba · tidak disimpan"; return; }
   try {
     await rpc("ujian_simpan_draf", { p_sesi: S.sesi.id, p_siswa: S.murid.id, p_jawaban: S.jawab, p_pindah_tab: S.pindahTab });
+    S.belumTerkirim = false;
     const el = $("simpan-info"); if (el) el.textContent = "☁️ tersimpan";
   } catch (e) {
-    const el = $("simpan-info"); if (el) el.textContent = "📱 tersimpan di HP (offline)";
+    // internet putus: jawaban aman di perangkat ini, dan TERUS dicoba kirim ke server tiap 10 detik
+    // (juga langsung saat internet kembali) supaya bisa dilanjutkan dari perangkat lain
+    S.belumTerkirim = true;
+    const el = $("simpan-info"); if (el) el.textContent = "📱 tersimpan di perangkat · menunggu internet…";
+    clearTimeout(S.simpanT); S.simpanT = setTimeout(simpanServer, 10000);
   }
 }
+window.addEventListener("online", () => { if (S.sesi && S.murid && !S.terkirim && S.belumTerkirim) simpanServer(); });
+// cadangan: tiap 30 detik selama mengerjakan, simpan ke server bila ada yang belum tersimpan
+setInterval(() => { if (S.sesi && S.murid && !S.terkirim && !S.coba && S.belumTerkirim && navigator.onLine) simpanServer(); }, 30000);
 
 function mulaiTimer() {
   clearInterval(S.timer);
