@@ -7,6 +7,26 @@
 // ============================================================
 const PRS = { slide: [], i: 0 };
 
+// angka yang "berjalan" dari 0 sampai nilainya saat halaman tampil (lihat _prsHitung)
+const _prsFmt = (v, f) => (f === "jp" ? `${v} JP` : f === "n" ? String(v) : _imrRp(v));
+const _prsN = (v, f = "rp") => `<span class="prs-hit" data-v="${Number(v) || 0}" data-f="${f}">${_prsFmt(Number(v) || 0, f)}</span>`;
+function _prsHitung(akar) {
+  const el = [...akar.querySelectorAll(".prs-hit")]; if (!el.length) return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const mulai = performance.now(), lama = 1300;
+  const langkah = (t) => {
+    const p = Math.min(1, (t - mulai) / lama), e = 1 - Math.pow(1 - p, 3);
+    el.forEach((x) => {
+      const v = +x.dataset.v, f = x.dataset.f, c = v * e;
+      x.textContent = p >= 1 ? _prsFmt(v, f) : f === "rp" ? "Rp " + (Math.round(c / (v >= 100000 ? 1000 : 1)) * (v >= 100000 ? 1000 : 1)).toLocaleString("id-ID") : _prsFmt(Math.round(c), f);
+    });
+    if (p < 1) requestAnimationFrame(langkah);
+  };
+  el.forEach((x) => (x.textContent = x.dataset.f === "rp" ? "Rp 0" : _prsFmt(0, x.dataset.f)));
+  requestAnimationFrame(langkah);
+  // pengaman: angka akhir selalu tepat walau animasi tertahan (mis. tab di latar belakang)
+  setTimeout(() => el.forEach((x) => (x.textContent = _prsFmt(+x.dataset.v, x.dataset.f))), lama + 150);
+}
 function _prsSelisih(d, satuan) {
   if (!d) return `<span class="prs-pil">● tetap</span>`;
   return `<span class="prs-pil ${d > 0 ? "naik" : "turun"}">${d > 0 ? "▲ +" : "▼ −"}${satuan ? Math.abs(d) + " " + satuan : _imrRp(Math.abs(d))}</span>`;
@@ -25,7 +45,7 @@ function _prsSlideRingkas(T, judul) {
   const { per, ada } = T, k = ada[ada.length - 1], kp = ada[ada.length - 2], B = per[k], A = per[kp], d = B.total - A.total;
   const nama = new Set([...Object.keys(A.orang), ...Object.keys(B.orang)]);
   let naik = 0, turun = 0, tetap = 0; const besar = [];
-  nama.forEach((g) => { const dd = (B.orang[g]?.total || 0) - (A.orang[g]?.total || 0); dd > 0 ? naik++ : dd < 0 ? turun++ : tetap++; if (dd) besar.push({ n: (B.orang[g] || A.orang[g]).nama, dd }); });
+  nama.forEach((g) => { if (T._abaikan && T._abaikan(g)) return; const dd = (B.orang[g]?.total || 0) - (A.orang[g]?.total || 0); dd > 0 ? naik++ : dd < 0 ? turun++ : tetap++; if (dd) besar.push({ n: (B.orang[g] || A.orang[g]).nama, dd }); });
   besar.sort((p, q) => Math.abs(q.dd) - Math.abs(p.dd));
   const lebar = Math.min(1100, Math.max(300, window.innerWidth - (window.innerWidth > 900 ? 420 : 60)));
   return `<div class="prs-ringkas">
@@ -33,8 +53,8 @@ function _prsSlideRingkas(T, judul) {
     <div class="prs-ringkas-isi">
       <div class="prs-kurva">${ims2Kurva(ada.map((m) => ({ k: m, v: per[m].total, n: Object.keys(per[m].orang).length })), { lebar, tinggi: window.innerWidth > 900 ? 300 : 230 })}</div>
       <div class="prs-angka">
-        <div class="prs-kotak besar"><small>Total ${_ims2NamaBulan(k)}</small><b>${_imrRp(B.total)}</b>${_prsSelisih(d)}<small>bulan sebelumnya ${_imrRp(A.total)}</small></div>
-        <div class="prs-tiga"><div class="prs-kotak"><small>Naik</small><b class="naik">${naik}</b></div><div class="prs-kotak"><small>Turun</small><b class="turun">${turun}</b></div><div class="prs-kotak"><small>Tetap</small><b>${tetap}</b></div></div>
+        <div class="prs-kotak besar"><small>Total ${_ims2NamaBulan(k)}</small><b>${_prsN(B.total)}</b>${_prsSelisih(d)}<small>${_ims2NamaBulan(kp)}: ${_prsN(A.total)}</small></div>
+        <div class="prs-tiga"><div class="prs-kotak"><small>Naik</small><b class="naik">${_prsN(naik, "n")}</b></div><div class="prs-kotak"><small>Turun</small><b class="turun">${_prsN(turun, "n")}</b></div><div class="prs-kotak"><small>Tetap</small><b>${_prsN(tetap, "n")}</b></div></div>
         ${besar.length ? `<div class="prs-kotak"><small>Perubahan terbesar</small>${besar.slice(0, 4).map((b) => `<div class="prs-baris"><span>${escapeHtml(b.n)}</span>${_prsSelisih(b.dd)}</div>`).join("")}</div>` : ""}
       </div>
     </div></div>`;
@@ -50,18 +70,18 @@ function _prsSlideMusyrif(T, g) {
     const st = !x ? "baru" : !y ? "lepas" : !utama && x.nominal !== y.nominal ? "ubah" : "";
     const lbl = { baru: "Jabatan baru", lepas: "Dilepas", ubah: "Nominal berubah" }[st] || "";
     return `<div class="prs-jab ${st}"><div class="prs-jab-nm">${utama ? `<b>${escapeHtml(nm)}</b><small>jabatan pokok</small>` : ims2Chip(nm)}${lbl ? `<i>${lbl}</i>` : ""}</div>
-      <div class="prs-jab-v">${utama ? "" : `<span>${x ? _imrRp(x.nominal) : "–"}</span><em>→</em><span>${y ? _imrRp(y.nominal) : "–"}</span>`}</div></div>`;
+      <div class="prs-jab-v">${utama ? "" : `<span>${x ? _prsN(x.nominal) : "–"}</span><em>→</em><span>${y ? _prsN(y.nominal) : "–"}</span>`}</div></div>`;
   }).join("");
   const komp = IMS2_KOMP.filter(([x]) => (a?.komp[x] || 0) || (b?.komp[x] || 0)).map(([x, l]) => {
     const v1 = a?.komp[x] || 0, v2 = b?.komp[x] || 0, mx = Math.max(v1, v2, 1);
-    return `<div class="prs-komp"><span>${l}</span><div class="prs-bar"><i style="--w:${(v1 / mx) * 100}%"></i><i class="baru" style="--w:${(v2 / mx) * 100}%"></i></div><b>${_imrRp(v2)}</b>${_prsSelisih(v2 - v1)}</div>`;
+    return `<div class="prs-komp"><span>${l}<small class="prs-lalu">${_ims2BlnPendek(kp)}: ${_prsN(v1)}</small></span><div class="prs-bar"><i style="--w:${(v1 / mx) * 100}%"></i><i class="baru" style="--w:${(v2 / mx) * 100}%"></i></div><b>${_prsN(v2)}</b>${_prsSelisih(v2 - v1)}</div>`;
   }).join("");
   const riwayat = ada.map((m) => per[m].orang[g]?.total ?? null);
   return `<div class="prs-orang">
-    <div class="prs-kepala"><small>${_ims2NamaBulan(kp)} → ${_ims2NamaBulan(k)}</small><h1>${escapeHtml(o.nama)}</h1></div>
+    <div class="prs-kepala"><small>${T._bagian ? T._bagian(g) + " · " : ""}${_ims2NamaBulan(kp)} → ${_ims2NamaBulan(k)}</small><h1>${escapeHtml(o.nama)}</h1></div>
     <div class="prs-orang-isi">
       <div class="prs-kolom">
-        <div class="prs-kotak besar"><small>Total diterima</small><div class="prs-dari"><span>${_imrRp(a?.total || 0)}</span><em>→</em><b>${_imrRp(b?.total || 0)}</b></div>${_prsSelisih((b?.total || 0) - (a?.total || 0))}</div>
+        <div class="prs-kotak besar"><small>Total diterima</small><div class="prs-dari"><span>${_prsN(a?.total || 0)}</span><em>→</em><b>${_prsN(b?.total || 0)}</b></div>${_prsSelisih((b?.total || 0) - (a?.total || 0))}</div>
         <div class="prs-kotak"><small>Jabatan & nominal jabatan</small><div class="prs-kepala-jab"><span></span><span>${_ims2BlnPendek(kp)} → ${_ims2BlnPendek(k)}</span></div>${jabatan || "<small>Tidak ada jabatan</small>"}</div>
       </div>
       <div class="prs-kolom">
@@ -77,28 +97,44 @@ function _prsSlideGuru(T, g) {
   const baris = [["JP Paket B", "jpB", "JP"], ["JP Paket C", "jpC", "JP"], ["JP Mengawas", "awas", "JP"], ["Honor JP", "honor"], ["Tunj. Wali Kelas", "wali"], ["Potongan", "pot"]]
     .filter(([, x]) => A[x] || B[x]).map(([l, x, s]) => {
       const mx = Math.max(A[x], B[x], 1);
-      return `<div class="prs-komp"><span>${l}</span><div class="prs-bar"><i style="--w:${(A[x] / mx) * 100}%"></i><i class="baru" style="--w:${(B[x] / mx) * 100}%"></i></div><b>${s ? B[x] + " JP" : _imrRp(B[x])}</b>${_prsSelisih(B[x] - A[x], s)}</div>`;
+      const f = s ? "jp" : "rp";
+      return `<div class="prs-komp"><span>${l}<small class="prs-lalu">${_ims2BlnPendek(kp)}: ${_prsN(A[x], f)}</small></span><div class="prs-bar"><i style="--w:${(A[x] / mx) * 100}%"></i><i class="baru" style="--w:${(B[x] / mx) * 100}%"></i></div><b>${_prsN(B[x], f)}</b>${_prsSelisih(B[x] - A[x], s)}</div>`;
     }).join("");
   const riwayat = ada.map((m) => per[m].orang[g]?.total ?? null);
   return `<div class="prs-orang">
-    <div class="prs-kepala"><small>${_ims2NamaBulan(kp)} → ${_ims2NamaBulan(k)}</small><h1>${escapeHtml(o.nama)}</h1></div>
+    <div class="prs-kepala"><small>${T._bagian ? T._bagian(g) + " · " : ""}${_ims2NamaBulan(kp)} → ${_ims2NamaBulan(k)}</small><h1>${escapeHtml(o.nama)}</h1></div>
     <div class="prs-orang-isi">
-      <div class="prs-kolom"><div class="prs-kotak besar"><small>Total insentif</small><div class="prs-dari"><span>${_imrRp(A.total)}</span><em>→</em><b>${_imrRp(B.total)}</b></div>${_prsSelisih(B.total - A.total)}</div>
+      <div class="prs-kolom"><div class="prs-kotak besar"><small>Total insentif</small><div class="prs-dari"><span>${_prsN(A.total)}</span><em>→</em><b>${_prsN(B.total)}</b></div>${_prsSelisih(B.total - A.total)}</div>
         <div class="prs-kotak"><small>Total per bulan</small>${_prsMini(riwayat, ada.map(_ims2BlnPendek))}</div></div>
       <div class="prs-kolom"><div class="prs-kotak"><small>Rincian ${_ims2NamaBulan(k)}</small><div class="prs-legenda"><span class="lama">${_ims2BlnPendek(kp)}</span><span class="baru">${_ims2BlnPendek(k)}</span></div>${baris || "<small>–</small>"}</div></div>
     </div></div>`;
 }
 
+// satu halaman berisi semua yang jumlahnya tetap (tidak perlu satu halaman per orang)
+function _prsSlideTetap(T, daftar) {
+  const k = T.ada[T.ada.length - 1], kp = T.ada[T.ada.length - 2];
+  return `<div class="prs-orang">
+    <div class="prs-kepala"><small>${_ims2NamaBulan(kp)} → ${_ims2NamaBulan(k)}</small><h1>Tidak Berubah</h1></div>
+    <div class="prs-tetap">${daftar.map((o) => `<div class="prs-kotak"><small>${escapeHtml(o.n)}</small><b>${_prsN(T.per[k].orang[o.g]?.total || 0)}</b><span class="prs-pil">● tetap</span></div>`).join("")}</div></div>`;
+}
 function ims2Presentasi(jenis) {
   if (!isAdmin()) { toast("Khusus admin", "err"); return; }
   const T = jenis === "guru" ? IMS2._trenGuru : IMS2._tren;
   if (!T || T.ada.length < 2) { toast("Butuh data minimal 2 bulan", "err"); return; }
   const k = T.ada[T.ada.length - 1], kp = T.ada[T.ada.length - 2], A = T.per[kp].orang, B = T.per[k].orang;
-  // urutan orang: yang berubah paling besar dulu, lalu yang tetap (urut nama)
-  const orang = [...new Set([...Object.keys(A), ...Object.keys(B)])].map((g) => ({ g, d: Math.abs((B[g]?.total || 0) - (A[g]?.total || 0)), n: (B[g] || A[g]).nama }))
-    .sort((p, q) => q.d - p.d || p.n.localeCompare(q.n, "id"));
+  // Ketua Yayasan (Mudir 'Amm) & yang tanpa insentif di kedua bulan tidak ditampilkan
+  const abaikan = (g) => { const o = B[g] || A[g]; return (o.baris || []).some((x) => /mudir\s*'?\s*amm/i.test(x.nama)) || (!(B[g]?.total) && !(A[g]?.total)); };
+  const semua = [...new Set([...Object.keys(A), ...Object.keys(B)])].filter((g) => !abaikan(g))
+    .map((g) => ({ g, d: (B[g]?.total || 0) - (A[g]?.total || 0), n: (B[g] || A[g]).nama }));
+  // urutan: yang NAIK (terbesar dulu) → yang TURUN (terbesar dulu) → satu halaman "Tidak Berubah"
+  const naik = semua.filter((o) => o.d > 0).sort((p, q) => q.d - p.d), turun = semua.filter((o) => o.d < 0).sort((p, q) => p.d - q.d);
+  const tetap = semua.filter((o) => !o.d).sort((p, q) => p.n.localeCompare(q.n, "id"));
+  const bagian = new Map([...naik.map((o, i) => [o.g, `Naik ${i + 1} dari ${naik.length}`]), ...turun.map((o, i) => [o.g, `Turun ${i + 1} dari ${turun.length}`])]);
+  const T2 = { ...T, _bagian: (g) => bagian.get(g) || "", _abaikan: abaikan };
   const judul = jenis === "guru" ? "Insentif Guru (JP Mengajar)" : "Insentif Musyrif";
-  PRS.slide = [{ nama: "Ringkasan", html: () => _prsSlideRingkas(T, judul) }, ...orang.map((o) => ({ nama: o.n, html: () => (jenis === "guru" ? _prsSlideGuru(T, o.g) : _prsSlideMusyrif(T, o.g)) }))];
+  const slideOrang = (o) => ({ nama: o.n, html: () => (jenis === "guru" ? _prsSlideGuru(T2, o.g) : _prsSlideMusyrif(T2, o.g)) });
+  PRS.slide = [{ nama: "Ringkasan", html: () => _prsSlideRingkas(T2, judul) }, ...naik.map(slideOrang), ...turun.map(slideOrang),
+    ...(tetap.length ? [{ nama: "Tidak Berubah", html: () => _prsSlideTetap(T2, tetap) }] : [])];
   PRS.i = 0; PRS.judul = judul;
   closeModal();
   let el = document.getElementById("prs-layar"); if (el) el.remove();
@@ -124,6 +160,7 @@ function prsTampil(arah) {
   const n = PRS.slide.length, awal = Math.max(0, Math.min(PRS.i - 6, n - 13));
   document.getElementById("prs-titik").innerHTML = PRS.slide.slice(awal, awal + 13).map((_, j) => `<i class="${awal + j === PRS.i ? "aktif" : ""}" onclick="prsKe(${awal + j})"></i>`).join("");
   if (p.querySelector("#ims2-kurva")) ims2KurvaHidup();
+  _prsHitung(p);
   requestAnimationFrame(() => p.querySelector(".prs-slide")?.classList.add("jalan"));
 }
 function prsGeser(d) { const i = PRS.i + d; if (i < 0 || i >= PRS.slide.length) return; PRS.i = i; prsTampil(d); }
@@ -193,6 +230,10 @@ function prsTutup() {
   .prs-jab{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed rgba(125,211,252,.18);font-size:clamp(13px,1.5vw,17px)}
   .prs-jab-nm b{font-size:clamp(14px,1.6vw,18px)!important;text-shadow:none!important}
   .prs-kurva .ims2-kurva text{font-size:13px}.prs-kurva .ims2-kurva-atas b{font-size:28px}.prs-kurva .ims2-kurva-atas small{font-size:11px}
+  .prs-lalu{display:block;margin-top:2px;color:#93c5fd;font-size:clamp(11px,1.15vw,13px);font-variant-numeric:tabular-nums;opacity:.9}
+  .prs-tetap{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .prs-tetap .prs-kotak small{font-size:clamp(12px,1.3vw,14px);text-transform:none;letter-spacing:0;color:#e0f2fe}
+  .prs-hit{font-variant-numeric:tabular-nums}
   .prs-jab-nm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}.prs-jab-nm small{color:#7dd3fc;font-size:11px}
   .prs-jab-nm .ims2-chip{font-size:clamp(11px,1.3vw,14px);padding:2px 10px;white-space:normal}
   .prs-jab-nm i{font-style:normal;font-size:11px;font-weight:800;padding:1px 8px;border-radius:99px}
