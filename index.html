@@ -13558,9 +13558,17 @@ async function _hitungDataSlipGuru(b, bulan, tahun, rates) {
   let musyrifRows = [];
   if (b.honorMusyrif > 0) {
     const rowsMusyrif = await apiGetInsentifMusyrifGuru(guru.id, bulan, tahun).catch(() => []);
+    // susunan baru (src/insentif-struktur.js): Gaji Pokok · Tunj. Jabatan · Tunj. Asrama · Komunikasi
+    if (typeof ims2Muat === "function") await ims2Muat();
+    const susunanBaru = typeof ims2Berlaku === "function" && ims2Berlaku(bulan, tahun);
     musyrifRows = rowsMusyrif.map((r) => {
       const utama = !!r.musyrif_penugasan?.is_utama;
-      const komponen = [
+      const komponen = susunanBaru ? [
+        utama && r.pokok > 0 ? { label: "Gaji Pokok", nilai: Number(r.pokok) } : null,
+        ims2Tj(r) > 0 ? { label: "Tunjangan Jabatan", nilai: ims2Tj(r) } : null,
+        r.jabatan > 0 ? { label: "Tunjangan Asrama", nilai: Number(r.jabatan) } : null,
+        r.komunikasi > 0 ? { label: "Komunikasi", nilai: Number(r.komunikasi) } : null,
+      ].filter(Boolean) : [
         utama && r.pokok > 0 ? { label: "Pokok", nilai: Number(r.pokok) } : null,
         r.kinerja > 0 ? { label: "Kinerja", nilai: Number(r.kinerja) } : null,
         r.jabatan > 0 ? { label: "Tunjangan Jabatan", nilai: Number(r.jabatan) } : null,
@@ -16298,7 +16306,8 @@ async function handleImportSiswa(evt) {
 <script src="src/jurnal-mengawas.js?v=5"></script>
 <script src="src/absen-mengawas.js?v=6"></script>
 <script src="src/izin-mengawas.js?v=1"></script>
-<script src="src/insentif-rapi.js?v=2"></script>
+<script src="src/insentif-rapi.js?v=3"></script>
+<script src="src/insentif-struktur.js?v=1"></script>
 <script src="src/mengawas-plus.js?v=4"></script>
 <script src="src/nilai-tempel.js?v=4"></script>
 <script src="src/dapodik.js?v=2"></script>

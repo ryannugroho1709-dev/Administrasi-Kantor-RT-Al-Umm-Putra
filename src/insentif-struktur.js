@@ -1,0 +1,304 @@
+// ============================================================
+//  SUSUNAN BARU INSENTIF MUSYRIF (disepakati 30 Nov 2026)
+//  Kolom: Gaji Pokok (milik orangnya) · Tunj. Jabatan · Tunj. Asrama · Komunikasi.
+//  Kinerja dihapus; Qism dijadikan jabatan (Divisi Bahasa, Kesehatan, Multimedia) berwarna per tingkat.
+//  Database TIDAK diubah — kolom lama dipakai ulang:
+//    kinerja    → Tunj. Jabatan (nominal jabatan = jabatan_musyrif.default_kinerja)
+//    jabatan    → Tunj. Asrama  (per orang, di baris jabatan pokok)
+//    komunikasi → Komunikasi    (per orang, di baris jabatan pokok)
+//    qism_*     → dipindah jadi jabatan; sisa lama (bila ada) ikut dijumlah ke Tunj. Jabatan supaya tidak tersembunyi
+//  Berlaku mulai bulan kv "insentif:struktur".mulai; bulan sebelumnya DIKUNCI (tidak dihitung ulang),
+//  supaya insentif yang sudah dibayarkan tetap cocok dengan laporan Bendahara.
+// ============================================================
+const IMS2 = { mulai: null, selesai: false, pilih: {}, _muat: null };
+const IMS2_KOL = [["pokok", "Gaji Pokok"], ["_tj", "Tunj. Jabatan"], ["jabatan", "Tunj. Asrama"], ["komunikasi", "Komunikasi"]];
+const ims2Tj = (r) => Number(r.kinerja || 0) + Number(r.qism_bahasa || 0) + Number(r.qism_kesehatan || 0) + Number(r.qism_adm_dok || 0);
+const _ims2Ym = (b, t) => `${t}-${String(b).padStart(2, "0")}`;
+const _ims2NamaBulan = (ym) => { const [t, b] = String(ym).split("-").map(Number); return new Date(t, b - 1, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" }); };
+function ims2Berlaku(b, t) { return !!IMS2.mulai && _ims2Ym(b, t) >= IMS2.mulai; }
+function ims2Beku(b, t) { return !!IMS2.mulai && _ims2Ym(b, t) < IMS2.mulai; }
+function ims2Muat(paksa) {
+  if (!IMS2._muat || paksa) IMS2._muat = (async () => {
+    try { const v = (await _kvAmbil("insentif:struktur", {})) || {}; IMS2.mulai = v.mulai || null; IMS2.selesai = !!v.selesai; } catch (e) { console.warn("insentif:struktur", e); }
+  })();
+  return IMS2._muat;
+}
+
+// ── Warna per tingkat jabatan (nama tetap tertulis → tetap terbaca bila dicetak hitam-putih) ──
+const IMS2_TINGKAT = [
+  { re: /^mudir/i, nama: "Pimpinan", w: "ungu" },
+  { re: /^bendahara|^kesantrian$/i, nama: "Pengurus Inti", w: "biru" },
+  { re: /^ketua/i, nama: "Ketua Koordinator", w: "hijau" },
+  { re: /^wakil/i, nama: "Wakil", w: "birumuda" },
+  { re: /^penanggung jawab|^pj\b/i, nama: "Penanggung Jawab", w: "oranye" },
+  { re: /^anggota/i, nama: "Anggota", w: "abu" },
+];
+function ims2Tingkat(nama) { const n = String(nama || "").trim(); return IMS2_TINGKAT.find((x) => x.re.test(n)) || null; }
+function ims2PerluNominal(nama) { return !!ims2Tingkat(nama) && !/mudir\s*'?\s*amm/i.test(String(nama || "")); }
+function ims2Chip(nama) { const t = ims2Tingkat(nama), n = escapeHtml(nama || "-"); return t ? `<span class="ims2-chip ims2-${t.w}" title="${t.nama}">${n}</span>` : n; }
+const ims2Legenda = () => `<div class="ims2-legenda">${IMS2_TINGKAT.map((t) => `<span class="ims2-chip ims2-${t.w}">${t.nama}</span>`).join("")}</div>`;
+
+function ims2Pita(b, t) {
+  if (!IMS2.mulai || !IMS2.selesai) return `<div class="card ims2-pita"><span>🧩</span><div><b>${IMS2.mulai ? "Lanjutkan Merapikan Susunan Insentif" : "Rapikan Susunan Insentif"}</b><small>Kolom menjadi Gaji Pokok · Tunj. Jabatan · Tunj. Asrama · Komunikasi. Kinerja dihapus, Qism dijadikan jabatan berwarna. Rencananya ditampilkan dulu, baru diterapkan.</small></div><button class="btn btn-accent" onclick="ims2Rapikan()">Lihat Rencana</button></div>`;
+  if (ims2Beku(b, t)) return `<div class="card ims2-pita lama"><span>🔒</span><div><b>Bulan ini memakai susunan lama</b><small>Angka bulan ini dikunci supaya tetap cocok dengan yang sudah dibayarkan. Susunan baru berlaku mulai ${_ims2NamaBulan(IMS2.mulai)}.</small></div></div>`;
+  return ims2Legenda();
+}
+
+// ── Bulan sebelum susunan baru tidak dihitung ulang (dipakai juga oleh Laporan Kinerja) ──
+(function () {
+  const pasang = () => {
+    const asli = window.apiHitungInsentifMusyrif; if (typeof asli !== "function" || asli._ims2) return;
+    window.apiHitungInsentifMusyrif = async function (p, b, t) { await ims2Muat(); if (ims2Beku(b, t)) return null; return asli.apply(this, arguments); };
+    window.apiHitungInsentifMusyrif._ims2 = true;
+  };
+  pasang(); setTimeout(pasang, 1000);
+})();
+
+// ── Modal Tambah/Edit Penugasan: label komponen baru, kolom Qism disembunyikan ──
+function ims2LabelModal() {
+  if (!IMS2.mulai || !qs("pm-pokok")) return;
+  const lbl = (id, teks) => { const el = qs(id)?.closest(".field")?.querySelector("label"); if (el) { el.removeAttribute("data-i18n"); el.textContent = teks; } };
+  lbl("pm-pokok", "Gaji Pokok"); lbl("pm-kinerja", "Tunj. Jabatan"); lbl("pm-jabatan-tunj", "Tunj. Asrama");
+  ["pm-qism-bahasa", "pm-qism-kesehatan", "pm-qism-adm-dok"].forEach((id) => { const f = qs(id)?.closest(".field"); if (f) f.style.display = "none"; });
+  const ket = document.querySelector('[data-i18n="overrideKomponenKeterangan"]');
+  if (ket) { ket.removeAttribute("data-i18n"); ket.innerHTML = "<b>Gaji Pokok, Tunj. Asrama, dan Komunikasi</b> milik orangnya: isi di jabatan pokoknya saja. <b>Tunj. Jabatan</b> otomatis mengikuti nominal jabatan; isi di sini hanya bila orang ini mendapat nominal khusus."; }
+}
+
+// ── Setting Jabatan: cukup Nama + Tunjangan Jabatan (komponen lain milik orangnya) ──
+(function () {
+  const pasang = () => {
+    const asliBaris = window.htmlBarisJabatanMusyrif, asliBuka = window.bukaSettingJabatanMusyrif;
+    if (typeof asliBaris !== "function" || asliBaris._ims2) return;
+    window.htmlBarisJabatanMusyrif = function (j) {
+      if (!IMS2.mulai) return asliBaris.apply(this, arguments);
+      const id = j.id || `baru${Math.random().toString(36).slice(2, 8)}`, t = ims2Tingkat(j.nama_jabatan);
+      const sembunyi = [["pokok", "default_pokok"], ["jabatantunj", "default_jabatan"], ["komunikasi", "default_komunikasi"], ["qismbahasa", "default_qism_bahasa"], ["qismkesehatan", "default_qism_kesehatan"], ["qismadmdok", "default_qism_adm_dok"]]
+        .map(([s, k]) => `<input type="hidden" id="jm-${s}-${id}" value="${formatRibuan(j[k] || 0)}">`).join("");
+      const nilaiNama = String(j.nama_jabatan || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+      return `<div class="card ims2-jm" id="jm-card-${id}">
+        <div class="ims2-jm-baris">
+          <div style="flex:2;min-width:170px"><label class="form-label" style="font-size:10px">Nama Jabatan</label><input class="input" style="font-weight:700" id="jm-nama-${id}" value="${nilaiNama}" placeholder="mis. Ketua Koordinator Bahasa"></div>
+          <div style="flex:1;min-width:130px"><label class="form-label" style="font-size:10px">Tunjangan Jabatan / Bulan</label><input type="text" inputmode="numeric" class="input" id="jm-kinerja-${id}" value="${formatRibuan(j.default_kinerja || 0)}" oninput="this.value=formatRibuan(this.value)"></div>
+          <button class="btn btn-accent" style="padding:6px 12px;font-size:11px" onclick="simpanBarisJabatanMusyrif('${id}','${j.id || ""}')">💾 Simpan</button>
+          ${j.id ? `<button class="btn btn-outline" style="padding:6px 10px" onclick="hapusBarisJabatanMusyrif('${j.id}')">🗑️</button>` : ""}
+        </div>
+        <small class="ims2-jm-ket">${t ? `Warna: <span class="ims2-chip ims2-${t.w}">${t.nama}</span>` : "Jabatan pokok (tanpa warna)"}${ims2PerluNominal(j.nama_jabatan) && !Number(j.default_kinerja || 0) ? ` · <b style="color:#b45309">⚠️ nominal belum diisi</b>` : ""}</small>
+        ${sembunyi}</div>`;
+    };
+    window.htmlBarisJabatanMusyrif._ims2 = true;
+    if (typeof asliBuka === "function") {
+      window.bukaSettingJabatanMusyrif = async function () {
+        await ims2Muat();
+        const r = await asliBuka.apply(this, arguments);
+        const ket = document.querySelector('[data-i18n="settingJabatanKeterangan"]');
+        if (IMS2.mulai && ket) { ket.removeAttribute("data-i18n"); ket.innerHTML = `Isi <b>Tunjangan Jabatan</b> per bulan untuk tiap jabatan. Gaji Pokok, Tunj. Asrama, dan Komunikasi milik orangnya (atur lewat ✏️ di baris guru). Warna mengikuti awal nama jabatan: ${ims2Legenda()}`; }
+        return r;
+      };
+    }
+  };
+  pasang(); setTimeout(pasang, 1000);
+})();
+
+// ── Ekspor Word susunan baru: satu baris per orang, jabatan rangkap ditulis bertumpuk ──
+(function () {
+  const pasang = () => {
+    const asli = window.eksporRekapMusyrif; if (typeof asli !== "function" || asli._ims2) return;
+    window.eksporRekapMusyrif = async function () {
+      await ims2Muat();
+      const [t, b] = (qs("ims-bulan").value || bulanIniISO()).split("-").map(Number);
+      return ims2Berlaku(b, t) ? ims2Ekspor(b, t) : asli.apply(this, arguments);
+    };
+    window.eksporRekapMusyrif._ims2 = true;
+  };
+  pasang(); setTimeout(pasang, 1000);
+})();
+async function ims2Ekspor(bulan, tahun) {
+  if (!isAdmin()) { toast(t("hanyaAdminHapus"), "err"); return; }
+  if (!IMS_BULAN_CACHE.length) { toast(t("belumAdaPenugasanMusyrif"), "err"); return; }
+  const p = await apiGetPengaturanSekolah();
+  const NB = ["JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI", "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"][bulan - 1];
+  const tanggalTerbit = new Date(tahun, bulan, 0).toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
+  const nilai = (r, k) => (k === "_tj" ? ims2Tj(r) : Number(r[k] || 0));
+  const S = "border:1px solid #333;padding:4px;font-size:8.5pt;color:#000;";
+  const tot = Object.fromEntries(IMS2_KOL.map(([k]) => [k, 0])); let semua = 0;
+  const baris = _kelompokkanInsentifMusyrif(IMS_BULAN_CACHE).map((g, i) => {
+    const u = (g.baris[0] || {}).musyrif_penugasan || {}, v = {};
+    IMS2_KOL.forEach(([k]) => { v[k] = g.baris.reduce((s, r) => s + nilai(r, k), 0); tot[k] += v[k]; });
+    const j = g.baris.reduce((s, r) => s + Number(r.jumlah || 0), 0); semua += j;
+    return `<tr><td style="${S}text-align:center">${i + 1}</td><td style="${S}font-weight:700">${escapeHtml(g.guru?.nama || "-")}</td>
+      <td style="${S}">${g.baris.map((r) => escapeHtml(r.musyrif_penugasan?.jabatan_musyrif?.nama_jabatan || "-")).join("<br>")}</td>
+      <td style="${S}text-align:center">${_formatTmt(u.tmt)}</td><td style="${S}text-align:center">${escapeHtml(u.status || "")}</td>
+      ${IMS2_KOL.map(([k]) => `<td style="${S}text-align:right">${_rupiahAtauStrip(v[k])}</td>`).join("")}
+      <td style="${S}text-align:right;font-weight:700">${_rupiahAtauStrip(j)}</td><td style="${S}">&nbsp;</td></tr>`;
+  }).join("");
+  const logo = (url) => (url ? `<img src="${url}" width="40" height="40" style="width:40px;height:40px;object-fit:contain;"/>` : "");
+  const lebar = [4, 15, 18, 10, 6, 9, 9, 9, 8, 9, 9];
+  const H = (l) => `<th style="${S}background:#E3F3EA">${l}</th>`;
+  const html = `
+    <table border="0" cellpadding="0" cellspacing="0" style="width:100%;margin-bottom:8px;"><tr>
+      <td width="46" style="border:none;text-align:center;">${logo(p.logo_kiri_url || urlLogoSekolah())}</td>
+      <td style="border:none;text-align:center;padding:0 8px;">
+        <div style="font-weight:800;font-size:13pt;">INSENTIF PENDIDIK DAN TENAGA KEPENDIDIKAN</div>
+        <div style="font-weight:700;font-size:11pt;">${(p.nama_lembaga_kop || "RUMAH TAHFIZH AL-UMM PUTRA BARABAI").toUpperCase()}</div>
+        <div style="font-weight:700;font-size:10.5pt;">BULAN ${NB} TAHUN ${tahun}</div></td>
+      <td width="46" style="border:none;text-align:center;">${logo(p.logo_kanan_url)}</td></tr></table>
+    <table border="1" cellpadding="4" cellspacing="0" style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:6px;">
+      ${lebar.map((w) => `<col style="width:${w}%"/>`).join("")}
+      <thead><tr>${["No", "Nama", "Jabatan", "TMT", "Status", ...IMS2_KOL.map(([, l]) => l), "Jumlah", "Tanda Tangan"].map(H).join("")}</tr></thead>
+      <tbody>${baris}
+        <tr style="font-weight:700;background:#f3f3f3;"><td colspan="5" style="${S}text-align:right">Total</td>${IMS2_KOL.map(([k]) => `<td style="${S}text-align:right">${_rupiahAtauStrip(tot[k])}</td>`).join("")}<td style="${S}text-align:right">${formatRupiah(semua)}</td><td style="${S}">&nbsp;</td></tr>
+      </tbody></table>
+    <table border="0" cellpadding="0" cellspacing="0" style="width:100%;border:none;margin-top:26px;"><tr>
+      <td style="border:none;width:50%;">&nbsp;</td>
+      <td style="border:none;text-align:center;font-size:10pt;line-height:1.5;color:#000;">
+        <div>${p.tempat_terbit || p.alamat || "Hulu Sungai Tengah"}, ${tanggalTerbit}</div>
+        <div style="margin-top:16px;">${escapeHtml(_jabatanBendahara(p))},</div><div style="height:50px;">&nbsp;</div>
+        <div style="font-weight:700;text-decoration:underline;">${escapeHtml(_namaBendahara(p))}</div></td></tr></table>`;
+  eksporHtmlSebagaiWord("Insentif Musyrif", html, `Insentif_Musyrif_${NB}_${tahun}`, { landscape: false });
+}
+
+// ── Rencana pemindahan ke susunan baru: ditampilkan dulu (sebelum/sesudah per orang), baru diterapkan ──
+const IMS2_DAFTAR = ["Mudir Tanfidzi", "Bendahara", "Kesantrian", "Ketua Koordinator Tahfizh", "Wakil Koordinator Tahfizh", "Ketua Koordinator Bahasa", "Anggota Divisi Bahasa", "Penanggung Jawab Kesehatan", "Ketua Koordinator Multimedia", "Anggota Multimedia & Dokumentasi"];
+const IMS2_GANTI_NAMA = [[/^pj\.?\s*asrama$/i, "Kesantrian"], [/^ketua divisi bahasa$/i, "Ketua Koordinator Bahasa"]];
+const IMS2_QISM = { qism_bahasa: "Qism Bahasa", qism_kesehatan: "Qism Kesehatan", qism_adm_dok: "Qism Adm/Dok" };
+const IMS2_K = ["pokok", "kinerja", "jabatan", "komunikasi", "qism_bahasa", "qism_kesehatan", "qism_adm_dok"];
+const _ims2Nm = (s) => String(s || "").toLowerCase().replace(/[^a-z]/g, "");
+const _ims2E = (p, k) => (p["override_" + k] != null ? Number(p["override_" + k]) : Number((p.jabatan_musyrif || {})["default_" + k] || 0));
+function _ims2Tebak(k, v) {
+  if (k === "qism_kesehatan") return "Penanggung Jawab Kesehatan";
+  if (k === "qism_bahasa") return v >= 100000 ? "Ketua Koordinator Bahasa" : "Anggota Divisi Bahasa";
+  return v >= 100000 ? "Ketua Koordinator Multimedia" : "Anggota Multimedia & Dokumentasi";
+}
+function ims2Rencana() {
+  const J = IMS_JABATAN_CACHE, P = IMS_PENUGASAN_CACHE;
+  // 1. nama jabatan: ganti nama + jabatan baru yang belum ada
+  const ada = new Set(J.map((j) => _ims2Nm(j.nama_jabatan))), namaAkhir = {}, ganti = [];
+  J.forEach((j) => {
+    let n = j.nama_jabatan;
+    for (const [re, ke] of IMS2_GANTI_NAMA) if (re.test(String(n).trim()) && !ada.has(_ims2Nm(ke))) { ganti.push({ j, dari: n, ke }); n = ke; ada.add(_ims2Nm(ke)); }
+    namaAkhir[j.id] = n;
+  });
+  const buat = IMS2_DAFTAR.filter((n) => !ada.has(_ims2Nm(n)));
+  // 2. Tunj. Jabatan tiap jabatan: jabatan pokok (dipegang sebagai jabatan utama) = 0, jabatan tambahan = nominal lamanya
+  const utamaJ = new Set(P.filter((p) => p.is_utama).map((p) => p.jabatan_id)), tjM = {};
+  const ubahJ = J.map((j) => {
+    const pokok = utamaJ.has(j.id), lain = ["jabatan", "qism_bahasa", "qism_kesehatan", "qism_adm_dok"].reduce((s, k) => s + Number(j["default_" + k] || 0), 0);
+    const u = { j, pokok, nama: namaAkhir[j.id], tj: pokok ? 0 : lain > 0 ? lain : Number(j.default_kinerja || 0) };
+    tjM[_ims2Nm(u.nama)] = u.tj; return u;
+  });
+  buat.forEach((n) => (tjM[_ims2Nm(n)] = 0));
+  // 3. Qism → jabatan (pilihan bisa diubah di layar rencana)
+  const pegang = (gid, nama) => P.some((x) => x.guru_id === gid && _ims2Nm(namaAkhir[x.jabatan_id] || x.jabatan_musyrif?.nama_jabatan) === _ims2Nm(nama));
+  const qism = [];
+  P.filter((p) => p.is_utama).forEach((p) => Object.keys(IMS2_QISM).forEach((k) => {
+    const v = _ims2E(p, k); if (!(v > 0)) return;
+    const kunci = p.id + "|" + k; if (!(kunci in IMS2.pilih)) IMS2.pilih[kunci] = _ims2Tebak(k, v);
+    const tujuan = IMS2.pilih[kunci];
+    qism.push({ p, k, v, kunci, tujuan, sudah: !!tujuan && pegang(p.guru_id, tujuan) });
+  }));
+  // nominal jabatan dari Qism: bila nominal jabatan masih 0 dan semua pemegangnya sama → jadi nominal jabatan itu
+  const perTujuan = {}; qism.filter((q) => q.tujuan && !q.sudah).forEach((q) => (perTujuan[q.tujuan] = perTujuan[q.tujuan] || []).push(q.v));
+  Object.entries(perTujuan).forEach(([n, vs]) => {
+    const key = _ims2Nm(n); if (tjM[key] || !vs.every((v) => v === vs[0])) return;
+    tjM[key] = vs[0]; const u = ubahJ.find((x) => _ims2Nm(x.nama) === key); if (u) u.tj = vs[0];
+  });
+  qism.forEach((q) => { const m = tjM[_ims2Nm(q.tujuan)] || 0; q.override = q.v === m ? null : q.v; });
+  // 4. penugasan: nilai lama dikunci per orang sebelum nominal jabatan diubah
+  const ubahP = P.map((p) => {
+    const e = Object.fromEntries(IMS2_K.map((k) => [k, _ims2E(p, k)])), sebelum = IMS2_K.reduce((s, k) => s + e[k], 0);
+    const kosong = { override_kinerja: null, override_qism_bahasa: null, override_qism_kesehatan: null, override_qism_adm_dok: null };
+    if (p.is_utama) {
+      const tjPokok = tjM[_ims2Nm(namaAkhir[p.jabatan_id])] || 0;
+      return { p, sebelum, sesudah: e.pokok + e.jabatan + e.komunikasi + tjPokok, kinerja: e.kinerja,
+        set: { ...kosong, override_pokok: e.pokok || null, override_jabatan: e.jabatan || null, override_komunikasi: e.komunikasi || null } };
+    }
+    const lain = e.jabatan + e.qism_bahasa + e.qism_kesehatan + e.qism_adm_dok, tj = lain > 0 ? lain : e.kinerja, m = tjM[_ims2Nm(namaAkhir[p.jabatan_id])] || 0;
+    return { p, sebelum, sesudah: tj, kinerja: lain > 0 ? e.kinerja : 0,
+      set: { ...kosong, override_kinerja: tj === m ? null : tj, override_pokok: null, override_jabatan: null, override_komunikasi: null } };
+  });
+  // 5. ringkasan per orang
+  const orang = new Map();
+  const o = (p) => { if (!orang.has(p.guru_id)) orang.set(p.guru_id, { nama: p.guru?.nama || "-", sebelum: 0, sesudah: 0, kinerja: 0, ket: [] }); return orang.get(p.guru_id); };
+  ubahP.forEach((u) => { const x = o(u.p); x.sebelum += u.sebelum; x.sesudah += u.sesudah; x.kinerja += u.kinerja; });
+  qism.forEach((q) => { const x = o(q.p); if (q.tujuan && !q.sudah) x.sesudah += q.v; else x.ket.push(q.sudah ? `${IMS2_QISM[q.k]} tidak dipindah: sudah memegang ${q.tujuan}` : `${IMS2_QISM[q.k]} dihapus`); });
+  return { ganti, buat, ubahJ, ubahP, qism, tjM, orang: [...orang.values()] };
+}
+function _ims2MulaiCalon() { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 1); return _ims2Ym(d.getMonth() + 1, d.getFullYear()); }
+async function ims2Rapikan() {
+  if (!isAdmin()) { toast(t("hanyaAdminHapus"), "err"); return; }
+  setGlobalLoading(true, "Menyusun rencana…");
+  try { await Promise.all([muatJabatanMusyrifCache(), muatPenugasanMusyrifCache(), ims2Muat(true)]); } finally { setGlobalLoading(false); }
+  if (IMS2.mulai && IMS2.selesai) { toast("Susunan baru sudah diterapkan", "info"); return; }
+  ims2GambarRencana();
+}
+function ims2GambarRencana() {
+  const R = ims2Rencana(), mulai = IMS2.mulai || _ims2MulaiCalon();
+  const pilihanQ = IMS2_DAFTAR.filter((n) => /bahasa|kesehatan|multimedia/i.test(n));
+  const tSeb = R.orang.reduce((s, x) => s + x.sebelum, 0), tSes = R.orang.reduce((s, x) => s + x.sesudah, 0);
+  const selisih = (d) => (d ? (d > 0 ? "+" : "−") + _imrRp(Math.abs(d)) : "sama");
+  const sek = (judul, isi) => (isi ? `<div class="ims2-sek"><b>${judul}</b>${isi}</div>` : "");
+  openModal(`<h3>🧩 Rencana Merapikan Susunan Insentif</h3>
+    <div class="ims2-sub">Belum ada yang diubah. Periksa dulu, lalu tekan <b>Terapkan</b>. Berlaku mulai <b>${_ims2NamaBulan(mulai)}</b>; insentif bulan sebelumnya dikunci dan tidak berubah.</div>
+    ${sek("Kolom Baru", `<div class="ims2-kol">${IMS2_KOL.map(([, l]) => `<span>${l}</span>`).join("")}</div><small>Kinerja dan kolom Qism dihapus. Tunj. Asrama = kolom "Jabatan" yang lama.</small>`)}
+    ${sek("Nama Jabatan Diganti", R.ganti.map((g) => `<div class="ims2-brs">${escapeHtml(g.dari)} → ${ims2Chip(g.ke)}</div>`).join(""))}
+    ${sek("Jabatan Baru Ditambahkan", R.buat.map((n) => `<div class="ims2-brs">${ims2Chip(n)} <small>${R.tjM[_ims2Nm(n)] ? `Tunj. ${_imrRp(R.tjM[_ims2Nm(n)])} (dari Qism lama)` : `<b style="color:#b45309">⚠️ nominal diisi sendiri lewat Atur Nominal</b>`}</small></div>`).join(""))}
+    ${sek("Qism Dijadikan Jabatan", R.qism.map((q) => `<div class="ims2-brs ims2-q"><span><b>${escapeHtml(q.p.guru?.nama || "-")}</b><small>${IMS2_QISM[q.k]} ${_imrRp(q.v)}</small></span>
+        <select class="input" onchange="IMS2.pilih['${q.kunci}']=this.value;ims2GambarRencana()">${pilihanQ.map((n) => `<option value="${n}" ${q.tujuan === n ? "selected" : ""}>${n}</option>`).join("")}<option value="" ${q.tujuan ? "" : "selected"}>Tidak dijadikan jabatan (dihapus)</option></select>
+        ${q.sudah ? `<small style="color:#b45309">⚠️ sudah memegang jabatan ini</small>` : ""}</div>`).join(""))}
+    ${sek("Kinerja Dihapus", R.orang.filter((x) => x.kinerja).map((x) => `<div class="ims2-brs">${escapeHtml(x.nama)} <small>− ${_imrRp(x.kinerja)}</small></div>`).join(""))}
+    ${sek("Jumlah per Orang", `<div class="ims2-tbw"><table class="ims2-tb"><tr><th>Nama</th><th>Sebelum</th><th>Sesudah</th><th>Selisih</th></tr>
+      ${R.orang.map((x) => { const d = x.sesudah - x.sebelum; const ket = [d && x.kinerja && d === -x.kinerja ? "Kinerja dihapus" : "", ...x.ket].filter(Boolean).join(" · ");
+        return `<tr class="${d ? "beda" : ""}"><td>${escapeHtml(x.nama)}${ket ? `<small>${ket}</small>` : ""}</td><td>${_imrRp(x.sebelum)}</td><td>${_imrRp(x.sesudah)}</td><td>${selisih(d)}</td></tr>`; }).join("")}
+      <tr class="tot"><td>Total</td><td>${_imrRp(tSeb)}</td><td>${_imrRp(tSes)}</td><td>${selisih(tSes - tSeb)}</td></tr></table></div>`)}
+    <div style="display:flex;gap:10px;margin-top:12px"><button class="btn btn-outline" style="flex:1" onclick="closeModal()">Batal</button><button class="btn btn-accent" style="flex:2" onclick="ims2Terapkan()">✓ Terapkan Susunan Baru</button></div>`, { lebar: true });
+}
+async function ims2Terapkan() {
+  const mulai = IMS2.mulai || _ims2MulaiCalon();
+  if (!(await konfirmasiTema(`Terapkan susunan baru mulai ${_ims2NamaBulan(mulai)}?\n\nInsentif bulan sebelumnya dikunci dan tidak berubah.`, { ikon: "🧩", judul: "Terapkan Susunan Baru", teksYa: "Terapkan" }))) return;
+  try {
+    setGlobalLoading(true, "Merapikan susunan insentif…");
+    // kunci bulan lama DULU, supaya bila terhenti di tengah jalan tidak ada bulan lama yang ikut terhitung ulang
+    await _kvGabung("insentif:struktur", { versi: 2, mulai, selesai: false }); IMS2.mulai = mulai; IMS2.selesai = false;
+    const R = ims2Rencana();
+    const ruang = (IMS_JABATAN_CACHE[0] || {}).ruang_id;
+    for (const g of R.ganti) await apiSimpanJabatanMusyrif({ id: g.j.id, nama_jabatan: g.ke });
+    for (const n of R.buat) await apiSimpanJabatanMusyrif({ nama_jabatan: n, default_pokok: 0, default_kinerja: R.tjM[_ims2Nm(n)] || 0, default_jabatan: 0, default_komunikasi: 0, default_qism_bahasa: 0, default_qism_kesehatan: 0, default_qism_adm_dok: 0, urutan: 99, ...(ruang ? { ruang_id: ruang } : {}) });
+    await muatJabatanMusyrifCache();
+    const idDari = (n) => (IMS_JABATAN_CACHE.find((j) => _ims2Nm(j.nama_jabatan) === _ims2Nm(n)) || {}).id;
+    // urutan aman bila terhenti: jabatan dari Qism ditambahkan → nilai tiap orang dikunci → baru nominal jabatan diubah
+    for (const q of R.qism) if (q.tujuan && !q.sudah && idDari(q.tujuan))
+      await apiSimpanMusyrifPenugasan({ guru_id: q.p.guru_id, jabatan_id: idDari(q.tujuan), is_utama: false, aktif: true, tmt: null, status: null, urutan: 10, override_kinerja: q.override, ...(q.p.ruang_id ? { ruang_id: q.p.ruang_id } : {}) });
+    for (const u of R.ubahP) await apiSimpanMusyrifPenugasan({ id: u.p.id, ...u.set });
+    for (const u of R.ubahJ) await apiSimpanJabatanMusyrif({ id: u.j.id, default_pokok: 0, default_kinerja: u.tj, default_jabatan: 0, default_komunikasi: 0, default_qism_bahasa: 0, default_qism_kesehatan: 0, default_qism_adm_dok: 0 });
+    await _kvGabung("insentif:struktur", { versi: 2, mulai, selesai: true, diterapkan: new Date().toISOString() }); IMS2.selesai = true;
+    closeModal(); toast(`✓ Susunan baru diterapkan mulai ${_ims2NamaBulan(mulai)}`, "ok");
+    const el = qs("ims-bulan"); if (el) el.value = mulai;
+    await Promise.all([muatJabatanMusyrifCache(), muatPenugasanMusyrifCache()]);
+    await sinkronInsentifMusyrifDiamDiam();
+  } catch (e) { console.error(e); toast("Terhenti: " + (e.message || e) + ". Buka Lihat Rencana lagi untuk melanjutkan.", "err"); }
+  finally { setGlobalLoading(false); }
+}
+
+(function () {
+  const s = document.createElement("style");
+  s.textContent = `
+  .ims2-chip{display:inline-block;padding:1px 9px;border-radius:99px;font-weight:700;font-size:11px;border:1px solid;white-space:nowrap;font-style:normal}
+  .ims2-ungu{background:#ede9fe;color:#5b21b6;border-color:#c4b5fd}.ims2-biru{background:#dbeafe;color:#1e3a8a;border-color:#93c5fd}
+  .ims2-hijau{background:#dcfce7;color:#166534;border-color:#86efac}.ims2-birumuda{background:#e0f2fe;color:#0369a1;border-color:#7dd3fc}
+  .ims2-oranye{background:#ffedd5;color:#9a3412;border-color:#fdba74}.ims2-abu{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
+  .ims2-legenda{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+  .ims2-pita{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;border-left:4px solid var(--accent)}
+  .ims2-pita.lama{border-left-color:#94a3b8}.ims2-pita>span{font-size:22px}.ims2-pita>div{flex:1;min-width:200px}.ims2-pita small{display:block;color:var(--text-secondary);font-size:11px}
+  .ims2-jm{margin-bottom:10px;background:var(--accent-soft)}.ims2-jm-baris{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.ims2-jm-ket{display:block;margin-top:6px;color:var(--text-secondary)}
+  .ims2-sub{font-size:12px;color:var(--text-secondary);margin:-6px 0 10px}
+  .ims2-sek{border:1px solid var(--border-soft);border-radius:12px;padding:10px 12px;margin-bottom:8px}.ims2-sek>b{display:block;margin-bottom:6px;font-size:12.5px}
+  .ims2-sek>small{color:var(--text-secondary)}
+  .ims2-kol{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}.ims2-kol span{background:#1e3a8a;color:#fff;border-radius:8px;padding:2px 10px;font-size:11.5px;font-weight:700}
+  .ims2-brs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0;font-size:12.5px;border-top:1px dashed var(--border-soft)}
+  .ims2-brs small{color:var(--text-secondary)}.ims2-q>span{flex:1;min-width:150px}.ims2-q>span small{display:block}.ims2-q select{flex:1;min-width:200px}
+  .ims2-tbw{overflow-x:auto}.ims2-tb{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+  .ims2-tb th,.ims2-tb td{padding:5px 8px;border-bottom:1px solid var(--border-soft);text-align:right;white-space:nowrap}
+  .ims2-tb th:first-child,.ims2-tb td:first-child{text-align:left;white-space:normal}.ims2-tb td small{display:block;color:#b45309;font-size:10.5px}
+  .ims2-tb tr.beda td{background:#fffbeb}.ims2-tb tr.tot td{font-weight:800;border-top:2px solid var(--accent-dim)}`;
+  document.head.appendChild(s);
+})();

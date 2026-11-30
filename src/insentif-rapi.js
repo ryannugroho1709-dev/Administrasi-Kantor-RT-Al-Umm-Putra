@@ -43,7 +43,10 @@ async function imrRenderTabel() {
   try {
     IMS_BULAN_CACHE = await apiGetInsentifMusyrifBulan(bulan, tahun);
     if (!IMS_BULAN_CACHE.length) { target.innerHTML = `<div class="card empty-state">${t("belumAdaPenugasanMusyrif")}</div>`; return; }
-    const KOL = [["pokok", "Pokok"], ["kinerja", "Kinerja"], ["jabatan", "Jabatan"], ["komunikasi", "Komunikasi"], ["qism_bahasa", "Qism Bahasa"], ["qism_kesehatan", "Qism Kesehatan"], ["qism_adm_dok", "Qism Adm/Dok"]];
+    await ims2Muat();
+    const baru = ims2Berlaku(bulan, tahun);
+    const KOL = baru ? IMS2_KOL : [["pokok", "Pokok"], ["kinerja", "Kinerja"], ["jabatan", "Jabatan"], ["komunikasi", "Komunikasi"], ["qism_bahasa", "Qism Bahasa"], ["qism_kesehatan", "Qism Kesehatan"], ["qism_adm_dok", "Qism Adm/Dok"]];
+    const nilai = (r, k) => (k === "_tj" ? ims2Tj(r) : Number(r[k] || 0));
     const total = Object.fromEntries(KOL.map(([k]) => [k, 0])); let totalSemua = 0, orang = 0;
     const acuan = new Date(tahun, bulan - 1, 28);
     const grup = _kelompokkanInsentifMusyrif(IMS_BULAN_CACHE);
@@ -57,28 +60,28 @@ async function imrRenderTabel() {
       const n = g.baris.length, subtotal = g.baris.reduce((s, r) => s + Number(r.jumlah || 0), 0);
       g.baris.forEach((r, bi) => {
         const p = r.musyrif_penugasan || {}, pertama = bi === 0, span = n > 1 ? ` rowspan="${n + 1}"` : "";
-        KOL.forEach(([k]) => (total[k] += Number(r[k] || 0))); totalSemua += Number(r.jumlah || 0);
+        KOL.forEach(([k]) => (total[k] += nilai(r, k))); totalSemua += Number(r.jumlah || 0);
         baris.push(`<tr class="imr-baris ${pertama ? "imr-awal" : "imr-rangkap"} ${gi % 2 ? "imr-genap" : ""}">
           ${pertama ? `<td${span} class="imr-no">${gi + 1}</td>
           <td${span} class="imr-nama"><b>${escapeHtml(g.guru?.nama || "-")}</b>
             ${masa ? `<small>⏱ ${_imrTeksMasa(masa)}${atur ? ` · naik ${atur.berikut.toLocaleDateString("id-ID", { month: "short", year: "numeric" })}` : ""}</small>` : ""}
             ${naikBulanIni ? `<span class="imr-tanda naik">🎉 Naik bulan ini</span>` : selisih ? `<span class="imr-tanda beda" title="Pokok/status belum sesuai aturan masa kerja — lihat kartu Kenaikan Berkala">⚠️ Perlu penyesuaian</span>` : ""}
             <button class="imr-tambah" onclick="bukaModalPenugasanMusyrif({guruIdPrefill:'${gid}'})" title="Tambah jabatan rangkap untuk guru ini">＋ Jabatan</button></td>` : ""}
-          <td class="imr-jab">${pertama ? "" : "↳ "}${escapeHtml(p.jabatan_musyrif?.nama_jabatan || "-")}</td>
+          <td class="imr-jab">${pertama ? "" : "↳ "}${baru ? ims2Chip(p.jabatan_musyrif?.nama_jabatan) : escapeHtml(p.jabatan_musyrif?.nama_jabatan || "-")}</td>
           ${pertama ? `<td${span}>${_formatTmt(utamaP.tmt)}</td><td${span}>${_badgeStatusMusyrif(utamaP.status)}</td>` : ""}
-          ${KOL.map(([k]) => `<td class="imr-angka">${_imrRp(r[k])}</td>`).join("")}
+          ${KOL.map(([k]) => `<td class="imr-angka">${_imrRp(nilai(r, k))}</td>`).join("")}
           <td class="imr-angka imr-jumlah">${_imrRp(r.jumlah)}</td>
           <td><div class="ims-actions"><button title="${t("edit")}" onclick="bukaModalPenugasanMusyrif({penugasanId:'${p.id}'})">✏️</button><button title="${t("hapus")}" onclick="hapusPenugasanMusyrif('${p.id}')">🗑️</button>${pertama ? `<button title="${t("kirimWA")}" onclick="kirimSlipMusyrifWA('${gid}')">${_svgIkonWA()}</button>` : ""}</div></td>
         </tr>`);
       });
-      if (n > 1) baris.push(`<tr class="imr-subtotal ${gi % 2 ? "imr-genap" : ""}"><td class="imr-jab">Total Diterima</td>${KOL.map(([k]) => `<td class="imr-angka">${_imrRp(g.baris.reduce((s, r) => s + Number(r[k] || 0), 0))}</td>`).join("")}<td class="imr-angka imr-jumlah">${_imrRp(subtotal)}</td><td></td></tr>`);
+      if (n > 1) baris.push(`<tr class="imr-subtotal ${gi % 2 ? "imr-genap" : ""}"><td class="imr-jab">Total Diterima</td>${KOL.map(([k]) => `<td class="imr-angka">${_imrRp(g.baris.reduce((s, r) => s + nilai(r, k), 0))}</td>`).join("")}<td class="imr-angka imr-jumlah">${_imrRp(subtotal)}</td><td></td></tr>`);
     });
-    target.innerHTML = `${imrKartuKenaikan(acuan)}
+    target.innerHTML = `${imrKartuKenaikan(acuan)}${ims2Pita(bulan, tahun)}
       <div class="imr-ringkas">
         <div><small>Penerima</small><b>${orang} orang</b></div>
         <div><small>Total ${new Date(tahun, bulan - 1, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" })}</small><b>${_imrRp(totalSemua)}</b></div>
-        <div><small>Pokok</small><b>${_imrRp(total.pokok)}</b></div>
-        <div><small>Tunjangan</small><b>${_imrRp(totalSemua - total.pokok)}</b></div>
+        ${baru ? KOL.map(([k, l]) => `<div><small>${l}</small><b>${_imrRp(total[k])}</b></div>`).join("")
+          : `<div><small>Pokok</small><b>${_imrRp(total.pokok)}</b></div><div><small>Tunjangan</small><b>${_imrRp(totalSemua - total.pokok)}</b></div>`}
       </div>
       <div class="card imr-kartu"><table class="imr-tabel">
       <thead><tr><th>No</th><th>Nama</th><th>Jabatan</th><th>TMT</th><th>Status</th>${KOL.map(([, l]) => `<th>${l}</th>`).join("")}<th>Jumlah</th><th>Aksi</th></tr></thead>
@@ -144,17 +147,19 @@ function imrSalinPesan() {
 
 // ── Daftar Jabatan & Tunjangan: nominal, pemegang, Tugaskan, Pindah Tangan ──
 async function imrDaftarJabatan() {
-  await Promise.all([muatJabatanMusyrifCache(), muatPenugasanMusyrifCache()]);
-  const K = [["default_pokok", "Pokok"], ["default_kinerja", "Kinerja"], ["default_jabatan", "Jabatan"], ["default_komunikasi", "Komunikasi"], ["default_qism_bahasa", "Q. Bahasa"], ["default_qism_kesehatan", "Q. Kesehatan"], ["default_qism_adm_dok", "Q. Adm/Dok"]];
+  await Promise.all([muatJabatanMusyrifCache(), muatPenugasanMusyrifCache(), ims2Muat()]);
+  const baru = !!IMS2.mulai;
+  const K = baru ? [["default_kinerja", "Jabatan"]] : [["default_pokok", "Pokok"], ["default_kinerja", "Kinerja"], ["default_jabatan", "Jabatan"], ["default_komunikasi", "Komunikasi"], ["default_qism_bahasa", "Q. Bahasa"], ["default_qism_kesehatan", "Q. Kesehatan"], ["default_qism_adm_dok", "Q. Adm/Dok"]];
   openModal(`<h3>🏷️ Daftar Jabatan &amp; Tunjangan</h3>
     <div style="font-size:11.5px;color:var(--text-secondary);margin:-6px 0 12px">Daftar jabatan dari tertinggi ke bawah (atur dengan ▲▼), tunjangan tiap jabatan, dan pemegangnya. <b>＋ Tugaskan</b> = beri jabatan ke guru · <b>⇄</b> = pindahkan ke guru lain. Gaji <b>pokok</b> tidak tampil di sini karena mengikuti masa kerja (TMT).</div>
     <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button class="btn btn-outline btn-sm" onclick="closeModal();bukaSettingJabatanMusyrif()">⚙️ Atur Nominal / ＋ Jabatan Baru</button></div>
     ${IMS_JABATAN_CACHE.map((j) => {
       const pemegang = IMS_PENUGASAN_CACHE.filter((p) => p.jabatan_id === j.id);
       // Pokok TIDAK ditampilkan: pokok mengikuti masa kerja (aturan kenaikan berkala), bukan jabatan
-      const nominal = K.filter(([k]) => k !== "default_pokok" && Number(j[k] || 0)).map(([k, l]) => `<span>Tunj. ${l} <b>${_imrRp(j[k])}</b></span>`).join("") || `<span style="background:#f1f5f9;color:#64748b">Tanpa tunjangan</span>`;
+      const nominal = K.filter(([k]) => k !== "default_pokok" && Number(j[k] || 0)).map(([k, l]) => `<span>Tunj. ${l} <b>${_imrRp(j[k])}</b></span>`).join("")
+        || (baru && ims2PerluNominal(j.nama_jabatan) ?`<span style="background:#fef3c7;color:#92400e">⚠️ Nominal belum diisi (Atur Nominal)</span>` : `<span style="background:#f1f5f9;color:#64748b">Tanpa tunjangan</span>`);
       const ji = IMS_JABATAN_CACHE.indexOf(j);
-      return `<div class="imr-jb"><div class="imr-jb-h"><span class="imr-urut"><button title="Naikkan" onclick="imrGeserJabatan('${j.id}',-1)" ${ji === 0 ? "disabled" : ""}>▲</button><button title="Turunkan" onclick="imrGeserJabatan('${j.id}',1)" ${ji === IMS_JABATAN_CACHE.length - 1 ? "disabled" : ""}>▼</button></span><b>${ji + 1}. ${escapeHtml(j.nama_jabatan)}</b><span class="badge badge-gray">${pemegang.length} orang</span>
+      return `<div class="imr-jb"><div class="imr-jb-h"><span class="imr-urut"><button title="Naikkan" onclick="imrGeserJabatan('${j.id}',-1)" ${ji === 0 ? "disabled" : ""}>▲</button><button title="Turunkan" onclick="imrGeserJabatan('${j.id}',1)" ${ji === IMS_JABATAN_CACHE.length - 1 ? "disabled" : ""}>▼</button></span><b>${ji + 1}. ${baru ? ims2Chip(j.nama_jabatan) : escapeHtml(j.nama_jabatan)}</b><span class="badge badge-gray">${pemegang.length} orang</span>
           <button class="btn btn-sm btn-accent" onclick="imrTugaskan('${j.id}')">＋ Tugaskan</button></div>
         <div class="imr-jb-nom">${nominal}</div>
         <div class="imr-jb-p">${pemegang.map((p) => `<span class="imr-chip">${escapeHtml(p.guru?.nama || "-")}${p.is_utama ? "" : " <i>(rangkap)</i>"} <button title="Pindah tangan ke guru lain" onclick="imrPindahTangan('${p.id}')">⇄</button></span>`).join("") || `<small style="color:var(--text-secondary)">Belum ada pemegang</small>`}</div></div>`;
@@ -200,6 +205,7 @@ async function imrSimpanPindah(penugasanId) {
     const asli = window.bukaModalPenugasanMusyrif; if (typeof asli !== "function" || asli._imr) return;
     window.bukaModalPenugasanMusyrif = function (opsi = {}) {
       const r = asli.apply(this, arguments);
+      ims2LabelModal();
       if (!opsi.penugasanId) {
         const segar = () => {
           const gid = qs("pm-guru")?.value, sel = qs("pm-jabatan"); if (!sel) return;
@@ -256,7 +262,7 @@ async function imrSimpanPindah(penugasanId) {
 })();
 
 // ── Urutan jabatan dari tertinggi ke bawah (bisa diatur ▲▼; disimpan kv "insentif:urutanJabatan", digabung) ──
-const IMR_URUT_BAWAAN = [/mudir.*amm/i, /mudir madrasah/i, /kesantrian/i, /ketua koordinator tahfi/i, /wakil koordinator tahfi/i, /ketua divisi/i, /^pj|penanggung jawab/i, /tata usaha/i, /musyrif halaqah\/kamar/i, /musyrif halaqah/i, /^musyrif$/i];
+const IMR_URUT_BAWAAN = [/mudir.*amm/i, /mudir tanfi/i, /mudir madrasah/i, /bendahara/i, /^kesantrian$/i, /kesantrian/i, /ketua koordinator tahfi/i, /wakil koordinator tahfi/i, /ketua (koordinator|divisi) bahasa/i, /anggota divisi bahasa/i, /penanggung jawab|^pj/i, /ketua koordinator multimedia/i, /anggota multimedia/i, /tata usaha/i, /musyrif halaqah\/kamar/i, /musyrif halaqah/i, /^musyrif$/i];
 function imrUrutkanJabatan() {
   const atur = IMR.urutan || {};
   const nilai = (j) => (atur[j.id] != null ? atur[j.id] : (() => { const i = IMR_URUT_BAWAAN.findIndex((re) => re.test(j.nama_jabatan || "")); return (i < 0 ? 50 : i) * 10; })());
