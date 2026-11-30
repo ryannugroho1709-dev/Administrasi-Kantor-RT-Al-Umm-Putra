@@ -61,21 +61,21 @@ async function imrRenderTabel() {
       const naikBulanIni = atur && atur.masa.tahun >= IMR.TIAP_TAHUN && atur.masa.tahun % IMR.TIAP_TAHUN === 0 && atur.masa.bulan === 0;
       const selisih = atur && (_imrPokokSekarang(utamaP) !== atur.pokok || String(utamaP.status || "").toUpperCase() !== atur.status);
       const n = g.baris.length, subtotal = g.baris.reduce((s, r) => s + Number(r.jumlah || 0), 0);
-      const tanda = naikBulanIni ? `<span class="imr-tanda naik">🎉 Naik bulan ini</span>` : selisih ? `<span class="imr-tanda beda" title="Gaji pokok/status belum sesuai aturan kenaikan berkala (Rp 200.000 tiap 2 tahun dari TMT). Tekan Terapkan di kartu Kenaikan Berkala di atas.">⚠️ Pokok ${_imrRp(_imrPokokSekarang(utamaP))} → ${_imrRp(atur.pokok)}</span>` : "";
+      const tanda = (g.baris[0] || {})._lepas ? "" : naikBulanIni ? `<span class="imr-tanda naik">🎉 Naik bulan ini</span>` : selisih ? `<span class="imr-tanda beda" title="Gaji pokok/status belum sesuai aturan kenaikan berkala (Rp 200.000 tiap 2 tahun dari TMT). Tekan Terapkan di kartu Kenaikan Berkala di atas.">⚠️ Pokok ${_imrRp(_imrPokokSekarang(utamaP))} → ${_imrRp(atur.pokok)}</span>` : "";
       g.baris.forEach((r, bi) => {
         const p = r.musyrif_penugasan || {}, pertama = bi === 0, span = n > 1 ? ` rowspan="${n + 1}"` : "";
         KOL.forEach(([k]) => (total[k] += nilai(r, k))); totalSemua += Number(r.jumlah || 0);
-        baris.push(`<tr class="imr-baris ${pertama ? "imr-awal" : "imr-rangkap"} ${gi % 2 ? "imr-genap" : ""}">
+        baris.push(`<tr class="imr-baris ${pertama ? "imr-awal" : "imr-rangkap"} ${gi % 2 ? "imr-genap" : ""}${r._lepas ? " ims2-baris-lepas" : ""}">
           ${pertama ? `<td${span} class="imr-no">${gi + 1}</td>
           <td${span} class="imr-nama"><b>${escapeHtml(g.guru?.nama || "-")}</b>${baru ? `<button class="imr2-tambah" onclick="bukaModalPenugasanMusyrif({guruIdPrefill:'${gid}'})" title="Tambah / ambil alih jabatan">＋ Jabatan</button>` : ""}
             ${masa ? `<small>⏱ ${_imrTeksMasa(masa)}${atur ? ` · naik ${atur.berikut.toLocaleDateString("id-ID", { month: "short", year: "numeric" })}` : ""}</small>` : ""}
             ${tanda}
             ${baru ? "" : `<button class="imr-tambah" onclick="bukaModalPenugasanMusyrif({guruIdPrefill:'${gid}'})" title="Tambah jabatan rangkap untuk guru ini">＋ Jabatan</button>`}</td>` : ""}
-          <td class="imr-jab">${pertama ? "" : "↳ "}${baru ? ims2Chip(p.jabatan_musyrif?.nama_jabatan) : escapeHtml(p.jabatan_musyrif?.nama_jabatan || "-")}</td>
+          <td class="imr-jab">${pertama ? "" : "↳ "}${baru ? ims2Chip(p.jabatan_musyrif?.nama_jabatan) : escapeHtml(p.jabatan_musyrif?.nama_jabatan || "-")}${r._lepas ? `<small class="ims2-lepas" title="Tercatat dan dibayarkan bulan ini; jabatannya sekarang sudah dilepas">sudah dilepas</small>` : ""}</td>
           ${pertama ? `<td${span}>${_formatTmt(utamaP.tmt)}</td><td${span}>${_badgeStatusMusyrif(utamaP.status)}</td>` : ""}
           ${KOL.map(([k]) => `<td class="imr-angka">${_imrRp(nilai(r, k))}</td>`).join("")}
           <td class="imr-angka imr-jumlah">${_imrRp(r.jumlah)}</td>
-          <td><div class="ims-actions"><button title="${t("edit")}" onclick="bukaModalPenugasanMusyrif({penugasanId:'${p.id}'})">✏️</button><button title="${t("hapus")}" onclick="hapusPenugasanMusyrif('${p.id}')">🗑️</button>${pertama ? `<button title="${t("kirimWA")}" onclick="kirimSlipMusyrifWA('${gid}')">${_svgIkonWA()}</button>` : ""}</div></td>
+          <td>${r._lepas ? "" : `<div class="ims-actions"><button title="${t("edit")}" onclick="bukaModalPenugasanMusyrif({penugasanId:'${p.id}'})">✏️</button><button title="${t("hapus")}" onclick="hapusPenugasanMusyrif('${p.id}')">🗑️</button>${pertama ? `<button title="${t("kirimWA")}" onclick="kirimSlipMusyrifWA('${gid}')">${_svgIkonWA()}</button>` : ""}</div>`}</td>
         </tr>`);
       });
       if (n > 1) baris.push(`<tr class="imr-subtotal ${gi % 2 ? "imr-genap" : ""}"><td class="imr-jab">Total Diterima</td>${KOL.map(([k]) => `<td class="imr-angka">${_imrRp(g.baris.reduce((s, r) => s + nilai(r, k), 0))}</td>`).join("")}<td class="imr-angka imr-jumlah">${_imrRp(subtotal)}</td><td></td></tr>`);
