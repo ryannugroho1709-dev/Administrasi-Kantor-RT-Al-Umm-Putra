@@ -127,3 +127,56 @@ async function amSimpanManual(jadwalId) {
 })();
 // kartu ikut segar (mis. setelah jurnal disimpan → Absen Pulang aktif), hanya saat halaman Absensi terbuka & tidak ada jendela
 setInterval(() => { if (qs("am-wadah") && !document.querySelector("#modal-overlay.open")) amIsiAbsensi(); }, 20000);
+
+// ── Riwayat Absen: bagian "Riwayat Mengawas Ujian" di bawah tabel (guru & bulan mengikuti filter halaman) ──
+async function amRiwayatMengawas() {
+  const target = qs("riwayat-absen-table"); if (!target) return;
+  target.parentNode.querySelector("#am-riwayat")?.remove();
+  const guruId = isAdmin() ? (qs("ra-guru")?.value || null) : (STATE.guruId || null);
+  const bulan = qs("ra-bulan")?.value || bulanIniISO();
+  if (!JU.daftar.length) JU.daftar = (await _kvAmbil(_JU_KUNCI, []).catch(() => [])) || [];
+  const jadwal = JU.daftar.filter((j) => (j.hari || []).some((t) => t.startsWith(bulan)));
+  if (!jadwal.length) return;
+  const ids = jadwal.map((j) => j.id);
+  await _juMuatHadir(ids); if (typeof _jmMuat === "function") await _jmMuat(ids);
+  const hariIni = tanggalISO(), baris = [];
+  jadwal.forEach((j) => Object.entries(j.slot || {}).forEach(([k, s]) => {
+    const [t, sid, kelasId] = k.split("|");
+    if (!t.startsWith(bulan) || !j.hari.includes(t) || t > hariIni || !_juLabelSlot(s)) return;
+    const sesi = _juSesiPada(j, t, j.sesi.find((x) => x.id === sid)), ke = j.sesi.findIndex((x) => x.id === sid) + 1;
+    (s.p || []).forEach((g) => {
+      if (guruId && g !== guruId) return;
+      const h = JU._hadir?.[j.id]?.[`${k}|${g}`] || null, jr = JU._jurnal?.[j.id]?.[`${k}|${g}`] || null;
+      baris.push({ t, ke, sesi, kelasId, g, s, h, jr });
+    });
+  }));
+  if (!baris.length) return;
+  baris.sort((a, b) => b.t.localeCompare(a.t) || a.ke - b.ke || _juNamaGuru(a.g).localeCompare(_juNamaGuru(b.g), "id"));
+  const jam = (iso) => (iso ? new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Makassar" }) : "--:--");
+  const status = (b) => {
+    const lengkap = b.h && b.h.pulang && b.jr;
+    if (lengkap && (b.h.manual || b.h.bersyarat || b.h.disetujui)) return '<span class="badge" style="background:#fef3c7;color:#92400e">▲ Hadir Bersyarat</span>';
+    if (lengkap) return '<span class="badge badge-green">✓ Selesai</span>';
+    if (b.h && !b.jr) return '<span class="badge badge-gray">Belum Jurnal</span>';
+    if (b.h) return '<span class="badge badge-gray">Belum Pulang</span>';
+    return b.t < hariIni || (b.t === hariIni && _juMenit(_juJamWita()) > _juMenit(b.sesi.selesai)) ? '<span class="badge badge-red">✕ Tidak Absen</span>' : '<span class="badge badge-gray">Akan Datang</span>';
+  };
+  const nLengkap = baris.filter((b) => b.h && b.h.pulang && b.jr).length;
+  const div = document.createElement("div");
+  div.id = "am-riwayat"; div.className = "card"; div.style.marginTop = "14px";
+  div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <div><b>📝 Riwayat Mengawas Ujian</b><div style="font-size:11px;color:var(--text-secondary)">${baris.length} sesi · <b>${nLengkap} lengkap</b> (absen masuk + jurnal + absen pulang) — yang lengkap dihitung insentif sebagai JP mengawas</div></div></div>
+    <div style="overflow-x:auto"><table class="simple-table" style="width:100%;font-size:12px"><thead><tr><th>#</th><th>Tanggal</th>${guruId ? "" : "<th>Guru</th>"}<th>Mengawas</th><th>Kelas</th><th>Sesi</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead><tbody>
+    ${baris.map((b, i) => `<tr><td>${i + 1}</td><td><b>${_juEsc(_juHariPendek(b.t))}</b></td>${guruId ? "" : `<td>${_juEsc(_juNamaGuru(b.g))}</td>`}<td>${_juEsc(_juLabelSlot(b.s))}</td><td>Kelas ${_juEsc(_juAngkaKelas(b.kelasId))}</td><td>Sesi ${b.ke} <small>(${_juEsc(b.sesi.mulai)}–${_juEsc(b.sesi.selesai)})</small></td><td>${jam(b.h?.t)}</td><td>${jam(b.h?.pulang)}</td><td>${status(b)}</td></tr>`).join("")}
+    </tbody></table></div>`;
+  target.after(div);
+}
+(function () {
+  const pasang = () => {
+    if (typeof window.renderRiwayatAbsen !== "function" || window.renderRiwayatAbsen._am) return;
+    const asli = window.renderRiwayatAbsen;
+    window.renderRiwayatAbsen = async function () { const r = await asli.apply(this, arguments); try { await amRiwayatMengawas(); } catch (e) { console.warn("Riwayat mengawas:", e); } return r; };
+    window.renderRiwayatAbsen._am = true;
+  };
+  pasang(); setTimeout(pasang, 1000);
+})();
