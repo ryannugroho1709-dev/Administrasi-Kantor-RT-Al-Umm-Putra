@@ -19,10 +19,42 @@ function ims2Berlaku(b, t) { return !!IMS2.mulai && _ims2Ym(b, t) >= IMS2.mulai;
 function ims2Beku(b, t) { return !!IMS2.mulai && _ims2Ym(b, t) < IMS2.mulai; }
 function ims2Muat(paksa) {
   if (!IMS2._muat || paksa) IMS2._muat = (async () => {
-    try { const v = (await _kvAmbil("insentif:struktur", {})) || {}; IMS2.mulai = v.mulai || null; IMS2.selesai = !!v.selesai; } catch (e) { console.warn("insentif:struktur", e); }
+    try {
+      const v = (await _kvAmbil("insentif:struktur", {})) || {};
+      IMS2.mulai = v.mulai || null; IMS2.selesai = !!v.selesai; IMS2.sembunyi = Array.isArray(v.sembunyi) ? v.sembunyi : [];
+      // perbaikan: versi awal memasang "bulan depan" dari tanggal diterapkan. Diterapkan 1 Des 2026 → jadi Januari,
+      // padahal yang dimaksud Desember. Bulan mulai = bulan saat diterapkan (bulan berjalan belum dibayarkan).
+      if (v.selesai && v.diterapkan && v.mulai && !v.mulaiDiperbaiki) {
+        const d = new Date(v.diterapkan), ymD = _ims2Ym(d.getMonth() + 1, d.getFullYear());
+        if (v.mulai > ymD && typeof isAdmin === "function" && isAdmin()) { await _kvGabung("insentif:struktur", { mulai: ymD, mulaiDiperbaiki: true }); IMS2.mulai = ymD; }
+      }
+    } catch (e) { console.warn("insentif:struktur", e); }
   })();
   return IMS2._muat;
 }
+const ims2RpPendek = (n) => { n = Number(n || 0); return n >= 1e6 ? `${(n / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 2 })} jt` : `${Math.round(n / 1000)} rb`; };
+
+// ── Jabatan yang disembunyikan (tanpa pemegang aktif, riwayat lama tetap utuh). Mudir Madrasah → diganti Mudir Tanfidzi ──
+(function () {
+  const pasang = () => {
+    const asli = window.muatJabatanMusyrifCache; if (typeof asli !== "function" || asli._ims2) return;
+    window.muatJabatanMusyrifCache = async function () {
+      const r = await asli.apply(this, arguments);
+      await ims2Muat();
+      if (IMS2.selesai && !IMS2.sembunyi.length && typeof isAdmin === "function" && isAdmin()) {
+        const lama = IMS_JABATAN_CACHE.find((j) => /^mudir madrasah$/i.test(String(j.nama_jabatan).trim()));
+        const ganti = IMS_JABATAN_CACHE.find((j) => /^mudir tanfi/i.test(String(j.nama_jabatan).trim()));
+        if (lama && ganti) {
+          try { const P = await apiGetMusyrifPenugasan(); if (!P.some((p) => p.jabatan_id === lama.id)) { IMS2.sembunyi = [lama.id]; await _kvGabung("insentif:struktur", { sembunyi: IMS2.sembunyi }); } } catch (e) { console.warn(e); }
+        }
+      }
+      if (IMS2.sembunyi.length) for (let i = IMS_JABATAN_CACHE.length - 1; i >= 0; i--) if (IMS2.sembunyi.includes(IMS_JABATAN_CACHE[i].id)) IMS_JABATAN_CACHE.splice(i, 1);
+      return r;
+    };
+    window.muatJabatanMusyrifCache._ims2 = true; window.muatJabatanMusyrifCache._urut = true;
+  };
+  pasang(); setTimeout(pasang, 1100);
+})();
 
 // ── Warna per tingkat jabatan (nama tetap tertulis → tetap terbaca bila dicetak hitam-putih) ──
 const IMS2_TINGKAT = [
@@ -223,7 +255,8 @@ function ims2Rencana() {
   qism.forEach((q) => { const x = o(q.p); if (q.tujuan && !q.sudah) x.sesudah += q.v; else x.ket.push(q.sudah ? `${IMS2_QISM[q.k]} tidak dipindah: sudah memegang ${q.tujuan}` : `${IMS2_QISM[q.k]} dihapus`); });
   return { ganti, buat, ubahJ, ubahP, qism, tjM, orang: [...orang.values()] };
 }
-function _ims2MulaiCalon() { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 1); return _ims2Ym(d.getMonth() + 1, d.getFullYear()); }
+// berlaku mulai bulan berjalan (belum dibayarkan); bulan-bulan sebelumnya dikunci
+function _ims2MulaiCalon() { const d = new Date(); return _ims2Ym(d.getMonth() + 1, d.getFullYear()); }
 async function ims2Rapikan() {
   if (!isAdmin()) { toast(t("hanyaAdminHapus"), "err"); return; }
   setGlobalLoading(true, "Menyusun rencana…");
@@ -253,10 +286,16 @@ function ims2GambarRencana() {
     <div style="display:flex;gap:10px;margin-top:12px"><button class="btn btn-outline" style="flex:1" onclick="closeModal()">Batal</button><button class="btn btn-accent" style="flex:2" onclick="ims2Terapkan()">✓ Terapkan Susunan Baru</button></div>`, { lebar: true });
 }
 async function ims2Terapkan() {
+  if (IMS2._jalan) return; // cegah tertekan dua kali (dulu sempat membuat jabatan dari Qism tercatat dobel)
   const mulai = IMS2.mulai || _ims2MulaiCalon();
   if (!(await konfirmasiTema(`Terapkan susunan baru mulai ${_ims2NamaBulan(mulai)}?\n\nInsentif bulan sebelumnya dikunci dan tidak berubah.`, { ikon: "🧩", judul: "Terapkan Susunan Baru", teksYa: "Terapkan" }))) return;
+  if (IMS2._jalan) return;
+  IMS2._jalan = true;
   try {
     setGlobalLoading(true, "Merapikan susunan insentif…");
+    await ims2Muat(true);
+    if (IMS2.selesai) { closeModal(); toast("Susunan baru sudah diterapkan (dari perangkat lain)", "info"); return; }
+    await Promise.all([muatJabatanMusyrifCache(), muatPenugasanMusyrifCache()]);
     // kunci bulan lama DULU, supaya bila terhenti di tengah jalan tidak ada bulan lama yang ikut terhitung ulang
     await _kvGabung("insentif:struktur", { versi: 2, mulai, selesai: false }); IMS2.mulai = mulai; IMS2.selesai = false;
     const R = ims2Rencana();
@@ -276,7 +315,7 @@ async function ims2Terapkan() {
     await Promise.all([muatJabatanMusyrifCache(), muatPenugasanMusyrifCache()]);
     await sinkronInsentifMusyrifDiamDiam();
   } catch (e) { console.error(e); toast("Terhenti: " + (e.message || e) + ". Buka Lihat Rencana lagi untuk melanjutkan.", "err"); }
-  finally { setGlobalLoading(false); }
+  finally { IMS2._jalan = false; setGlobalLoading(false); }
 }
 
 (function () {
@@ -299,6 +338,16 @@ async function ims2Terapkan() {
   .ims2-tbw{overflow-x:auto}.ims2-tb{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
   .ims2-tb th,.ims2-tb td{padding:5px 8px;border-bottom:1px solid var(--border-soft);text-align:right;white-space:nowrap}
   .ims2-tb th:first-child,.ims2-tb td:first-child{text-align:left;white-space:normal}.ims2-tb td small{display:block;color:#b45309;font-size:10.5px}
-  .ims2-tb tr.beda td{background:#fffbeb}.ims2-tb tr.tot td{font-weight:800;border-top:2px solid var(--accent-dim)}`;
+  .ims2-tb tr.beda td{background:#fffbeb}.ims2-tb tr.tot td{font-weight:800;border-top:2px solid var(--accent-dim)}
+  .imr-tabel.rapat{font-size:11.5px}.imr-tabel.rapat thead th{padding:7px 6px}.imr-tabel.rapat td{padding:4px 6px}
+  .imr-tabel.rapat td.imr-nama{min-width:150px;line-height:1.25}.imr-tabel.rapat td.imr-nama small{font-size:10px;margin-top:1px}
+  .imr-tabel.rapat .imr-tanda{margin-top:2px;font-size:9.5px;padding:0 6px}
+  .imr-tabel.rapat .ims-actions button{padding:2px 4px}
+  .imr2-jbs{display:flex;flex-wrap:wrap;gap:3px;align-items:center;max-width:340px}
+  .imr2-jb{border:none;background:none;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:3px;font:inherit;color:inherit}
+  .imr2-jb.pokok{font-weight:600;margin-right:2px}.imr2-jb .ims2-chip{font-size:10.5px;padding:0 7px}
+  .imr2-jb small{font-size:9.5px;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+  .imr2-jb:hover{filter:brightness(.95);text-decoration:underline}
+  .imr2-tambah{border:1px dashed var(--accent-dim);background:none;color:var(--accent);border-radius:99px;font-size:10.5px;line-height:1;padding:2px 6px;cursor:pointer}`;
   document.head.appendChild(s);
 })();

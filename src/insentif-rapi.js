@@ -53,11 +53,28 @@ async function imrRenderTabel() {
     const baris = [];
     grup.forEach((g, gi) => {
       orang++;
-      const utamaP = (g.baris[0] || {}).musyrif_penugasan || {}, gid = g.guru?.id || utamaP.guru_id;
+      // data penugasan LENGKAP (override_pokok dsb.) diambil dari cache penugasan — baris insentif hanya membawa
+      // tmt/status, sehingga dulu pokok terbaca 0 dan SEMUA orang tampil "Perlu penyesuaian" padahal sudah sesuai
+      const utamaR = (g.baris[0] || {}).musyrif_penugasan || {};
+      const utamaP = (IMS_PENUGASAN_CACHE || []).find((x) => x.id === utamaR.id) || utamaR, gid = g.guru?.id || utamaP.guru_id;
       const atur = imrAturan(utamaP, acuan), masa = imrMasaKerja(utamaP.tmt, acuan);
       const naikBulanIni = atur && atur.masa.tahun >= IMR.TIAP_TAHUN && atur.masa.tahun % IMR.TIAP_TAHUN === 0 && atur.masa.bulan === 0;
       const selisih = atur && (_imrPokokSekarang(utamaP) !== atur.pokok || String(utamaP.status || "").toUpperCase() !== atur.status);
       const n = g.baris.length, subtotal = g.baris.reduce((s, r) => s + Number(r.jumlah || 0), 0);
+      const tanda = naikBulanIni ? `<span class="imr-tanda naik">🎉 Naik bulan ini</span>` : selisih ? `<span class="imr-tanda beda" title="Gaji pokok/status belum sesuai aturan kenaikan berkala (Rp 200.000 tiap 2 tahun dari TMT). Tekan Terapkan di kartu Kenaikan Berkala di atas.">⚠️ Pokok ${_imrRp(_imrPokokSekarang(utamaP))} → ${_imrRp(atur.pokok)}</span>` : "";
+      if (baru) { // susunan baru: SATU baris per orang, jabatan rangkap jadi lencana (ketuk untuk ubah/hapus)
+        const v = {}; KOL.forEach(([k]) => { v[k] = g.baris.reduce((s, r) => s + nilai(r, k), 0); total[k] += v[k]; }); totalSemua += subtotal;
+        const jab = g.baris.map((r, bi) => { const p = r.musyrif_penugasan || {}, nm = p.jabatan_musyrif?.nama_jabatan || "-", tj = ims2Tj(r);
+          return `<button class="imr2-jb${bi ? "" : " pokok"}" onclick="bukaModalPenugasanMusyrif({penugasanId:'${p.id}'})" title="Ketuk untuk ubah / hapus jabatan ini">${bi ? ims2Chip(nm) : escapeHtml(nm)}${bi && tj ? `<small>${ims2RpPendek(tj)}</small>` : ""}</button>`; }).join("");
+        baris.push(`<tr class="imr-baris imr2 ${gi % 2 ? "imr-genap" : ""}"><td class="imr-no">${gi + 1}</td>
+          <td class="imr-nama"><b>${escapeHtml(g.guru?.nama || "-")}</b>${masa ? `<small>⏱ ${_imrTeksMasa(masa)}${atur ? ` · naik ${atur.berikut.toLocaleDateString("id-ID", { month: "short", year: "numeric" })}` : ""}</small>` : ""}${tanda}</td>
+          <td class="imr-jab"><div class="imr2-jbs">${jab}<button class="imr2-tambah" onclick="bukaModalPenugasanMusyrif({guruIdPrefill:'${gid}'})" title="Tambah jabatan">＋</button></div></td>
+          <td>${_formatTmt(utamaP.tmt)}</td><td>${_badgeStatusMusyrif(utamaP.status)}</td>
+          ${KOL.map(([k]) => `<td class="imr-angka">${_imrRp(v[k])}</td>`).join("")}
+          <td class="imr-angka imr-jumlah">${_imrRp(subtotal)}</td>
+          <td><div class="ims-actions"><button title="Ubah gaji pokok, asrama, komunikasi" onclick="bukaModalPenugasanMusyrif({penugasanId:'${utamaP.id}'})">✏️</button><button title="${t("kirimWA")}" onclick="kirimSlipMusyrifWA('${gid}')">${_svgIkonWA()}</button></div></td></tr>`);
+        return;
+      }
       g.baris.forEach((r, bi) => {
         const p = r.musyrif_penugasan || {}, pertama = bi === 0, span = n > 1 ? ` rowspan="${n + 1}"` : "";
         KOL.forEach(([k]) => (total[k] += nilai(r, k))); totalSemua += Number(r.jumlah || 0);
@@ -65,7 +82,7 @@ async function imrRenderTabel() {
           ${pertama ? `<td${span} class="imr-no">${gi + 1}</td>
           <td${span} class="imr-nama"><b>${escapeHtml(g.guru?.nama || "-")}</b>
             ${masa ? `<small>⏱ ${_imrTeksMasa(masa)}${atur ? ` · naik ${atur.berikut.toLocaleDateString("id-ID", { month: "short", year: "numeric" })}` : ""}</small>` : ""}
-            ${naikBulanIni ? `<span class="imr-tanda naik">🎉 Naik bulan ini</span>` : selisih ? `<span class="imr-tanda beda" title="Pokok/status belum sesuai aturan masa kerja — lihat kartu Kenaikan Berkala">⚠️ Perlu penyesuaian</span>` : ""}
+            ${tanda}
             <button class="imr-tambah" onclick="bukaModalPenugasanMusyrif({guruIdPrefill:'${gid}'})" title="Tambah jabatan rangkap untuk guru ini">＋ Jabatan</button></td>` : ""}
           <td class="imr-jab">${pertama ? "" : "↳ "}${baru ? ims2Chip(p.jabatan_musyrif?.nama_jabatan) : escapeHtml(p.jabatan_musyrif?.nama_jabatan || "-")}</td>
           ${pertama ? `<td${span}>${_formatTmt(utamaP.tmt)}</td><td${span}>${_badgeStatusMusyrif(utamaP.status)}</td>` : ""}
@@ -83,7 +100,7 @@ async function imrRenderTabel() {
         ${baru ? KOL.map(([k, l]) => `<div><small>${l}</small><b>${_imrRp(total[k])}</b></div>`).join("")
           : `<div><small>Pokok</small><b>${_imrRp(total.pokok)}</b></div><div><small>Tunjangan</small><b>${_imrRp(totalSemua - total.pokok)}</b></div>`}
       </div>
-      <div class="card imr-kartu"><table class="imr-tabel">
+      <div class="card imr-kartu"><table class="imr-tabel${baru ? " rapat" : ""}">
       <thead><tr><th>No</th><th>Nama</th><th>Jabatan</th><th>TMT</th><th>Status</th>${KOL.map(([, l]) => `<th>${l}</th>`).join("")}<th>Jumlah</th><th>Aksi</th></tr></thead>
       <tbody>${baris.join("")}</tbody>
       <tfoot><tr><td colspan="5">TOTAL KESELURUHAN</td>${KOL.map(([k]) => `<td class="imr-angka">${_imrRp(total[k])}</td>`).join("")}<td class="imr-angka">${_imrRp(totalSemua)}</td><td></td></tr></tfoot>
