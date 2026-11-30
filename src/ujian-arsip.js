@@ -184,8 +184,21 @@ async function uaSimpanBerkasSoal(file, jadwal, ket) {
 }
 // tautan berkas soal di Drive dibuka lewat skrip arsip (pengunggah) / Google Drive (admin)
 function uaAtributBerkas(d) {
-  if (!d || !d.drive_id) return "";
-  return ` onclick="event.preventDefault();arsipLihat({id:'${String(d.drive_id).replace(/[^\w-]/g, "")}',url:this.href})"`;
+  if (!d) return "";
+  if (d.drive_id) return ` onclick="event.preventDefault();arsipLihat({id:'${String(d.drive_id).replace(/[^\w-]/g, "")}',url:this.href})"`;
+  // berkas di penyimpanan aplikasi: nama aslinya kode acak → unduh memakai nama yang jelas
+  const nama = String(d.nama_file || "").replace(/["'\\<>]/g, "");
+  return nama ? ` onclick="event.preventDefault();uaUnduhBernama(this.href,'${nama}')"` : "";
+}
+async function uaUnduhBernama(url, nama) {
+  try {
+    setGlobalLoading(true, "Mengunduh…");
+    const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+    const blob = await r.blob(), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = nama; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  } catch (e) { window.open(url, "_blank", "noopener"); }
+  finally { setGlobalLoading(false); }
 }
 async function uaUnggah(kunci, input) {
   const f = input.files && input.files[0]; input.value = ""; if (!f) return;
