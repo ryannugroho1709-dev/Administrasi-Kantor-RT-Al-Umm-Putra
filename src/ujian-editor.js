@@ -884,7 +884,8 @@ function _ujeUraiTeks(teks, tanpaLewati) {
       let panjang = bacaan.join("\n").trim();
       const nomor = Number(no[1]);
       // bacaan untuk beberapa soal: "untuk soal nomor 4 dan 5" / "nomor 4–6" / "nomor 4 sampai 6"
-      const rentang = panjang.match(/soal\s+(?:nomor|no\.?)\s*(\d{1,3})\s*(?:dan|-|–|—|s\.?\s*d\.?|sampai(?:\s+dengan)?|hingga)\s*(\d{1,3})/i);
+      // juga bahasa Inggris: "Text for numbers 11–15", "questions 11 to 15", "Read the text to answer number 11-15"
+      const rentang = panjang.match(/(?:soal\s+(?:nomor|no\.?)|nomor|questions?|numbers?|no\.?|nos\.?)\s*(\d{1,3})\s*(?:dan|and|to|until|-|–|—|s\.?\s*d\.?|sampai(?:\s+dengan)?|hingga)\s*(\d{1,3})/i);
       if (panjang.length > 60) bersama = rentang && Number(rentang[1]) <= nomor && Number(rentang[2]) > nomor ? { teks: panjang, sampai: Number(rentang[2]) } : null;
       else if (bersama && nomor <= bersama.sampai) panjang = bersama.teks;
       else bersama = null;
@@ -896,7 +897,7 @@ function _ujeUraiTeks(teks, tanpaLewati) {
     if (cur) {
       if (_ujeAmbilOpsi(cur, l, RE_OPSI)) { if (gbrSebaris) cur.o[cur.o.length - 1].g = gbrSebaris[0]; continue; }
       // kalimat pembuka bacaan ("Teks berikut…", "Bacalah…") = soal sebelumnya selesai, mulai teks bacaan baru
-      if (cur.kunci != null || (cur.o.length && (/^\s*(teks|bacalah|perhatikan|cermatilah|cermati|bacaan|wacana|paragraf|kutipan|penggalan|simaklah|gambar|tabel|grafik|diagram|data|informasi)\b/i.test(l) || /untuk\s+(menjawab\s+)?soal\s+(nomor|no\.?)/i.test(l)))) { tutup(); bacaan.push(l.trim()); continue; }
+      if (cur.kunci != null || (cur.o.length && (/^\s*(teks|bacalah|perhatikan|cermatilah|cermati|bacaan|wacana|paragraf|kutipan|penggalan|simaklah|gambar|tabel|grafik|diagram|data|informasi|text|read|the\s+following|passage|dialog(ue)?|look\s+at)\b/i.test(l) || /untuk\s+(menjawab\s+)?soal\s+(nomor|no\.?)|(for|answer)\s+(the\s+)?(questions?|numbers?|no\.?)\s*\d/i.test(l)))) { tutup(); bacaan.push(l.trim()); continue; }
       if (cur.o.length) cur.o[cur.o.length - 1].teks += " " + l.trim(); else cur.t += "\n" + l.trim();
       if (gbrSebaris && !cur.g) cur.g = gbrSebaris[0];
     } else bacaan.push(l.trim());
