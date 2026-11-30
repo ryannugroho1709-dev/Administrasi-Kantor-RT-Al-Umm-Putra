@@ -59,6 +59,25 @@ function _prsSlideRingkas(T, judul) {
       </div>
     </div></div>`;
 }
+// rincian Tunj. Jabatan: pasangkan jabatan bulan lalu ↔ bulan ini (nama sama, atau Qism lama ↔ jabatan penggantinya)
+function _prsTjRinci(A = [], B = []) {
+  if (!A.length && !B.length) return "";
+  const kat = (n) => (/bahasa/i.test(n) ? "bahasa" : /kesehatan/i.test(n) ? "kesehatan" : /adm|multimedia|dokumentasi/i.test(n) ? "media" : null);
+  const sisa = [...B], pas = [];
+  A.forEach((a) => {
+    let i = sisa.findIndex((b) => _ims2Nm(b.nama) === _ims2Nm(a.nama));
+    if (i < 0 && a.lama) i = sisa.findIndex((b) => kat(b.nama) && kat(b.nama) === kat(a.nama));
+    pas.push({ a, b: i >= 0 ? sisa.splice(i, 1)[0] : null });
+  });
+  sisa.forEach((b) => pas.push({ a: null, b }));
+  return `<div class="prs-tjr">${pas.map(({ a, b }) => {
+    const nama = (b || a).nama, dulu = a && b && _ims2Nm(a.nama) !== _ims2Nm(b.nama) ? a.nama : a?.dulu || "";
+    const st = !a ? "baru" : !b ? "lepas" : b.v > a.v ? "naik" : b.v < a.v ? "turun" : "";
+    const lbl = { baru: "baru", lepas: "dilepas", naik: "naik", turun: "turun" }[st] || "tetap";
+    return `<div class="prs-tjr-b ${st}"><div>${b || !a.lama ? ims2Chip(nama) : `<span class="prs-lama">${escapeHtml(nama)}</span>`}${dulu ? `<small>dulu: ${escapeHtml(dulu)}</small>` : ""}</div>
+      <div class="prs-tjr-v"><span>${a ? _prsN(a.v) : "–"}</span><em>→</em><b>${b ? _prsN(b.v) : "–"}</b><i>${lbl}</i></div></div>`;
+  }).join("")}</div>`;
+}
 // satu musyrif per halaman: jabatan & nominal sebelum vs sesudah
 function _prsSlideMusyrif(T, g) {
   const { per, ada } = T, k = ada[ada.length - 1], kp = ada[ada.length - 2], a = per[kp].orang[g], b = per[k].orang[g], o = b || a;
@@ -69,12 +88,14 @@ function _prsSlideMusyrif(T, g) {
     const x = petaA.get(nm), y = petaB.get(nm), utama = (y || x).utama;
     const st = !x ? "baru" : !y ? "lepas" : !utama && x.nominal !== y.nominal ? "ubah" : "";
     const lbl = { baru: "Jabatan baru", lepas: "Dilepas", ubah: "Nominal berubah" }[st] || "";
-    return `<div class="prs-jab ${st}"><div class="prs-jab-nm">${utama ? `<b>${escapeHtml(nm)}</b><small>jabatan pokok</small>` : ims2Chip(nm)}${lbl ? `<i>${lbl}</i>` : ""}</div>
+    const dulu = x && IMS2.mulai && kp < IMS2.mulai ? ims2NamaDulu(nm) : "";
+    return `<div class="prs-jab ${st}"><div class="prs-jab-nm">${utama ? `<b>${escapeHtml(nm)}</b><small>jabatan pokok</small>` : ims2Chip(nm)}${dulu ? `<small class="prs-dulu">dulu: ${escapeHtml(dulu)}</small>` : ""}${lbl ? `<i>${lbl}</i>` : ""}</div>
       <div class="prs-jab-v">${utama ? "" : `<span>${x ? _prsN(x.nominal) : "–"}</span><em>→</em><span>${y ? _prsN(y.nominal) : "–"}</span>`}</div></div>`;
   }).join("");
   const komp = IMS2_KOMP.filter(([x]) => (a?.komp[x] || 0) || (b?.komp[x] || 0)).map(([x, l]) => {
     const v1 = a?.komp[x] || 0, v2 = b?.komp[x] || 0, mx = Math.max(v1, v2, 1);
-    return `<div class="prs-komp"><span>${l}<small class="prs-lalu">${_ims2BlnPendek(kp)}: ${_prsN(v1)}</small></span><div class="prs-bar"><i style="--w:${(v1 / mx) * 100}%"></i><i class="baru" style="--w:${(v2 / mx) * 100}%"></i></div><b>${_prsN(v2)}</b>${_prsSelisih(v2 - v1)}</div>`;
+    return `<div class="prs-komp"><span>${l}<small class="prs-lalu">${_ims2BlnPendek(kp)}: ${_prsN(v1)}</small></span><div class="prs-bar"><i style="--w:${(v1 / mx) * 100}%"></i><i class="baru" style="--w:${(v2 / mx) * 100}%"></i></div><b>${_prsN(v2)}</b>${_prsSelisih(v2 - v1)}
+      ${x === "tj" ? _prsTjRinci(a?.tjr, b?.tjr) : ""}</div>`;
   }).join("");
   const riwayat = ada.map((m) => per[m].orang[g]?.total ?? null);
   return `<div class="prs-orang">
@@ -224,7 +245,18 @@ function prsTutup() {
   .prs-pil{display:inline-block;margin:6px 8px 0 0;padding:3px 12px;border-radius:99px;font-weight:800;font-size:clamp(12px,1.4vw,15px);background:rgba(125,211,252,.14);color:#bae6fd;border:1px solid rgba(125,211,252,.35);white-space:nowrap}
   .prs-pil.naik{background:rgba(34,197,94,.16);color:#86efac;border-color:rgba(134,239,172,.5)}.prs-pil.turun{background:rgba(248,113,113,.16);color:#fca5a5;border-color:rgba(252,165,165,.5)}
   .prs-baris{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed rgba(125,211,252,.18);font-size:clamp(13px,1.4vw,16px)}
-  .prs-dari{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.prs-dari span{font-size:clamp(16px,2vw,22px);color:#93c5fd;text-decoration:line-through;text-decoration-color:rgba(147,197,253,.5)}
+  .prs-tjr{grid-column:1/-1;margin:6px 0 2px;padding:6px 10px;border-radius:12px;background:rgba(2,10,30,.45);border:1px solid rgba(125,211,252,.15)}
+  .prs-tjr-b{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;font-size:clamp(12px,1.25vw,14px)}
+  .prs-tjr-b+.prs-tjr-b{border-top:1px dashed rgba(125,211,252,.14)}
+  .prs-tjr-b>div:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+  .prs-tjr-b small{color:#fcd34d;font-size:11px}.prs-tjr-b .ims2-chip{font-size:clamp(10.5px,1.1vw,12.5px);white-space:normal}
+  .prs-lama{color:#cbd5e1;font-style:italic}.prs-jab-nm small.prs-dulu{color:#fcd34d}
+  .prs-tjr-v{display:flex;align-items:center;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .prs-tjr-v span{color:#93c5fd}.prs-tjr-v em{font-style:normal;color:#38bdf8}.prs-tjr-v b{font-size:inherit!important;color:#fff}
+  .prs-tjr-v i{font-style:normal;font-size:10px;font-weight:800;padding:1px 7px;border-radius:99px;background:rgba(125,211,252,.14);color:#bae6fd}
+  .prs-tjr-b.baru i,.prs-tjr-b.naik i{background:rgba(34,197,94,.2);color:#86efac}.prs-tjr-b.lepas i,.prs-tjr-b.turun i{background:rgba(248,113,113,.2);color:#fca5a5}
+  .prs-tjr-b.lepas>div:first-child>*:first-child{opacity:.6;text-decoration:line-through}
+  .prs-dari{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.prs-dari>span{font-size:clamp(16px,2vw,22px);color:#93c5fd;text-decoration:line-through;text-decoration-color:rgba(147,197,253,.5)}
   .prs-dari em,.prs-jab-v em{font-style:normal;color:#38bdf8}
   .prs-kepala-jab{display:flex;justify-content:space-between;font-size:11px;color:#7dd3fc;opacity:.8;margin-bottom:2px}
   .prs-jab{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed rgba(125,211,252,.18);font-size:clamp(13px,1.5vw,17px)}

@@ -496,17 +496,48 @@ function ims2SaringBulan(rs, ym) {
   const pasang = () => {
     const asli = window.apiGetInsentifMusyrifBulan; if (typeof asli !== "function" || asli._ims2) return;
     window.apiGetInsentifMusyrifBulan = async function (bulan, tahun) {
-      const ym = _ims2Ym(bulan, tahun); if (ym >= bulanIniISO()) return asli.apply(this, arguments);
+      const ym = _ims2Ym(bulan, tahun);
+      if (ym >= bulanIniISO()) { const r = await asli.apply(this, arguments); ims2CatatNama(ym, r); return r; }
       const { data, error } = await supa.from("insentif_musyrif")
         .select("*,guru(nama,foto_url,email,no_wa),musyrif_penugasan(id,tmt,status,is_utama,urutan,guru_id,aktif,jabatan_musyrif(nama_jabatan))")
         .eq("bulan", bulan).eq("tahun", tahun);
       if (error) throw error;
-      return ims2SaringBulan(data || [], ym);
+      const r = ims2SaringBulan(data || [], ym);
+      // bulan lalu: tampilkan nama jabatan saat itu (catatan bulanan / riwayat yang diketahui)
+      const nb = (await ims2NamaPerBulan([ym]))[ym] || {};
+      r.forEach((x) => { const n = nb[x.penugasan_id] || (IMS2.mulai && ym < IMS2.mulai ? IMS2_NAMA_LAMA[x.penugasan_id] : ""); if (n && x.musyrif_penugasan) x.musyrif_penugasan = { ...x.musyrif_penugasan, jabatan_musyrif: { nama_jabatan: n } }; });
+      ims2CatatNama(ym, r); return r;
     };
     window.apiGetInsentifMusyrifBulan._ims2 = true;
   };
   pasang(); setTimeout(pasang, 1100);
 })();
+// ── Nama jabatan per bulan dicatat (kv "insentif:namaJabatan:YYYY-MM" = { penugasanId: nama }), karena catatan insentif
+//    hanya menyimpan penugasan: bila jabatan sebuah penugasan diubah, bulan lama ikut berganti nama.
+//    Mulai November 2026 tercatat otomatis tiap tabel dibuka; bulan sebelumnya memakai riwayat yang diketahui di bawah.
+const IMS2_NAMA_LAMA = { "7f48b001-09e7-4c13-acae-259d60b281ad": "PJ. Asrama" }; // penugasan Ust. Ryan: PJ. Asrama Jul–Okt 2026, lalu diubah jadi Mudir Tanfidzi
+IMS2._namaDicatat = {};
+function ims2CatatNama(ym, rows) {
+  try {
+    if (!IMS2.mulai || ym < IMS2.mulai || !(typeof isAdmin === "function" && isAdmin()) || !rows?.length) return;
+    const peta = {}; rows.forEach((r) => { if (r.penugasan_id && !r._lepas) peta[r.penugasan_id] = r.musyrif_penugasan?.jabatan_musyrif?.nama_jabatan || ""; });
+    const sidik = JSON.stringify(peta); if (IMS2._namaDicatat[ym] === sidik) return;
+    IMS2._namaDicatat[ym] = sidik;
+    _kvGabung("insentif:namaJabatan:" + ym, peta).catch(() => {});
+  } catch (e) {}
+}
+async function ims2NamaPerBulan(bulanList) {
+  const hasil = {};
+  await Promise.all(bulanList.map(async (ym) => { try { hasil[ym] = (await _kvAmbil("insentif:namaJabatan:" + ym, {})) || {}; } catch (e) { hasil[ym] = {}; } }));
+  return hasil;
+}
+// nama lama jabatan yang sudah diganti (dipakai rekap/presentasi bulan susunan lama)
+function ims2NamaDulu(nama) {
+  const n = _ims2Nm(nama);
+  if (n === _ims2Nm("Kesantrian")) return "PJ. Asrama";
+  if (n === _ims2Nm("Ketua Koordinator Bahasa")) return "Ketua Divisi Bahasa";
+  return "";
+}
 async function ims2BukaTren() {
   await ims2Muat();
   const ym = qs("ims-bulan")?.value || bulanIniISO(), [ty, tb] = ym.split("-").map(Number);
@@ -514,7 +545,7 @@ async function ims2BukaTren() {
   let rows = [];
   try {
     const { data, error } = await supa.from("insentif_musyrif")
-      .select("bulan,tahun,guru_id,pokok,kinerja,jabatan,komunikasi,qism_bahasa,qism_kesehatan,qism_adm_dok,jumlah,guru(nama),musyrif_penugasan(aktif,is_utama,jabatan_musyrif(nama_jabatan))")
+      .select("bulan,tahun,guru_id,penugasan_id,pokok,kinerja,jabatan,komunikasi,qism_bahasa,qism_kesehatan,qism_adm_dok,jumlah,guru(nama),musyrif_penugasan(aktif,is_utama,jabatan_musyrif(nama_jabatan))")
       .in("tahun", [ty - 1, ty]);
     if (error) throw error;
     // per bulan: catatan yang tercatat saat itu (termasuk jabatan yang kini sudah dilepas), tanpa baris dobel
@@ -524,15 +555,26 @@ async function ims2BukaTren() {
   // 12 bulan terakhir s.d. bulan yang dipilih, hanya bulan yang ada datanya
   const bulanList = []; for (let i = 11; i >= 0; i--) { const d = new Date(ty, tb - 1 - i, 1); bulanList.push(_ims2Ym(d.getMonth() + 1, d.getFullYear())); }
   const per = {}; // ym → { total, orang: { gid: { nama, total, komp, jab:Set } } }
+  const namaBln = await ims2NamaPerBulan(bulanList);
+  // nama jabatan SAAT ITU: catatan bulanan → riwayat yang diketahui (bulan sebelum susunan baru) → nama sekarang
+  rows.forEach((r) => {
+    const ymR = _ims2Ym(r.bulan, r.tahun), dicatat = namaBln[ymR]?.[r.penugasan_id], lama = IMS2.mulai && ymR < IMS2.mulai ? IMS2_NAMA_LAMA[r.penugasan_id] : "";
+    if ((dicatat || lama) && r.musyrif_penugasan) r.musyrif_penugasan = { ...r.musyrif_penugasan, jabatan_musyrif: { nama_jabatan: dicatat || lama }, _namaAsli: !!lama };
+  });
   rows.forEach((r) => {
     const k = _ims2Ym(r.bulan, r.tahun); if (!bulanList.includes(k)) return;
     const M = (per[k] = per[k] || { total: 0, orang: {} }), baru = ims2Berlaku(r.bulan, r.tahun);
-    const o = (M.orang[r.guru_id] = M.orang[r.guru_id] || { nama: r.guru?.nama || "-", total: 0, komp: { pokok: 0, tj: 0, asrama: 0, kom: 0, kinerja: 0 }, jab: new Set(), baris: [] });
+    const o = (M.orang[r.guru_id] = M.orang[r.guru_id] || { nama: r.guru?.nama || "-", total: 0, komp: { pokok: 0, tj: 0, asrama: 0, kom: 0, kinerja: 0 }, jab: new Set(), baris: [], tjr: [] });
     const c = _ims2Komp(r, baru); Object.keys(c).forEach((x) => (o.komp[x] += c[x]));
     o.total += Number(r.jumlah || 0); M.total += Number(r.jumlah || 0);
     const nmJ = r.musyrif_penugasan?.jabatan_musyrif?.nama_jabatan || "-", utama = !!r.musyrif_penugasan?.is_utama;
     if (!utama) o.jab.add(nmJ);
     o.baris.push({ nama: nmJ, utama, nominal: utama ? c.tj : Number(r.jumlah || 0) });
+    // rincian Tunj. Jabatan per jabatan (susunan lama: Qism di baris pokok; nama jabatan yang sudah diganti dicatat "dulu")
+    if (utama) {
+      [["qism_bahasa", "Qism Bahasa"], ["qism_kesehatan", "Qism Kesehatan"], ["qism_adm_dok", "Qism Adm/Dok"]].forEach(([f, l]) => { const v = +r[f] || 0; if (v) o.tjr.push({ nama: l, v, lama: true }); });
+      if (baru && +r.kinerja) o.tjr.push({ nama: nmJ, v: +r.kinerja });
+    } else if (c.tj) o.tjr.push({ nama: nmJ, v: c.tj, dulu: baru || r.musyrif_penugasan?._namaAsli ? "" : ims2NamaDulu(nmJ) });
   });
   const ada = bulanList.filter((k) => per[k]);
   IMS2._tren = { per, ada, jenis: "musyrif" };
