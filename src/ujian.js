@@ -554,6 +554,19 @@ async function ujToggleSesi(id) {
 }
 
 // ── Rekap & penilaian ──
+// Setelah soal/kunci di bank soal diperbaiki → nilai dihitung ulang dari jawaban yang sudah ada (perlu SQL_UJIAN_SANTRI_9)
+async function ujHitungUlang() {
+  const r = UJ.rekap; if (!r) return;
+  if (!(await konfirmasiTema("Nilai semua santri di sesi ini dihitung ulang memakai soal & kunci jawaban TERBARU di bank soal.\n\nJawaban santri tidak berubah, nilai uraian dari guru tetap dipakai, riwayat remedial ikut dihitung ulang.\n\nBila nilai sudah dikirim ke rapor, tekan Kirim ke Rapor lagi sesudahnya.", { ikon: "🔁", judul: "Hitung Ulang Nilai", teksYa: "Hitung Ulang" }))) return;
+  try {
+    setGlobalLoading(true, "Menghitung ulang nilai…");
+    const { data, error } = await supa.rpc("ujian_hitung_ulang", { p_pin: r.pin, p_sesi: r.s.id });
+    if (error) throw error;
+    toast(`✓ Nilai ${data} santri dihitung ulang dengan kunci terbaru`, "ok");
+    await _ujMuatRekap(r.pin);
+  } catch (e) { toast(/ujian_hitung_ulang|schema cache|does not exist/i.test(e.message || "") ? "Jalankan dulu SQL_UJIAN_SANTRI_9_HITUNG_ULANG.sql di Supabase" : _ujPesan(e), "err"); }
+  finally { setGlobalLoading(false); }
+}
 async function ujBukaRekap(sesiId) {
   const pin = await _ujPin("PIN untuk melihat rekap"); if (!pin) return;
   UJ.rekapSesi = sesiId;
@@ -635,6 +648,7 @@ function _ujGambarRekap() {
     ${ujian && s.remedial ? `<div class="uj-rem-pita"><button class="btn btn-sm btn-wa" style="float:right;margin-left:8px" onclick="ujKabariRemedial()">💬 Kabari Santri</button>🔁 <b>Remedial dibuka</b> · ${s.remedial_batas != null ? `untuk santri dengan nilai di bawah <b>${Math.round(s.remedial_batas)}</b>` : "untuk semua santri"} · boleh mengulang <b>${s.remedial_kali || 1}×</b> · nilai terbaik yang dipakai. Kunci jawaban disembunyikan dari santri selama remedial dibuka.</div>` : ""}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
       <button class="btn btn-outline btn-sm" onclick="_ujMuatRekap(UJ.rekap.pin)">↻ Muat ulang</button>
+      <button class="btn btn-outline btn-sm" onclick="ujHitungUlang()" title="Setelah soal/kunci di bank diperbaiki: nilai semua santri dihitung ulang dengan kunci terbaru, tanpa mengulang ujian">🔁 Hitung Ulang Nilai</button>
       ${ujian ? `<button class="btn btn-accent btn-sm" onclick="ujPilihKirimRapor()">📤 Kirim ke rapor (UH / UTS / UAS)</button>` : ""}
       ${ujian ? `<button class="btn btn-sm ${s.remedial ? "uj-b-oranye" : "uj-b-abu"}" onclick="ujAturRemedial()" title="Santri boleh mengerjakan ulang; nilai terbaik yang dipakai">🔁 ${s.remedial ? "Remedial dibuka" : "Remedial"}</button>` : ""}
       ${ujian ? `<button class="btn btn-sm ${s.tampil_hasil ? "uj-b-hijau" : "uj-b-ungu"}" onclick="ujTampilHasil(${!s.tampil_hasil})" title="Santri bisa melihat nilai per bagian, soal yang benar/belum tepat beserta KUNCI JAWABAN & pembahasan, dan grafik kelas">${s.tampil_hasil ? "📢 Hasil terlihat santri · sembunyikan" : "📢 Tampilkan hasil ke santri"}</button>` : ""}
