@@ -17,7 +17,8 @@ const G3_TIM = [{ nama: "Biru", warna: "#2563eb", muda: "#dbeafe", ikon: "🔵" 
 const g3Mode = () => (S.sesi && !S.coba && (S.gameKelasMap || {})[S.sesi.id]) || null;
 function g3Aktif() { return !!g3Mode() && G3.versi !== false; }
 // guru/admin bisa membuka "Izin Ubah Jawaban" → jawaban yang sudah dikunci boleh diganti lagi
-function g3Terkunci(s) { return g3Aktif() && !G3.bolehUbah && !!G3.x[s.jenis + "-" + s.no]; }
+// "tersimpan" = guru menyembunyikan benar/salah (bawaan untuk UJIAN) → jawaban masih boleh diganti sampai dikirim
+function g3Terkunci(s) { const x = G3.x[s.jenis + "-" + s.no]; return g3Aktif() && !G3.bolehUbah && !!x && x.st !== "tersimpan"; }
 // Urutan santri sama di HP & proyektor → pembagian tim selang-seling (Biru, Merah, Biru, …)
 const g3Urut = (daftar) => daftar.slice().sort((a, b) => (parseInt(a.nis, 10) || 1e9) - (parseInt(b.nis, 10) || 1e9) || a.nama.localeCompare(b.nama, "id"));
 function g3TimDari(daftar, id) { const i = g3Urut(daftar).findIndex((x) => x.id === id); return i < 0 ? 0 : i % 2; }
@@ -116,6 +117,11 @@ function g3PerbaruiHud() { const el = document.getElementById("g3-hud"); if (el)
     const x = G3.x[s.jenis + "-" + s.no], mode = g3Mode();
     if (x) {
       kartu.classList.add("g3-kunci");
+      if (x.st === "tersimpan") {
+        kartu.insertAdjacentHTML("beforeend", `<div class="g3-hasil" style="--w:#2563eb"><span>💾</span><b>Jawaban tersimpan</b><small>Benar/salah diumumkan setelah dikirim. Masih boleh diganti: pilih jawaban lain lalu tekan Simpan Ulang.</small></div>
+          <button class="g3-tombol ${mode}" onclick="g3Kunci(true)">💾 Simpan Ulang Jawaban</button>`);
+        return h;
+      }
       const t = { benar: ["✅", "Benar!", "#16a34a"], sebagian: ["🌗", "Sebagian benar", "#d97706"], salah: ["❌", "Belum tepat", "#dc2626"], uraian: ["📝", "Terkirim — dinilai ustadz", "#2563eb"] }[x.st] || ["🔒", "Terkunci", "#64748b"];
       kartu.insertAdjacentHTML("beforeend", `<div class="g3-hasil" style="--w:${t[2]}"><span>${t[0]}</span><b>${t[1]}</b>${x.st !== "uraian" ? `<em>+${Number(x.d || 0)} poin</em>` : ""}<small>Jawaban sudah dikunci</small></div>`);
     } else {
@@ -129,8 +135,8 @@ function g3NilaiJawab(s) {
   if (s.jenis === "uraian") return String(S.jawab.uraian[s.no] || "");
   return (S.jawab[s.jenis] || {})[s.no] || null;
 }
-async function g3Kunci() {
-  const s = S.soal[S.idx]; if (!s || G3.x[s.jenis + "-" + s.no] || G3.sibuk) return;
+async function g3Kunci(ulang) {
+  const s = S.soal[S.idx]; if (!s || (G3.x[s.jenis + "-" + s.no] && !ulang) || G3.sibuk) return;
   if (!sudahDijawab(s)) { dialog(`<h3>✍️ Jawab dulu</h3><p>Pilih / isi jawabanmu untuk soal ini, baru tekan <b>🔒 Kunci Jawaban</b>.</p><div class="navi"><button class="tombol" onclick="tutupDialog()">Oke</button></div>`); return; }
   const tombol = document.querySelector(".g3-tombol"); if (tombol) { tombol.disabled = true; tombol.textContent = "Memeriksa…"; }
   G3.sibuk = true;
@@ -156,6 +162,7 @@ function g3Berikutnya() {
 }
 function g3Efek(r) {
   const mode = g3Mode(), e = document.createElement("div"); e.className = "g3-efek " + r.st;
+  if (r.st === "tersimpan") { e.innerHTML = `<div class="b">💾</div><div class="t">Jawaban tersimpan</div>`; document.body.appendChild(e); setTimeout(() => e.remove(), 1100); return; }
   const besar = r.st === "benar" ? (mode === "menara" ? "💥" : mode === "arena" ? "⚔️" : "🌈") : r.st === "sebagian" ? "🌗" : r.st === "uraian" ? "📝" : "💨";
   const teks = r.st === "benar" ? (mode === "menara" ? "Meriam mengenai menara lawan!" : mode === "arena" ? "Seranganmu kena! Naik peringkat!" : "Karaktermu melompat maju!") : r.st === "sebagian" ? "Sebagian benar — tetap maju sedikit" : r.st === "uraian" ? "Jawaban terkirim, dinilai ustadz" : "Belum tepat — semangat di soal berikutnya!";
   e.innerHTML = `<div class="b">${besar}</div><div class="t">${teks}</div>${r.st !== "uraian" ? `<div class="p">+${Number(r.d || 0)} poin</div>` : ""}`;
