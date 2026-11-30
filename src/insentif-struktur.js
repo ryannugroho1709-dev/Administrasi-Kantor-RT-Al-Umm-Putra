@@ -563,26 +563,25 @@ async function ims2BukaTren() {
 //    sentuh/arahkan ke titik → garis bantu + kartu info (total, naik/turun, jumlah orang); ketuk titik → buka rincian bulan itu.
 //    Lebar mengikuti layar (rapi di HP); animasi dimatikan bila perangkat meminta gerak dikurangi.
 function ims2Kurva(titik) {
-  const W = Math.max(280, Math.min(660, (window.innerWidth || 660) - 70)), H = 210, kiri = 24, kanan = 24, atas = 38, bawah = 30, n = titik.length;
+  // gaya "neon futuristik": panel biru gelap, jaringan titik, batang kaca bercahaya, garis neon berujung panah
+  const W = Math.max(280, Math.min(660, (window.innerWidth || 660) - 70)), H = 230, kiri = 26, kanan = 34, atas = 44, bawah = 30, n = titik.length;
   const jarak = n > 1 ? (W - kiri - kanan) / (n - 1) : W, loncat = jarak < 46 ? Math.ceil(46 / jarak) : 1;
   const tampil = (i) => i === n - 1 || (n - 1 - i) % loncat === 0;
   const vs = titik.map((t) => t.v), min = Math.min(...vs), max = Math.max(...vs), rentang = max - min || max || 1;
-  const bawahNilai = min - rentang * 0.35, atasNilai = max + rentang * 0.12;
+  const bawahNilai = Math.max(0, min - rentang * 1.6), atasNilai = max + rentang * 0.15;
   const x = (i) => (n === 1 ? W / 2 : kiri + (i * (W - kiri - kanan)) / (n - 1));
-  const y = (v) => atas + (H - atas - bawah) * (1 - (v - bawahNilai) / (atasNilai - bawahNilai));
+  const dasar = H - bawah, y = (v) => atas + (dasar - atas) * (1 - (v - bawahNilai) / (atasNilai - bawahNilai));
   const P = titik.map((t, i) => [x(i), y(t.v)]);
-  // kurva halus (Catmull-Rom → Bézier) yang tidak melewati batas titik
-  let garis = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
-  for (let i = 0; i < n - 1; i++) {
-    const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2, k = 0.18;
-    const c1 = [p1[0] + (p2[0] - p0[0]) * k, Math.min(Math.max(p1[1] + (p2[1] - p0[1]) * k, Math.min(p1[1], p2[1])), Math.max(p1[1], p2[1]))];
-    const c2 = [p2[0] - (p3[0] - p1[0]) * k, Math.min(Math.max(p2[1] - (p3[1] - p1[1]) * k, Math.min(p1[1], p2[1])), Math.max(p1[1], p2[1]))];
-    garis += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
-  }
-  const dasar = H - bawah, area = `${garis} L${P[n - 1][0].toFixed(1)},${dasar} L${P[0][0].toFixed(1)},${dasar} Z`;
-  const grid = [0.25, 0.5, 0.75].map((f) => { const gy = atas + (dasar - atas) * f; return `<line x1="${kiri}" x2="${W - kanan}" y1="${gy}" y2="${gy}" class="grid"/>`; }).join("");
+  const garis = P.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  // panah di ujung garis, searah ruas terakhir
+  const [ax, ay] = P[n - 1], [bx, by] = P[n - 2] || [ax - 10, ay], sudut = Math.atan2(ay - by, ax - bx) * 180 / Math.PI;
+  // jaringan titik latar (acak tetap) + garis penghubung tipis
+  let s = 7; const acak = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const simpul = Array.from({ length: 26 }, () => [acak() * W, atas * 0.4 + acak() * (dasar - atas * 0.4)]);
+  const jaring = simpul.flatMap((a, i) => simpul.slice(i + 1).filter((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 70).map((b) => `<line x1="${a[0].toFixed(0)}" y1="${a[1].toFixed(0)}" x2="${b[0].toFixed(0)}" y2="${b[1].toFixed(0)}"/>`)).join("");
+  const lebarBatang = Math.max(8, Math.min(34, jarak * 0.42));
   const akhir = titik[n - 1], sblm = titik[n - 2], dAkhir = sblm ? akhir.v - sblm.v : 0;
-  const rata = vs.reduce((s, v) => s + v, 0) / n, tinggi = titik.reduce((a, t) => (t.v > a.v ? t : a), titik[0]);
+  const rata = vs.reduce((a, v) => a + v, 0) / n, tinggi = titik.reduce((a, t) => (t.v > a.v ? t : a), titik[0]);
   IMS2._kurva = titik.map((t, i) => ({ ...t, x: P[i][0], y: P[i][1], d: i ? t.v - titik[i - 1].v : null }));
   return `<div class="ims2-kurva" id="ims2-kurva" style="--n:${n}">
     <div class="ims2-kurva-atas">
@@ -594,17 +593,26 @@ function ims2Kurva(titik) {
     <div class="ims2-kurva-kanvas">
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurva total insentif per bulan">
         <defs>
-          <linearGradient id="ims2-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient>
-          <filter id="ims2-sinar" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <linearGradient id="ims2-kaca" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7df9ff" stop-opacity=".95"/><stop offset=".35" stop-color="#22c3ff" stop-opacity=".55"/><stop offset="1" stop-color="#0a4fd6" stop-opacity=".08"/></linearGradient>
+          <linearGradient id="ims2-neon" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#a5f3ff"/></linearGradient>
+          <radialGradient id="ims2-lantai" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#38bdf8" stop-opacity=".35"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+          <filter id="ims2-sinar" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="3" result="b1"/><feGaussianBlur stdDeviation="8" result="b2"/><feMerge><feMergeNode in="b2"/><feMergeNode in="b1"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <pattern id="ims2-titik" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#7dd3fc" opacity=".22"/></pattern>
         </defs>
-        ${grid}
-        <path d="${area}" class="area" fill="url(#ims2-grad)"/>
+        <rect x="0" y="0" width="${W}" height="${H}" fill="url(#ims2-titik)"/>
+        <g class="jaring">${jaring}${simpul.map((p) => `<circle cx="${p[0].toFixed(0)}" cy="${p[1].toFixed(0)}" r="1.4"/>`).join("")}</g>
+        <ellipse cx="${W / 2}" cy="${dasar + 2}" rx="${W * 0.48}" ry="10" fill="url(#ims2-lantai)"/>
+        <line x1="${kiri - 10}" x2="${W - kanan + 14}" y1="${dasar}" y2="${dasar}" class="lantai"/>
+        ${titik.map((t, i) => { const tinggiB = dasar - P[i][1];
+          return `<g class="batang" style="--i:${i}"><rect x="${(P[i][0] - lebarBatang / 2).toFixed(1)}" y="${P[i][1].toFixed(1)}" width="${lebarBatang.toFixed(1)}" height="${tinggiB.toFixed(1)}" rx="2" fill="url(#ims2-kaca)"/>
+            <rect x="${(P[i][0] - lebarBatang / 2).toFixed(1)}" y="${P[i][1].toFixed(1)}" width="${lebarBatang.toFixed(1)}" height="2.5" class="tutup"/></g>`; }).join("")}
+        <line class="bantu" x1="0" x2="0" y1="${atas - 14}" y2="${dasar}"/>
         <path d="${garis}" class="garis" pathLength="1" filter="url(#ims2-sinar)"/>
-        <line class="bantu" x1="0" x2="0" y1="${atas - 8}" y2="${dasar}"/>
+        <g class="panah" transform="translate(${ax.toFixed(1)},${ay.toFixed(1)}) rotate(${sudut.toFixed(1)})"><polygon points="12,0 -4,-7 -1,0 -4,7" filter="url(#ims2-sinar)"/></g>
         ${titik.map((t, i) => { const d = i ? t.v - titik[i - 1].v : 0;
-          return `<g class="titik" style="--i:${i}"><circle cx="${P[i][0]}" cy="${P[i][1]}" r="4.5" class="${d > 0 ? "naik" : d < 0 ? "turun" : ""}"/>
-            ${tampil(i) ? `<text x="${P[i][0]}" y="${P[i][1] - 12}" class="nilai">${ims2RpPendek(t.v)}</text>` : ""}</g>
-            ${tampil(i) ? `<text x="${P[i][0]}" y="${H - 8}" class="bln">${_ims2BlnPendek(t.k)}</text>` : ""}`; }).join("")}
+          return `<g class="titik" style="--i:${i}"><circle cx="${P[i][0]}" cy="${P[i][1]}" r="3.5" class="${d > 0 ? "naik" : d < 0 ? "turun" : ""}"/>
+            ${tampil(i) ? (() => { const lbl = ims2RpPendek(t.v), lb = lbl.length * 6.2 + 14, py = Math.max(P[i][1] - 30, 4); return `<rect x="${(P[i][0] - lb / 2).toFixed(1)}" y="${py.toFixed(1)}" width="${lb.toFixed(1)}" height="17" rx="8.5" class="pil-nilai"/><text x="${P[i][0]}" y="${(py + 12.3).toFixed(1)}" class="nilai">${lbl}</text>`; })() : ""}</g>
+            ${tampil(i) ? `<text x="${P[i][0]}" y="${H - 9}" class="bln">${_ims2BlnPendek(t.k)}</text>` : ""}`; }).join("")}
         ${titik.map((t, i) => `<rect class="sasaran" x="${(i ? (P[i - 1][0] + P[i][0]) / 2 : 0).toFixed(1)}" y="0" width="${((i < n - 1 ? (P[i][0] + P[i + 1][0]) / 2 : W) - (i ? (P[i - 1][0] + P[i][0]) / 2 : 0)).toFixed(1)}" height="${H}" data-i="${i}"/>`).join("")}
       </svg>
       <div class="ims2-tip" hidden></div>
@@ -646,40 +654,49 @@ function ims2KurvaHidup() {
   .ims2-bilah-judul{font-size:14px;margin-right:auto;white-space:nowrap}
   .ims2-bilah input[type=month]{width:auto;min-width:150px;padding:6px 10px}
   .ims2-lencana{display:inline-block;min-width:16px;padding:0 4px;border-radius:99px;background:#dc2626;color:#fff;font-size:10px;line-height:16px;margin-left:2px}
-  .ims2-kurva{position:relative;border:1px solid var(--border-soft);border-radius:16px;padding:12px 10px 6px;margin-bottom:10px;
-    background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 60%),var(--surface);overflow:hidden}
-  .ims2-kurva-atas{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap;padding:0 6px 4px}
-  .ims2-kurva-atas small{display:block;font-size:10px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em}
-  .ims2-kurva-atas b{font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-  .ims2-kurva-atas .kecil b{font-size:14px}.ims2-kurva-atas .kecil small:last-child{text-transform:none;letter-spacing:0}
+  .ims2-kurva{position:relative;border-radius:18px;padding:14px 12px 8px;margin-bottom:10px;overflow:hidden;color:#e0f2fe;
+    background:radial-gradient(90% 120% at 85% 0%,#0b3a8f 0%,transparent 55%),radial-gradient(70% 90% at 0% 100%,#06306e 0%,transparent 60%),linear-gradient(160deg,#030b22,#061a45 55%,#020817);
+    box-shadow:inset 0 0 0 1px rgba(125,211,252,.18),0 10px 30px rgba(2,8,23,.35)}
+  .ims2-kurva-atas{position:relative;z-index:1;display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap;padding:0 6px 2px}
+  .ims2-kurva-atas small{display:block;font-size:10px;color:#7dd3fc;opacity:.85;text-transform:uppercase;letter-spacing:.08em}
+  .ims2-kurva-atas b{font-size:23px;font-variant-numeric:tabular-nums;color:#f0f9ff;text-shadow:0 0 14px rgba(56,189,248,.65)}
+  .ims2-kurva-atas .kecil b{font-size:14px;text-shadow:none}.ims2-kurva-atas .kecil small:last-child{text-transform:none;letter-spacing:0}
   .ims2-kurva-atas>div:first-child{margin-right:auto}
-  .ims2-pil{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;background:var(--accent-soft);color:var(--accent);vertical-align:middle}
-  .ims2-pil.naik{background:#dcfce7;color:#15803d}.ims2-pil.turun{background:#fee2e2;color:#b91c1c}
+  .ims2-pil{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;vertical-align:middle;background:rgba(125,211,252,.15);color:#bae6fd;border:1px solid rgba(125,211,252,.35)}
+  .ims2-pil.naik{background:rgba(34,197,94,.16);color:#86efac;border-color:rgba(134,239,172,.45)}.ims2-pil.turun{background:rgba(248,113,113,.16);color:#fca5a5;border-color:rgba(252,165,165,.45)}
   .ims2-kurva-kanvas{position:relative}
   .ims2-kurva svg{width:100%;height:auto;display:block;overflow:visible;touch-action:pan-y}
-  .ims2-kurva .grid{stroke:var(--border-soft);stroke-dasharray:3 5;vector-effect:non-scaling-stroke}
-  .ims2-kurva .garis{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1}
-  .ims2-kurva .area{opacity:0}
+  .ims2-kurva .jaring line{stroke:#38bdf8;stroke-width:.6;opacity:.18}.ims2-kurva .jaring circle{fill:#7dd3fc;opacity:.55}
+  .ims2-kurva .lantai{stroke:#38bdf8;stroke-width:1;opacity:.45}
+  .ims2-kurva .batang{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);opacity:.9}
+  .ims2-kurva .batang rect{stroke:#7df9ff;stroke-opacity:.35;stroke-width:.8}.ims2-kurva .batang .tutup{fill:#a5f3ff;stroke:none;filter:drop-shadow(0 0 4px #38bdf8)}
+  .ims2-kurva .garis{fill:none;stroke:url(#ims2-neon);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+  .ims2-kurva .panah polygon{fill:#a5f3ff}.ims2-kurva .panah{opacity:0}
   .ims2-kurva .titik{opacity:0;transform-box:fill-box;transform-origin:center}
-  .ims2-kurva .titik circle{fill:var(--surface);stroke:var(--accent);stroke-width:2.5;vector-effect:non-scaling-stroke;transition:r .2s}
-  .ims2-kurva .titik circle.naik{stroke:#16a34a}.ims2-kurva .titik circle.turun{stroke:#dc2626}
-  .ims2-kurva .titik.pilih circle{r:7;fill:var(--accent);stroke:var(--surface)}
-  .ims2-kurva text{text-anchor:middle;font-size:10.5px;fill:var(--text-secondary)}.ims2-kurva text.nilai{font-weight:700;fill:var(--text-primary,currentColor)}
-  .ims2-kurva .bantu{stroke:var(--accent);stroke-width:1;stroke-dasharray:2 3;opacity:0;transition:opacity .15s;vector-effect:non-scaling-stroke}
-  .ims2-kurva.aktif .bantu{opacity:.7}
+  .ims2-kurva .titik circle{fill:#e0f7ff;stroke:#38bdf8;stroke-width:2;filter:drop-shadow(0 0 5px #38bdf8)}
+  .ims2-kurva .titik circle.naik{stroke:#4ade80;filter:drop-shadow(0 0 5px #22c55e)}.ims2-kurva .titik circle.turun{stroke:#f87171;filter:drop-shadow(0 0 5px #ef4444)}
+  .ims2-kurva .titik.pilih circle{r:6}
+  .ims2-kurva text{text-anchor:middle;font-size:10.5px;fill:#7dd3fc}.ims2-kurva text.nilai{font-weight:700;font-size:10.5px;fill:#f0fbff}.ims2-kurva .pil-nilai{fill:rgba(2,10,30,.82);stroke:rgba(125,211,252,.55);stroke-width:.8}
+  .ims2-kurva .bantu{stroke:#7df9ff;stroke-width:1;stroke-dasharray:2 3;opacity:0;transition:opacity .15s}
+  .ims2-kurva.aktif .bantu{opacity:.8}
   .ims2-kurva .sasaran{fill:transparent;cursor:pointer}
-  .ims2-kurva.jalan .garis{animation:ims2Gambar 1.3s cubic-bezier(.65,0,.35,1) forwards}
-  .ims2-kurva.jalan .area{animation:ims2Muncul .9s ease .7s forwards}
-  .ims2-kurva.jalan .titik{animation:ims2Letup .45s cubic-bezier(.34,1.56,.64,1) forwards;animation-delay:calc(.25s + var(--i) * (1s / var(--n)))}
+  .ims2-kurva.jalan .batang{animation:ims2Tumbuh .8s cubic-bezier(.22,1,.36,1) forwards;animation-delay:calc(var(--i) * (.7s / var(--n)))}
+  .ims2-kurva.jalan .garis{animation:ims2Gambar 1.3s cubic-bezier(.65,0,.35,1) .5s forwards}
+  .ims2-kurva.jalan .panah{animation:ims2Muncul .35s ease 1.75s forwards}
+  .ims2-kurva.jalan .titik{animation:ims2Letup .45s cubic-bezier(.34,1.56,.64,1) forwards;animation-delay:calc(.6s + var(--i) * (1.2s / var(--n)))}
+  .ims2-kurva.jalan .jaring circle{animation:ims2Kedap 3.2s ease-in-out infinite}
+  .ims2-kurva.jalan .jaring circle:nth-child(3n){animation-delay:1s}.ims2-kurva.jalan .jaring circle:nth-child(3n+1){animation-delay:2s}
+  @keyframes ims2Tumbuh{to{transform:scaleY(1)}}
   @keyframes ims2Gambar{to{stroke-dashoffset:0}}
   @keyframes ims2Muncul{to{opacity:1}}
   @keyframes ims2Letup{0%{opacity:0;transform:scale(.2)}100%{opacity:1;transform:scale(1)}}
-  .ims2-tip{position:absolute;z-index:2;pointer-events:none;min-width:130px;padding:7px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--border-soft);box-shadow:0 8px 24px rgba(15,23,42,.16);font-size:11.5px}
-  .ims2-tip small{display:block;color:var(--text-secondary);font-size:10px}.ims2-tip b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
-  .ims2-tip span{font-weight:700;font-size:11px}.ims2-tip span.naik{color:#15803d}.ims2-tip span.turun{color:#b91c1c}
+  @keyframes ims2Kedap{0%,100%{opacity:.25}50%{opacity:.9}}
+  .ims2-tip{position:absolute;z-index:2;pointer-events:none;min-width:130px;padding:7px 10px;border-radius:10px;background:rgba(3,15,40,.92);border:1px solid rgba(125,211,252,.45);box-shadow:0 0 18px rgba(56,189,248,.35);font-size:11.5px;color:#e0f2fe}
+  .ims2-tip small{display:block;color:#7dd3fc;font-size:10px}.ims2-tip b{display:block;font-size:14px;font-variant-numeric:tabular-nums;color:#fff}
+  .ims2-tip span{font-weight:700;font-size:11px}.ims2-tip span.naik{color:#86efac}.ims2-tip span.turun{color:#fca5a5}
   .ims2-tren-bln.kedip{animation:ims2Kedip 1.2s ease}
   @keyframes ims2Kedip{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--accent-soft)}}
-  @media (prefers-reduced-motion:reduce){.ims2-kurva .garis{stroke-dashoffset:0;animation:none!important}.ims2-kurva .area,.ims2-kurva .titik{opacity:1;animation:none!important}}
+  @media (prefers-reduced-motion:reduce){.ims2-kurva .garis{stroke-dashoffset:0;animation:none!important}.ims2-kurva .batang{transform:none;animation:none!important}.ims2-kurva .titik,.ims2-kurva .panah{opacity:1;animation:none!important}.ims2-kurva .jaring circle{animation:none!important}}
   .ims2-lepas{display:inline-block;margin-left:4px;padding:0 6px;border-radius:99px;background:#f1f5f9;color:#64748b;font-size:9.5px;font-style:normal}
   .imr-tabel tr.ims2-baris-lepas td{color:var(--text-secondary)}
   @media (max-width:640px){
@@ -691,11 +708,6 @@ function ims2KurvaHidup() {
     .ims2-legenda .ims2-chip{font-size:10px}
     .ims2-ambil-grid{grid-template-columns:1fr}
   }
-  .ims2-kurva .garis{fill:none;stroke:var(--accent);stroke-width:2.5;vector-effect:non-scaling-stroke}
-  .ims2-kurva .area{fill:var(--accent);opacity:.08}
-  .ims2-kurva circle{fill:var(--surface);stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
-  .ims2-kurva circle.naik{stroke:#16a34a}.ims2-kurva circle.turun{stroke:#dc2626}
-  .ims2-kurva text{text-anchor:middle;font-size:10.5px;fill:var(--text-secondary)}.ims2-kurva text.nilai{font-weight:700;fill:var(--text-primary,currentColor)}
   .ims2-tren-daftar{margin-bottom:10px}
   .ims2-tren-bln{border:1px solid var(--border-soft);border-radius:10px;padding:6px 10px;margin-bottom:6px}
   .ims2-tren-bln summary{cursor:pointer;font-size:12.5px}.ims2-tren-bln summary small{color:var(--text-secondary)}
