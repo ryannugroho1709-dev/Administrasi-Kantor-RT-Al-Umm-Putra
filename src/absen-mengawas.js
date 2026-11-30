@@ -240,3 +240,24 @@ setTimeout(() => {
   };
   window.juPulangMengawas._jo = true;
 }, 1200);
+
+// ── Riwayat Absen: setelah memperbaiki (🛠️ / ACC / izin …) halaman TETAP di posisi terakhir, tidak lompat ke atas ──
+(function () {
+  const pasang = () => {
+    if (typeof window.renderRiwayatAbsen !== "function" || window.renderRiwayatAbsen._gulir) return;
+    const asli = window.renderRiwayatAbsen;
+    window.renderRiwayatAbsen = async function () {
+      const target = qs("riwayat-absen-table"), wadah = [document.scrollingElement || document.documentElement];
+      for (let el = target?.parentElement; el; el = el.parentElement) { const oy = getComputedStyle(el).overflowY; if (/(auto|scroll)/.test(oy) && el.scrollHeight > el.clientHeight) wadah.push(el); }
+      const posisi = wadah.map((el) => el.scrollTop), tinggi = target ? target.offsetHeight : 0;
+      if (target && tinggi) target.style.minHeight = tinggi + "px"; // tahan tinggi selama "Memuat…" agar tidak terpotong
+      try { return await asli.apply(this, arguments); }
+      finally {
+        if (target) target.style.minHeight = "";
+        if (posisi.some((p) => p > 0)) requestAnimationFrame(() => wadah.forEach((el, i) => { el.scrollTop = posisi[i]; }));
+      }
+    };
+    window.renderRiwayatAbsen._gulir = true;
+  };
+  setTimeout(pasang, 1300); setTimeout(pasang, 3000);
+})();
