@@ -116,7 +116,7 @@ function g3PerbaruiHud() { const el = document.getElementById("g3-hud"); if (el)
     kartu.insertAdjacentHTML("beforebegin", `<div id="g3-hud">${g3HudHTML()}</div>`);
     const x = G3.x[s.jenis + "-" + s.no], mode = g3Mode();
     if (x) {
-      kartu.classList.add("g3-kunci");
+      if (x.st !== "tersimpan" && !G3.bolehUbah) kartu.classList.add("g3-kunci"); // tersimpan / izin ubah: pilihan tetap bisa diklik
       if (x.st === "tersimpan") {
         kartu.insertAdjacentHTML("beforeend", `<div class="g3-hasil" style="--w:#2563eb"><span>💾</span><b>Jawaban tersimpan</b><small>Benar/salah diumumkan setelah dikirim. Masih boleh diganti: pilih jawaban lain lalu tekan Simpan Ulang.</small></div>
           <button class="g3-tombol ${mode}" onclick="g3Kunci(true)">💾 Simpan Ulang Jawaban</button>`);
