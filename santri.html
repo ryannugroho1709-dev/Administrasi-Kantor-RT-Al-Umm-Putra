@@ -984,7 +984,35 @@ async function tampilHasil(r) {
     document.querySelectorAll("[data-tinggi]").forEach((x) => (x.style.height = x.dataset.tinggi));
   }, 60));
   if (Number(nAkhir) >= 90) serpihan();
+  if (S.sesi && S.sesi.mode === "ujian" && !S.coba && r.status && r.status !== "mengerjakan") ubahMuat(r.ubah);
 }
+// ── Ajukan Ubah Jawaban (sesudah dikirim): disetujui guru/admin → masuk lagi pakai token, jawaban lama tetap ──
+async function ubahMuat(st) {
+  const w = document.querySelector("#akar .wadah") || document.querySelector(".wadah"); if (!w) return;
+  if (st === undefined) try { st = await rpc("ujian_ubah_status", { p_sesi: S.sesi.id, p_siswa: S.murid.id }); } catch (e) { return; } // SQL 7 belum dijalankan → kartu tidak tampil
+  let k = $("ubah-jwb"); if (!k) { w.insertAdjacentHTML("beforeend", `<div class="kartu" id="ubah-jwb"></div>`); k = $("ubah-jwb"); }
+  const isi = {
+    menunggu: `<b>⏳ Pengajuan ubah jawaban terkirim</b><div class="ket">Tunggu ustadz atau admin menyetujui. Tekan Cek Lagi setelah diizinkan.</div><div class="navi"><button class="tombol garis" onclick="ubahMuat()">🔄 Cek Lagi</button></div>`,
+    disetujui: `<b>✅ Ustadz mengizinkan kamu memperbaiki jawaban</b><div class="ket">Minta <b>token</b> ke ustadz. Jawaban lamamu tetap ada, perbaiki yang perlu saja lalu kirim lagi. Waktunya 15 menit.</div><div class="navi"><button class="tombol" onclick="ubahMulai()">✏️ Ubah Jawaban</button></div>`,
+    ditolak: `<b>❌ Pengajuan ubah jawaban tidak disetujui</b><div class="ket">Jawabanmu tetap seperti yang sudah dikirim.</div>`,
+    dipakai: `<div class="ket">✏️ Jawaban ini sudah pernah diperbaiki dengan izin ustadz.</div>`,
+  }[st] || `<b>✏️ Salah pencet atau ingin memperbaiki jawaban?</b><div class="ket">Ajukan izin ke ustadz atau admin. Setelah disetujui, kamu memperbaiki jawaban dengan token dari ustadz.</div><div class="navi"><button class="tombol garis" onclick="ubahAjukan()">✏️ Ajukan Ubah Jawaban</button></div>`;
+  k.innerHTML = isi;
+}
+function ubahAjukan() {
+  dialog(`<h3>✏️ Ajukan Ubah Jawaban</h3><p>Tulis singkat alasannya, misalnya "salah pencet soal 5".</p>
+    <textarea id="ubah-alasan" rows="3" maxlength="300" style="width:100%;box-sizing:border-box;padding:10px;border-radius:12px;border:1.5px solid #cbd5e1;font:inherit"></textarea>
+    <div class="galat" id="ubah-galat"></div>
+    <div class="navi"><button class="tombol garis" onclick="tutupDialog()">Batal</button><button class="tombol" onclick="ubahKirim()">Kirim Pengajuan</button></div>`);
+  setTimeout(() => $("ubah-alasan")?.focus(), 50);
+}
+async function ubahKirim() {
+  const alasan = ($("ubah-alasan")?.value || "").trim();
+  if (!alasan) { $("ubah-galat").textContent = "Alasannya diisi dulu ya."; return; }
+  try { const st = await rpc("ujian_ajukan_ubah", { p_sesi: S.sesi.id, p_siswa: S.murid.id, p_alasan: alasan }); tutupDialog(); ubahMuat(st); }
+  catch (e) { $("ubah-galat").textContent = pesanGalat(e); }
+}
+function ubahMulai() { S.token = ""; masuk(true); }
 // Kartu remedial: tombol mengerjakan ulang + riwayat percobaan
 function remedialHTML(rem, n) {
   if (!rem || !rem.aktif) return "";

@@ -218,6 +218,7 @@ async function ujMuat() {
     if (sesi.error) throw sesi.error;
     UJ.bank = bank.data || [];
     UJ.sesi = (sesi.data || []).filter((s) => isAdmin() || !s.guru_id || s.guru_id === STATE.guruId);
+    ujMuatUbah();
   } catch (e) {
     const m = `<div style="padding:14px;color:var(--danger,#c0392b);font-size:13px">⚠️ ${escapeHtml(_ujPesan(e))}</div>`;
     if (qs("uj-sesi")) qs("uj-sesi").innerHTML = m;
@@ -260,6 +261,7 @@ function _ujGambarBank() {
       <div style="flex:1;min-width:0"><b>${escapeHtml(b.judul)}</b>
         <div class="uj-sub">${escapeHtml(_ujNamaMapelTampil(b))} · Kelas ${escapeHtml(_ujLabelKelasBank(b))} · Bab ${b.bab} · ${_ujJumlahSoal(b.soal)} soal${adaGambar ? " · 🖼️ bergambar" : ""} · → ${escapeHtml(_ujLabelJenis(b))}${pembuat ? ` · oleh ${escapeHtml(typeof _namaSingkatTopbar === "function" ? _namaSingkatTopbar(pembuat.nama) : pembuat.nama)}` : ""}</div></div>
       <div class="uj-aksi">
+        ${(UJ.ubah && UJ.ubah[s.id] || []).length ? `<button class="btn btn-sm uj-b-hijau" onclick="ujLihatUbah('${s.id}')" title="Santri meminta izin memperbaiki jawaban yang sudah dikirim">✏️ ${UJ.ubah[s.id].length} Minta Ubah Jawaban</button>` : ""}
         <button class="btn btn-accent btn-sm" onclick="ujBukaSesiModal('${b.id}')">▶ Buka sesi</button>
         ${_ujBolehKelola(b) ? `<button class="btn btn-sm uj-b-ungu" onclick="ujEditorBuka('${b.id}')" title="Ubah soal, kunci, gambar">✏️ Ubah</button>
         <button class="btn btn-sm uj-b-emas" onclick="ujLihatKunci('${b.id}')" title="Lihat kunci jawaban">🔑</button>
@@ -290,6 +292,33 @@ function _ujGambarSesi() {
         ${_ujBolehSesi(s) ? `<button class="btn btn-sm uj-b-merah" onclick="ujHapusSesi('${s.id}')" title="Hapus sesi beserta semua jawaban & nilainya (perlu PIN)">🗑️</button>` : ""}
       </div>
     </div>`; }).join("")}</div>`;
+}
+// ── Pengajuan Ubah Jawaban dari santri (sesudah dikirim) — perlu SQL_UJIAN_SANTRI_7_UBAH_JAWABAN.sql ──
+async function ujMuatUbah() {
+  const ids = (UJ.sesi || []).filter((x) => x.mode === "ujian").map((x) => x.id); if (!ids.length) return;
+  try {
+    const { data, error } = await supa.rpc("ujian_daftar_ubah", { p_sesi: ids }); if (error) return;
+    UJ.ubah = {}; (data || []).forEach((r) => (UJ.ubah[r.sesi_id] = UJ.ubah[r.sesi_id] || []).push(r));
+    _ujGambarSesi();
+  } catch (e) {}
+}
+function ujLihatUbah(id) {
+  const d = (UJ.ubah && UJ.ubah[id]) || [];
+  qs("modal-panel").innerHTML = `<button id="modal-close-btn" aria-label="Tutup" title="Tutup" onclick="closeModal()">✕</button>
+    <h3>✏️ Pengajuan Ubah Jawaban</h3><p style="font-size:12.5px;color:var(--text-secondary)">Bila disetujui, santri masuk lagi dengan <b>token sesi</b>, jawaban lamanya tetap ada, waktu 15 menit. Nilai lama tersimpan di riwayat.</p>
+    ${d.map((r) => `<div style="display:flex;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--border,#e5e7eb)"><div style="flex:1"><b>${escapeHtml(r.nama)}</b><div style="font-size:12px;color:var(--text-secondary)">${escapeHtml(r.alasan || "-")}</div></div>
+      <button class="btn btn-sm btn-outline" onclick="ujPutusUbah('${id}','${r.siswa_id}',false)">Tolak</button><button class="btn btn-sm btn-accent" onclick="ujPutusUbah('${id}','${r.siswa_id}',true)">Setujui</button></div>`).join("") || "<p>Tidak ada pengajuan.</p>"}`;
+  qs("modal-overlay").classList.add("open");
+}
+async function ujPutusUbah(id, siswa, setuju) {
+  const pin = await _ujPin("Setujui ubah jawaban"); if (!pin) return;
+  try {
+    const { error } = await supa.rpc("ujian_putus_ubah", { p_pin: pin, p_sesi: id, p_siswa: siswa, p_setuju: setuju, p_oleh: (typeof STATE !== "undefined" && (STATE.guruNama || STATE.namaGuru)) || "" });
+    if (error) throw error;
+    UJ.ubah[id] = (UJ.ubah[id] || []).filter((r) => r.siswa_id !== siswa);
+    toast(setuju ? "✅ Disetujui. Berikan token sesi kepada santri." : "Pengajuan ditolak", "ok");
+    _ujGambarSesi(); if (UJ.ubah[id].length) ujLihatUbah(id); else closeModal();
+  } catch (e) { toast(_ujPesan(e), "err"); }
 }
 // Saklar guru/admin: izinkan santri mengganti jawaban yang sudah dikunci (game kelas)
 async function ujSaklarUbah(id) {
