@@ -351,3 +351,95 @@ async function ims2Terapkan() {
   .imr2-tambah{border:1px dashed var(--accent-dim);background:none;color:var(--accent);border-radius:99px;font-size:10.5px;line-height:1;padding:2px 6px;cursor:pointer}`;
   document.head.appendChild(s);
 })();
+
+// ── Tambah / Tugaskan jabatan yang SEDERHANA: pilih jabatan → diambil alih dari pemegang sebelumnya ──
+//  • "＋ Jabatan" di baris guru dan "＋ Tugaskan" di Daftar Jabatan memakai modal yang sama (dulu dua formulir berbeda).
+//  • Jabatan tunggal (Ketua, Wakil, PJ, Bendahara, Kesantrian, Mudir): pemegang lama otomatis dilepas (riwayat tetap).
+//  • Jabatan "Anggota …" boleh dipegang banyak orang → ditambahkan saja.
+const _ims2Banyak = (nama) => /^anggota/i.test(String(nama || "").trim());
+function _ims2JabatanTambahan() {
+  const pokok = new Set(IMS_PENUGASAN_CACHE.filter((p) => p.is_utama).map((p) => p.jabatan_id));
+  return IMS_JABATAN_CACHE.filter((j) => ims2Tingkat(j.nama_jabatan) && !pokok.has(j.id));
+}
+async function ims2ModalAmbil({ guruId, jabatanId } = {}) {
+  await Promise.all([muatJabatanMusyrifCache(), muatPenugasanMusyrifCache()]);
+  IMS2.ambil = { guruId: guruId || "", jabatanId: jabatanId || "", pilihGuru: !guruId };
+  ims2GambarAmbil();
+}
+function ims2GambarAmbil() {
+  const A = IMS2.ambil, guru = (LOOKUP.guruAll || []).find((g) => g.id === A.guruId);
+  const pemegang = (jid) => IMS_PENUGASAN_CACHE.filter((p) => p.jabatan_id === jid);
+  const kartu = _ims2JabatanTambahan().map((j) => {
+    const pg = pemegang(j.id), punya = A.guruId && pg.some((p) => p.guru_id === A.guruId), dipilih = A.jabatanId === j.id;
+    const ket = pg.length ? `Dipegang: ${pg.map((p) => escapeHtml(p.guru?.nama || "-")).join(", ")}` : "Kosong";
+    return `<button class="ims2-ambil${dipilih ? " pilih" : ""}" ${punya ? "disabled" : ""} onclick="IMS2.ambil.jabatanId='${j.id}';ims2GambarAmbil()">
+      <span>${ims2Chip(j.nama_jabatan)}</span><b>${Number(j.default_kinerja || 0) ? _imrRp(j.default_kinerja) : "–"}</b>
+      <small>${punya ? "✓ sudah dipegang" : ket}</small></button>`;
+  }).join("");
+  const j = IMS_JABATAN_CACHE.find((x) => x.id === A.jabatanId);
+  const lepas = j && !_ims2Banyak(j.nama_jabatan) ? pemegang(j.id).filter((p) => p.guru_id !== A.guruId) : [];
+  const pilihGuru = !A.pilihGuru ? `<div class="ims2-ambil-guru"><b>${escapeHtml(guru?.nama || "-")}</b></div>`
+    : `<select class="input" onchange="IMS2.ambil.guruId=this.value;ims2GambarAmbil()"><option value="">— pilih guru —</option>${(LOOKUP.guruAll || []).slice().sort((a, b) => a.nama.localeCompare(b.nama, "id")).map((g) => `<option value="${g.id}" ${g.id === A.guruId ? "selected" : ""}>${escapeHtml(g.nama)}</option>`).join("")}</select>`;
+  openModal(`<h3>＋ Tambah / Ambil Alih Jabatan</h3>
+    <label class="form-label">Guru</label>${pilihGuru}
+    <label class="form-label" style="margin-top:10px">Pilih Jabatan</label>
+    <div class="ims2-ambil-grid">${kartu || `<small>Belum ada jabatan tambahan.</small>`}</div>
+    ${j ? `<div class="ims2-ambil-info">${lepas.length ? `🔁 <b>${escapeHtml(j.nama_jabatan)}</b> akan <b>dilepas</b> dari ${lepas.map((p) => escapeHtml(p.guru?.nama || "-")).join(", ")} dan diberikan ke ${escapeHtml(guru?.nama || "guru terpilih")}.` : _ims2Banyak(j.nama_jabatan) ? "➕ Ditambahkan sebagai anggota (jabatan ini boleh dipegang beberapa orang)." : "➕ Jabatan ini masih kosong."}</div>` : ""}
+    <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><label class="form-label" style="margin:0">Mulai</label><input type="date" id="ims2-ambil-tmt" class="input" style="max-width:170px" value="${tanggalISO()}">
+      <button class="btn btn-accent" style="flex:1;min-width:140px" ${j && A.guruId ? "" : "disabled"} onclick="ims2SimpanAmbil()">Simpan</button></div>`, { lebar: true });
+}
+async function ims2SimpanAmbil() {
+  if (IMS2._jalan) return;
+  const A = IMS2.ambil, j = IMS_JABATAN_CACHE.find((x) => x.id === A.jabatanId), guru = (LOOKUP.guruAll || []).find((g) => g.id === A.guruId);
+  if (!j || !guru) return;
+  const lepas = _ims2Banyak(j.nama_jabatan) ? [] : IMS_PENUGASAN_CACHE.filter((p) => p.jabatan_id === j.id && p.guru_id !== guru.id && !p.is_utama);
+  const tmt = qs("ims2-ambil-tmt")?.value || tanggalISO();
+  if (lepas.length && !(await konfirmasiTema(`${j.nama_jabatan} dilepas dari ${lepas.map((p) => p.guru?.nama).join(", ")} dan diberikan ke ${guru.nama}?\n\nInsentif bulan-bulan sebelumnya tetap tercatat atas nama pemegang lama.`, { ikon: "🔁", judul: "Ambil Alih Jabatan", teksYa: "Ya, Pindahkan" }))) return;
+  if (IMS2._jalan) return;
+  IMS2._jalan = true;
+  try {
+    setGlobalLoading(true, "Menyimpan jabatan…");
+    const punyaPokok = IMS_PENUGASAN_CACHE.some((p) => p.guru_id === guru.id && p.is_utama);
+    for (const p of lepas) await apiSimpanMusyrifPenugasan({ id: p.id, aktif: false });
+    const contoh = lepas[0] || IMS_PENUGASAN_CACHE.find((p) => p.guru_id === guru.id) || {};
+    await apiSimpanMusyrifPenugasan({ guru_id: guru.id, jabatan_id: j.id, is_utama: !punyaPokok, aktif: true, tmt, status: null, urutan: 10,
+      override_kinerja: lepas[0] ? lepas[0].override_kinerja ?? null : null, ...(contoh.ruang_id ? { ruang_id: contoh.ruang_id } : {}) });
+    closeModal(); toast(`✓ ${j.nama_jabatan} → ${guru.nama}`, "ok");
+    await muatPenugasanMusyrifCache(); await sinkronInsentifMusyrifDiamDiam();
+  } catch (e) { toast("Gagal: " + (e.message || e), "err"); }
+  finally { IMS2._jalan = false; setGlobalLoading(false); }
+}
+(function () {
+  const pasang = () => {
+    const asli = window.bukaModalPenugasanMusyrif; if (typeof asli !== "function" || asli._ims2) return;
+    window.bukaModalPenugasanMusyrif = function (opsi = {}) {
+      // tambah jabatan untuk guru yang sudah punya jabatan pokok → modal sederhana (ambil alih)
+      if (IMS2.mulai && !opsi.penugasanId && opsi.guruIdPrefill && IMS_PENUGASAN_CACHE.some((p) => p.guru_id === opsi.guruIdPrefill && p.is_utama)) return ims2ModalAmbil({ guruId: opsi.guruIdPrefill });
+      const r = asli.apply(this, arguments);
+      // edit jabatan rangkap: cukup nominal khusus Tunj. Jabatan (pokok/asrama/komunikasi milik jabatan pokok)
+      const p = opsi.penugasanId && IMS_PENUGASAN_CACHE.find((x) => x.id === opsi.penugasanId);
+      if (IMS2.mulai && p && !p.is_utama) ["pm-pokok", "pm-jabatan-tunj", "pm-komunikasi", "pm-urutan", "pm-no-wa"].forEach((id) => { const f = qs(id)?.closest(".field"); if (f) f.style.display = "none"; });
+      return r;
+    };
+    window.bukaModalPenugasanMusyrif._ims2 = true; window.bukaModalPenugasanMusyrif._imr = true;
+    window.imrTugaskan = (jabatanId) => ims2ModalAmbil({ jabatanId });
+  };
+  pasang(); setTimeout(pasang, 1100);
+})();
+(function () {
+  const s = document.createElement("style");
+  s.textContent = `
+  .ims2-ambil-guru{padding:8px 12px;border-radius:10px;background:var(--accent-soft)}
+  .ims2-ambil-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;max-height:48vh;overflow:auto}
+  .ims2-ambil{display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;border:1.5px solid var(--border-soft);background:var(--surface);border-radius:10px;padding:7px 10px;cursor:pointer;font:inherit;color:inherit}
+  .ims2-ambil b{white-space:nowrap;font-size:11.5px;font-variant-numeric:tabular-nums}.ims2-ambil small{grid-column:1/3;font-size:10.5px;color:var(--text-secondary)}
+  .ims2-ambil.pilih{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}.ims2-ambil:disabled{opacity:.5;cursor:default}
+  .ims2-ambil-info{margin-top:10px;padding:8px 12px;border-radius:10px;background:#fffbeb;font-size:12px}
+  .imr-tabel.rapat td{padding:3px 6px}.imr-tabel.rapat tr.imr-subtotal td{padding:3px 6px;font-size:11px}
+  .imr-tabel.rapat td.imr-nama .imr2-tambah{margin-left:6px;vertical-align:middle}
+  .imr-tabel.rapat .ims2-chip{font-size:10.5px;padding:0 7px}
+  .imr-tabel.rapat .ims-actions{gap:2px}.imr-tabel.rapat .ims-actions button{height:20px;min-width:20px;padding:0 3px;font-size:11px;line-height:1}
+  .imr-tabel.rapat .ims-actions button svg{width:12px;height:12px}
+  .imr-tabel.rapat td.imr-nama{min-width:200px}.imr-tabel.rapat td.imr-nama b{white-space:nowrap}`;
+  document.head.appendChild(s);
+})();
