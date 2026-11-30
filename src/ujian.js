@@ -588,14 +588,13 @@ function _ujNilaiResmi(r) {
 }
 // Rincian remedial di rekap: nilai awal, tiap remedial/perbaikan, dan nilai yang DIPAKAI (nilai terbaik)
 function _ujRekapRemedial(riw, r, nr) {
-  const daftar = riw.map((x, i) => ({ label: i === 0 ? "Awal" : x.ubah_oleh != null ? "Diperbaiki" : `Remedial ${i}`, n: Math.round(x.nilai) }));
-  const kini = riw.length, ubah = r.ubah_status === "dipakai" && !riw.some((x) => x.ubah_oleh != null);
-  daftar.push(r.nilai_akhir != null ? { label: ubah ? "Diperbaiki" : `Remedial ${kini}`, n: Math.round(r.nilai_akhir) } : { label: ubah ? "Diperbaiki" : `Remedial ${kini}`, n: null });
-  const pakai = nr != null ? Math.round(nr) : null;
-  let sudah = false;
-  const chip = daftar.map((x) => { const dipakai = !sudah && x.n != null && x.n === pakai; if (dipakai) sudah = true;
-    return `<span style="display:inline-block;margin:2px 3px 0 0;padding:1px 7px;border-radius:99px;font-size:11px;white-space:nowrap;${dipakai ? "background:#dcfce7;color:#166534;font-weight:800;border:1px solid #86efac" : "background:#f1f5f9;color:#475569"}">${x.label}: ${x.n != null ? x.n : "sedang dikerjakan"}${dipakai ? " ✓" : ""}</span>`; }).join("");
-  return `<div class="uj-sub" title="Yang dipakai untuk rapor = nilai terbaik (tanda ✓)">${chip}${pakai != null ? `<div style="font-size:11px;margin-top:2px">Dipakai: <b>${pakai}</b> (nilai terbaik)</div>` : ""}</div>`;
+  // ringkas satu baris: "48 → 52" — angka yang DIPAKAI (nilai terbaik) ditebalkan & bergaris bawah; rincian di tooltip
+  const daftar = riw.map((x, i) => ({ label: i === 0 ? "Awal" : x.ubah_oleh != null ? "Diperbaiki" : "Remedial " + i, n: Math.round(x.nilai) }));
+  daftar.push({ label: "Terakhir", n: r.nilai_akhir != null ? Math.round(r.nilai_akhir) : null });
+  const pakai = nr != null ? Math.round(nr) : null; let sudah = false;
+  const isi = daftar.map((x) => { const p = !sudah && x.n != null && x.n === pakai; if (p) sudah = true; return x.n == null ? "…" : p ? `<b style="color:#166534;text-decoration:underline">${x.n}</b>` : x.n; }).join(" → ");
+  const judul = daftar.map((x) => x.label + ": " + (x.n ?? "sedang dikerjakan")).join(" · ") + (pakai != null ? " · Dipakai: " + pakai + " (nilai terbaik)" : "");
+  return `<div class="uj-sub" style="white-space:nowrap" title="${judul}">${isi}</div>`;
 }
 function _ujMaks(kunci) {
   let obj = 0, ur = 0;
