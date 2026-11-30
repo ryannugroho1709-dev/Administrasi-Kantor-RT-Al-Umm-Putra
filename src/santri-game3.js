@@ -519,7 +519,7 @@ async function g3CekLayar() {
     const v = data && data.nilai && data.nilai[S.sesi.id], baru = !!(v && typeof v === "object" && v.layarHp);
     if (baru !== !!G3.layarHp) { G3.layarHp = baru; g3PerbaruiHud(); }
     const ubahBaru = !!(v && typeof v === "object" && v.bolehUbah);
-    if (ubahBaru !== !!G3.bolehUbah) { G3.bolehUbah = ubahBaru; if (ubahBaru && typeof toast === "function") toast("✏️ Guru membuka izin: jawaban boleh diperbaiki", "ok"); if (typeof render === "function") try { render(); } catch (e) {} }
+    if (ubahBaru !== !!G3.bolehUbah) { G3.bolehUbah = ubahBaru; if (ubahBaru && typeof toast === "function") toast("✏️ Guru membuka izin: jawaban boleh diperbaiki", "ok"); if (document.body.classList.contains("layar-soal") && typeof tampilSoal === "function") try { tampilSoal(); } catch (e) {} }
   } catch (e) {}
 }
 function g3Tonton() {
