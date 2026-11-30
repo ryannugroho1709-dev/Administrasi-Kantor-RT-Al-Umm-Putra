@@ -41,9 +41,9 @@ async function amIsiAbsensi() {
         <div class="aksi-grid">
           ${aksiTile({ icon: "✅", label: "Absen Masuk", sub: subMasuk, color: "#16A34A", bg: "rgba(22,163,74,.12)", onclick: `juAbsenMengawas('${x.j.id}','${x.kunci}')`, disabled: !!hadir || !bukaMasuk, done: !!hadir })}
           ${aksiTile({ icon: "📝", label: "Jurnal Mengawas", sub: jr ? "Sudah diisi · ketuk untuk ubah" : "Absensi santri & catatan ujian", color: "#3B82F6", bg: "rgba(59,130,246,.12)", onclick: `juJurnalMengawas('${x.j.id}','${x.kunci}')`, disabled: !hadir, done: !!jr })}
-          ${aksiTile({ icon: "🏠", label: "Absen Pulang", sub: subPulang, color: "#F59E0B", bg: "rgba(245,158,11,.12)", onclick: `juPulangMengawas('${x.j.id}','${x.kunci}')`, disabled: !hadir || !jr || !!hadir?.pulang || jendela !== "buka", done: !!hadir?.pulang })}
+          ${aksiTile({ icon: "🏠", label: "Absen Pulang", sub: subPulang, color: "#F59E0B", bg: "rgba(245,158,11,.12)", onclick: `juPulangMengawas('${x.j.id}','${x.kunci}')`, disabled: !hadir || !!hadir?.pulang || jendela !== "buka", done: !!hadir?.pulang })}
         </div>
-        ${hadir && !jr ? `<div style="margin-top:8px;font-size:11px;color:var(--warn);font-weight:700;">⚠️ Isi Jurnal Mengawas dulu sebelum Absen Pulang.</div>` : ""}
+        ${hadir && !jr ? `<div style="margin-top:8px;font-size:11px;color:var(--text-secondary);">💡 Jurnal boleh diisi sendiri; bila terlewat, jurnal diisi otomatis saat Absen Pulang.</div>` : ""}
         ${xs.length > 1 ? `<div style="margin-top:6px;font-size:10.5px;color:var(--text-secondary);">🔗 Mengawas gabungan: sekali absen berlaku untuk ${xs.length} kelas.</div>` : ""}
       </div>`;
     }).join("");
