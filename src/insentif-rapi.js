@@ -80,7 +80,10 @@ async function imrRenderTabel() {
       });
       if (n > 1) baris.push(`<tr class="imr-subtotal ${gi % 2 ? "imr-genap" : ""}"><td class="imr-jab">Total Diterima</td>${KOL.map(([k]) => `<td class="imr-angka">${_imrRp(g.baris.reduce((s, r) => s + nilai(r, k), 0))}</td>`).join("")}<td class="imr-angka imr-jumlah">${_imrRp(subtotal)}</td><td></td></tr>`);
     });
-    target.innerHTML = `${imrKartuKenaikan(acuan)}${ims2Pita(bulan, tahun)}
+    // kartu Kenaikan Berkala pindah ke tombol "📈 Rekap & Kenaikan" (lencana angka bila ada yang perlu disesuaikan)
+    const lencana = qs("ims2-tren-lencana"), nJatuh = imrDataKenaikan(acuan).jatuh.length;
+    if (lencana) lencana.innerHTML = nJatuh ? `<b class="ims2-lencana" title="${nJatuh} orang perlu penyesuaian gaji pokok">${nJatuh}</b>` : "";
+    target.innerHTML = `${ims2Pita(bulan, tahun)}
       <div class="imr-ringkas">
         <div><small>Penerima</small><b>${orang} orang</b></div>
         <div><small>Total ${new Date(tahun, bulan - 1, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" })}</small><b>${_imrRp(totalSemua)}</b></div>

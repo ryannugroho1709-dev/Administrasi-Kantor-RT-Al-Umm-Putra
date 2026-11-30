@@ -458,3 +458,107 @@ async function ims2SimpanAmbil() {
   .imr-tabel.rapat td.imr-nama{min-width:200px}.imr-tabel.rapat td.imr-nama b{white-space:nowrap}`;
   document.head.appendChild(s);
 })();
+
+// ============================================================
+//  📈 REKAP & KENAIKAN — kurva total insentif bulan ke bulan + rincian penyebab naik/turun per orang,
+//  ditambah kartu Kenaikan Berkala (dulu memenuhi bagian atas tabel).
+//  Komponen dibandingkan dengan arti yang sama di susunan lama & baru:
+//    lama : Asrama = kolom "jabatan" di baris jabatan pokok; Tunj. Jabatan = "jabatan" di baris rangkap + Qism; Kinerja = kinerja
+//    baru : Asrama = "jabatan"; Tunj. Jabatan = kinerja + Qism sisa
+// ============================================================
+const IMS2_KOMP = [["pokok", "Gaji Pokok"], ["tj", "Tunj. Jabatan"], ["asrama", "Tunj. Asrama"], ["kom", "Komunikasi"], ["kinerja", "Kinerja"]];
+function _ims2Komp(r, baru) {
+  const q = Number(r.qism_bahasa || 0) + Number(r.qism_kesehatan || 0) + Number(r.qism_adm_dok || 0), utama = !!r.musyrif_penugasan?.is_utama;
+  if (baru) return { pokok: +r.pokok || 0, tj: (+r.kinerja || 0) + q, asrama: +r.jabatan || 0, kom: +r.komunikasi || 0, kinerja: 0 };
+  return { pokok: +r.pokok || 0, tj: (utama ? 0 : +r.jabatan || 0) + q, asrama: utama ? +r.jabatan || 0 : 0, kom: +r.komunikasi || 0, kinerja: +r.kinerja || 0 };
+}
+const _ims2BlnPendek = (ym) => { const [t, b] = ym.split("-").map(Number); return new Date(t, b - 1, 1).toLocaleDateString("id-ID", { month: "short", year: "2-digit" }); };
+async function ims2BukaTren() {
+  await ims2Muat();
+  const ym = qs("ims-bulan")?.value || bulanIniISO(), [ty, tb] = ym.split("-").map(Number);
+  setGlobalLoading(true, "Menyusun rekap…");
+  let rows = [];
+  try {
+    const { data, error } = await supa.from("insentif_musyrif")
+      .select("bulan,tahun,guru_id,pokok,kinerja,jabatan,komunikasi,qism_bahasa,qism_kesehatan,qism_adm_dok,jumlah,guru(nama),musyrif_penugasan!inner(aktif,is_utama,jabatan_musyrif(nama_jabatan))")
+      .eq("musyrif_penugasan.aktif", true).in("tahun", [ty - 1, ty]);
+    if (error) throw error; rows = data || [];
+  } catch (e) { toast("Gagal memuat rekap: " + (e.message || e), "err"); return; } finally { setGlobalLoading(false); }
+  // 12 bulan terakhir s.d. bulan yang dipilih, hanya bulan yang ada datanya
+  const bulanList = []; for (let i = 11; i >= 0; i--) { const d = new Date(ty, tb - 1 - i, 1); bulanList.push(_ims2Ym(d.getMonth() + 1, d.getFullYear())); }
+  const per = {}; // ym → { total, orang: { gid: { nama, total, komp, jab:Set } } }
+  rows.forEach((r) => {
+    const k = _ims2Ym(r.bulan, r.tahun); if (!bulanList.includes(k)) return;
+    const M = (per[k] = per[k] || { total: 0, orang: {} }), baru = ims2Berlaku(r.bulan, r.tahun);
+    const o = (M.orang[r.guru_id] = M.orang[r.guru_id] || { nama: r.guru?.nama || "-", total: 0, komp: { pokok: 0, tj: 0, asrama: 0, kom: 0, kinerja: 0 }, jab: new Set() });
+    const c = _ims2Komp(r, baru); Object.keys(c).forEach((x) => (o.komp[x] += c[x]));
+    o.total += Number(r.jumlah || 0); M.total += Number(r.jumlah || 0);
+    if (!r.musyrif_penugasan?.is_utama) o.jab.add(r.musyrif_penugasan?.jabatan_musyrif?.nama_jabatan || "-");
+  });
+  const ada = bulanList.filter((k) => per[k]);
+  const sel = (d) => (d ? `${d > 0 ? "▲ +" : "▼ −"}${_imrRp(Math.abs(d))}` : "tetap");
+  // rincian penyebab per bulan dibanding bulan sebelumnya
+  const rinci = ada.slice(1).map((k, i) => {
+    const A = per[ada[i]], B = per[k], d = B.total - A.total, item = [];
+    if (IMS2.mulai === k) item.push(`<li class="info">🧩 Susunan baru mulai berlaku (Kinerja dihapus, Qism menjadi jabatan)</li>`);
+    new Set([...Object.keys(A.orang), ...Object.keys(B.orang)]).forEach((g) => {
+      const a = A.orang[g], b = B.orang[g];
+      if (!a) return item.push(`<li class="naik"><b>${escapeHtml(b.nama)}</b> mulai menerima insentif <span>+${_imrRp(b.total)}</span></li>`);
+      if (!b) return item.push(`<li class="turun"><b>${escapeHtml(a.nama)}</b> tidak lagi menerima insentif <span>−${_imrRp(a.total)}</span></li>`);
+      const dd = b.total - a.total, sebab = [];
+      IMS2_KOMP.forEach(([x, l]) => { const v = b.komp[x] - a.komp[x]; if (v) sebab.push(`${l} ${v > 0 ? "+" : "−"}${_imrRp(Math.abs(v))}`); });
+      const tambah = [...b.jab].filter((x) => !a.jab.has(x)), lepas = [...a.jab].filter((x) => !b.jab.has(x));
+      if (tambah.length) sebab.push(`jabatan baru: ${tambah.map(escapeHtml).join(", ")}`);
+      if (lepas.length) sebab.push(`jabatan dilepas: ${lepas.map(escapeHtml).join(", ")}`);
+      if (dd || tambah.length || lepas.length) item.push(`<li class="${dd > 0 ? "naik" : dd < 0 ? "turun" : ""}"><b>${escapeHtml(b.nama)}</b> <span>${dd ? (dd > 0 ? "+" : "−") + _imrRp(Math.abs(dd)) : "tetap"}</span><small>${sebab.join(" · ")}</small></li>`);
+    });
+    return `<details class="ims2-tren-bln" ${i === ada.length - 2 ? "open" : ""}><summary><b>${_ims2NamaBulan(k)}</b> <span class="${d > 0 ? "naik" : d < 0 ? "turun" : ""}">${sel(d)}</span> <small>dari ${_ims2NamaBulan(ada[i])} · total ${_imrRp(B.total)}</small></summary>
+      <ul>${item.join("") || `<li>Tidak ada perubahan.</li>`}</ul></details>`;
+  }).reverse().join("");
+  const acuan = new Date(ty, tb - 1, 28);
+  openModal(`<h3>📈 Rekap &amp; Kenaikan Insentif</h3>
+    <div class="ims2-sub">${ada.length ? `${_ims2NamaBulan(ada[0])} – ${_ims2NamaBulan(ada[ada.length - 1])}` : "Belum ada data"} · ketuk bulan untuk melihat siapa yang naik/turun dan sebabnya.</div>
+    ${ada.length ? ims2Kurva(ada.map((k) => ({ k, v: per[k].total, n: Object.keys(per[k].orang).length }))) : ""}
+    ${rinci ? `<div class="ims2-tren-daftar">${rinci}</div>` : ""}
+    ${imrKartuKenaikan(acuan) || `<div class="card imr-naik"><b>📈 Kenaikan Berkala Gaji Pokok</b><small style="display:block;color:var(--text-secondary)">Tidak ada kenaikan dalam waktu dekat.</small></div>`}`, { lebar: true });
+}
+// kurva garis total per bulan (SVG sederhana, warna ikut tema)
+function ims2Kurva(titik) {
+  const W = 640, H = 190, kiri = 14, kanan = 14, atas = 34, bawah = 34, n = titik.length;
+  const vs = titik.map((t) => t.v), min = Math.min(...vs), max = Math.max(...vs), rentang = max - min || max || 1;
+  const x = (i) => (n === 1 ? W / 2 : kiri + (i * (W - kiri - kanan)) / (n - 1));
+  const y = (v) => atas + (H - atas - bawah) * (1 - (v - (min - rentang * 0.15)) / (rentang * 1.3));
+  const garis = titik.map((t, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(t.v).toFixed(1)}`).join(" ");
+  const area = `${garis} L${x(n - 1).toFixed(1)},${H - bawah} L${x(0).toFixed(1)},${H - bawah} Z`;
+  return `<div class="ims2-kurva"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Kurva total insentif per bulan">
+    <path d="${area}" class="area"/><path d="${garis}" class="garis"/>
+    ${titik.map((t, i) => { const d = i ? t.v - titik[i - 1].v : 0;
+      return `<g><circle cx="${x(i)}" cy="${y(t.v)}" r="4" class="${d > 0 ? "naik" : d < 0 ? "turun" : ""}"><title>${_ims2NamaBulan(t.k)}: ${_imrRp(t.v)} (${t.n} orang)${i ? ` · ${d >= 0 ? "+" : "−"}${_imrRp(Math.abs(d))}` : ""}</title></circle>
+        <text x="${x(i)}" y="${y(t.v) - 10}" class="nilai">${ims2RpPendek(t.v)}</text>
+        <text x="${x(i)}" y="${H - 12}" class="bln">${_ims2BlnPendek(t.k)}</text></g>`; }).join("")}
+  </svg></div>`;
+}
+(function () {
+  const s = document.createElement("style");
+  s.textContent = `
+  .ims2-bilah{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:8px 12px}
+  .ims2-bilah-judul{font-size:14px;margin-right:auto;white-space:nowrap}
+  .ims2-bilah input[type=month]{width:auto;min-width:150px;padding:6px 10px}
+  .ims2-lencana{display:inline-block;min-width:16px;padding:0 4px;border-radius:99px;background:#dc2626;color:#fff;font-size:10px;line-height:16px;margin-left:2px}
+  .ims2-kurva{border:1px solid var(--border-soft);border-radius:12px;padding:6px 4px;margin-bottom:10px}
+  .ims2-kurva svg{width:100%;height:190px;display:block;overflow:visible}
+  .ims2-kurva .garis{fill:none;stroke:var(--accent);stroke-width:2.5;vector-effect:non-scaling-stroke}
+  .ims2-kurva .area{fill:var(--accent);opacity:.08}
+  .ims2-kurva circle{fill:var(--surface);stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
+  .ims2-kurva circle.naik{stroke:#16a34a}.ims2-kurva circle.turun{stroke:#dc2626}
+  .ims2-kurva text{text-anchor:middle;font-size:10.5px;fill:var(--text-secondary)}.ims2-kurva text.nilai{font-weight:700;fill:var(--text-primary,currentColor)}
+  .ims2-tren-daftar{margin-bottom:10px}
+  .ims2-tren-bln{border:1px solid var(--border-soft);border-radius:10px;padding:6px 10px;margin-bottom:6px}
+  .ims2-tren-bln summary{cursor:pointer;font-size:12.5px}.ims2-tren-bln summary small{color:var(--text-secondary)}
+  .ims2-tren-bln summary .naik{color:#15803d;font-weight:700}.ims2-tren-bln summary .turun{color:#b91c1c;font-weight:700}
+  .ims2-tren-bln ul{list-style:none;padding:0;margin:6px 0 0}
+  .ims2-tren-bln li{padding:4px 0;border-top:1px dashed var(--border-soft);font-size:12px}
+  .ims2-tren-bln li span{font-weight:700;font-variant-numeric:tabular-nums}.ims2-tren-bln li.naik span{color:#15803d}.ims2-tren-bln li.turun span{color:#b91c1c}
+  .ims2-tren-bln li small{display:block;color:var(--text-secondary);font-weight:400}.ims2-tren-bln li.info{color:var(--accent);font-weight:600}`;
+  document.head.appendChild(s);
+})();
