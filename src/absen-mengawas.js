@@ -84,7 +84,7 @@ async function amCatatManual(jadwalId) {
     (s.p || []).forEach((g) => { const h = hadir[`${k}|${g}`]; if (!h || !h.pulang) baris.push({ k, g, t, ke, sesi, kelasId, s, h }); });
   });
   baris.sort((a, b) => a.t.localeCompare(b.t) || a.ke - b.ke || _juNamaGuru(a.g).localeCompare(_juNamaGuru(b.g), "id"));
-  openModal(`<h3>✍️ Catat Manual Absen Mengawas</h3><div style="font-size:11.5px;color:var(--text-secondary);margin:-8px 0 10px;">${_juEsc(j.judul)} · pengawas yang belum absen masuk / pulang. Centang lalu simpan — tercatat sebagai <b>dicatat admin</b>. Jurnal mengawas tetap diisi guru sendiri.</div>
+  openModal(`<h3>✍️ Catat Manual Absen Mengawas</h3><div style="font-size:11.5px;color:var(--text-secondary);margin:-8px 0 10px;">${_juEsc(j.judul)} · pengawas yang belum absen masuk / pulang. Centang lalu simpan — tercatat sebagai <b>dicatat admin</b>. Jurnal mengawas yang kosong diisi otomatis.</div>
     ${baris.length ? `<div style="max-height:55vh;overflow:auto"><table class="simple-table" style="width:100%;font-size:12px;"><thead><tr><th></th><th>Guru</th><th>Hari · Sesi</th><th>Kelas</th><th>Status</th></tr></thead><tbody>
     ${baris.map((b, i) => `<tr><td><input type="checkbox" class="am-pilih" data-i="${i}"></td><td><b>${_juEsc(_juNamaGuru(b.g))}</b></td><td>${_juEsc(_juHariPendek(b.t))} · Sesi ${b.ke} (${_juEsc(b.sesi.mulai)}–${_juEsc(b.sesi.selesai)})</td><td>${_juEsc(_juAngkaKelas(b.kelasId))}</td><td>${b.h ? '<span class="badge badge-gray">Belum Pulang</span>' : '<span class="badge badge-red">Belum Masuk</span>'}</td></tr>`).join("")}
     </tbody></table></div>
@@ -103,7 +103,8 @@ async function amSimpanManual(jadwalId) {
       patch[`${b.k}|${b.g}`] = { ...(b.h || { t: mulai }), pulang: (b.h && b.h.pulang) || selesai, oleh: (b.h && b.h.oleh) || oleh, manual: oleh, bersyarat: true, manualAt: new Date().toISOString() };
     });
     (JU._hadir = JU._hadir || {})[jadwalId] = await _kvGabung("ujian:hadir:" + jadwalId, patch); // digabung, tidak menimpa data lain
-    toast(`✓ ${pilih.length} absen mengawas dicatat. Ingatkan guru mengisi Jurnal Mengawas agar dihitung lengkap.`, "ok");
+    for (const b of pilih) await amJurnalOtomatis(jadwalId, b.k, b.g);
+    toast(`✓ ${pilih.length} absen mengawas dicatat. Jurnal yang kosong diisi otomatis.`, "ok");
     closeModal(); if (j) juRekapHadir(jadwalId);
   } catch (e) { toast("Gagal: " + (e.message || e), "err"); }
   finally { setGlobalLoading(false); }
@@ -199,14 +200,43 @@ function amTombolWa(r) {
 async function amPerbaikiSatu(jadwalId, kunci, guruId) {
   const j = JU.daftar.find((x) => x.id === jadwalId); if (!j) return;
   const [t, sid] = kunci.split("|"), sesi = _juSesiPada(j, t, j.sesi.find((x) => x.id === sid));
-  if (!(await konfirmasiTema(`Catat ${_juNamaGuru(guruId)} HADIR mengawas ${_juLabelSlot(j.slot[kunci])} · ${_juHariPendek(t)} sesi ${sesi.mulai}–${sesi.selesai}?\n\nTercatat sebagai Hadir Bersyarat (dicatat admin). Jurnal mengawas tetap diisi guru agar dihitung insentif.`, { ikon: "🛠️", judul: "Perbaiki Absen Mengawas", teksYa: "Catat Hadir" }))) return;
+  if (!(await konfirmasiTema(`Catat ${_juNamaGuru(guruId)} HADIR mengawas ${_juLabelSlot(j.slot[kunci])} · ${_juHariPendek(t)} sesi ${sesi.mulai}–${sesi.selesai}?\n\nTercatat sebagai Hadir Bersyarat (dicatat admin). Jurnal mengawas diisi otomatis bila belum ada.`, { ikon: "🛠️", judul: "Perbaiki Absen Mengawas", teksYa: "Catat Hadir" }))) return;
   try {
     setGlobalLoading(true, "Mencatat…");
     const oleh = "Admin: " + (STATE.guruNama || ""), lama = (JU._hadir?.[jadwalId] || {})[`${kunci}|${guruId}`] || null;
     const isi = { ...(lama || { t: new Date(`${t}T${sesi.mulai}:00+08:00`).toISOString() }), pulang: lama?.pulang || new Date(`${t}T${sesi.selesai}:00+08:00`).toISOString(), oleh: lama?.oleh || oleh, manual: oleh, bersyarat: true, manualAt: new Date().toISOString() };
     (JU._hadir = JU._hadir || {})[jadwalId] = await _kvGabung("ujian:hadir:" + jadwalId, { [`${kunci}|${guruId}`]: isi });
+    await amJurnalOtomatis(jadwalId, kunci, guruId);
     toast("✓ Hadir mengawas dicatat (Hadir Bersyarat)", "ok");
     renderRiwayatAbsen();
   } catch (e) { toast("Gagal: " + (e.message || e), "err"); }
   finally { setGlobalLoading(false); }
 }
+
+// ── Jurnal mengawas OTOMATIS: bila pengawas lupa / belum mengisi jurnal, sistem mengisinya sendiri
+//    (dipakai saat Absen Pulang, 🛠️ perbaikan admin, dan Catat Manual) → sesi tetap lengkap & dihitung insentif
+async function amJurnalOtomatis(jadwalId, kunci, guruId) {
+  const g = guruId || STATE.guruId, kl = `${kunci}|${g}`;
+  if (!JU._jurnal?.[jadwalId] && typeof _jmMuat === "function") await _jmMuat([jadwalId]);
+  if (JU._jurnal?.[jadwalId]?.[kl]) return false; // sudah ada jurnal: tidak diubah
+  const j = JU.daftar.find((x) => x.id === jadwalId); if (!j) return false;
+  const [t, sid, kelasId] = kunci.split("|"), sesi = _juSesiPada(j, t, j.sesi.find((x) => x.id === sid)), ke = j.sesi.findIndex((x) => x.id === sid) + 1;
+  const mapel = _juLabelSlot(j.slot?.[kunci] || {}), kelas = _juAngkaKelas(kelasId), nama = String(j.judul || "Ujian").split(" — ")[0];
+  const isi = {
+    materi: `Mengawas pelaksanaan ${nama} mapel ${mapel} Kelas ${kelas}, Sesi ${ke} (${sesi?.mulai}–${sesi?.selesai}): memeriksa kehadiran santri, membacakan tata tertib, membagikan soal, mengawasi jalannya ujian, serta mengumpulkan jawaban santri.`,
+    catatan: "Ujian berjalan tertib dan lancar. (Jurnal diisi otomatis oleh sistem)",
+    metode: [typeof _JM_METODE !== "undefined" ? _JM_METODE : "Ujian"], absensi: [], mapel, kelasId,
+    guru: _juNamaGuru(g), otomatis: true, t: new Date().toISOString(),
+  };
+  (JU._jurnal = JU._jurnal || {})[jadwalId] = await _kvGabung("ujian:jurnal:" + jadwalId, { [kl]: isi }); // digabung, tidak menimpa jurnal lain
+  return true;
+}
+// Absen Pulang mengawas tidak lagi ditolak karena jurnal kosong → jurnal diisi otomatis dulu
+setTimeout(() => {
+  const asli = window.juPulangMengawas; if (typeof asli !== "function" || asli._jo) return;
+  window.juPulangMengawas = async function (jadwalId, kunci) {
+    try { if (await amJurnalOtomatis(jadwalId, kunci)) toast("📋 Jurnal mengawas diisi otomatis (bisa diubah lewat tombol Jurnal)", "info"); } catch (e) { console.warn(e); }
+    return asli.apply(this, arguments);
+  };
+  window.juPulangMengawas._jo = true;
+}, 1200);
