@@ -40,7 +40,7 @@ const G2_MAIN_JALUR = function (isi, s) {
       <button class="g5-lewat" id="g5-lewat">🏃 Lewati Gerbang</button>
     </div>
     <div class="g5-opsi" ${arab ? 'dir="rtl"' : ""}>${s.urutanOpsi.map((asli, k) => `<button data-k="${k}" style="--w:${G2_WARNA[k % G2_WARNA.length]}"><b>${g2Huruf(s, k)}</b><span dir="auto">${fmt(s.o[asli])}${s.og && s.og[asli] ? gambarHTML(s.og[asli]) : ""}</span>${pgk ? `<em class="g5-bendera">🚩</em>` : ""}</button>`).join("")}</div>
-    <p class="g2-tip">${pgk ? "Ketuk jalur atau kartu jawaban (atau <b>A</b>/<b>D</b> lalu <b>S</b>) — boleh <b>lebih dari satu</b> (gerbangnya diberi 🚩). Lalu tekan <b>Lewati Gerbang</b>: tokoh melompat zig-zag melewati semua pilihanmu." : "Geser kiri/kanan (atau ketuk jalur/kartu, atau tombol <b>A</b>/<b>D</b>) untuk memilih jalur, lalu tekan <b>Lewati Gerbang</b>, geser ke atas, atau tombol <b>W</b>. Tidak ada batas waktu — baca soalnya dulu dengan tenang."}</p></div>`;
+    <p class="g2-tip">${pgk ? "Ketuk jalur atau kartu jawaban (atau <b>A</b>/<b>D</b> lalu <b>Spasi</b>; <b>S</b>/<b>↓</b> = kembali ke soal sebelumnya) — boleh <b>lebih dari satu</b> (gerbangnya diberi 🚩). Lalu tekan <b>Lewati Gerbang</b>: tokoh melompat zig-zag melewati semua pilihanmu." : "Geser kiri/kanan (atau ketuk jalur/kartu, atau tombol <b>A</b>/<b>D</b>) untuk memilih jalur, lalu tekan <b>Lewati Gerbang</b>, geser ke atas, atau tombol <b>W</b>. Tidak ada batas waktu — baca soalnya dulu dengan tenang."}</p></div>`;
 
   const cv = isi.querySelector("#g5-cv"), ctx = cv.getContext("2d"), tombolLewat = isi.querySelector("#g5-lewat");
   let Wc = 320, Hc = 260, dpr = 1;
@@ -373,7 +373,9 @@ const G2_MAIN_JALUR = function (isi, s) {
     const t = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (t === "ArrowLeft" || t === "ArrowRight" || t === "a" || t === "d") { e.preventDefault(); e.stopPropagation(); if (bolehUbah()) setLajur(L.lajur + (t === "ArrowRight" || t === "d" ? 1 : -1), true, true); }
     else if (t === "ArrowUp" || t === "w" || t === "Enter") { e.preventDefault(); e.stopPropagation(); lewat(); }
-    else if (t === "ArrowDown" || t === "s" || t === " ") { e.preventDefault(); e.stopPropagation(); if (bolehUbah()) { if (pgk) tandaiPgk(L.lajur); else setLajur(L.lajur, false, true); } }
+    // ↓ / S = kembali ke soal sebelumnya (animasi putar balik); Spasi = tandai/pilih jalur
+    else if (t === "ArrowDown" || t === "s") { e.preventDefault(); e.stopPropagation(); if (S.idx > 0 && typeof geser === "function") geser(-1); }
+    else if (t === " ") { e.preventDefault(); e.stopPropagation(); if (bolehUbah()) { if (pgk) tandaiPgk(L.lajur); else setLajur(L.lajur, false, true); } }
   }, true);
 };
 G2_MAIN.jalur = G2_MAIN_JALUR;
