@@ -78,6 +78,14 @@ async function pkaSimpanKeu(potongan) { PKA.keu = { ...PKA.keu, ...potongan }; a
 async function pkaBuka(tab) {
   if (!pkaBoleh()) { toast("Keuangan Paket A: khusus Admin, Bendahara, Penyelenggara, dan Kepala PKBM di ruang Paket A", "err"); return; }
   PKA.ym = PKA.ym || _pkaYm(); if (tab) PKA.tab = tab;
+  // di halaman Insentif Guru (ruang Paket A) tampil menyatu; selain itu sebagai layar penuh
+  const semat = document.getElementById("pka-sematan");
+  if (semat && semat.offsetParent !== null) {
+    if (!semat.querySelector("#pka-isi")) semat.innerHTML = `<div class="pka-kepala semat"><b>🧾 Insentif Tutor & Keuangan Paket A</b><input type="month" id="pka-bulan" class="input" onchange="PKA.ym=this.value;pkaGambar(true)"></div>
+      <div class="pka-tab" id="pka-tab"></div><div class="pka-isi" id="pka-isi"></div>`;
+    qs("pka-bulan").value = PKA.ym;
+    await pkaGambar(true); return;
+  }
   let el = document.getElementById("pka-layar");
   if (!el) {
     el = document.createElement("div"); el.id = "pka-layar";
@@ -492,22 +500,28 @@ async function pkaSimpanAtur() {
   } catch (e) { toast("Gagal: " + (e.message || e), "err"); }
 }
 
-// ── pintu masuk: tombol di halaman Insentif & JP (ruang Paket A) ──
+// ── halaman Insentif Guru di ruang Paket A: tabel JP lama disembunyikan, Insentif Tutor gaya SD tampil langsung ──
 (function () {
-  const pasang = () => {
-    const kartu = document.querySelector("#page-insentif .card"); if (!kartu || document.getElementById("pka-pintu")) return;
-    const b = document.createElement("div"); b.id = "pka-pintu"; b.style.display = "none";
-    b.innerHTML = `<button class="btn btn-accent" onclick="pkaBuka()">🧾 Keuangan Paket A · Insentif Tutor, SPP, Beban Yayasan</button>`;
-    kartu.parentNode.insertBefore(b, kartu);
+  const segar = () => {
+    const hal = document.getElementById("page-insentif"); if (!hal) return;
+    let semat = document.getElementById("pka-sematan");
+    if (!semat) { semat = document.createElement("div"); semat.id = "pka-sematan"; semat.style.display = "none"; hal.insertBefore(semat, hal.firstChild); }
+    const pakai = pkaBoleh();
+    [...hal.children].forEach((c) => { if (c !== semat) c.style.display = pakai ? "none" : ""; });
+    semat.style.display = pakai ? "" : "none";
+    if (!pakai) { semat.innerHTML = ""; PKA._semat = false; return; }
+    // gambar saat halaman sedang terlihat dan belum digambar
+    if (hal.offsetParent !== null && !PKA._semat) { PKA._semat = true; const b = qs("ins-bulan")?.value; if (b && !PKA.ym) PKA.ym = b; pkaBuka(); }
+    if (hal.offsetParent === null) PKA._semat = false;
   };
-  const segar = () => { pasang(); const b = document.getElementById("pka-pintu"); if (b) b.style.display = pkaBoleh() ? "" : "none"; };
-  setInterval(segar, 3000); setTimeout(segar, 800);
+  setInterval(segar, 1500); setTimeout(segar, 600);
 })();
 
 (function () {
   const s = document.createElement("style");
   s.textContent = `
-  #pka-pintu{margin-bottom:10px}#pka-pintu .btn{width:100%;justify-content:center}
+  #pka-sematan .pka-kepala.semat{border-radius:16px 16px 0 0;border:1px solid var(--border-soft)}#pka-sematan .pka-tab{border:1px solid var(--border-soft);border-top:none}
+  #pka-sematan .pka-isi{padding:12px 0 30px;overflow:visible}
   #pka-layar{position:fixed;inset:0;z-index:900;background:var(--bg,#f4f6fb);display:flex;flex-direction:column}
   .pka-kepala{display:flex;gap:10px;align-items:center;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--border-soft)}
   .pka-kepala b{font-size:15px;margin-right:auto}.pka-kepala input{width:auto;padding:6px 10px}.pka-tutup{border:none;background:var(--accent-soft);border-radius:10px;padding:6px 12px;cursor:pointer;font-size:15px}
