@@ -156,7 +156,11 @@ function ims2Presentasi(jenis) {
   const slideOrang = (o) => ({ nama: o.n, html: () => (jenis === "guru" ? _prsSlideGuru(T2, o.g) : _prsSlideMusyrif(T2, o.g)) });
   PRS.slide = [{ nama: "Ringkasan", html: () => _prsSlideRingkas(T2, judul) }, ...naik.map(slideOrang), ...turun.map(slideOrang),
     ...(tetap.length ? [{ nama: "Tidak Berubah", html: () => _prsSlideTetap(T2, tetap) }] : [])];
-  PRS.i = 0; PRS.judul = judul;
+  prsBuka(judul, PRS.slide);
+}
+// buka layar presentasi dengan daftar slide {nama, html()} — dipakai juga oleh Beban Yayasan Paket A
+function prsBuka(judul, slide) {
+  PRS.slide = slide; PRS.i = 0; PRS.judul = judul;
   closeModal();
   let el = document.getElementById("prs-layar"); if (el) el.remove();
   el = document.createElement("div"); el.id = "prs-layar";

@@ -115,7 +115,7 @@ function imrKartuKenaikan(acuan) {
   const { jatuh, tahunIni } = imrDataKenaikan(acuan);
   if (!jatuh.length && !tahunIni.length) return "";
   return `<div class="card imr-naik">
-    <div class="imr-naik-h"><span>📈</span><div><b>Kenaikan Berkala Gaji Pokok</b><small>Aturan: Rp 1.000.000 + Rp 200.000 tiap 2 tahun dari TMT · CPTY → PTY saat genap 2 tahun · kecuali Ketua Yayasan &amp; Honorer</small></div>
+    <div class="imr-naik-h"><span>📈</span><div><b>Kenaikan Berkala Gaji Pokok</b><small>Aturan: ${_imrRp(IMR.POKOK_AWAL)} + ${_imrRp(IMR.NAIK)} tiap ${IMR.TIAP_TAHUN} tahun dari TMT · CPTY → PTY saat genap ${IMR.TIAP_TAHUN} tahun · kecuali Ketua Yayasan &amp; Honorer</small></div>
       <button class="btn btn-ghost" onclick="imrSalinPesan()">📋 Salin Pesan untuk PJ &amp; Bendahara</button></div>
     ${jatuh.length ? `<div class="imr-naik-sub">Sudah waktunya disesuaikan (${jatuh.length})</div>${jatuh.map((x) => `<div class="imr-naik-baris"><b>${escapeHtml(x.nama)}</b><span>${_imrTeksMasa(x.a.masa)} · ${x.stKini || "-"} ${_imrRp(x.kini)} → <b>${x.a.status} ${_imrRp(x.a.pokok)}</b></span><button class="btn btn-sm btn-accent" onclick="imrTerapkan('${x.p.id}')">Terapkan</button></div>`).join("")}
       ${jatuh.length > 1 ? `<button class="btn btn-accent" style="margin-top:8px" onclick="imrTerapkanSemua()">✓ Terapkan Semua (${jatuh.length})</button>` : ""}` : ""}
@@ -144,7 +144,7 @@ async function imrTerapkanSemua() {
 }
 function imrSalinPesan() {
   const { jatuh, tahunIni } = imrDataKenaikan();
-  const teks = `Assalamu'alaikum warahmatullahi wabarakatuh.\n\nBerikut informasi KENAIKAN BERKALA GAJI POKOK (Rp 200.000 tiap 2 tahun dari TMT):\n\n`
+  const teks = `Assalamu'alaikum warahmatullahi wabarakatuh.\n\nBerikut informasi KENAIKAN BERKALA GAJI POKOK (${_imrRp(IMR.NAIK)} tiap ${IMR.TIAP_TAHUN} tahun dari TMT):\n\n`
     + (jatuh.length ? `Sudah waktunya disesuaikan:\n${jatuh.map((x, i) => `${i + 1}. ${x.nama} (${_imrTeksMasa(x.a.masa)}): ${x.a.status}, pokok ${_imrRp(x.kini)} menjadi ${_imrRp(x.a.pokok)}`).join("\n")}\n\n` : "")
     + (tahunIni.length ? `Akan naik:\n${tahunIni.map((x, i) => `${i + 1}. ${x.nama}: ${_imrTgl(x.a.berikut)}, pokok ${_imrRp(x.a.pokok)} menjadi ${_imrRp(x.a.pokokBerikut)}${x.a.status === "CPTY" ? " (menjadi PTY)" : ""}`).join("\n")}\n\n` : "")
     + `Mohon diperhatikan untuk penganggaran. Jazakumullahu khairan.`;

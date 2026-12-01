@@ -21,7 +21,9 @@ function ims2Muat(paksa) {
   if (!IMS2._muat || paksa) IMS2._muat = (async () => {
     try {
       const v = (await _kvAmbil("insentif:struktur", {})) || {};
-      IMS2.mulai = v.mulai || null; IMS2.selesai = !!v.selesai; IMS2.sembunyi = Array.isArray(v.sembunyi) ? v.sembunyi : [];
+      IMS2.mulai = v.mulai || null; IMS2.selesai = !!v.selesai;
+      // aturan kenaikan berkala gaji pokok per jenjang (Pengaturan); bila belum diatur tetap memakai bawaan
+      try { const ap = (await _kvAmbil("insentif:aturanPokok", {})) || {}; if (typeof IMR !== "undefined") { if (ap.awal) IMR.POKOK_AWAL = ap.awal; if (ap.naik) IMR.NAIK = ap.naik; if (ap.tiap) IMR.TIAP_TAHUN = ap.tiap; } } catch (e) {} IMS2.sembunyi = Array.isArray(v.sembunyi) ? v.sembunyi : [];
       // perbaikan: versi awal memasang "bulan depan" dari tanggal diterapkan. Diterapkan 1 Des 2026 → jadi Januari,
       // padahal yang dimaksud Desember. Bulan mulai = bulan saat diterapkan (bulan berjalan belum dibayarkan).
       if (v.selesai && v.diterapkan && v.mulai && !v.mulaiDiperbaiki) {
@@ -729,7 +731,7 @@ function ims2KurvaHidup() {
     const r = svg.getBoundingClientRect(), skala = r.width / svg.viewBox.baseVal.width;
     bantu.setAttribute("x1", t.x); bantu.setAttribute("x2", t.x); el.classList.add("aktif");
     svg.querySelectorAll(".titik").forEach((g, j) => g.classList.toggle("pilih", j === +i));
-    tip.innerHTML = `<small>${_ims2NamaBulan(t.k)}</small><b>${_imrRp(t.v)}</b>${t.d == null ? "" : `<span class="${t.d > 0 ? "naik" : t.d < 0 ? "turun" : ""}">${t.d > 0 ? "▲ +" : t.d < 0 ? "▼ −" : "● "}${t.d ? _imrRp(Math.abs(t.d)) : "tetap"}</span>`}<small>${t.n} orang · ketuk untuk rincian</small>`;
+    tip.innerHTML = `<small>${_ims2NamaBulan(t.k)}</small><b>${_imrRp(t.v)}</b>${t.d == null ? "" : `<span class="${t.d > 0 ? "naik" : t.d < 0 ? "turun" : ""}">${t.d > 0 ? "▲ +" : t.d < 0 ? "▼ −" : "● "}${t.d ? _imrRp(Math.abs(t.d)) : "tetap"}</span>`}<small>${t.ket || t.n + " orang"} · ketuk untuk rincian</small>`;
     tip.hidden = false;
     const lebarTip = tip.offsetWidth, px = t.x * skala, kiri = Math.min(Math.max(px - lebarTip / 2, 0), r.width - lebarTip);
     tip.style.left = kiri + "px"; tip.style.top = Math.max(t.y * skala - tip.offsetHeight - 16, 0) + "px";
