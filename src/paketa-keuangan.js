@@ -321,16 +321,19 @@ async function pkaSiswa() {
 }
 async function pkaHtmlSpp() {
   let siswa; try { siswa = await pkaSiswa(); } catch (e) { return `<div class="card empty-state">Gagal memuat siswa.</div>`; }
-  const belum = new Set(PKA.keu.belumBayar || []), tarif = PKA.atur.spp, n = siswa.length, bayar = n - siswa.filter((s) => belum.has(s.id)).length;
+  const belum = new Set(PKA.keu.belumBayar || []), tarif = PKA.atur.spp, n = siswa.length;
+  const isian = PKA.keu.bayarJumlah != null && PKA.keu.bayarJumlah !== "", bayar = isian ? Number(PKA.keu.bayarJumlah) : n - siswa.filter((s) => belum.has(s.id)).length, kurang = n - bayar;
   const kelas = (id) => (LOOKUP.kelas || []).find((k) => k.id === id)?.nama_kelas || "";
   return `<div class="pka-ringkas">
       <div><small>Siswa aktif</small><b>${n}</b></div><div><small>Tarif SPP</small><b>${_pkaRp(tarif)}</b></div>
-      <div><small>Sudah bayar</small><b class="hijau">${bayar}</b></div><div><small>Belum bayar</small><b class="merah">${n - bayar}</b></div>
+      <div><small>Membayar bulan ini</small><b class="hijau">${bayar}</b></div><div><small>${kurang >= 0 ? "Belum bayar" : "Bayar tunggakan"}</small><b class="${kurang >= 0 ? "merah" : "hijau"}">${Math.abs(kurang)}</b></div>
       <div><small>SPP masuk ${_pkaNamaBln(PKA.ym)}</small><b>${_pkaRp(bayar * tarif)}</b></div><div><small>Seharusnya</small><b>${_pkaRp(n * tarif)}</b></div>
     </div>
-    <div class="pka-sub">Semua siswa aktif dianggap <b>sudah bayar</b>. Centang nama yang <b>belum membayar</b> SPP bulan ini — tersimpan otomatis.</div>
+    <div class="card pka-spp-isi"><label class="pka-f"><span>Jumlah siswa yang membayar SPP ${_pkaNamaBln(PKA.ym)}</span><input class="input" inputmode="numeric" value="${isian ? bayar : ""}" placeholder="${bayar}" onchange="pkaSimpanKeu({bayarJumlah:this.value===''?null:_pkaN(this.value)}).then(()=>pkaGambar())"></label>
+      <div class="pka-sub">Lebih kecil dari ${n} siswa aktif = ada yang belum bayar. Lebih besar = ada yang membayar tunggakan bulan lalu.</div></div>
+    <details class="pka-nama"><summary>Tandai nama yang belum bayar (opsional)</summary>
     <input class="input" placeholder="🔍 Cari nama siswa" oninput="const q=this.value.toLowerCase();document.querySelectorAll('.pka-siswa label').forEach(l=>l.hidden=!l.textContent.toLowerCase().includes(q))" style="margin:8px 0">
-    <div class="pka-siswa">${siswa.map((s) => `<label class="${belum.has(s.id) ? "belum" : ""}"><input type="checkbox" ${belum.has(s.id) ? "checked" : ""} onchange="pkaTandaSpp('${s.id}',this.checked,this)"><span>${escapeHtml(s.nama)}</span><small>${escapeHtml(kelas(s.kelas_id))}</small></label>`).join("")}</div>`;
+    <div class="pka-siswa">${siswa.map((s) => `<label class="${belum.has(s.id) ? "belum" : ""}"><input type="checkbox" ${belum.has(s.id) ? "checked" : ""} onchange="pkaTandaSpp('${s.id}',this.checked,this)"><span>${escapeHtml(s.nama)}</span><small>${escapeHtml(kelas(s.kelas_id))}</small></label>`).join("")}</div></details>`;
 }
 async function pkaTandaSpp(id, belum, el) {
   const set = new Set(PKA.keu.belumBayar || []); belum ? set.add(id) : set.delete(id);
@@ -358,35 +361,41 @@ function pkaKombelSisa(R, m) {
     return s + (ada ? Math.max(0, hargaR - asli) * vol : 0);
   }, 0);
 }
+// jumlah satu baris pengeluaran: kolom Jumlah bila diisi, selain itu qty × harga
+const _pkaJml = (x) => (x && x.jumlah != null && x.jumlah !== "" && Number(x.jumlah) ? Number(x.jumlah) : (Number(x?.qty) || 0) * (Number(x?.harga) || 0));
 // hitung laporan satu bulan (dipakai tab Laporan & Beban Yayasan)
 async function pkaHitungBulan(ym, data) {
   const [t, m] = ym.split("-").map(Number);
   const bln = data ? data.bln : PKA.bln, keu = data ? data.keu : PKA.keu;
   const insentif = Object.values(bln || {}).filter((r) => r && r.aktif !== false).reduce((s, r) => s + pkaTotal(r), 0);
-  const siswa = PKA.siswa || [], belum = (keu.belumBayar || []).length, spp = Math.max(0, siswa.length - belum) * PKA.atur.spp;
+  // SPP: jumlah siswa yang membayar (diisi Bendahara); bila belum diisi = siswa aktif − nama yang ditandai belum bayar.
+  // Lebih dari jumlah siswa berarti ada yang membayar tunggakan bulan lalu.
+  const siswa = PKA.siswa || [], bayar = keu.bayarJumlah != null && keu.bayarJumlah !== "" ? Number(keu.bayarJumlah) : Math.max(0, siswa.length - (keu.belumBayar || []).length);
+  const belum = siswa.length - bayar, spp = bayar * PKA.atur.spp;
   const masukLain = Object.values(keu.masukLain || {}).reduce((s, x) => s + (Number(x?.n) || 0), 0);
-  const keluarArr = Object.values(keu.keluar || {}).filter(Boolean), keluar = keluarArr.reduce((s, x) => s + (Number(x.qty) || 0) * (Number(x.harga) || 0), 0);
-  const makan = keluarArr.filter((x) => x.kombel).reduce((s, x) => s + (Number(x.qty) || 0) * (Number(x.harga) || 0), 0);
+  const keluarArr = Object.values(keu.keluar || {}).filter(Boolean), keluar = keluarArr.reduce((s, x) => s + _pkaJml(x), 0);
+  const makan = keluarArr.filter((x) => x.kombel).reduce((s, x) => s + _pkaJml(x), 0);
+  const sumberLain = Object.values(keu.sumberLain || {}).reduce((s, x) => s + (Number(x?.n) || 0), 0);
   let honorBosp = 0, kombel = 0;
   try { const R = await pkaRkas(String(t)); honorBosp = R.tutor.reduce((s, i) => s + R.bulanan(i, m), 0); kombel = Math.min(makan, pkaKombelSisa(R, m)); } catch (e) {}
   const sisaUntukInsentif = spp + masukLain - keluar + kombel;
-  const yayasan = Math.max(0, insentif - honorBosp - sisaUntukInsentif);
-  return { ym, insentif, spp, belum, masukLain, keluar, makan, honorBosp, kombel, sisaUntukInsentif, yayasan, persen: insentif ? (yayasan / insentif) * 100 : 0 };
+  const yayasan = Math.max(0, insentif - honorBosp - sumberLain - sisaUntukInsentif);
+  return { ym, insentif, spp, bayar, sumberLain, belum, masukLain, keluar, makan, honorBosp, kombel, sisaUntukInsentif, yayasan, persen: insentif ? (yayasan / insentif) * 100 : 0 };
 }
 async function pkaHtmlLaporan() {
   try { await pkaSiswa(); } catch (e) {}
   if (!PKA.keu.keluar && pkaBoleh()) { const k = {}; PKA_KELUAR_BAWAAN.forEach(([ket, kombel], i) => (k["d" + i] = { ket, qty: 0, harga: 0, kombel })); PKA.keu.keluar = k; }
-  const H = await pkaHitungBulan(PKA.ym), keluar = Object.entries(PKA.keu.keluar || {}).filter(([, x]) => x), lain = Object.entries(PKA.keu.masukLain || {}).filter(([, x]) => x);
+  const H = await pkaHitungBulan(PKA.ym), keluar = Object.entries(PKA.keu.keluar || {}).filter(([, x]) => x), lain = Object.entries(PKA.keu.masukLain || {}).filter(([, x]) => x), sumber = Object.entries(PKA.keu.sumberLain || {}).filter(([, x]) => x);
   const inp = (path, k, v, lebar, rp) => `<input class="input" style="width:${lebar}" ${rp ? 'inputmode="numeric"' : ""} value="${rp ? (v ? Number(v).toLocaleString("id-ID") : "") : escapeHtml(v || "")}" onchange="pkaUbahKeu('${path}','${k}',this.value,${rp ? 1 : 0})">`;
   return `<div class="pka-lap">
     <div class="card"><div class="pka-bag">💰 Uang Masuk</div>
-      <div class="pka-lb"><span>Iuran SPP ${_pkaNamaBln(PKA.ym)} <small>${(PKA.siswa || []).length - H.belum} siswa × ${_pkaRp(PKA.atur.spp)} (atur di tab SPP)</small></span><b>${_pkaRp(H.spp)}</b></div>
+      <div class="pka-lb"><span>Iuran SPP ${_pkaNamaBln(PKA.ym)} <small>${H.bayar} siswa membayar × ${_pkaRp(PKA.atur.spp)}${H.belum > 0 ? ` · ${H.belum} belum bayar` : H.belum < 0 ? ` · ${-H.belum} bayar tunggakan` : ""} (atur di tab SPP)</small></span><b>${_pkaRp(H.spp)}</b></div>
       ${lain.map(([id, x]) => `<div class="pka-lb">${inp("masukLain", id + ".ket", x.ket, "60%")}${inp("masukLain", id + ".n", x.n, "130px", 1)}<button class="pka-x" onclick="pkaUbahKeu('masukLain','${id}',null)">✕</button></div>`).join("")}
       <button class="btn btn-sm btn-ghost" onclick="pkaUbahKeu('masukLain','b'+Date.now().toString(36)+'.ket','Pemasukan lain')">＋ Pemasukan lain</button>
     </div>
     <div class="card"><div class="pka-bag">🧾 Pengeluaran Operasional</div>
       <div class="pka-lb kepala"><span>Keterangan</span><span>Qty</span><span>Harga</span><span>Jumlah</span><span title="Ditutup sisa anggaran Kombel">Kombel</span><span></span></div>
-      ${keluar.map(([id, x]) => `<div class="pka-lb">${inp("keluar", id + ".ket", x.ket, "100%")}${inp("keluar", id + ".qty", x.qty, "60px", 1)}${inp("keluar", id + ".harga", x.harga, "110px", 1)}<b>${_pkaRp((x.qty || 0) * (x.harga || 0))}</b>
+      ${keluar.map(([id, x]) => `<div class="pka-lb">${inp("keluar", id + ".ket", x.ket, "100%")}${inp("keluar", id + ".qty", x.qty, "60px", 1)}${inp("keluar", id + ".harga", x.harga, "110px", 1)}<span class="pka-jml">${inp("keluar", id + ".jumlah", x.jumlah || (x.qty || 0) * (x.harga || 0), "120px", 1)}${x.jumlah && (x.qty || 0) * (x.harga || 0) && Number(x.jumlah) !== (x.qty || 0) * (x.harga || 0) ? `<small title="qty × harga">≠ ${_pkaRp((x.qty || 0) * (x.harga || 0))}</small>` : ""}</span>
         <input type="checkbox" ${x.kombel ? "checked" : ""} title="Makan siang / snack yang direncanakan ditutup Kombel" onchange="pkaUbahKeu('keluar','${id}.kombel',this.checked?1:0,1)"><button class="pka-x" onclick="pkaUbahKeu('keluar','${id}',null)">✕</button></div>`).join("")}
       <button class="btn btn-sm btn-ghost" onclick="pkaUbahKeu('keluar','k'+Date.now().toString(36)+'.ket','Pengeluaran baru')">＋ Pengeluaran</button>
       <div class="pka-lb tot"><span>Total pengeluaran</span><b>${_pkaRp(H.keluar)}</b></div>
@@ -396,8 +405,9 @@ async function pkaHtmlLaporan() {
       <div class="pka-lb"><span>SPP + pemasukan lain − pengeluaran</span><b>${_pkaRp(H.spp + H.masukLain - H.keluar)}</b></div>
       <div class="pka-lb"><span>Sisa anggaran Kombel untuk makan siang & snack <small>harga Draft RKAS − harga asli (⚙️ Pengaturan)</small></span><b>${H.kombel ? "+ " + _pkaRp(H.kombel) : "–"}</b></div>
       <div class="pka-lb"><span>Honor tutor dari BOSP <small>Draft RKAS ${PKA.ym.slice(0, 4)} · Honor Tutor</small></span><b>${H.honorBosp ? "− " + _pkaRp(H.honorBosp) : "–"}</b></div>
+      ${sumber.map(([id, x]) => `<div class="pka-lb pka-sumber">${inp("sumberLain", id + ".ket", x.ket, "100%")}${inp("sumberLain", id + ".n", x.n, "130px", 1)}<button class="pka-x" onclick="pkaUbahKeu('sumberLain','${id}',null)">✕</button></div>`).join("")}
+      <button class="btn btn-sm btn-ghost" onclick="pkaUbahKeu('sumberLain','s'+Date.now().toString(36)+'.ket','Dibayar dari sumber lain')" title="Bagian insentif yang dibayar dari sumber lain (mengurangi beban yayasan)">＋ Dibayar dari sumber lain</button>
       <div class="pka-lb besar"><span>Ditanggung Yayasan</span><b>${_pkaRp(H.yayasan)}<small>${H.persen.toLocaleString("id-ID", { maximumFractionDigits: 1 })}% dari insentif</small></b></div>
-      ${H.kombel ? `<div class="pka-awas">⚠️ Pemakaian sisa anggaran Kombel untuk makan siang harian perlu dipastikan ke Dinas (realisasi BOSP mengikuti nota asli; selisih biasanya menjadi SiLPA atau perlu revisi RKAS).</div>` : ""}
     </div></div>`;
 }
 async function pkaUbahKeu(bagian, jalur, nilai, angka) {
@@ -564,7 +574,9 @@ async function pkaSimpanAtur() {
   .pka-lb small{display:block;font-size:10.5px;color:var(--text-secondary)}.pka-lb b{text-align:right;white-space:nowrap}
   .pka-lb.tot{font-weight:800}.pka-lb.besar{font-size:15px;border-bottom:none;padding-top:8px}.pka-lb.besar b small{text-align:right}
   .pka-x{border:none;background:none;color:var(--bad,#b91c1c);cursor:pointer}
-  .pka-awas{margin-top:8px;padding:8px 12px;border-radius:10px;background:#fef3c7;font-size:11.5px}
+  .pka-jml{display:flex;flex-direction:column;align-items:flex-end}.pka-jml small{color:#b45309;font-size:10px}
+  .card .pka-lb.pka-sumber{grid-template-columns:minmax(0,1fr) 130px 30px}
+  .pka-spp-isi{max-width:420px;margin-bottom:10px}.pka-nama summary{cursor:pointer;font-weight:700;font-size:12.5px;margin:8px 0}
   .pka-tutor{display:flex;flex-direction:column;gap:4px}.pka-tutor>div{display:flex;gap:6px;align-items:center}.pka-tutor span{width:22px;color:var(--text-secondary);font-size:12px}
   @media (max-width:640px){.pka-isi{padding:10px 10px 40px}.pka-ringkas>div{min-width:calc(50% - 5px)}.card .pka-lb:has(input),.pka-lb.kepala{grid-template-columns:1fr 50px 90px;}.card .pka-lb:has(input) b,.pka-lb.kepala span:nth-child(n+4){display:none}}`;
   document.head.appendChild(s);
