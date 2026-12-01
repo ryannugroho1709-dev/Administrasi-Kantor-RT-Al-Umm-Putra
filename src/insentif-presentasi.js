@@ -170,7 +170,7 @@ function prsBuka(judul, slide) {
     <div class="prs-bawah"><button onclick="prsGeser(-1)" aria-label="Sebelumnya">‹</button><div class="prs-titik" id="prs-titik"></div><button onclick="prsGeser(1)" aria-label="Berikutnya">›</button></div>`;
   document.body.appendChild(el); document.body.style.overflow = "hidden";
   let x0 = null, y0 = null;
-  el.addEventListener("pointerdown", (e) => { x0 = e.clientX; y0 = e.clientY; });
+  el.addEventListener("pointerdown", (e) => { if (e.target.closest("input,select,textarea")) { x0 = null; return; } x0 = e.clientX; y0 = e.clientY; });
   el.addEventListener("pointerup", (e) => { if (x0 == null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null; if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.3) prsGeser(dx < 0 ? 1 : -1); });
   document.addEventListener("keydown", prsTombol);
   prsLayarPenuh(true);
@@ -192,6 +192,7 @@ function prsGeser(d) { const i = PRS.i + d; if (i < 0 || i >= PRS.slide.length) 
 function prsKe(i) { const d = i - PRS.i; if (!d) return; PRS.i = i; prsTampil(d); }
 function prsTombol(e) {
   if (!document.getElementById("prs-layar")) return;
+  if (e.target && e.target.closest && e.target.closest("input,select,textarea")) return; // sedang mengetik di uji coba
   if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); prsGeser(1); }
   else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); prsGeser(-1); }
   else if (e.key === "Home") prsKe(0);
@@ -234,7 +235,7 @@ function prsTutup() {
   @keyframes prsMasukKiri{from{opacity:0;transform:translateX(-60px)}to{opacity:1;transform:none}}
   @keyframes prsMuncul{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
   .prs-kepala small{display:block;color:#7dd3fc;font-size:clamp(12px,1.5vw,16px);letter-spacing:.12em;text-transform:uppercase}
-  .prs-kepala h1{margin:2px 0 14px;font-size:clamp(26px,4.4vw,52px);line-height:1.1;color:#f8fdff;text-shadow:0 0 24px rgba(56,189,248,.55);font-family:inherit}
+  .prs-kepala h1{overflow-wrap:anywhere;margin:2px 0 14px;font-size:clamp(26px,4.4vw,52px);line-height:1.1;color:#f8fdff;text-shadow:0 0 24px rgba(56,189,248,.55);font-family:inherit}
   .prs-ringkas-isi,.prs-orang-isi{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}
   .prs-orang-isi{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .prs-kolom{display:flex;flex-direction:column;gap:14px;min-width:0}

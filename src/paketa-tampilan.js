@@ -96,6 +96,7 @@ async function pkaHtmlYayasan() {
         <div><small>Operasional</small><b>${_pkaRp(R.keluar)}</b><em>${_pktP(_pktPersen(R.keluar, R.sppMasuk))} dari SPP</em></div>
         <div><small>SPP untuk insentif</small><b class="hijau">${_pkaRp(R.porsi.spp)}</b><em>${_pktP(_pktPersen(R.porsi.spp, R.insentif))} insentif</em></div>
         <div><small>Kekurangan → Yayasan</small><b class="merah">${_pkaRp(R.yayasan)}</b><em>${_pktP(R.persen)} insentif</em></div></div></div>
+    <div class="card pkt-kartu">${pktSimulasi(R)}</div>
     <div class="card pkt-kartu">${pktBagianSpp(R)}</div>
     <div class="card pkt-kartu">${pktBagianInsentif(R)}${pktBagianStatus(R)}</div>
     <div class="card pkt-kartu">${pktBagianOperasional(R)}</div>
@@ -126,12 +127,52 @@ async function pkaPresentasi() {
     { nama: "Kekurangan", html: () => `<div class="prs-orang pkt-gelap">${kepala(B, "Kekurangan yang Ditanggung Yayasan")}
       <div class="prs-orang-isi"><div class="prs-kolom"><div class="prs-kotak">${pktTumpuk("Insentif tutor ditutup oleh", R.insentif, [{ l: "SPP (setelah operasional)", v: R.porsi.spp, c: PKT_WARNA.spp }, { l: "Sisa anggaran Kombel", v: R.porsi.kombel, c: PKT_WARNA.kombel }, { l: "Honor tutor BOSP", v: R.porsi.bosp, c: PKT_WARNA.bosp }, { l: "Sumber lain", v: R.porsi.lain, c: PKT_WARNA.lain }, { l: "Yayasan", v: R.porsi.yayasan, c: PKT_WARNA.yayasan }])}</div></div>
       <div class="prs-kolom">${kotak("Ditanggung yayasan", R.yayasan, _pktP(R.persen) + " dari insentif", "besar")}</div></div></div>` },
+    { nama: "Uji Coba", html: () => `<div class="prs-orang pkt-gelap">${kepala(B, "Uji Coba: Bila Ada Sumber Dana Tambahan")}<div class="prs-kotak">${pktSimulasi(R)}</div></div>` },
   ];
   if (D.length > 1) s.push({ nama: "Tren", html: () => `<div class="prs-ringkas">${kepala("Tren", "Beban Yayasan dari Bulan ke Bulan")}
     <div class="prs-ringkas-isi"><div class="prs-kurva">${ims2Kurva(D.map((x) => ({ k: x.ym, v: x.yayasan, n: 0, ket: _pktP(x.persen) + " dari insentif" })), { lebar: Math.min(1100, Math.max(300, window.innerWidth - (window.innerWidth > 900 ? 420 : 60))), tinggi: window.innerWidth > 900 ? 300 : 230 })}</div>
     <div class="prs-angka">${D.slice(-4).map((x) => `<div class="prs-kotak"><small>${_pkaNamaBln(x.ym)}</small><b>${_pktP(x.persen)}</b><small>${_pkaRp(x.yayasan)}</small></div>`).join("")}</div></div></div>` });
   prsBuka("Beban Yayasan Paket A", s);
 }
+
+// ── 🧪 Uji coba: isi perkiraan sumber dana tambahan → langsung terlihat sisa yang ditanggung yayasan (tidak disimpan) ──
+const PKT_SIM = { kombel: null, bosp: null, lain: null };
+function pktSimulasi(R) {
+  PKT_SIM.R = R;
+  ["kombel", "bosp", "lain"].forEach((k) => { if (PKT_SIM[k] == null) PKT_SIM[k] = R.porsi[k] || 0; });
+  const isi = (k, l, ket, contoh) => `<div class="pkt-sim-baris"><div><b style="--c:${PKT_WARNA[k]}">${l}</b><small>${ket}</small></div>
+    <input class="input" inputmode="numeric" data-sim="${k}" value="${PKT_SIM[k] ? Number(PKT_SIM[k]).toLocaleString("id-ID") : ""}" placeholder="0" oninput="this.value=this.value.replace(/[^0-9]/g,'').replace(/\\B(?=(\\d{3})+(?!\\d))/g,'.');PKT_SIM.${k}=_pkaN(this.value);pktSimAtur(null,null,null,this)">
+    <input type="range" min="0" max="${Math.max(R.insentif - R.porsi.spp, 1000000)}" step="50000" value="${PKT_SIM[k] || 0}" data-sim-r="${k}" oninput="PKT_SIM.${k}=+this.value;pktSimAtur(null,null,null,this)" style="--c:${PKT_WARNA[k]}">
+    ${contoh ? `<button class="pkt-sim-cepat" onclick="${contoh.aksi}">${contoh.l}</button>` : ""}</div>`;
+  const vol = PKA.rkas?.volTutor || 10, harga = (PKA.rkas?.hargaTutor || []).find(Boolean) || 500000;
+  return `<div class="pkt-sim"><div class="pkt-tumpuk-h"><b>🧪 Uji Coba: bila ada sumber dana tambahan</b><button class="pkt-sim-cepat" onclick="pktSimAtur(0,0,0)">↺ Kosongkan</button></div>
+    <div class="pkt-ket" style="margin:-4px 0 10px">Isi perkiraan dana tambahan untuk melihat sisa yang harus ditanggung yayasan. Hanya hitungan, <b>tidak disimpan</b>.</div>
+    <div class="pkt-sim-grid"><div>
+      ${isi("kombel", "Sisa anggaran Kombel", "dipakai untuk uang makan & snack", null)}
+      ${isi("bosp", "Honor tutor BOSP", "dari Draft RKAS", { l: `${vol} × ${_pkaRp(harga)}`, aksi: `PKT_SIM.bosp=${vol * harga};pktSimAtur()` })}
+      ${isi("lain", "Sumber lain", "donatur, hibah, dll.", null)}
+    </div><div class="pkt-sim-hasil"></div></div></div>`;
+}
+// semua salinan (halaman & presentasi) ikut diperbarui; kotak yang sedang diketik tidak diganggu
+function pktSimAtur(a, b, c, sumber) {
+  if (a != null) { PKT_SIM.kombel = a; PKT_SIM.bosp = b; PKT_SIM.lain = c; }
+  ["kombel", "bosp", "lain"].forEach((k) => {
+    document.querySelectorAll(`[data-sim="${k}"]`).forEach((i) => { if (i !== sumber) i.value = PKT_SIM[k] ? Number(PKT_SIM[k]).toLocaleString("id-ID") : ""; });
+    document.querySelectorAll(`[data-sim-r="${k}"]`).forEach((x) => { if (x !== sumber) x.value = PKT_SIM[k] || 0; });
+  });
+  pktSimHitung();
+}
+function pktSimHitung() {
+  const R = PKT_SIM.R, semua = document.querySelectorAll(".pkt-sim-hasil"); if (!R || !semua.length) return;
+  const I = R.insentif; let sisa = I; const ambil = (v) => { const a = Math.max(0, Math.min(sisa, v || 0)); sisa -= a; return a; };
+  const p = { spp: ambil(R.sppBersih), kombel: ambil(PKT_SIM.kombel), bosp: ambil(PKT_SIM.bosp), lain: ambil(PKT_SIM.lain) }; p.yayasan = sisa;
+  const turun = R.yayasan - p.yayasan, persen = _pktPersen(p.yayasan, I);
+  const html = `<div class="pkt-sim-angka"><small>Yayasan menanggung</small><b>${_pkaRp(p.yayasan)}</b><span>${_pktP(persen)} dari insentif</span>
+      ${turun ? `<em class="${turun > 0 ? "hijau" : "merah"}">${turun > 0 ? "▼ berkurang" : "▲ bertambah"} ${_pkaRp(Math.abs(turun))} (${_pktP(Math.abs(_pktPersen(turun, I)))})</em>` : `<em>sama dengan sekarang (${_pktP(R.persen)})</em>`}</div>
+    ${pktTumpuk("Insentif tutor ditutup oleh", I, [{ l: "SPP (setelah operasional)", v: p.spp, c: PKT_WARNA.spp }, { l: "Sisa anggaran Kombel", v: p.kombel, c: PKT_WARNA.kombel }, { l: "Honor tutor BOSP", v: p.bosp, c: PKT_WARNA.bosp }, { l: "Sumber lain", v: p.lain, c: PKT_WARNA.lain }, { l: "Yayasan", v: p.yayasan, c: PKT_WARNA.yayasan }])}`;
+  semua.forEach((el) => (el.innerHTML = html));
+}
+setInterval(() => { if ([...document.querySelectorAll(".pkt-sim-hasil")].some((el) => !el.innerHTML)) pktSimHitung(); }, 400);
 
 // ── SPP: cincin persentase pembayaran di atas ──
 (function () {
@@ -255,7 +296,23 @@ async function pkaPresentasi() {
   #prs-layar .pkt-gelap .pkt-ket{color:#bae6fd;font-size:clamp(12px,1.2vw,15px)}#prs-layar .pkt-gelap .pkt-ket b{font-size:inherit;color:#fff;text-shadow:none}
   #prs-layar .pkt-gelap .pkt-status>div{background:rgba(125,211,252,.08)!important;color:#e0f2fe;border:1px solid rgba(125,211,252,.2)}#prs-layar .pkt-gelap .pkt-status b{font-size:clamp(18px,2vw,26px);color:#fff;text-shadow:none}
   #prs-layar .pkt-gelap .pkt-rinci{grid-template-columns:1fr}
-  @media (max-width:900px){.pkt-grid2{grid-template-columns:1fr}}
+  .pkt-sim-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:start}
+  .pkt-sim-baris{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--border-soft)}
+  .pkt-sim-baris b{display:flex;align-items:center;gap:6px;font-size:13px}.pkt-sim-baris b::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+  .pkt-sim-baris small{display:block;font-size:11px;color:var(--text-secondary)}
+  .pkt-sim-baris .input{text-align:right;font-variant-numeric:tabular-nums}
+  .pkt-sim-baris input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--c)}
+  .pkt-sim-cepat{border:1px solid var(--border-soft);background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:3px 10px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;justify-self:start}
+  .pkt-sim-angka{padding:14px 16px;border-radius:16px;margin-bottom:12px;color:#fff;background:linear-gradient(120deg,#881337,#e11d48)}
+  .pkt-sim-angka small{display:block;font-size:11px;opacity:.85;text-transform:uppercase;letter-spacing:.06em}.pkt-sim-angka b{display:block;font-size:clamp(22px,2.6vw,32px);font-variant-numeric:tabular-nums}
+  .pkt-sim-angka span{font-weight:700}.pkt-sim-angka em{display:inline-block;margin-left:8px;font-style:normal;font-weight:800;padding:2px 10px;border-radius:99px;background:rgba(255,255,255,.18)}
+  .pkt-sim-angka em.hijau{color:#bbf7d0!important}.pkt-sim-angka em.merah{color:#fecaca!important}
+  .pkt-sim-hasil .pkt-bar i{animation:none;width:var(--w);transition:width .35s ease}
+  #prs-layar .pkt-gelap .pkt-sim-baris b{color:#fff;font-size:clamp(13px,1.4vw,17px);text-shadow:none}#prs-layar .pkt-gelap .pkt-sim-baris small{color:#93c5fd}
+  #prs-layar .pkt-gelap .pkt-sim-baris .input{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(125,211,252,.35);font-size:clamp(13px,1.4vw,17px)}
+  #prs-layar .pkt-gelap .pkt-sim-angka b{color:#fff;text-shadow:none;font-size:clamp(26px,3.4vw,44px)}#prs-layar .pkt-gelap .pkt-sim-cepat{background:rgba(125,211,252,.12);color:#bae6fd;border-color:rgba(125,211,252,.35)}
+  #prs-layar .pkt-gelap .pkt-ket b{color:#fff}
+  @media (max-width:900px){.pkt-grid2,.pkt-sim-grid{grid-template-columns:1fr}}
   @media (max-width:640px){.pkt-alur .pkt-panah{display:none}.pkt-alur>div{min-width:calc(50% - 4px)}.pkt-angka{grid-template-columns:1fr 1fr}.pkt-judul h2{font-size:19px}.pkt-spp-hero{flex-wrap:wrap}}`;
   document.head.appendChild(s);
 })();
