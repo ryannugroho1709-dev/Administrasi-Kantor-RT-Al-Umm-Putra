@@ -10517,6 +10517,7 @@ async function gambarTabelNilai() {
       <div class="nl2-alat">
         ${pk.uh ? `<button class="nl2-btn" onclick="tambahKolomNilai('uh')"><span>＋</span>UH</button>` : ""}
         ${pk.tugas ? `<button class="nl2-btn" onclick="tambahKolomNilai('tugas')"><span>＋</span>Tugas</button>` : ""}
+        ${pk.uh && pk.tugas && typeof nlPindahNilai === "function" ? `<button class="nl2-btn" onclick="nlPindahNilai()" title="Pindahkan kolom nilai dari Tugas ke Ulangan Harian atau sebaliknya">⇄ Pindah Nilai</button>` : ""}
         ${pk.utsBisa && !pk.utsWajib ? `<label class="nl2-btn nl2-saklar"><input type="checkbox" id="nl-ada-uts" ${adaUTS ? "checked" : ""} onchange="toggleUTSNilai(this.checked)"/><i></i>UTS</label>` : ""}
         <button class="nl2-btn nl2-tempel" onclick="nlTempelNilai()" title="Tempel daftar nama & nilai dari WA / catatan / Excel">📋 Tempel Nilai</button>
         <details class="nl2-menu"><summary class="nl2-btn">📊 Excel ▾</summary><div><button onclick="unduhLegerNilai()">⬇️ Unduh leger (diisi di Excel)</button><label>⬆️ Unggah leger yang sudah diisi<input type="file" accept=".xlsx,.xls" hidden onchange="unggahLegerNilai(this)"/></label></div></details>
@@ -16303,6 +16304,7 @@ async function handleImportSiswa(evt) {
 <script src="src/insentif-rapi.js?v=7"></script>
 <script src="src/insentif-struktur.js?v=17"></script>
 <script src="src/insentif-presentasi.js?v=5"></script>
+<script src="src/nilai-pindah.js?v=1"></script>
 <script src="src/mengawas-plus.js?v=4"></script>
 <script src="src/nilai-tempel.js?v=4"></script>
 <script src="src/dapodik.js?v=2"></script>
