@@ -213,11 +213,15 @@
             }
           },
           {
-            id: "tafsir-amma", hari: 2, ikon: "lantern", tema: 8, motif: "kalam", motifOpt: { big: "عَمَّ يَتَسَاءَلُونَ", lbl: "تفسير جزء عمّ" }, jumlah: 12, siap: 0,
+            id: "tafsir-amma", hari: 2, ikon: "lantern", tema: 8, motif: "kalam", motifOpt: { big: "عَمَّ يَتَسَاءَلُونَ", lbl: "تفسير جزء عمّ" }, jumlah: 12, siap: 1,
             nama: { id: "Tafsir Juz 'Amma", ar: "تفسير جزء عمّ" },
             kitab: { id: "Tafsir Ibnu Katsir (Juz 'Amma)", ar: "تفسير ابن كثير" },
             penulis: { id: "Al-Hafizh Ibnu Katsir (w. 774 H)", ar: "الحافظ ابن كثير (ت ٧٧٤هـ)" },
-            dosen: { id: "Syaikh As-Sa'id az-Zu'aiqi", ar: "الشيخ السعيد الزعيقي" }
+            dosen: { id: "Syaikh As-Sa'id az-Zu'aiqi", ar: "الشيخ السعيد الزعيقي" },
+            tentang: {
+              id: "Tafsir **Juz 'Amma** ayat demi ayat dengan pegangan **Tafsir Ibnu Katsir**, dimulai dari **Surah An-Naba'**. Surah-surah di akhir mushaf umumnya **makkiyah**: menetapkan akidah — tauhid, kebangkitan, hisab, surga dan neraka — dan menyentuh hati. Setiap ayat dijelaskan dengan **ayat lain yang menafsirkannya**, hadits, dan perkataan sahabat serta tabi'in; perbedaan pendapat ahli tafsir disajikan beserta **pendapat yang dikuatkan Ibnu Katsir**, dan riwayat yang lemah ditandai.",
+              ar: "تفسير جزء عمّ آيةً آيةً من تفسير الحافظ ابن كثير مبتدئين بسورة النبأ؛ والسور في آخر المصحف يغلب عليها الطابع المكي من تقرير العقيدة والضرب على وتر القلوب، مع تفسير القرآن بالقرآن والسنة وأقوال السلف، وبيان الراجح عند ابن كثير."
+            }
           },
           {
             id: "sirah", hari: 3, ikon: "palm", tema: 9, motif: "sanad", motifOpt: { items: ["مكة", "الهجرة", "المدينة", "الغزوات", "الوفاة"], big: "السيرة النبوية", lbl: "الفصول في سيرة الرسول ﷺ" }, jumlah: 12, siap: 0,
