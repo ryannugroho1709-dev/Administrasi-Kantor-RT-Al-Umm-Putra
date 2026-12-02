@@ -213,7 +213,7 @@
             }
           },
           {
-            id: "tafsir-amma", hari: 2, ikon: "lantern", tema: 8, motif: "kalam", motifOpt: { big: "عَمَّ يَتَسَاءَلُونَ", lbl: "تفسير جزء عمّ" }, jumlah: 12, siap: 1,
+            id: "tafsir-amma", hari: 2, ikon: "lantern", tema: 8, motif: "kalam", motifOpt: { big: "عَمَّ يَتَسَاءَلُونَ", lbl: "تفسير جزء عمّ" }, jumlah: 12, siap: 2,
             nama: { id: "Tafsir Juz 'Amma", ar: "تفسير جزء عمّ" },
             kitab: { id: "Tafsir Ibnu Katsir (Juz 'Amma)", ar: "تفسير ابن كثير" },
             penulis: { id: "Al-Hafizh Ibnu Katsir (w. 774 H)", ar: "الحافظ ابن كثير (ت ٧٧٤هـ)" },
