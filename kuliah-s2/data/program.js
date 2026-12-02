@@ -202,7 +202,7 @@
             }
           },
           {
-            id: "wujuh", hari: 1, ikon: "prism", tema: 5, motif: "spektrum", motifOpt: { l1: "الوجوه", l2: "النظائر" }, jumlah: 12, siap: 10,
+            id: "wujuh", hari: 1, ikon: "prism", tema: 5, motif: "spektrum", motifOpt: { l1: "الوجوه", l2: "النظائر" }, jumlah: 12, siap: 12,
             nama: { id: "Al-Wujuh wan-Nazha'ir", ar: "الوجوه والنظائر" },
             kitab: { id: "Al-Wujuh wan-Nazha'ir fil-Qur'an al-'Azhim", ar: "الوجوه والنظائر في القرآن العظيم" },
             penulis: null,
