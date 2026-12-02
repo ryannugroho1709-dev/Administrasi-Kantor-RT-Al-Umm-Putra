@@ -202,11 +202,15 @@
             }
           },
           {
-            id: "wujuh", hari: 1, ikon: "prism", tema: 5, motif: "spektrum", motifOpt: { l1: "الوجوه", l2: "النظائر" }, jumlah: 12, siap: 0,
+            id: "wujuh", hari: 1, ikon: "prism", tema: 5, motif: "spektrum", motifOpt: { l1: "الوجوه", l2: "النظائر" }, jumlah: 12, siap: 1,
             nama: { id: "Al-Wujuh wan-Nazha'ir", ar: "الوجوه والنظائر" },
-            kitab: { id: "Al-Wujuh wan-Nazha'ir", ar: "الوجوه والنظائر" },
+            kitab: { id: "Al-Wujuh wan-Nazha'ir fil-Qur'an al-'Azhim", ar: "الوجوه والنظائر في القرآن العظيم" },
             penulis: null,
-            dosen: { id: "Dr. Sa'd Mu'awwadh", ar: "الدكتور سعد معوض" }
+            dosen: { id: "Dr. Sa'd Mu'awwadh", ar: "الدكتور سعد معوض" },
+            tentang: {
+              id: "Ilmu yang membahas **satu kata Al-Qur'an yang muncul di banyak tempat dengan lafazh dan harakat yang sama, tetapi maknanya berbeda-beda**. *Nazha'ir* adalah nama bagi lafazh, *wujuh* nama bagi makna. Mata kuliah ini dibuka dengan definisi, kedudukan ilmu ini dalam tafsir, dan kitab-kitabnya (dari **Muqatil bin Sulaiman** hingga **Ibnul Jauzi**), lalu membahas kata demi kata — seperti *al-huda* (17 wajah), *as-su'* (11 wajah), dan *al-fasad* (6 wajah) — masing-masing dengan ayat contohnya, sehingga mahasiswa terlatih **menentukan makna kata dari konteks ayat**.",
+              ar: "علم يبحث في اللفظ القرآني الواحد يرد في مواضع متعددة بلفظ واحد وحركة واحدة ويراد به في كل موضع معنى غير الآخر؛ فالنظائر اسم للألفاظ، والوجوه اسم للمعاني. تبدأ المادة بالتعريف ومكانة العلم من التفسير والمصنفات فيه، ثم تتناول الألفاظ لفظًا لفظًا مع شواهدها."
+            }
           },
           {
             id: "tafsir-amma", hari: 2, ikon: "lantern", tema: 8, motif: "kalam", motifOpt: { big: "عَمَّ يَتَسَاءَلُونَ", lbl: "تفسير جزء عمّ" }, jumlah: 12, siap: 0,
