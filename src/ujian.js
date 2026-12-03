@@ -115,6 +115,22 @@ function _ujBolehKelola(b) {
   const tingkat = _ujTingkatBank(b).map(Number);
   return (UJ.ajarSaya || []).some((a) => a.mapel_id === b.mapel_id && (!tingkat.length || tingkat.includes(parseInt(String(_ujNamaKelas(a.kelas_id)).replace(/\D/g, ""), 10))));
 }
+// Hak LIHAT bank & sesi: admin/kepala/TU melihat semua; guru hanya mapel yang ia ampu (jadwal aktif) + buatannya sendiri.
+// Dicocokkan ke jadwal (bukan ke pembuat), sehingga guru pengganti tetap melihat soal & sesi guru sebelumnya.
+const _ujLihatSemua = () => isAdmin() || (typeof isKepsekOrTU === "function" && isKepsekOrTU());
+const _ujLihatBank = (b) => !!b && (_ujLihatSemua() || _ujBolehKelola(b));
+function _ujLihatSesi(s) {
+  if (_ujLihatSemua() || (s.guru_id && s.guru_id === STATE.guruId)) return true;
+  const b = (UJ.bankSemua || UJ.bank || []).find((x) => x.id === s.bank_id);
+  return !!b && (b.dibuat_oleh === STATE.guruId || (UJ.ajarSaya || []).some((a) => a.mapel_id === b.mapel_id && a.kelas_id === s.kelas_id));
+}
+// "Ustadz Fulan" / "Ustadzah Fulanah" (ruang Putri = Ustadzah); sebutan yang sudah tertulis tidak diulang
+function _ujSebutGuru(id) {
+  const g = (LOOKUP.guruAll || []).find((x) => x.id === id); if (!g || !g.nama) return "";
+  if (/^(ustadz|ustadzah|ust\.?|ustz\.?)\s/i.test(g.nama)) return g.nama;
+  const pi = String(g.ruang || "").split(",")[0] === "Pi" || g.ruang_utama === "Pi";
+  return (pi ? "Ustadzah " : "Ustadz ") + g.nama;
+}
 function _ujTolakBukanMilik(b) {
   const pembuat = (LOOKUP.guruAll || []).find((g) => g.id === b?.dibuat_oleh);
   toast(`Soal ini milik ${pembuat ? pembuat.nama : "guru lain"}. Hanya pembuat, pengampu mapelnya, atau admin yang bisa mengubah/menghapus.`, "err");
@@ -212,12 +228,13 @@ async function ujMuat() {
     if (STATE.guruId && !isAdmin() && !UJ.ajarSaya) UJ.ajarSaya = await supa.from("jadwal_pelajaran").select("mapel_id,kelas_id").eq("guru_id", STATE.guruId).eq("aktif", true).then(unwrap).catch(() => []);
     const [bank, sesi] = await Promise.all([
       supa.from("ujian_bank").select("id,kode,mapel_id,tingkat,bab,judul,soal,skor_maksimal,updated_at,dibuat_oleh").order("tingkat").order("bab"),
-      supa.from("ujian_sesi").select("*").order("created_at", { ascending: false }).limit(60),
+      supa.from("ujian_sesi").select("*").order("created_at", { ascending: false }).limit(_ujLihatSemua() ? 60 : 400),
     ]);
     if (bank.error) throw bank.error;
     if (sesi.error) throw sesi.error;
-    UJ.bank = bank.data || [];
-    UJ.sesi = (sesi.data || []).filter((s) => isAdmin() || !s.guru_id || s.guru_id === STATE.guruId);
+    UJ.bankSemua = bank.data || [];
+    UJ.bank = UJ.bankSemua.filter(_ujLihatBank);
+    UJ.sesi = (sesi.data || []).filter(_ujLihatSesi).slice(0, 60);
     ujMuatUbah();
   } catch (e) {
     const m = `<div style="padding:14px;color:var(--danger,#c0392b);font-size:13px">⚠️ ${escapeHtml(_ujPesan(e))}</div>`;
@@ -259,7 +276,7 @@ function _ujGambarBank() {
     <div class="uj-item">
       <div class="uj-ikon">📘</div>
       <div style="flex:1;min-width:0"><b>${escapeHtml(b.judul)}</b>
-        <div class="uj-sub">${escapeHtml(_ujNamaMapelTampil(b))} · Kelas ${escapeHtml(_ujLabelKelasBank(b))} · Bab ${b.bab} · ${_ujJumlahSoal(b.soal)} soal${adaGambar ? " · 🖼️ bergambar" : ""} · → ${escapeHtml(_ujLabelJenis(b))}${pembuat ? ` · oleh ${escapeHtml(typeof _namaSingkatTopbar === "function" ? _namaSingkatTopbar(pembuat.nama) : pembuat.nama)}` : ""}</div></div>
+        <div class="uj-sub">${escapeHtml(_ujNamaMapelTampil(b))} · Kelas ${escapeHtml(_ujLabelKelasBank(b))} · Bab ${b.bab} · ${_ujJumlahSoal(b.soal)} soal${adaGambar ? " · 🖼️ bergambar" : ""} · → ${escapeHtml(_ujLabelJenis(b))}${pembuat ? ` · <span class="uj-oleh">✍️ Dibuat oleh <b>${escapeHtml(_ujSebutGuru(pembuat.id))}</b></span>` : ""}</div></div>
       <div class="uj-aksi">
         <button class="btn btn-accent btn-sm" onclick="ujBukaSesiModal('${b.id}')">▶ Buka sesi</button>
         ${_ujBolehKelola(b) ? `<button class="btn btn-sm uj-b-ungu" onclick="ujEditorBuka('${b.id}')" title="Ubah soal, kunci, gambar">✏️ Ubah</button>
@@ -275,13 +292,13 @@ function _ujGambarSesi() {
   const el = qs("uj-sesi"); if (!el) return;
   if (!UJ.sesi.length) { el.innerHTML = `<div class="uj-kosong">Belum ada sesi. Pilih bank soal di bawah lalu tekan <b>▶ Buka sesi</b>.</div>`; return; }
   el.innerHTML = `<div class="uj-daftar">${UJ.sesi.map((s) => {
-    const b = UJ.bank.find((x) => x.id === s.bank_id) || {};
+    const b = (UJ.bankSemua || UJ.bank).find((x) => x.id === s.bank_id) || {};
     const st = s.dibuka && UJ.statusSesi && UJ.statusSesi[s.id];
     const nKerja = st ? Object.values(st).filter((v) => v === "mengerjakan").length : 0, nKirim = st ? Object.values(st).length - nKerja : 0;
     return `<div class="uj-item ${s.dibuka ? "uj-hidup" : "uj-tutup"}">
       <div class="uj-ikon">${s.mode === "ujian" ? "📝" : "🎯"}${s.dibuka ? `<i class="uj-denyut"></i>` : ""}</div>
       <div style="flex:1;min-width:0"><b>${escapeHtml(b.judul || "Bank soal terhapus")}</b>
-        <div class="uj-sub">${escapeHtml(_ujNamaKelas(s.kelas_id))} · <span class="uj-lencana ${s.mode}">${s.mode === "ujian" ? "UJIAN" : "LATIHAN"}</span>${(() => { const g = UJ.gaya && UJ.gaya[s.id]; if (!g) return ""; const ut = typeof g === "object" ? g.gaya : g, n = typeof g === "object" && g.per ? Object.keys(g.per).length : 0; return (ut && UJ_GAYA[ut] ? ` · ${UJ_GAYA[ut][0]} ${UJ_GAYA[ut][1]}` : "") + (n ? ` · 🎮 ${n} game` : ""); })()}${s.durasi_menit ? ` · ${s.durasi_menit} mnt` : ""}${s.token ? ` · token <b>${escapeHtml(s.token)}</b>` : ""} · ${s.dibuka ? "<b style='color:var(--success,#1F8A5F)'>dibuka</b>" : "ditutup"}${s.dikirim_rapor_at ? " · ✅ sudah ke rapor" : ""}
+        <div class="uj-sub">${escapeHtml(_ujNamaKelas(s.kelas_id))} · <span class="uj-lencana ${s.mode}">${s.mode === "ujian" ? "UJIAN" : "LATIHAN"}</span>${(() => { const g = UJ.gaya && UJ.gaya[s.id]; if (!g) return ""; const ut = typeof g === "object" ? g.gaya : g, n = typeof g === "object" && g.per ? Object.keys(g.per).length : 0; return (ut && UJ_GAYA[ut] ? ` · ${UJ_GAYA[ut][0]} ${UJ_GAYA[ut][1]}` : "") + (n ? ` · 🎮 ${n} game` : ""); })()}${s.durasi_menit ? ` · ${s.durasi_menit} mnt` : ""}${s.token ? ` · token <b>${escapeHtml(s.token)}</b>` : ""} · ${s.dibuka ? "<b style='color:var(--success,#1F8A5F)'>dibuka</b>" : "ditutup"}${s.dikirim_rapor_at ? " · ✅ sudah ke rapor" : ""}${s.guru_id && _ujSebutGuru(s.guru_id) ? ` · <span class="uj-oleh">👤 Dibuka oleh <b>${escapeHtml(_ujSebutGuru(s.guru_id))}</b></span>` : ""}
         · ${new Date(s.created_at).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short" })}</div>
         ${st ? `<div class="uj-langsung"><span class="kerja">⏳ ${nKerja} mengerjakan</span><span class="kirim">✅ ${nKirim} sudah kirim</span></div>` : ""}</div>
       <div class="uj-aksi">
@@ -343,7 +360,7 @@ const _ujBolehSesi = (s) => isAdmin() || !s.guru_id || s.guru_id === STATE.guruI
 async function ujHapusSesi(id) {
   const s = UJ.sesi.find((x) => x.id === id); if (!s) return;
   if (!_ujBolehSesi(s)) { toast("Hanya guru yang membuka sesi ini atau admin yang bisa menghapusnya", "err"); return; }
-  const b = UJ.bank.find((x) => x.id === s.bank_id) || {};
+  const b = (UJ.bankSemua || UJ.bank).find((x) => x.id === s.bank_id) || {};
   let n = null;
   try { const { data } = await supa.rpc("ujian_status_kelas", { p_sesi: id }); n = Object.keys(data || {}).length; } catch (e) {}
   const ok = await konfirmasiTema(`Hapus sesi ${s.mode === "ujian" ? "UJIAN" : "LATIHAN"} "${escapeHtml(b.judul || "-")}" · ${escapeHtml(_ujNamaKelas(s.kelas_id))}?\n\n${n ? `🗑️ <b>${n} jawaban & nilai santri</b> ikut terhapus permanen dan tidak bisa dikembalikan.` : "Belum ada santri yang mengerjakan."}${s.dikirim_rapor_at ? "\n\n⚠️ Nilai sesi ini <b>sudah dikirim ke rapor</b>. Nilai di rapor tidak ikut terhapus — ubah di menu Input Nilai bila perlu." : ""}\n\nBank soalnya tetap ada dan bisa dibuka lagi kapan saja.`, { judul: "Hapus sesi", ikon: "🗑️", teksYa: "Hapus permanen" });
@@ -581,7 +598,7 @@ async function ujBukaRekap(sesiId) {
 }
 async function _ujMuatRekap(pin, diam) {
   const s = UJ.sesi.find((x) => x.id === UJ.rekapSesi); if (!s) return;
-  const b = UJ.bank.find((x) => x.id === s.bank_id) || { soal: [] };
+  const b = (UJ.bankSemua || UJ.bank).find((x) => x.id === s.bank_id) || { soal: [] };
   try {
     const [siswa, rows, kunci] = await Promise.all([
       apiGetSiswaByKelas(s.kelas_id),

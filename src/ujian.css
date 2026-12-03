@@ -8,6 +8,7 @@
 .uj-item.uj-tutup{opacity:.68}
 .uj-ikon{font-size:22px;width:30px;text-align:center}
 .uj-sub{font-size:11.5px;color:var(--text-secondary);line-height:1.6}
+.uj-oleh{white-space:nowrap;color:var(--primary,#0f5d4a)}.uj-oleh b{font-weight:700}
 .uj-aksi{display:flex;gap:6px;flex-wrap:wrap}
 .uj-kosong{padding:16px;text-align:center;font-size:12.5px;color:var(--text-secondary)}
 .uj-lencana{font-size:10px;font-weight:800;padding:2px 7px;border-radius:99px}
