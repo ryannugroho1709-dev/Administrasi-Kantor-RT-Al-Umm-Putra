@@ -924,7 +924,16 @@ table.simple-table td{padding:8px 10px;border-bottom:1px solid var(--border-soft
 #page-kaldik.kd-custom .kaldik-bulan-card{background:var(--kd-kartu-bg)!important;border:1px solid var(--kd-kartu-border)!important;border-radius:var(--kd-radius,12px)!important;box-shadow:0 6px 18px rgba(0,0,0,.08)!important;}
 #page-kaldik.kd-custom .kaldik-bulan-card::before,#page-kaldik.kd-custom .kaldik-bulan-card::after{content:var(--kd-ornamen,none);color:var(--kd-kartu-border);font-size:13px;top:6px;opacity:1;}
 #page-kaldik.kd-custom .kaldik-hari.ada-item{border-radius:var(--kd-sel-radius,8px);}
-@media (min-width:821px){#page-kaldik.kd-custom .kaldik-bulan-grid{grid-template-columns:var(--kd-kolom,repeat(3,1fr));}}
+@media (min-width:821px){#page-kaldik .kaldik-bulan-grid,#page-kaldik.kd-custom .kaldik-bulan-grid{grid-template-columns:var(--kd-kolom,repeat(3,1fr));}}
+#page-kaldik .kaldik-hari,#page-kaldik.kd-custom .kaldik-hari{font-size:var(--kd-angka-px,10px);}
+#page-kaldik .kaldik-legend-item{font-size:var(--kd-leg-px,9.5px);}#page-kaldik.kd-custom .kaldik-legend-item{font-size:var(--kd-leg-px,10.5px);}
+#page-kaldik .kaldik-swatch{font-size:calc(var(--kd-leg-px,10px) - 1px);}
+.kd-he{font-size:calc(var(--kd-leg-px,10px) - .5px);text-align:center;margin:6px 0 4px;padding:3px 6px;border-radius:6px;background:color-mix(in srgb,var(--kd-hari-bg,#1F8A5F) 14%,transparent);color:var(--kd-bulan-warna,var(--text-primary));}
+.kd-bln-tambahan{opacity:.92;border-style:dashed!important;}
+.kd-rekap table.kd-rk{width:100%;border-collapse:collapse;font-size:var(--kd-leg-px,10.5px);margin-top:6px;}.kd-rk td{padding:3px 6px;border-bottom:1px dashed color-mix(in srgb,currentColor 25%,transparent);}.kd-rk td:last-child{text-align:right;font-weight:800;}
+.kd-rk tfoot td{border-top:2px solid currentColor;border-bottom:none;font-weight:800;}.kd-rk .kd-rk-tb{opacity:.7;font-style:italic;}.kd-rk-ket{font-size:9px;opacity:.75;margin-top:6px;line-height:1.35;}
+#kd-identik .kd-id-saran{font-size:11px;margin:-4px 0 6px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;}#kd-identik i{display:inline-block;width:12px;height:12px;border-radius:3px;}
+#kd-identik .kd-id-chip{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;}#kd-identik .kd-id-chip button{display:flex;align-items:center;gap:4px;font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--border,#ddd);background:var(--card,#fff);cursor:pointer;max-width:100%;text-align:left;}
 #page-kaldik[data-kd-legenda="gabung"].kd-custom .kaldik-bulan-card .kaldik-legend{display:none;}
 .kd-motto{unicode-bidi:plaintext;text-align:center;margin:0 auto 14px;max-width:760px;padding:10px 18px;border-radius:14px;background:var(--kd-kartu-bg,#fff);border:1px dashed var(--kd-kartu-border,#ddd);color:var(--kd-bulan-warna,#333);font-family:var(--kd-font-legenda,inherit);font-size:13px;line-height:1.7;}
 .kd-legenda-gabung{margin-top:14px;padding:12px 16px;border-radius:var(--kd-radius,12px);background:var(--kd-kartu-bg,#fff);border:1px solid var(--kd-kartu-border,#ddd);}
@@ -9611,10 +9620,11 @@ async function renderKaldik() {
   grid.innerHTML = loadingHTML();
   try {
     KALDIK_CACHE = await apiGetKaldikSemua();
-    const bulanList = KALDIK_SEMESTER === "ganjil"
+    const bulanList = typeof _kdBulanList === "function" ? _kdBulanList(thnAwal, thnAkhir) : (KALDIK_SEMESTER === "ganjil"
       ? [[thnAwal, 7], [thnAwal, 8], [thnAwal, 9], [thnAwal, 10], [thnAwal, 11], [thnAwal, 12]]
-      : [[thnAkhir, 1], [thnAkhir, 2], [thnAkhir, 3], [thnAkhir, 4], [thnAkhir, 5], [thnAkhir, 6]];
-    grid.innerHTML = `<div class="kaldik-bulan-grid tema-${KALDIK_SEMESTER}">${bulanList.map(([y, m]) => renderMiniBulanKaldik(y, m)).join("")}</div>`;
+      : [[thnAkhir, 1], [thnAkhir, 2], [thnAkhir, 3], [thnAkhir, 4], [thnAkhir, 5], [thnAkhir, 6]]);
+    const rekapHE = typeof _kdKartuRekap === "function" ? _kdKartuRekap(bulanList) : "";
+    grid.innerHTML = `<div class="kaldik-bulan-grid tema-${KALDIK_SEMESTER}">${bulanList.map(([y, m]) => renderMiniBulanKaldik(y, m)).join("")}${rekapHE}</div>`;
     if (typeof _kdTambahan === "function") { _kdTerapkan(); _kdTambahan(grid); }
   } catch (e) { console.error(e); grid.innerHTML = `<div class="card empty-state">Gagal memuat kaldik.</div>`; }
 }
@@ -9860,21 +9870,25 @@ function renderMiniBulanKaldik(y, m, modeEkspor) {
     cells += `<div class="kaldik-hari${items.length ? " ada-item" : ""}${isMinggu && !items.length ? " minggu" : ""}${isHariIni ? " hari-ini" : ""}"${klik} style="${items.length ? `background:${bg};` : ""}" title="${items.map((i) => i.judul).join(", ")}">${d}</div>`;
   }
   const items = _itemBulanKaldik(y, m);
+  const grup = typeof _kdKelompokLegenda === "function" ? _kdKelompokLegenda(items) : items.map((it) => ({ it, semua: [it] }));
   const legend = items.length
-    ? `<div class="kaldik-legend">${items.map((it) => {
-        const berlangsung = !modeEkspor && hariIni && it.tanggal_mulai && it.tanggal_mulai <= hariIni && (!it.tanggal_selesai || it.tanggal_selesai >= hariIni);
+    ? `<div class="kaldik-legend">${grup.map(({ it, semua }) => {
+        const berlangsung = !modeEkspor && hariIni && semua.some((x) => x.tanggal_mulai && x.tanggal_mulai <= hariIni && (!x.tanggal_selesai || x.tanggal_selesai >= hariIni));
         const awalBln = `${y}-${String(m).padStart(2, "0")}-01`, akhirBln = `${y}-${String(m).padStart(2, "0")}-${String(jumlahHari).padStart(2, "0")}`;
-        const d1 = +String(it.tanggal_mulai < awalBln ? awalBln : it.tanggal_mulai).slice(8, 10), d2 = +String(!it.tanggal_selesai ? d1 : it.tanggal_selesai > akhirBln ? akhirBln : it.tanggal_selesai).slice(8, 10);
+        const rentang = semua.map((x) => { const a = +String(x.tanggal_mulai < awalBln ? awalBln : x.tanggal_mulai).slice(8, 10), b = +String(!x.tanggal_selesai ? a : x.tanggal_selesai > akhirBln ? akhirBln : x.tanggal_selesai).slice(8, 10); return [a, b]; }).sort((p, q) => p[0] - q[0]);
+        const d1 = rentang[0][0], d2 = rentang.length > 1 ? 0 : rentang[0][1];
+        const tglTeks = rentang.map(([a, b]) => b && b !== a ? a + "–" + b : a).join(", ");
         const c = typeof _kdWarnaItem === "function" ? _kdWarnaItem(it) : (it.warna || "#93C5FD");
         if ((typeof _kdOpsi === "function" ? _kdOpsi("legenda") : "titik") === "titik") return `<div class="kaldik-legend-item${berlangsung ? " berlangsung" : ""}"><span class="kaldik-dot" style="background:${c}"></span>${it.judul}${berlangsung ? " • sedang berlangsung" : ""}</div>`;
-        return `<div class="kaldik-legend-item${berlangsung ? " berlangsung" : ""}"><span class="kaldik-swatch" style="background:linear-gradient(135deg,${c},color-mix(in srgb,${c} 50%,#fff))">${d1}${d2 && d2 !== d1 ? "–" + d2 : ""}</span><span>${it.judul}${berlangsung ? " • sedang berlangsung" : ""}</span></div>`;
+        return `<div class="kaldik-legend-item${berlangsung ? " berlangsung" : ""}"><span class="kaldik-swatch" style="background:linear-gradient(135deg,${c},color-mix(in srgb,${c} 50%,#fff))">${tglTeks}</span><span>${it.judul}${berlangsung ? " • sedang berlangsung" : ""}</span></div>`;
       }).join("")}</div>`
     : "";
   const warnaBulan = KALDIK_WARNA_BULAN[m] || "#D4AF6A";
-  return `<div class="kaldik-bulan-card" style="border-color:${warnaBulan};box-shadow:0 0 0 1px ${warnaBulan}55, 0 0 0 4px ${warnaBulan}22, 4px 4px 10px var(--neu-dark), -4px -4px 10px var(--neu-light);">
+  return `<div class="kaldik-bulan-card${typeof _kdBulanTambahan === "function" && _kdBulanTambahan(y, m) ? " kd-bln-tambahan" : ""}" style="border-color:${warnaBulan};box-shadow:0 0 0 1px ${warnaBulan}55, 0 0 0 4px ${warnaBulan}22, 4px 4px 10px var(--neu-dark), -4px -4px 10px var(--neu-light);">
     <div class="kaldik-bulan-judul">${(typeof _kdOpsi === "function" ? _kdOpsi("judulBulan") : "ikon") !== "ikon" ? `<span class="kb-bln">${NAMA_BULAN_KALDIK[m]}</span><span class="kb-thn">${y}</span>` : `🌙 ${NAMA_BULAN_KALDIK[m]} ${y}`}</div>
     <div class="kaldik-hari-header">${HARI_MINI_KALDIK.map((h) => `<div>${h}</div>`).join("")}</div>
     <div class="kaldik-hari-grid">${cells}</div>
+    ${typeof _kdBarisHE === "function" ? _kdBarisHE(y, m) : ""}
     ${legend}
   </div>`;
 }
@@ -9895,7 +9909,7 @@ function klikTanggalKaldik(tglStr) {
           <button class="btn btn-outline" style="padding:4px 8px;font-size:10px;" onclick="hapusKaldikItem('${it.id}')" title="${t("hapus")}">🗑️</button>
         </div>
       </div>`).join("")}</div>` : ""}
-    <div class="field"><label class="form-label">${t("judulKolom")}</label><input id="kd-judul" class="input" placeholder="mis. Libur Hari Raya / Ujian Semester"/></div>
+    <div class="field"><label class="form-label">${t("judulKolom")}</label><input id="kd-judul" class="input" autocomplete="off" placeholder="mis. Libur Hari Raya / Ujian Semester"/></div>
     <div style="display:flex;gap:10px;">
       <div class="field" style="flex:1"><label class="form-label">${t("tanggalMulaiKolom")}</label><input type="date" id="kd-mulai" class="input" value="${tglStr}"/></div>
       <div class="field" style="flex:1"><label class="form-label">${t("tanggalSelesaiKolom")}</label><input type="date" id="kd-selesai" class="input" value="${tglStr}"/></div>
@@ -9911,9 +9925,11 @@ function klikTanggalKaldik(tglStr) {
       </div>
       <div class="field"><label class="form-label">Warna</label><input type="color" id="kd-warna" value="${_warnaAcakKaldik()}" style="width:56px;height:38px;padding:2px;"/></div>
     </div>
+    <div id="kd-identik"></div>
     <div class="field"><label class="form-label">${t("keteranganOpsional")}</label><textarea id="kd-ket" class="input" rows="2"></textarea></div>
     <button class="btn btn-accent" style="width:100%" id="kd-simpan-btn" onclick="simpanKaldikManual()" data-i18n="simpan">Simpan</button>
   `);
+  if (typeof _kdFormAgenda === "function") _kdFormAgenda(tglStr);
 }
 
 function editKaldikItem(id, tglStr) {
@@ -9944,7 +9960,14 @@ async function simpanKaldikManual() {
       warna: qs("kd-warna").value, keterangan: qs("kd-ket").value.trim() || null,
     };
     if (KALDIK_EDIT_ID) row.id = KALDIK_EDIT_ID;
+    let gabung = false;
+    if (typeof _kdCekKembar === "function") {
+      const hasil = _kdCekKembar(row);
+      if (!hasil) { toast("Agenda yang sama sudah ada di tanggal itu, tidak ditambah lagi", "ok"); return; }
+      gabung = !!hasil._gabung; delete hasil._gabung; Object.assign(row, hasil);
+    }
     await apiSimpanKaldikItem(row);
+    if (gabung) toast("Agenda yang sama digabung jadi satu rentang tanggal", "ok");
     KALDIK_EDIT_ID = null;
     closeModal(); toast(t("jurnalTersimpan"), "ok");
     await renderKaldik();
@@ -10132,10 +10155,11 @@ async function eksporKaldikJPG(ukuran) {
   const gridHtmlAsli = gridEl.innerHTML;
   try {
     const { awal: thnAwal, akhir: thnAkhir, val: tahunAjaran } = _tahunAjaranKaldik();
-    const bulanList = KALDIK_SEMESTER === "ganjil"
+    const bulanList = typeof _kdBulanList === "function" ? _kdBulanList(thnAwal, thnAkhir) : (KALDIK_SEMESTER === "ganjil"
       ? [[thnAwal, 7], [thnAwal, 8], [thnAwal, 9], [thnAwal, 10], [thnAwal, 11], [thnAwal, 12]]
-      : [[thnAkhir, 1], [thnAkhir, 2], [thnAkhir, 3], [thnAkhir, 4], [thnAkhir, 5], [thnAkhir, 6]];
-    gridEl.innerHTML = `<div class="kaldik-bulan-grid tema-${KALDIK_SEMESTER}">${bulanList.map(([y, m]) => renderMiniBulanKaldik(y, m, true)).join("")}</div>`;
+      : [[thnAkhir, 1], [thnAkhir, 2], [thnAkhir, 3], [thnAkhir, 4], [thnAkhir, 5], [thnAkhir, 6]]);
+    const rekapHE = typeof _kdKartuRekap === "function" ? _kdKartuRekap(bulanList) : "";
+    gridEl.innerHTML = `<div class="kaldik-bulan-grid tema-${KALDIK_SEMESTER}">${bulanList.map(([y, m]) => renderMiniBulanKaldik(y, m, true)).join("")}${rekapHE}</div>`;
     if (typeof _kdTambahan === "function") _kdTambahan(gridEl);
     await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -16280,7 +16304,7 @@ async function handleImportSiswa(evt) {
 <script src="src/pengumuman-isi.js?v=1"></script>
 <script src="src/kesimpulan.js?v=4"></script>
 <script src="src/profil.js?v=7"></script>
-<script src="src/kaldik-desain.js?v=7"></script>
+<script src="src/kaldik-desain.js?v=8"></script>
 <script src="src/nilai-uraian.js?v=1"></script>
 <script src="src/ujian.js?v=36"></script>
 <script src="src/ujian-editor.js?v=19"></script>

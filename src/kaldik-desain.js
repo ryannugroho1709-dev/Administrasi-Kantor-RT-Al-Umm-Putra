@@ -62,7 +62,8 @@ function _kdTerapkan() {
   // Tahap 2: ornamen sudut, bentuk sel, jumlah kolom, posisi keterangan, filter foto kop
   set("--kd-ornamen", custom && d.ornamen && d.ornamen !== "none" ? JSON.stringify(d.ornamen) : "");
   set("--kd-sel-radius", custom && d.bentukSel ? ({ kotak: "2px", bulat: "8px", lingkaran: "50%" }[d.bentukSel]) : "");
-  set("--kd-kolom", custom && d.kolom ? "repeat(" + d.kolom + ",1fr)" : "");
+  set("--kd-kolom", d.kolom ? "repeat(" + d.kolom + ",1fr)" : "");
+  set("--kd-angka-px", d.ukuranAngka ? d.ukuranAngka + "px" : ""); set("--kd-leg-px", d.ukuranLegenda ? d.ukuranLegenda + "px" : "");
   pg.dataset.kdLegenda = _kdOpsi("posLegenda") || "bulan";
   const hd = document.getElementById("kaldik-header");
   if (hd) {
@@ -105,6 +106,14 @@ function _kdGambarPanel() {
       <div class="kd-sec">⭐ Template saya</div>
       <div class="kd-tpl">${_KD_TEMPLATE.length ? _KD_TEMPLATE.map((tp) => `<div class="kd-tpl-i"><button type="button" onclick="_kdPakaiTemplate('${tp.id}')" style="--a:${tp.d.halBg || "#e5e7eb"};--b:${tp.d.hariBg || "#2563eb"}"><i></i><span>${escapeHtml(tp.nama)}</span></button><button type="button" class="kd-tpl-x" title="Hapus template" onclick="_kdHapusTemplate('${tp.id}')">✕</button></div>`).join("") : `<p class="kd-ket">Belum ada. Simpan desain yang Anda suka supaya bisa dipakai lagi tahun depan.</p>`}</div>
       <div class="kd-baris"><button type="button" class="btn btn-ghost" onclick="_kdSimpanTemplate()">⭐ Simpan desain ini sebagai template</button><button type="button" class="btn btn-ghost" onclick="_kdSalinSemester()">📋 Salin dari Semester ${smt === "genap" ? "Ganjil" : "Genap"}</button></div>
+      <div class="kd-sec">📅 Isi & Ukuran Kalender</div>
+      <label class="kd-f"><span>Ukuran angka tanggal: <b>${d.ukuranAngka ?? 10}px</b></span><input type="range" min="8" max="22" data-k="ukuranAngka" value="${d.ukuranAngka ?? 10}"/></label>
+      <label class="kd-f"><span>Ukuran tulisan keterangan: <b>${d.ukuranLegenda ?? 10}px</b></span><input type="range" min="8" max="16" data-k="ukuranLegenda" value="${d.ukuranLegenda ?? 10}"/></label>
+      ${smt === "genap" ? pilih("tujuhBulan", "Jumlah bulan tampil", [["ya", "7 bulan (Januari–Juli)"], ["tidak", "6 bulan (Januari–Juni)"]]) : ""}
+      ${pilih("kolom", "Susunan bulan (layar lebar & ekspor)", [["3", "3 per baris (3 + 3 + 2)"], ["4", "4 per baris (4 + 4) — cocok untuk 7 bulan + rekap"], ["2", "2 per baris (2 × 4)"]])}
+      ${pilih("hariSekolah", "Hari sekolah", [["6", "Senin–Sabtu"], ["5", "Senin–Jumat"]])}
+      <label class="kd-cek"><input type="checkbox" data-k="tampilHE"${d.tampilHE !== false ? " checked" : ""}/> Tampilkan jumlah hari efektif (per bulan & rekap semester)</label>
+      <p class="kd-ket">Hari efektif = hari sekolah dikurangi tanggal berjenis Libur. Minggu selalu libur.</p>
       ${asli ? `<p class="kd-ket">Tema "Bawaan Aplikasi" memakai tampilan asli. Pilih tema lain untuk mengatur font & warna.</p>` : `
       <div class="kd-sec">🔤 Huruf</div>
       ${pilihFont("fontBesar", "Judul besar \"Semester\"")}${pilihFont("fontSkrip", "Tulisan sambung (Ganjil/Genap)", skrip)}${pilihFont("fontBulan", "Nama bulan")}${pilihFont("fontAngka", "Angka tanggal")}${pilihFont("fontLegenda", "Keterangan kegiatan")}
@@ -119,7 +128,6 @@ function _kdGambarPanel() {
       <div class="kd-sec">✨ Hiasan & tata letak</div>
       ${pilih("ornamen", "Ornamen sudut kartu", [["none", "Tanpa ornamen"], ["✦", "✦ Bintang"], ["❀", "❀ Bunga"], ["۞", "۞ Bintang Islami"], ["✿", "✿ Bunga kecil"], ["☾", "☾ Bulan sabit"], ["❖", "❖ Wajik"]])}
       ${pilih("bentukSel", "Bentuk tanggal kegiatan", [["bulat", "Membulat"], ["kotak", "Kotak tegas"], ["lingkaran", "Lingkaran"]])}
-      ${pilih("kolom", "Bulan per baris (layar lebar)", [["3", "3 bulan"], ["2", "2 bulan"], ["4", "4 bulan"]])}
       ${pilih("posLegenda", "Letak keterangan kegiatan", [["bulan", "Di bawah tiap bulan"], ["gabung", "Digabung di bawah kalender"]])}
       ${pilih("filterFoto", "Filter foto kop", [["tanpa", "Asli"], ["gelap", "Lebih gelap"], ["terang", "Lebih terang"], ["sepia", "Hangat (sepia)"], ["hitamputih", "Hitam-putih"], ["duotone", "Duotone warna pita"]])}
       <div class="kd-sec">✍️ Teks bebas</div>
@@ -169,7 +177,7 @@ function _kdPratinjau(k) {
   if (k === "ttdTampil" || k === "warnaJenisAktif") _kdGambarPanel();
   if (k === "warnaJenisAktif") { clearTimeout(_kdTRender); _kdTRender = setTimeout(() => renderKaldik(), 120); return; }
   if (["posLegenda", "teksMotto", "ttdTampil", "ttdKota", "ttdJabatan", "ttdNama"].includes(k)) { _kdTambahan(document.getElementById("kaldik-grid")); return; }
-  if (!k || ["judulBulan", "sel", "legenda", "judulSmt"].includes(k)) { clearTimeout(_kdTRender); _kdTRender = setTimeout(() => renderKaldik(), 120); }
+  if (!k || ["judulBulan", "sel", "legenda", "judulSmt", "tujuhBulan", "hariSekolah", "tampilHE"].includes(k)) { clearTimeout(_kdTRender); _kdTRender = setTimeout(() => renderKaldik(), 120); }
 }
 function _kdPilihTema(k) {
   _kdCatatRiwayat();
@@ -295,7 +303,7 @@ function _kdBingkaiUkuran(kanvas, ukuran, latar) {
 // ── Saran lanjutan: warna per jenis, geser lebar panel, pratinjau penuh, bingkai ekspor, palet, pipet, kode, versi ──
 function _kdWarnaItem(it) {
   const d = _kdAktif();
-  if (d && d.tema && d.tema !== "asli" && d.warnaJenisAktif) return (d.warnaJenis || {})[it.jenis] || KD_WARNA_JENIS[it.jenis] || it.warna || "#93C5FD";
+  if (d && d.tema && d.tema !== "asli" && d.warnaJenisAktif && !_kdWarnaPilihan(it)) return (d.warnaJenis || {})[it.jenis] || KD_WARNA_JENIS[it.jenis] || it.warna || "#93C5FD";
   return it.warna || "#93C5FD";
 }
 function _kdPasangGeser(h) {
@@ -383,3 +391,132 @@ function _kdPulihkanVersi(i) {
   toast("Versi " + new Date(v.t).toLocaleDateString("id-ID") + " dipulihkan — tekan Simpan untuk menetapkan", "info");
 }
 addEventListener("resize", () => { if (_KD_BINGKAI) { clearTimeout(window._kdTB); window._kdTB = setTimeout(_kdGambarBingkai, 200); } });
+
+// ============================================================
+//  Tambahan Des 2026: hari efektif, 7 bulan (Juli ikut tampil), ukuran huruf,
+//  warna identik (belajar dari kebiasaan), anti-agenda kembar.
+// ============================================================
+// Daftar bulan semester. Genap: Jan–Jun + Juli (awal TA baru) bila opsi tujuhBulan tidak dimatikan.
+function _kdBulanList(thnAwal, thnAkhir) {
+  if (_kdSemester() === "ganjil") return [7, 8, 9, 10, 11, 12].map((m) => [thnAwal, m]);
+  const l = [1, 2, 3, 4, 5, 6].map((m) => [thnAkhir, m]);
+  if (_kdOpsi("tujuhBulan") !== "tidak") l.push([thnAkhir, 7]);
+  return l;
+}
+function _kdBulanTambahan(y, m) { return _kdSemester() === "genap" && m === 7; }
+// Hari efektif = hari sekolah (Sen–Sab / Sen–Jum) yang tidak tertutup kegiatan berjenis Libur
+function _kdHariEfektif(y, m) {
+  const n = new Date(y, m, 0).getDate(), lima = String(_kdOpsi("hariSekolah")) === "5";
+  let jml = 0;
+  for (let d = 1; d <= n; d++) {
+    const w = new Date(y, m - 1, d).getDay();
+    if (w === 0 || (lima && w === 6)) continue;
+    const tgl = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    if ((KALDIK_CACHE || []).some((it) => it.jenis === "libur" && it.tanggal_mulai <= tgl && (it.tanggal_selesai || it.tanggal_mulai) >= tgl)) continue;
+    jml++;
+  }
+  return jml;
+}
+function _kdTampilHE() { return _kdOpsi("tampilHE") !== false; }
+function _kdBarisHE(y, m) {
+  if (!_kdTampilHE()) return "";
+  return `<div class="kd-he">Hari Efektif: <b>${_kdHariEfektif(y, m)}</b> hari${_kdBulanTambahan(y, m) ? " · awal tahun ajaran baru" : ""}</div>`;
+}
+// Kartu rekap (mengisi sel kosong terakhir di grid → 7 bulan + rekap = 8 kotak, rapi 4×2 atau 2×4)
+function _kdKartuRekap(bulanList) {
+  if (!_kdTampilHE()) return "";
+  const NB = typeof NAMA_BULAN_KALDIK !== "undefined" ? NAMA_BULAN_KALDIK : {};
+  let total = 0;
+  const baris = bulanList.map(([y, m]) => { const h = _kdHariEfektif(y, m), tb = _kdBulanTambahan(y, m); if (!tb) total += h; return `<tr${tb ? ' class="kd-rk-tb"' : ""}><td>${NB[m] || m} ${y}${tb ? " *" : ""}</td><td>${h}</td></tr>`; }).join("");
+  const ket = String(_kdOpsi("hariSekolah")) === "5" ? "Senin–Jumat" : "Senin–Sabtu";
+  return `<div class="kaldik-bulan-card kd-rekap"><div class="kaldik-bulan-judul"><span class="kb-bln">Hari Efektif</span></div>
+    <table class="kd-rk"><tbody>${baris}</tbody><tfoot><tr><td>Jumlah Semester</td><td>${total}</td></tr></tfoot></table>
+    <div class="kd-rk-ket">Dihitung ${ket}, dikurangi tanggal berjenis Libur.${bulanList.some(([y, m]) => _kdBulanTambahan(y, m)) ? " * Juli tidak ikut jumlah semester ini." : ""}</div></div>`;
+}
+
+// ── Warna identik: dipelajari dari warna yang paling sering Anda pakai untuk agenda yang sama ──
+const KD_IDENTIK_BAWAAN = [
+  [/libur|cuti|hari raya|idul|tahun baru|maulid|isra|muharram|kemerdekaan|natal|imlek|waisak|nyepi/i, "#EF4444"],
+  [/sumatif|ujian|uts|uas|\bpts\b|\bpas\b|asesmen|\btka\b|anbk|munaqosyah/i, "#F97316"],
+  [/pulang|perpulangan|kepulangan|penjemputan/i, "#22C55E"],
+  [/rapor|raport/i, "#0EA5E9"], [/rapat|evaluasi/i, "#6366F1"],
+];
+const _KD_KATA_UMUM = new Set(["hari", "kegiatan", "semester", "kelas", "bersama", "tahun", "pekan", "minggu", "untuk", "dan", "dengan", "seluruh", "putra", "putri", "santri", "siswa", "awal", "akhir"]);
+function _kdKunci(j) { return String(j || "").toLowerCase().replace(/[0-9]+/g, " ").replace(/[^a-z؀-ۿ ]+/g, " ").replace(/\s+/g, " ").trim(); }
+// Warna acak bawaan sistem tidak dihitung sebagai "pilihan" — yang dipelajari hanya warna yang memang Anda pilih.
+function _kdWarnaPilihan(it) { const c = String(it.warna || "").toUpperCase(); return c && !(typeof _PALET_WARNA_KALDIK !== "undefined" && _PALET_WARNA_KALDIK.includes(c)) ? c : ""; }
+function _kdTerbanyak(arr) {
+  const n = {}; arr.forEach((it) => { const c = _kdWarnaPilihan(it); if (c) n[c] = (n[c] || 0) + 1; });
+  const e = Object.entries(n).sort((a, b) => b[1] - a[1])[0];
+  return e ? { warna: e[0], kali: e[1] } : null;
+}
+function _kdWarnaIdentik(judul, jenis) {
+  const k = _kdKunci(judul), semua = KALDIK_CACHE || [];
+  if (k) {
+    let r = _kdTerbanyak(semua.filter((it) => _kdKunci(it.judul) === k));
+    if (r) return Object.assign(r, { dasar: "agenda yang sama" });
+    for (const w of k.split(" ").filter((w) => w.length > 3 && !_KD_KATA_UMUM.has(w))) {
+      r = _kdTerbanyak(semua.filter((it) => _kdKunci(it.judul).split(" ").includes(w)));
+      if (r && r.kali >= 2) return Object.assign(r, { dasar: `agenda berisi kata "${w}"` });
+    }
+  }
+  for (const [re, c] of KD_IDENTIK_BAWAAN) if (re.test(judul || "")) return { warna: c, kali: 0, dasar: "warna identik bawaan" };
+  if (jenis === "libur") return { warna: "#EF4444", kali: 0, dasar: "jenis Libur" };
+  return null;
+}
+// Daftar identitas warna yang paling sering dipakai (untuk tombol pilih cepat)
+function _kdDaftarIdentik() {
+  const g = {};
+  (KALDIK_CACHE || []).forEach((it) => { const c = _kdWarnaPilihan(it), k = _kdKunci(it.judul); if (!c || !k) return; const x = (g[k + "|" + c] = g[k + "|" + c] || { judul: it.judul, warna: c, kali: 0 }); x.kali++; });
+  const per = {}; Object.values(g).forEach((x) => { const k = _kdKunci(x.judul); if (!per[k] || per[k].kali < x.kali) per[k] = x; });
+  return Object.values(per).sort((a, b) => b.kali - a.kali).slice(0, 8);
+}
+// Dipanggil setelah modal "Tambah Hari Libur / Agenda" terbuka
+function _kdFormAgenda(tglStr) {
+  const j = document.getElementById("kd-judul"), w = document.getElementById("kd-warna"), jn = document.getElementById("kd-jenis"), box = document.getElementById("kd-identik");
+  if (!j || !w || !box) return;
+  // daftar judul tanpa kembar (satu judul cukup sekali)
+  const unik = {}; (KALDIK_CACHE || []).forEach((it) => { const k = _kdKunci(it.judul); if (k && !unik[k]) unik[k] = it.judul; });
+  j.setAttribute("autocomplete", "off"); j.setAttribute("list", "kd-judul-daftar");
+  j.insertAdjacentHTML("afterend", `<datalist id="kd-judul-daftar">${Object.values(unik).sort().map((s) => `<option value="${escapeHtml(s)}">`).join("")}</datalist>`);
+  let manual = false;
+  const tulis = () => {
+    const r = _kdWarnaIdentik(j.value, jn.value), daftar = _kdDaftarIdentik();
+    box.innerHTML = (r ? `<div class="kd-id-saran">🎨 Warna identik: <i style="background:${r.warna}"></i> dari ${r.dasar}${r.kali ? ` (dipakai ${r.kali}×)` : ""}</div>` : "")
+      + (daftar.length ? `<div class="kd-id-chip">${daftar.map((x) => `<button type="button" data-w="${x.warna}" title="Dipakai ${x.kali}×"><i style="background:${x.warna}"></i>${escapeHtml(x.judul)}</button>`).join("")}</div>` : "");
+    box.querySelectorAll("[data-w]").forEach((b) => b.onclick = () => { w.value = b.dataset.w.toLowerCase(); manual = true; pratinjau(); });
+    if (r && !manual && !KALDIK_EDIT_ID) { w.value = r.warna.toLowerCase(); pratinjau(); }
+  };
+  // pratinjau langsung: tanggal di kalender ikut berubah warna saat warna dipilih
+  const pratinjau = () => {
+    const a = document.getElementById("kd-mulai").value, b = document.getElementById("kd-selesai").value || a;
+    document.querySelectorAll("#kaldik-grid .kaldik-hari[onclick]").forEach((el) => {
+      const t = (el.getAttribute("onclick").match(/'(\d{4}-\d\d-\d\d)'/) || [])[1];
+      if (!t) return;
+      if (el.dataset.kdBgAsli == null) el.dataset.kdBgAsli = el.style.background || "";
+      el.style.background = t >= a && t <= b ? w.value : el.dataset.kdBgAsli;
+    });
+  };
+  j.addEventListener("input", tulis); jn.addEventListener("change", tulis);
+  w.addEventListener("input", () => { manual = true; pratinjau(); });
+  ["kd-mulai", "kd-selesai"].forEach((id) => document.getElementById(id).addEventListener("change", pratinjau));
+  tulis();
+}
+// Anti kembar: agenda dengan judul & jenis sama yang tanggalnya sudah tercakup → tidak disimpan lagi;
+// kalau bersambung/menumpuk → digabung jadi satu rentang. Hasil: null = sudah ada, objek = baris yang disimpan.
+function _kdCekKembar(row) {
+  if (row.id) return row;
+  const k = _kdKunci(row.judul), geser = (s, n) => { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + n); return tanggalISO(d); };
+  const sama = (KALDIK_CACHE || []).find((it) => _kdKunci(it.judul) === k && (it.jenis || "") === row.jenis
+    && it.tanggal_mulai <= geser(row.tanggal_selesai, 1) && (it.tanggal_selesai || it.tanggal_mulai) >= geser(row.tanggal_mulai, -1));
+  if (!sama) return row;
+  const s2 = sama.tanggal_selesai || sama.tanggal_mulai;
+  if (sama.tanggal_mulai <= row.tanggal_mulai && s2 >= row.tanggal_selesai) return null;
+  return Object.assign({}, row, { id: sama.id, tanggal_mulai: sama.tanggal_mulai < row.tanggal_mulai ? sama.tanggal_mulai : row.tanggal_mulai, tanggal_selesai: s2 > row.tanggal_selesai ? s2 : row.tanggal_selesai, keterangan: row.keterangan || sama.keterangan || null, _gabung: true });
+}
+// Keterangan per bulan: agenda kembar (judul & warna sama) cukup satu baris, tanggalnya dijejer: 3, 10, 17
+function _kdKelompokLegenda(items) {
+  const g = [];
+  items.forEach((it) => { const key = _kdKunci(it.judul) + "|" + String(it.warna || "").toUpperCase() + "|" + (it.jenis || ""); const x = g.find((z) => z.key === key); if (x) x.semua.push(it); else g.push({ key, it, semua: [it] }); });
+  return g;
+}
