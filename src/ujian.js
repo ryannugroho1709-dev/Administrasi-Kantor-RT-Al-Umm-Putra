@@ -666,7 +666,7 @@ function _ujGambarRekap() {
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
       <button class="btn btn-outline btn-sm" onclick="_ujMuatRekap(UJ.rekap.pin)">↻ Muat ulang</button>
       <button class="btn btn-outline btn-sm" onclick="ujHitungUlang()" title="Setelah soal/kunci di bank diperbaiki: nilai semua santri dihitung ulang dengan kunci terbaru, tanpa mengulang ujian">🔁 Hitung Ulang Nilai</button>
-      ${ujian ? `<button class="btn btn-accent btn-sm" onclick="ujPilihKirimRapor()">📤 Kirim ke rapor (UH / UTS / UAS)</button>` : ""}
+      <button class="btn btn-accent btn-sm" onclick="ujPilihKirimRapor()" title="${ujian ? "" : "Sesi ini dibuka sebagai LATIHAN, tetapi nilainya tetap bisa dikirim ke rapor"}">📤 Kirim ke rapor (UH / UTS / UAS)</button>
       ${ujian ? `<button class="btn btn-sm ${s.remedial ? "uj-b-oranye" : "uj-b-abu"}" onclick="ujAturRemedial()" title="Santri boleh mengerjakan ulang; nilai terbaik yang dipakai">🔁 ${s.remedial ? "Remedial dibuka" : "Remedial"}</button>` : ""}
       ${ujian ? `<button class="btn btn-sm ${s.tampil_hasil ? "uj-b-hijau" : "uj-b-ungu"}" onclick="ujTampilHasil(${!s.tampil_hasil})" title="Santri bisa melihat nilai per bagian, soal yang benar/belum tepat beserta KUNCI JAWABAN & pembahasan, dan grafik kelas">${s.tampil_hasil ? "📢 Hasil terlihat santri · sembunyikan" : "📢 Tampilkan hasil ke santri"}</button>` : ""}
       <button class="btn btn-ghost btn-sm" onclick="ujUnduhRekap()">⬇️ Excel</button>
