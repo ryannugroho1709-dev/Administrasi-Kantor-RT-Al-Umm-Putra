@@ -65,6 +65,7 @@ function _kdTerapkan() {
   set("--kd-kolom", d.kolom ? "repeat(" + d.kolom + ",1fr)" : "");
   set("--kd-angka-px", d.ukuranAngka ? d.ukuranAngka + "px" : ""); set("--kd-leg-px", d.ukuranLegenda ? d.ukuranLegenda + "px" : "");
   pg.dataset.kdLegenda = _kdOpsi("posLegenda") || "bulan";
+  pg.dataset.kdKolom = String(d.kolom || 3);
   const hd = document.getElementById("kaldik-header");
   if (hd) {
     const f = custom ? (d.filterFoto || "tanpa") : "tanpa";
@@ -430,6 +431,7 @@ function _kdBarisHE(y, m) {
 }
 // Kartu rekap (mengisi sel kosong terakhir di grid → 7 bulan + rekap = 8 kotak, rapi 4×2 atau 2×4)
 function _kdKartuRekap(bulanList) {
+  return ""; // kartu rekap dihapus atas permintaan (cukup lencana HE per bulan); Juli menempati tengah
   if (!_kdTampilHE()) return "";
   const NB = typeof NAMA_BULAN_KALDIK !== "undefined" ? NAMA_BULAN_KALDIK : {};
   let total = 0;
