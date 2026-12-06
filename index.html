@@ -61,7 +61,7 @@ function _logoAwal(){try{return localStorage.getItem("logoSekolahUrl")||"assets/
 <script>/* tautan Lupa Sandi dari email: simpan dulu, jangan sampai dibaca klien data */try{var _ph=location.hash,_pq=location.search;if(/type=(recovery|invite|signup)|error_code=/.test(_ph)||/[?&](code|token_hash)=/.test(_pq)){sessionStorage.setItem("pulihSandi",(_pq?_pq.slice(1)+"&":"")+_ph.slice(1));history.replaceState(null,"",location.pathname);}}catch(e){}</script>
 <script>try{var _rg=localStorage.getItem("ruangAktif")||"Pa";var _pw=localStorage.getItem(_rg==="Pa"?"paletWarna":"paletWarna:"+_rg)||{A:"hijau",Pa:"biru",Pi:"pink",Pg:"kuning"}[_rg]||"biru";if(_pw!=="klasik"){document.documentElement.classList.add("tema-elegan");document.documentElement.setAttribute("data-palet",_pw);}var _tc=document.querySelector('meta[name="theme-color"]');if(_tc)_tc.setAttribute("content",{klasik:"#1F8A5F",hijau:"#0b4a3c",biru:"#0b2a6b",maroon:"#5c1222",ungu:"#3b2566",pink:"#8f1f55",kuning:"#8a4b06"}[_pw]||"#0b2a6b");}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.106.2"></script>
-<script src="src/config.js?v=6"></script>
+<script src="src/config.js?v=7"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <!-- ExcelJS — khusus Ekspor Excel Data BOP yang perlu tampilan (warna header, border, logo): xlsx.js (di atas)
      adalah versi komunitas SheetJS yang TIDAK bisa menulis styling ke .xlsx, jadi dipakai cuma untuk baca
@@ -2047,6 +2047,7 @@ table.bop-table tfoot td{font-weight:800;background:var(--surface2);}
       </section>
 
       <!-- ══ KAS BENDAHARA (src/kas.js) ══ -->
+      <section class="page" id="page-ppdb"><div id="ppdb-root"></div></section>
       <section class="page" id="page-kas">
         <div id="kas-root"></div>
       </section>
@@ -2742,6 +2743,7 @@ const MENU = [
     { key: "bop-laporan", i18n: "menuBopLaporan", icon: "🧾", page: "page-bop-laporan", fase1: true, adminOnly: true },
     { key: "bop-data", i18n: "menuBopData", icon: "💰", page: "page-bop-data", fase1: true, adminOnly: true },
     { key: "kas", i18n: "menuKas", icon: "💼", page: "page-kas", fase1: true, adminOnly: true, bendaharaAllowed: true },
+    { key: "ppdb", i18n: "menuPpdb", icon: "🎒", page: "page-ppdb", fase1: true, ppdbOnly: true },
   ]},
   { group: "Kepegawaian", items: [
     { key: "insentif", i18n: "menuInsentif", icon: "💵", page: "page-insentif", fase1: true },
@@ -2770,6 +2772,7 @@ function renderSidebar() {
     label.textContent = g.group;
     nav.appendChild(label);
     g.items.forEach((item) => {
+      if (item.ppdbOnly && !(typeof ppdbBolehAkses === "function" && ppdbBolehAkses())) return;
       if (item.adminOnly && !adaAksesModul(item.key) && !(item.kepsekAllowed && isKepsekOrTU()) && !(item.bendaharaAllowed && typeof isBendahara === "function" && isBendahara())) return;
       const el = document.createElement("div");
       el.className = "nav-item" + (item.key === STATE.currentPage ? " active" : "") + (!item.fase1 ? " disabled" : "");
@@ -2785,6 +2788,7 @@ function renderSidebar() {
 
 // ── Ikon garis (gaya Lucide, 1.8px) — dipakai kalau tema elegan aktif; tampilan Klasik tetap emoji ──
 const IKON_GARIS = {
+  ppdb: '<path d="M6 8h12l-1 13H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
   dashboard: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
   "absensi-guru": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   monitor: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
@@ -2901,6 +2905,7 @@ function _renderHasilCari(q) {
   if (!wadah) return;
   const menuBoleh = MENU.flatMap((g) => g.items.map((it) => ({ ...it, grup: g.group })))
     .filter((it) => !it.kuliahOnly || (typeof kulBolehAkses === "function" && kulBolehAkses()))
+    .filter((it) => !it.ppdbOnly || (typeof ppdbBolehAkses === "function" && ppdbBolehAkses()))
     .filter((it) => !it.adminOnly || adaAksesModul(it.key) || (it.kepsekAllowed && isKepsekOrTU()) || (it.bendaharaAllowed && typeof isBendahara === "function" && isBendahara()));
   const hasilMenu = menuBoleh.filter((m) => _cocokCari(t(m.i18n) + " " + m.grup, q)).slice(0, 8);
   const bolehLihatData = isAdmin() || isKepsekOrTU() || adaAksesModul("data-guru");
@@ -3299,6 +3304,10 @@ function showPage(key, pageId, i18nTitle) {
   if (_jurnalTertundaMengunci() && !_HALAMAN_SAAT_JURNAL_TERTUNDA.includes(key)) { tampilkanJurnalTertunda(); toast("Lengkapi jurnal tertunda dulu ya — menu lain terbuka setelahnya", "warn"); return; }
   if (STATE.currentPage === "absensi-guru" && key !== "absensi-guru") stopGPSMonitor();
   const bolehKepsek = (_HALAMAN_KEPSEK_ALLOWED.includes(key) && isKepsekOrTU()) || (key === "kas" && typeof isBendahara === "function" && isBendahara());
+  if (key === "ppdb" && !(typeof ppdbBolehAkses === "function" && ppdbBolehAkses())) {
+    toast("Akun ini belum diberi akses PPDB", "err");
+    key = "dashboard"; pageId = "page-dashboard"; i18nTitle = "menuDashboard";
+  }
   if (key === "kuliah" && !(typeof kulBolehAkses === "function" && kulBolehAkses())) {
     toast("Akun ini belum diberi akses Fitur Kuliah", "err");
     key = "dashboard"; pageId = "page-dashboard"; i18nTitle = "menuDashboard";
@@ -3368,6 +3377,7 @@ function refreshCurrentPage() {
     "bop-laporan": renderBopLaporanInit,
     "bop-data": renderBopDataInit,
     "kas": () => renderKasInit(),
+    "ppdb": () => renderPpdbInit(),
     "kuliah": () => (typeof renderKuliahInit === "function" ? renderKuliahInit() : null),
     "bel-sekolah": renderBelSekolahInit,
   };
@@ -16359,6 +16369,8 @@ async function handleImportSiswa(evt) {
 <script src="src/rapor-cetak.js?v=3"></script>
 <script src="src/rapor-diniyyah-ar.js?v=2"></script>
 <script src="src/peringkat-kelas.js?v=1"></script>
+<link rel="stylesheet" href="src/ppdb.css?v=1">
+<script src="src/ppdb.js?v=1"></script>
 <script src="src/nama-arab.js?v=2"></script>
 <script src="src/rekap-hadir-cetak.js?v=1"></script>
 <script src="src/kelengkapan-nilai.js?v=2"></script>

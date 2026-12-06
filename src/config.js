@@ -71,6 +71,7 @@ window.I18N = {
     menuBopData: "Data BOP",
     menuBelSekolah: "Bel Sekolah",
     menuKas: "Kas Bendahara",
+    menuPpdb: "PPDB & Belanja",
     menuKuliah: "Kuliah",
     menuPengaturan: "Pengaturan",
     pengaturanKeterangan: "Atur titik lokasi sekolah & radius yang diizinkan untuk absen masuk/pulang.",
