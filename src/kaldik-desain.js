@@ -297,7 +297,7 @@ async function _kdSalinSemester() {
 // ── Tahap 3: pilihan ukuran ekspor gambar ──
 const KD_UKURAN = { asli: ["Asli (sesuai isi)", 0], a4: ["A4 tegak", 210 / 297], f4: ["F4 tegak", 215 / 330], a4l: ["A4 mendatar", 297 / 210], story: ["Story / status 9:16", 9 / 16], persegi: ["Persegi 1:1", 1] };
 function pilihUkuranEksporKaldik() {
-  openModal(`<h3>🖼️ Ekspor Gambar Kalender</h3>${true ? `<button class="btn btn-accent" style="width:100%;margin:0 0 6px;padding:12px;flex-direction:column;gap:2px" onclick="closeModal();_kdEksporWa1()"><b>📱 Untuk WhatsApp · Satu Gambar Utuh</b><small style="font-weight:400;opacity:.9">Semua bulan dalam 1 gambar hampir persegi, ukuran pas batas WA supaya tidak dikecilkan lagi</small></button><button class="btn btn-outline" style="width:100%;margin:0 0 12px;padding:8px;font-size:12px" onclick="closeModal();_kdEksporWa()">📑 WhatsApp Dipisah per 2 Bulan (Paling Besar Tulisannya)</button>` : ""}<div style="font-size:11.5px;color:var(--text-secondary);margin:-6px 0 12px;">Pilih ukuran. Kalender diletakkan di tengah dengan latar sesuai desain.</div>
+  openModal(`<h3>🖼️ Ekspor Gambar Kalender</h3>${true ? `<button class="btn btn-accent" style="width:100%;margin:0 0 6px;padding:12px;flex-direction:column;gap:2px" onclick="closeModal();_kdEksporWa1()"><b>📱 Untuk WhatsApp · Satu Gambar Utuh</b><small style="font-weight:400;opacity:.9">Semua bulan dalam 1 gambar hampir persegi, ukuran pas batas WA supaya tidak dikecilkan lagi</small></button><button class="btn btn-accent" style="width:100%;margin:0 0 6px;padding:10px;flex-direction:column;gap:2px;background:#0F5D4A" onclick="closeModal();_kdEksporWa1(true)"><b>✨ WhatsApp HD · Satu Gambar Utuh</b><small style="font-weight:400;opacity:.9">Resolusi 3200 piksel, saat mengirim di WA pilih HD (paling tajam)</small></button><button class="btn btn-outline" style="width:100%;margin:0 0 12px;padding:8px;font-size:12px" onclick="closeModal();_kdEksporWa()">📑 WhatsApp Dipisah per 2 Bulan (Paling Besar Tulisannya)</button>` : ""}<div style="font-size:11.5px;color:var(--text-secondary);margin:-6px 0 12px;">Pilih ukuran. Kalender diletakkan di tengah dengan latar sesuai desain.</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${Object.entries(KD_UKURAN).map(([k, [nama, r]]) => `<button class="btn btn-outline" style="flex-direction:column;gap:6px;padding:12px 8px;" onclick="closeModal();eksporKaldikJPG('${k}')"><span style="display:block;width:${r ? Math.round(34 * Math.min(1, r)) : 34}px;height:${r ? Math.round(34 * Math.min(1, 1 / r)) : 26}px;border:2px solid currentColor;border-radius:3px;margin:0 auto;"></span>${nama}</button>`).join("")}</div>`);
 }
 // Bingkai gambar akhir ke rasio terpilih (isi diletakkan di tengah, tidak terpotong)
@@ -781,7 +781,7 @@ function _kdUnduhWa() {
 
 // ── WhatsApp satu gambar: susunan hampir persegi, sisi terpanjang = 1600px (batas WA kualitas biasa)
 //    sehingga WA tidak mengecilkan lagi → tulisan tetap tajam ──
-async function _kdEksporWa1() {
+async function _kdEksporWa1(hd) {
   if (typeof html2canvas === "undefined") { toast("Modul ekspor gambar belum siap, coba lagi sebentar", "err"); return; }
   toast("Menyiapkan gambar untuk WhatsApp...");
   const { awal, akhir } = _tahunAjaranKaldik(), semua = _kdBulanList(awal, akhir);
@@ -790,14 +790,14 @@ async function _kdEksporWa1() {
     w.innerHTML = _kdDunia(semua, true, { wa1: true, semua });
     await _kdDnPasangQr(w); if (document.fonts) { try { await document.fonts.ready; } catch (e) {} }
     await new Promise((r) => setTimeout(r, 60));
-    const el = w.querySelector(".kd-dn"), skala = 1600 / Math.max(el.offsetWidth, el.offsetHeight);
+    const el = w.querySelector(".kd-dn"), skala = (hd ? 3200 : 1599) / Math.max(el.offsetWidth, el.offsetHeight);
     const c = await html2canvas(el, { backgroundColor: "#ffffff", scale: skala, useCORS: true, imageTimeout: 15000, windowWidth: 1400, onclone: _bersihWarnaKanvas });
     const blob = await new Promise((r) => c.toBlob(r, "image/png"));
-    _KD_WA_FILE = [new File([blob], `Kaldik_${_kdSemester() === "genap" ? "Genap" : "Ganjil"}_WhatsApp.png`, { type: "image/png" })];
+    _KD_WA_FILE = [new File([blob], `Kaldik_${_kdSemester() === "genap" ? "Genap" : "Ganjil"}_WhatsApp${hd ? "_HD" : ""}.png`, { type: "image/png" })];
   } catch (e) { console.error(e); toast("Gagal membuat gambar: " + e.message, "err"); return; }
   finally { w.remove(); }
   const bisaBagikan = navigator.canShare && navigator.canShare({ files: _KD_WA_FILE });
-  openModal(`<h3>📱 Gambar WhatsApp Siap</h3><div style="font-size:12px;color:var(--text-secondary);margin:-6px 0 12px;">1 gambar utuh berisi semua bulan, ukuran pas batas WhatsApp.</div>
+  openModal(`<h3>📱 Gambar WhatsApp Siap</h3><div style="font-size:12px;color:var(--text-secondary);margin:-6px 0 12px;">${hd ? "1 gambar utuh resolusi HD. <b>Saat mengirim di WhatsApp, ketuk ikon HD</b> supaya tidak dikecilkan." : "1 gambar utuh berisi semua bulan, ukuran pas batas WhatsApp."}</div>
     ${bisaBagikan ? '<button class="btn btn-wa" style="width:100%;margin-bottom:8px" onclick="_kdBagikanWa()">📤 Bagikan Langsung (pilih WhatsApp)</button>' : ""}
     <button class="btn btn-outline" style="width:100%" onclick="_kdUnduhWa()">⬇️ Unduh Gambar</button>`);
 }
