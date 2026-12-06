@@ -431,6 +431,25 @@ function _kdHariEfektif(y, m) {
   }
   return jml;
 }
+function _kdEfektifTgl(dt) {
+  const w = dt.getDay(); if (w === 0 || (String(_kdOpsi("hariSekolah")) === "5" && w === 6)) return false;
+  const t = tanggalISO(dt); return !(KALDIK_CACHE || []).some((it) => it.jenis === "libur" && it.tanggal_mulai <= t && (it.tanggal_selesai || it.tanggal_mulai) >= t);
+}
+let _KD_DN_PEKAN = {};
+// Pekan efektif bernomor urut sepanjang semester (pekan tanpa satu pun hari efektif tidak diberi nomor)
+function _kdDnHitungPekan(bulanList) {
+  _KD_DN_PEKAN = {};
+  const inti = bulanList.filter(([y, m]) => !_kdBulanTambahan(y, m)); if (!inti.length) return;
+  const [y1, m1] = inti[0], [y2, m2] = inti[inti.length - 1];
+  const awal = new Date(y1, m1 - 1, 1), akhir = new Date(y2, m2, 0);
+  const sen = new Date(awal); sen.setDate(sen.getDate() - ((sen.getDay() + 6) % 7));
+  let n = 0;
+  for (; sen <= akhir; sen.setDate(sen.getDate() + 7)) {
+    let ada = false;
+    for (let i = 0; i < 7; i++) { const d = new Date(sen); d.setDate(d.getDate() + i); if (d >= awal && d <= akhir && _kdEfektifTgl(d)) { ada = true; break; } }
+    if (ada) _KD_DN_PEKAN[tanggalISO(sen)] = ++n;
+  }
+}
 function _kdTampilHE() { return _kdOpsi("tampilHE") !== false; }
 function _kdBarisHE(y, m) {
   if (!_kdTampilHE()) return "";
@@ -606,8 +625,12 @@ function _kdDnCss() {
 .kd-dn-bh b{font-size:16px;font-weight:800;letter-spacing:.5px}.kd-dn-bh b em{font-style:normal;color:var(--abu);font-weight:500;margin-left:5px}
 .kd-dn-bh .hj{font-size:10.5px;color:var(--emas);font-weight:600;display:block;margin-top:1px}
 .kd-dn-he{font-size:10.5px;font-weight:700;color:#0F5D4A;background:#E6F4EF;border-radius:999px;padding:3px 9px;white-space:nowrap}
-.kd-dn-hh,.kd-dn-mg{display:grid;grid-template-columns:repeat(7,1fr)}
-.kd-dn-hh div{font-size:9.5px;font-weight:700;color:var(--abu);text-align:center;padding:4px 0;letter-spacing:.5px}.kd-dn-hh div:last-child{color:#B91C1C}
+.kd-dn-hh,.kd-dn-mg{display:grid;grid-template-columns:20px repeat(7,1fr)}
+.kd-dn-pk{align-self:center;font-size:8.5px;font-weight:800;color:var(--emas);text-align:left;letter-spacing:-.2px}.kd-dn-hh div:first-child{color:var(--emas)!important;font-size:8.5px;text-align:left}
+.hj-ar{font-family:"Amiri","Traditional Arabic",serif;font-size:1.15em;margin-left:4px;color:var(--emas)}
+.kd-dn-s.ini:after{content:"";position:absolute;inset:2px 4px;border:2px solid var(--emas);border-radius:10px;pointer-events:none}.kd-dn-s.ini .m{outline:none!important}
+.kd-dn{position:relative;overflow:hidden}.kd-dn-wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:.045;z-index:3}.kd-dn-wm img,.kd-dn-wm svg{width:460px!important;height:460px!important;object-fit:contain}
+.kd-dn-hh div{font-size:9.5px;font-weight:700;color:var(--abu);text-align:center;padding:4px 0;letter-spacing:.5px}.kd-dn-hh div:last-child{color:#B91C1C}.kd-dn-wa1 .kd-dn-hh,.kd-dn-wa1 .kd-dn-mg{grid-template-columns:17px repeat(7,1fr)}.kd-dn-wa .kd-dn-pk{font-size:10px}.kd-dn-wa .kd-dn-hh,.kd-dn-wa .kd-dn-mg{grid-template-columns:26px repeat(7,1fr)}
 .kd-dn-mg{margin-bottom:3px}
 .kd-dn-s{position:relative;height:var(--kd-dn-h,40px);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;cursor:pointer}
 .kd-dn-s .m{font-size:var(--kd-angka-px,14px);font-weight:600}.kd-dn-s .h{font-size:8px;color:#9CA3AF;margin-top:3px;font-weight:500}
@@ -678,13 +701,18 @@ function _kdDnBulan(y, m, tengah, ekspor) {
       if (warna.length > 1) c += " campur";
       st = ` style="--bg:${latar};--fg:${k.fg}"`;
     }
-    const hj = !h ? "" : h.d === 1 ? `<b style="color:#B08D57">${h.pendek}</b>` : h.d;
+    const hj = t === hariIni ? "<b style=\"color:#B08D57\">hari ini</b>" : !h ? "" : h.d === 1 ? `<b style="color:#B08D57">${h.pendek}</b>` : h.d;
     const titik = "";
     const klik = ekspor ? "" : ` onclick="klikTanggalKaldik('${t}')"`;
     sel.push(`<div class="${c}"${st}${klik} title="${escapeHtml(es.map((e) => e.judul).join(", "))}">${h && h.d === 1 && h.m === 9 ? '<span class="sabit">🌙</span>' : ""}<span class="m">${d}</span><span class="h">${hj}</span>${titik}</div>`);
   }
-  while (sel.length % 7) sel.push('<div class="kd-dn-k"></div>');
-  let baris = ""; for (let i = 0; i < sel.length; i += 7) baris += `<div class="kd-dn-mg">${sel.slice(i, i + 7).join("")}</div>`;
+  while (sel.length < 42) sel.push('<div class="kd-dn-k"></div>');
+  let baris = "";
+  for (let i = 0; i < 42; i += 7) {
+    const sen = new Date(y, m - 1, i - awal + 1), no = _kdBulanTambahan(y, m) ? 0 : _KD_DN_PEKAN[tanggalISO(sen)];
+    const kosong = i - awal + 1 > n;
+    baris += `<div class="kd-dn-mg"><div class="kd-dn-pk">${no && !kosong ? "P" + no : ""}</div>${sel.slice(i, i + 7).join("")}</div>`;
+  }
   const a = iso(1), b = iso(n), daftar = (KALDIK_CACHE || []).filter((it) => it.tanggal_mulai <= b && (it.tanggal_selesai || it.tanggal_mulai) >= a).sort((p, q) => p.tanggal_mulai < q.tanggal_mulai ? -1 : 1);
   const ket = _kdKelompokLegenda(daftar).map(({ it, semua }) => {
     const k = KD_DN_K[_kdDnKat(it)];
@@ -693,9 +721,13 @@ function _kdDnBulan(y, m, tengah, ekspor) {
   }).join("");
   const h1 = _kdDnHijri(new Date(y, m - 1, 1)), h2 = _kdDnHijri(new Date(y, m - 1, n));
   const hjJudul = !h1 ? "" : h1.panjang === h2.panjang ? h1.panjang : h1.panjang.replace(/\s*\d+(\s*H)?$/, "") + " – " + h2.panjang;
+  let hjAr = "";
+  try { const fA = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", { month: "long" }), fY = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", { year: "numeric" });
+    const g = Number(_kdOpsi("geserHijri")) || 0, dA = new Date(y, m - 1, 1 + g), dB = new Date(y, m - 1, n + g), a1 = fA.format(dA), a2 = fA.format(dB);
+    hjAr = (a1 === a2 ? a1 : a1 + " – " + a2) + " " + fY.format(dB); } catch (e) {}
   const NBL = typeof NAMA_BULAN_KALDIK !== "undefined" ? NAMA_BULAN_KALDIK : {};
-  return `<div class="kd-dn-bln${tengah ? " tengah" : ""}"><div class="kd-dn-bh"><div><b>${String(NBL[m] || m).toUpperCase()}<em>${y}</em></b><span class="hj">${hjJudul}</span></div>${_kdTampilHE() ? `<span class="kd-dn-he">${_kdHariEfektif(y, m)} hari efektif${_kdBulanTambahan(y, m) ? "*" : ""}</span>` : ""}</div>
-    <div class="kd-dn-hh">${["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((x) => `<div>${x}</div>`).join("")}</div>${baris}${ket ? `<div class="kd-dn-ket">${ket}</div>` : ""}</div>`;
+  return `<div class="kd-dn-bln${tengah ? " tengah" : ""}"><div class="kd-dn-bh"><div><b>${String(NBL[m] || m).toUpperCase()}<em>${y}</em></b><span class="hj">${hjJudul}${hjAr ? ` <span class="hj-ar" dir="rtl">${hjAr}</span>` : ""}</span></div>${_kdTampilHE() ? `<span class="kd-dn-he">${_kdHariEfektif(y, m)} hari efektif${_kdBulanTambahan(y, m) ? "*" : ""}</span>` : ""}</div>
+    <div class="kd-dn-hh"><div title="Pekan efektif ke-">Pkn</div>${["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((x) => `<div>${x}</div>`).join("")}</div>${baris}${ket ? `<div class="kd-dn-ket">${ket}</div>` : ""}</div>`;
 }
 const KD_DN_MOMEN = [["📚", "Awal KBM", /awal kbm/i], ["🌙", "Awal Ramadhan", /awal ramadhan/i], ["🕌", "Idul Fitri", /idul fitri/i], ["📝", "Sumatif Tengah", /sumatif tengah|\bsts\b|\buts\b|\bpts\b/i], ["🕌", "Maulid Nabi", /maulid/i], ["🐑", "Idul Adha", /idul adha/i], ["📝", "Sumatif Akhir", /sumatif akhir|\bsas\b|\buas\b|\bpas\b/i], ["📘", "Pembagian Rapor", /rapor|raport|rapot/i]];
 function _kdDunia(bulanList, ekspor, opsi = {}) {
@@ -713,6 +745,7 @@ function _kdDunia(bulanList, ekspor, opsi = {}) {
   const ada = new Set(isi.map(_kdDnKat));
   const kunci = Object.entries(KD_DN_K).filter(([k]) => ada.has(k)).map(([, k]) => `<span><i style="background:${k.bg};box-shadow:inset 0 0 0 1.5px ${k.fg}"></i>${k.n}</span>`).join("")
     + '<span class="hj"><i style="background:repeating-linear-gradient(135deg,rgba(176,141,87,.3) 0 4px,transparent 4px 8px)"></i>Bulan Ramadhan · angka kecil = tanggal Hijriah</span>';
+  _kdDnHitungPekan(opsi.semua || bulanList);
   const ganjil = !opsi.wa && !opsi.wa1 && bulanList.length % 3 === 1;
   const kolomWa1 = bulanList.length === 6 ? 3 : 4, slotMomen = opsi.wa1 && bulanList.length % kolomWa1 !== 0;
   const grid = bulanList.map(([y, m], i) => _kdDnBulan(y, m, ganjil && i === bulanList.length - 1, ekspor)).join("");
@@ -724,6 +757,7 @@ function _kdDunia(bulanList, ekspor, opsi = {}) {
   const akhir = opsi.akhir !== false, semua = opsi.semua || bulanList;
   const [, mA] = semua[0], [yZ, mZ] = semua[semua.length - 1];
   return `<div class="kd-dn${ekspor ? " kd-dn-ekspor" : ""}${opsi.wa ? " kd-dn-wa" : ""}${opsi.wa1 ? " kd-dn-wa1" : ""}" style="${opsi.wa1 ? `--kol:${kolomWa1}` : ""}">
+    <div class="kd-dn-wm">${p.logo_kiri_url || p.logo_kanan_url ? `<img src="${p.logo_kiri_url || p.logo_kanan_url}" crossorigin="anonymous"/>` : (typeof htmlLogoSekolah === "function" ? htmlLogoSekolah(460) : "")}</div>
     ${foto === "strip" ? `<div class="kd-dn-strip" style="${fotoGaya}"></div>` : ""}${foto === "penuh" ? `<div class="kd-dn-foto" style="${fotoGaya}">` : ""}
     <div class="kd-dn-kop">${logo(p.logo_kiri_url, true)}<div class="kd-dn-kt"><small>KALENDER AKADEMIK</small><h1>Semester <i>${genap ? "Genap" : "Ganjil"}</i></h1>
       <div>${escapeHtml(p.nama_lembaga_kop || "PKBM Al-Umm Barabai")} · Tahun Ajaran ${escapeHtml(ta)} · ${NBL[mA]} – ${NBL[mZ]} ${yZ}</div>${opsi.wa ? `<div class="kd-dn-bagian">Bagian ${opsi.bagian} dari ${opsi.total} · ${NBL[m1]}${m1 !== m2 ? " – " + NBL[m2] : ""} ${y2}</div>` : ""}
