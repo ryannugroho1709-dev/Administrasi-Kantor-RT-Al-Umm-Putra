@@ -112,6 +112,7 @@ function _kdGambarPanel() {
       <p class="kd-ket">Sekali klik: 4 bulan per baris, keterangan digabung, warna seragam per kategori, angka lebih besar & mudah dibaca.</p>
       ${d.tema === "dunia" ? `<div class="kd-sec">🌍 Tema Kelas Dunia</div>
       ${pilih("dnWarna", "Warna agenda", [["kategori", "Seragam per kategori (Libur merah, Ujian oranye, Rapat ungu, …) + Kunci Warna"], ["pilihan", "Ikuti warna yang dipilih saat menambah agenda"]])}
+      ${d.dnWarna !== "pilihan" ? `<p class="kd-ket">Ganti warna tiap kategori (latar lembut & angka otomatis menyesuaikan):</p><div class="kd-wgrid">${Object.entries(KD_DN_K).map(([kk, v]) => `<label class="kd-w"><input type="color" data-kk="${kk}" value="${((d.dnKatWarna || {})[kk] || v.fg).toLowerCase()}"/><span>${v.n}</span></label>`).join("")}</div><button type="button" class="btn btn-ghost kd-lebar" onclick="_kdDnWarnaBawaan()">↺ Kembalikan Warna Kategori Bawaan</button>` : ""}
       ${pilih("kopFoto", "Foto kop (diatur lewat tombol 🎨 di samping Studio Desain)", [["penuh", "Foto penuh di belakang kop + panel putih"], ["strip", "Foto sebagai pita di atas kop"], ["tanpa", "Tanpa foto (kop putih bersih)"]])}
       ${pilih("geserHijri", "Tanggal Hijriah (sesuaikan dengan ketetapan Kemenag)", [["0", "Sesuai hitungan (Ummul Qura)"], ["-1", "Mundur 1 hari"], ["1", "Maju 1 hari"]])}
       <label class="kd-f"><span>Tautan untuk kode QR (kosongkan bila tidak perlu)</span><input data-k="qrLink" value="${escapeHtml(d.qrLink || "")}" placeholder="https://..."/></label>
@@ -170,6 +171,10 @@ function _kdGambarPanel() {
     el.addEventListener("focus", () => _kdCatatRiwayat());
     el.addEventListener("input", () => { _KD_DRAFT.warnaJenis = Object.assign({}, KD_WARNA_JENIS, _KD_DRAFT.warnaJenis || {}, { [el.dataset.kj]: el.value }); clearTimeout(_kdTRender); _kdTRender = setTimeout(() => renderKaldik(), 150); });
   });
+  p.querySelectorAll("[data-kk]").forEach((el) => {
+    el.addEventListener("focus", () => _kdCatatRiwayat());
+    el.addEventListener("input", () => { _KD_DRAFT.dnKatWarna = Object.assign({}, _KD_DRAFT.dnKatWarna || {}, { [el.dataset.kk]: el.value }); clearTimeout(_kdTRender); _kdTRender = setTimeout(() => renderKaldik(), 150); });
+  });
   const bk = p.querySelector("#kd-bingkai"); if (bk) bk.onchange = () => { _KD_BINGKAI = bk.value; _kdGambarBingkai(); };
   _kdPasangGeser(p.querySelector(".kd-geser"));
   p.querySelectorAll("[data-k]").forEach((el) => {
@@ -187,7 +192,7 @@ function _kdGambarPanel() {
 let _kdTRender = null;
 function _kdPratinjau(k) {
   _kdTerapkan();
-  if (k && _kdDuniaAktif()) { if (k === "ttdTampil") _kdGambarPanel(); clearTimeout(_kdTRender); _kdTRender = setTimeout(() => renderKaldik(), 150); return; }
+  if (k && _kdDuniaAktif()) { if (k === "ttdTampil" || k === "dnWarna") _kdGambarPanel(); clearTimeout(_kdTRender); _kdTRender = setTimeout(() => renderKaldik(), 150); return; }
   if (k === "ttdTampil" || k === "warnaJenisAktif") _kdGambarPanel();
   if (k === "warnaJenisAktif") { clearTimeout(_kdTRender); _kdTRender = setTimeout(() => renderKaldik(), 120); return; }
   if (["posLegenda", "teksMotto", "ttdTampil", "ttdKota", "ttdJabatan", "ttdNama"].includes(k)) { _kdTambahan(document.getElementById("kaldik-grid")); return; }
@@ -523,7 +528,7 @@ function _kdFormAgenda(tglStr) {
     const r = _kdWarnaIdentik(j.value, jn.value), daftar = _kdDaftarIdentik();
     let info = "";
     if (typeof _kdDuniaAktif === "function" && _kdDuniaAktif() && _kdOpsi("dnWarna") !== "pilihan" && (j.value || "").trim()) {
-      const kw = KD_DN_K[_kdDnKat({ judul: j.value, jenis: jn.value })];
+      const kw = _kdDnKatWarna(_kdDnKat({ judul: j.value, jenis: jn.value }));
       info = `<div class="kd-id-saran" style="background:#FFF7E6;border-radius:8px;padding:6px 8px">ℹ️ Tema Kelas Dunia: tampil sebagai <i style="background:${kw.fg}"></i><b>${kw.n}</b>. Warna pilihan di atas tidak dipakai, kecuali Studio Desain → Warna Agenda diatur "Ikuti warna yang dipilih".</div>`;
     }
     box.innerHTML = info + (r ? `<div class="kd-id-saran">🎨 Warna identik: <i style="background:${r.warna}"></i> dari ${r.dasar}${r.kali ? ` (dipakai ${r.kali}×)` : ""}</div>` : "")
@@ -600,11 +605,17 @@ const KD_DN_K = {
 const _KD_DN_P = { libur: 0, ujian: 1, phbi: 2, rapor: 3, pulang: 4, kbm: 5, rapat: 6 };
 const _KD_DN_NAMA = { "Libur": "libur", "Sumatif / Ujian": "ujian", "Perpulangan": "pulang", "Rapor": "rapor", "Rapat & Evaluasi": "rapat", "Hari Besar Islam": "phbi" };
 function _kdDuniaAktif() { return _kdAktif().tema === "dunia"; }
+// Warna kategori bisa diganti sendiri di Studio (dnKatWarna); versi lembut (latar) & tua (angka) diturunkan otomatis
+function _kdDnTurunan(c, dasar) { const [h, s] = _kdHsl(c); return { n: dasar.n, ik: dasar.ik, bg: _kdHex(h, Math.min(s, 85), 91), fg: _kdHex(h, Math.min(Math.max(s, 45), 80), 30) }; }
+function _kdDnKatWarna(key) {
+  const dasar = KD_DN_K[key] || KD_DN_K.kbm, c = (_kdOpsi("dnKatWarna") || {})[key];
+  return c && /^#[0-9A-F]{6}$/i.test(c) && c.toUpperCase() !== dasar.fg.toUpperCase() ? _kdDnTurunan(c, dasar) : dasar;
+}
+function _kdDnWarnaBawaan() { _kdCatatRiwayat(); _KD_DRAFT.dnKatWarna = {}; _kdGambarPanel(); renderKaldik(); }
 function _kdDnWarna(it) {
-  const kt = KD_DN_K[_kdDnKat(it)], c = _kdOpsi("dnWarna") === "pilihan" ? _kdWarnaPilihan(it) : "";
+  const kt = _kdDnKatWarna(_kdDnKat(it)), c = _kdOpsi("dnWarna") === "pilihan" ? _kdWarnaPilihan(it) : "";
   if (!c || !/^#[0-9A-F]{6}$/i.test(c)) return kt;
-  const [h, s] = _kdHsl(c);
-  return { n: kt.n, ik: kt.ik, bg: _kdHex(h, Math.min(s, 85), 91), fg: _kdHex(h, Math.min(Math.max(s, 45), 80), 30) };
+  return _kdDnTurunan(c, kt);
 }
 function _kdDnKat(it) { const kt = _kdKategori(it); return (kt && _KD_DN_NAMA[kt.nama]) || (it.jenis === "ujian" ? "ujian" : it.jenis === "libur" ? "libur" : "kbm"); }
 function _kdDnHijri(dt) {
@@ -755,7 +766,7 @@ function _kdDunia(bulanList, ekspor, opsi = {}) {
   const tanpaLogo = !p.logo_kiri_url && !p.logo_kanan_url;
   const logo = (u, kiri) => u ? `<div class="kd-dn-logo"><img src="${u}" crossorigin="anonymous"/></div>` : `<div class="kd-dn-logo">${kiri && tanpaLogo && typeof htmlLogoSekolah === "function" ? htmlLogoSekolah(60) : ""}</div>`;
   const ada = new Set(isi.map(_kdDnKat));
-  const kunci = Object.entries(KD_DN_K).filter(([k]) => ada.has(k)).map(([, k]) => `<span><i style="background:${k.bg};box-shadow:inset 0 0 0 1.5px ${k.fg}"></i>${k.n}</span>`).join("")
+  const kunci = Object.entries(KD_DN_K).filter(([k]) => ada.has(k)).map(([kk]) => _kdDnKatWarna(kk)).map((k) => `<span><i style="background:${k.bg};box-shadow:inset 0 0 0 1.5px ${k.fg}"></i>${k.n}</span>`).join("")
     + '<span class="hj"><i style="background:repeating-linear-gradient(135deg,rgba(176,141,87,.3) 0 4px,transparent 4px 8px)"></i>Bulan Ramadhan · angka kecil = tanggal Hijriah</span>';
   _kdDnHitungPekan(opsi.semua || bulanList);
   const ganjil = !opsi.wa && !opsi.wa1 && bulanList.length % 3 === 1;
