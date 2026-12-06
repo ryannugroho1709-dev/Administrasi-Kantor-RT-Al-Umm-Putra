@@ -1811,6 +1811,7 @@ table.bop-table tfoot td{font-weight:800;background:var(--surface2);}
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);">
             <button class="btn btn-ghost" style="font-size:11px;" onclick="bukaEkskulMassal('ru')">🏃 Isi Ekskul Santri</button>
             <button class="btn btn-accent" style="font-size:11px;" onclick="bukaCetakRapor('ru')">🖨️ Cetak Rapor (format sekolah)</button>
+            <button class="btn btn-ghost" style="font-size:11px;" onclick="bukaPeringkatKelas('ru')">🏆 Peringkat Kelas</button>
             <button class="btn btn-ghost pk-tombol" style="font-size:11px;display:none" onclick="bukaKelengkapanNilai('ru')">📋 Pantau Kelengkapan Nilai</button>
           </div>
         </div>
@@ -1828,6 +1829,7 @@ table.bop-table tfoot td{font-weight:800;background:var(--surface2);}
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);">
             <button class="btn btn-accent" style="font-size:11px;" onclick="bukaCetakRapor('rd')">🖨️ Cetak Rapor (format sekolah)</button>
+            <button class="btn btn-ghost" style="font-size:11px;" onclick="bukaPeringkatKelas('rd')">🏆 Peringkat Kelas</button>
             <button class="btn btn-ghost pk-tombol" style="font-size:11px;display:none" onclick="bukaKelengkapanNilai('rd')">📋 Pantau Kelengkapan Nilai</button>
             <button class="btn btn-ghost" style="font-size:11px;" onclick="qs('rd-kelas').value?bukaNamaArab(qs('rd-kelas').value):toast('Pilih kelas dulu','err')">🔤 Nama Arab</button>
             <button class="btn btn-ghost" style="font-size:11px;" onclick="bukaDaftarNamaArab()">📜 Daftar Nama Arab</button>
@@ -1849,6 +1851,7 @@ table.bop-table tfoot td{font-weight:800;background:var(--surface2);}
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-ghost" style="font-size:11px;" onclick="bukaEkskulMassal('rw')">🏃 Isi Ekskul Santri</button>
             <button class="btn btn-accent" style="font-size:11px;" onclick="bukaCetakRapor('rw')">🖨️ Cetak Rapor</button>
+            <button class="btn btn-ghost" style="font-size:11px;" onclick="bukaPeringkatKelas('rw')">🏆 Peringkat Kelas</button>
             <button class="btn btn-ghost pk-tombol" style="font-size:11px;display:none" onclick="bukaKelengkapanNilai('rw')">📋 Pantau Kelengkapan</button>
             <button class="btn btn-outline" onclick="openPengaturanRapor()" data-i18n="tempatTerbit">Tempat/Tanggal Terbit</button>
           </div>
@@ -16355,6 +16358,7 @@ async function handleImportSiswa(evt) {
 <script src="src/ekskul-wk.js?v=2"></script>
 <script src="src/rapor-cetak.js?v=3"></script>
 <script src="src/rapor-diniyyah-ar.js?v=2"></script>
+<script src="src/peringkat-kelas.js?v=1"></script>
 <script src="src/nama-arab.js?v=2"></script>
 <script src="src/rekap-hadir-cetak.js?v=1"></script>
 <script src="src/kelengkapan-nilai.js?v=2"></script>
