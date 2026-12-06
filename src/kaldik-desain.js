@@ -111,6 +111,7 @@ function _kdGambarPanel() {
       <button type="button" class="btn btn-accent kd-lebar" onclick="_kdRapikan()">✨ Rapikan Tampilan (Saran Terbaik)</button>
       <p class="kd-ket">Sekali klik: 4 bulan per baris, keterangan digabung, warna seragam per kategori, angka lebih besar & mudah dibaca.</p>
       ${d.tema === "dunia" ? `<div class="kd-sec">🌍 Tema Kelas Dunia</div>
+      ${pilih("kopFoto", "Foto kop (diatur lewat tombol 🎨 di samping Studio Desain)", [["penuh", "Foto penuh di belakang kop + panel putih"], ["strip", "Foto sebagai pita di atas kop"], ["tanpa", "Tanpa foto (kop putih bersih)"]])}
       ${pilih("geserHijri", "Tanggal Hijriah (sesuaikan dengan ketetapan Kemenag)", [["0", "Sesuai hitungan (Ummul Qura)"], ["-1", "Mundur 1 hari"], ["1", "Maju 1 hari"]])}
       <label class="kd-f"><span>Tautan untuk kode QR (kosongkan bila tidak perlu)</span><input data-k="qrLink" value="${escapeHtml(d.qrLink || "")}" placeholder="https://..."/></label>
       <label class="kd-f"><span>Alamat lembaga (kaki halaman)</span><textarea data-k="alamatKop" rows="2">${escapeHtml(d.alamatKop || "")}</textarea></label>
@@ -590,7 +591,7 @@ function _kdDnCss() {
 #kaldik-header.kd-dn-mode{background:none!important;box-shadow:none!important;border:none!important;padding:0!important;margin-bottom:4px!important;min-height:0}
 #kaldik-header.kd-dn-mode>div{padding-top:0!important}#kaldik-header.kd-dn-mode>div>:not(.kaldik-admin-controls){display:none!important}
 #kaldik-header.kd-dn-mode .kaldik-admin-controls{position:static!important;justify-content:flex-end}
-.kd-dn{--emas:#B08D57;--tinta:#1F2A24;--abu:#6B7280;--garis:#E7E1D6;background:#fff;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.08);padding:34px 38px 28px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--tinta)}
+.kd-dn{--emas:#B08D57;--tinta:#1F2A24;--abu:#6B7280;--garis:#E7E1D6;--py:34px;--px:38px;background:#fff;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.08);padding:var(--py) var(--px) 28px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--tinta)}
 .kd-dn-kop{display:grid;grid-template-columns:70px 1fr 70px;align-items:center;gap:16px;padding-bottom:16px;border-bottom:2px solid var(--emas);position:relative}
 .kd-dn-kop:after{content:"";position:absolute;left:0;right:0;bottom:-6px;border-bottom:1px solid var(--emas)}
 .kd-dn-logo{width:64px;height:64px;display:grid;place-items:center}.kd-dn-logo img{width:64px;height:64px;object-fit:contain}
@@ -629,11 +630,16 @@ function _kdDnCss() {
 .kd-dn-kaki{display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:end;margin-top:24px;font-size:11px;color:var(--abu)}
 .kd-dn-qr{display:flex;gap:10px;align-items:center}.kd-dn-qr .kotak{width:70px;height:70px}
 .kd-dn-ttd{text-align:center;color:var(--tinta)}.kd-dn-ttd .ruang{height:46px}.kd-dn-alamat{text-align:right}
-@media(max-width:820px){.kd-dn:not(.kd-dn-ekspor){padding:16px}.kd-dn:not(.kd-dn-ekspor) .kd-dn-grid{grid-template-columns:1fr 1fr}.kd-dn:not(.kd-dn-ekspor) .kd-dn-grid .tengah{grid-column:auto}
+@media(max-width:820px){.kd-dn:not(.kd-dn-ekspor){--py:16px;--px:16px}.kd-dn:not(.kd-dn-ekspor) .kd-dn-grid{grid-template-columns:1fr 1fr}.kd-dn:not(.kd-dn-ekspor) .kd-dn-grid .tengah{grid-column:auto}
 .kd-dn:not(.kd-dn-ekspor) .kd-dn-gw{flex-wrap:wrap;gap:12px}.kd-dn:not(.kd-dn-ekspor) .kd-dn-gw:before{display:none}.kd-dn:not(.kd-dn-ekspor) .kd-dn-gw div{flex:0 0 30%}
 .kd-dn:not(.kd-dn-ekspor) .kd-dn-kaki{grid-template-columns:1fr}.kd-dn:not(.kd-dn-ekspor) .kd-dn-alamat{text-align:left}.kd-dn:not(.kd-dn-ekspor) .kd-dn-kop{grid-template-columns:48px 1fr 48px}.kd-dn:not(.kd-dn-ekspor) .kd-dn-logo img{width:46px;height:46px}.kd-dn:not(.kd-dn-ekspor) .kd-dn-kt h1{font-size:24px}}
 @media(max-width:520px){.kd-dn:not(.kd-dn-ekspor) .kd-dn-grid{grid-template-columns:1fr}}
-.kd-dn.kd-dn-ekspor{width:1240px;box-shadow:none;border-radius:0}`;
+.kd-dn.kd-dn-ekspor{width:1240px;box-shadow:none;border-radius:0}
+.kd-dn-foto{position:relative;margin:calc(var(--py) * -1) calc(var(--px) * -1) 6px;padding:30px var(--px) 30px;background-size:cover;background-repeat:no-repeat;border-radius:6px 6px 0 0}
+.kd-dn-foto:before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(0,0,0,.04),rgba(0,0,0,.32))}
+.kd-dn-foto .kd-dn-kop{position:relative;max-width:780px;margin:0 auto;padding:16px 22px;border:1px solid rgba(176,141,87,.55);border-radius:16px;background:rgba(255,255,255,.94);box-shadow:0 10px 30px rgba(0,0,0,.22)}
+.kd-dn-foto .kd-dn-kop:after{left:22px;right:22px;bottom:9px;border-color:rgba(176,141,87,.6)}
+.kd-dn-strip{height:150px;margin:calc(var(--py) * -1) calc(var(--px) * -1) 22px;background-size:cover;background-repeat:no-repeat;border-radius:6px 6px 0 0;border-bottom:3px solid var(--emas)}`;
   document.head.appendChild(s);
 }
 function _kdDnTgl(a, b) {
@@ -692,10 +698,13 @@ function _kdDunia(bulanList, ekspor) {
   const momen = KD_DN_MOMEN.map(([ik, nama, re]) => { const it = isi.find((x) => re.test(x.judul || "")); return it ? { ik, nama, it } : null; }).filter(Boolean).slice(0, 7);
   const qr = (d.qrLink || "").trim();
   const ttd = d.ttdTampil && (d.ttdNama || "").trim();
+  const foto = p.kaldik_latar_url && (d.kopFoto || "penuh") !== "tanpa" ? (d.kopFoto || "penuh") : "";
+  const fotoGaya = foto ? `background-image:url('${p.kaldik_latar_url}');background-position:${p.kaldik_latar_pos_x ?? 50}% ${p.kaldik_latar_pos_y ?? 50}%;` : "";
   return `<div class="kd-dn${ekspor ? " kd-dn-ekspor" : ""}">
+    ${foto === "strip" ? `<div class="kd-dn-strip" style="${fotoGaya}"></div>` : ""}${foto === "penuh" ? `<div class="kd-dn-foto" style="${fotoGaya}">` : ""}
     <div class="kd-dn-kop">${logo(p.logo_kiri_url, true)}<div class="kd-dn-kt"><small>KALENDER AKADEMIK</small><h1>Semester <i>${genap ? "Genap" : "Ganjil"}</i></h1>
       <div>${escapeHtml(p.nama_lembaga_kop || "PKBM Al-Umm Barabai")} · Tahun Ajaran ${escapeHtml(ta)} · ${NBL[m1]} – ${NBL[m2]} ${y2}</div>
-      ${(d.teksMotto || "").trim() ? `<div class="kd-dn-motto" dir="auto">${escapeHtml(d.teksMotto.trim())}</div>` : ""}</div>${logo(p.logo_kanan_url)}</div>
+      ${(d.teksMotto || "").trim() ? `<div class="kd-dn-motto" dir="auto">${escapeHtml(d.teksMotto.trim())}</div>` : ""}</div>${logo(p.logo_kanan_url)}</div>${foto === "penuh" ? "</div>" : ""}
     <div class="kd-dn-kunci">${kunci}</div>
     <div class="kd-dn-grid">${grid}</div>
     ${momen.length ? `<div class="kd-dn-momen"><h3>MOMEN PENTING SEMESTER</h3><div class="kd-dn-gw">${momen.map(({ ik, nama, it }) => `<div style="--fg:${KD_DN_K[_kdDnKat(it)].fg}"><i>${ik}</i><b>${nama}</b><span>${_kdDnTgl(it.tanggal_mulai, it.tanggal_selesai)}</span></div>`).join("")}</div></div>` : ""}
