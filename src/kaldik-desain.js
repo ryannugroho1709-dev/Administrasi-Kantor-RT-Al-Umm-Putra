@@ -110,6 +110,11 @@ function _kdGambarPanel() {
       <div class="kd-sec">✨ Rapikan Otomatis</div>
       <button type="button" class="btn btn-accent kd-lebar" onclick="_kdRapikan()">✨ Rapikan Tampilan (Saran Terbaik)</button>
       <p class="kd-ket">Sekali klik: 4 bulan per baris, keterangan digabung, warna seragam per kategori, angka lebih besar & mudah dibaca.</p>
+      ${d.tema === "dunia" ? `<div class="kd-sec">🌍 Tema Kelas Dunia</div>
+      ${pilih("geserHijri", "Tanggal Hijriah (sesuaikan dengan ketetapan Kemenag)", [["0", "Sesuai hitungan (Ummul Qura)"], ["-1", "Mundur 1 hari"], ["1", "Maju 1 hari"]])}
+      <label class="kd-f"><span>Tautan untuk kode QR (kosongkan bila tidak perlu)</span><input data-k="qrLink" value="${escapeHtml(d.qrLink || "")}" placeholder="https://..."/></label>
+      <label class="kd-f"><span>Alamat lembaga (kaki halaman)</span><textarea data-k="alamatKop" rows="2">${escapeHtml(d.alamatKop || "")}</textarea></label>
+      <p class="kd-ket">Tanda tangan & motto diatur di bagian Teks bebas di bawah. Pilihan huruf & warna tidak dipakai tema ini.</p>` : ""}
       <div class="kd-sec">📅 Isi & Ukuran Kalender</div>
       <label class="kd-cek"><input type="checkbox" data-k="warnaSeragam"${d.warnaSeragam ? " checked" : ""}/> Warna seragam per kategori (Libur merah, Sumatif oranye, Perpulangan hijau, Rapor biru, Rapat ungu, Hari Besar Islam cokelat) + Kunci Warna</label>
       ${pilih("selGanda", "Tanggal berisi 2 agenda atau lebih", [["titik", "Warna agenda utama + titik kecil"], ["belah", "Dibelah miring (lama)"]])}
@@ -180,6 +185,7 @@ function _kdGambarPanel() {
 let _kdTRender = null;
 function _kdPratinjau(k) {
   _kdTerapkan();
+  if (k && _kdDuniaAktif()) { if (k === "ttdTampil") _kdGambarPanel(); clearTimeout(_kdTRender); _kdTRender = setTimeout(() => renderKaldik(), 150); return; }
   if (k === "ttdTampil" || k === "warnaJenisAktif") _kdGambarPanel();
   if (k === "warnaJenisAktif") { clearTimeout(_kdTRender); _kdTRender = setTimeout(() => renderKaldik(), 120); return; }
   if (["posLegenda", "teksMotto", "ttdTampil", "ttdKota", "ttdJabatan", "ttdNama"].includes(k)) { _kdTambahan(document.getElementById("kaldik-grid")); return; }
@@ -445,9 +451,9 @@ function _kdKartuRekap(bulanList) {
 // ── Warna identik: dipelajari dari warna yang paling sering Anda pakai untuk agenda yang sama ──
 const KD_KATEGORI = [
   { nama: "Libur", warna: "#DC2626", re: /libur|cuti|hari raya|idul fitri|idul adha|lebaran/i },
-  { nama: "Sumatif / Ujian", warna: "#EA580C", re: /sumatif|ujian|uts|uas|\bpts\b|\bpas\b|asesmen|\btka\b|anbk|munaqosyah|tasmi/i },
-  { nama: "Perpulangan", warna: "#16A34A", re: /pulang|perpulangan|kepulangan|penjemputan|kembali ke asrama/i },
-  { nama: "Rapor", warna: "#2563EB", re: /rapor|raport/i },
+  { nama: "Sumatif / Ujian", warna: "#EA580C", re: /sumatif|ujian|\buts\b|\buas\b|\bpts\b|\bpas\b|asesmen|\btka\b|anbk|munaqosyah|tasmi/i },
+  { nama: "Perpulangan", warna: "#16A34A", re: /pulang|perpulangan|kepulangan|penjemputan|kembali ke asrama|penjengukan|kunjungan wali/i },
+  { nama: "Rapor", warna: "#2563EB", re: /rapor|raport|rapot/i },
   { nama: "Rapat & Evaluasi", warna: "#7C3AED", re: /rapat|evaluasi/i },
   { nama: "Hari Besar Islam", warna: "#B45309", re: /maulid|isra|muharram|ramadhan|ramadan|nuzul|hijri|tahun baru islam|asyura|arafah/i },
 ];
@@ -551,4 +557,160 @@ function _kdRapikan() {
   Object.assign(_KD_DRAFT, { kolom: "4", posLegenda: "gabung", sel: "polos", legenda: "kotak", ukuranAngka: 14, ukuranLegenda: 11, fontAngka: "Poppins", fontLegenda: "Poppins", judulSmt: true, warnaSeragam: true, tampilHE: true, selGanda: "titik", bentukSel: "bulat" });
   _kdGambarPanel(); _kdTerapkan(); renderKaldik();
   toast("Tampilan dirapikan. Tekan Simpan bila sudah cocok, atau ↶ untuk membatalkan", "ok");
+}
+
+// ============================================================
+//  TEMA "KELAS DUNIA" — kop bersih, pita rentang, warna lembut, tanggal Hijriah,
+//  keterangan berikon, Momen Penting, kaki resmi. Semua tergambar di dalam #kaldik-grid
+//  sehingga hasil unduhan = persis tampilan (tanpa kop gambar manual).
+// ============================================================
+KD_TEMA.dunia = { nama: "Kelas Dunia", ikon: "🌍", d: { judulBulan: "kapital", sel: "polos", legenda: "kotak", judulSmt: false, halBg: "#F4F1EA", kartuBg: "#FFFFFF", kartuBorder: "#E7E1D6", bulanWarna: "#1F2A24", hariBg: "#B08D57", hariWarna: "#FFFFFF", pitaBg: "#B08D57", kolom: "3", tampilHE: true, warnaSeragam: true } };
+const KD_DN_K = {
+  libur: { n: "Libur", bg: "#FDE2E2", fg: "#B91C1C", ik: "🏖️" }, ujian: { n: "Sumatif / Ujian", bg: "#FFE8D1", fg: "#C2410C", ik: "📝" },
+  pulang: { n: "Perpulangan & Kunjungan", bg: "#DCFCE7", fg: "#15803D", ik: "🏠" }, rapor: { n: "Rapor", bg: "#DBEAFE", fg: "#1D4ED8", ik: "📘" },
+  rapat: { n: "Rapat & Evaluasi", bg: "#EDE9FE", fg: "#6D28D9", ik: "🗂️" }, phbi: { n: "Hari Besar Islam", bg: "#FEF0C7", fg: "#92400E", ik: "🕌" },
+  kbm: { n: "Kegiatan Lain", bg: "#D5F0EC", fg: "#0F766E", ik: "📚" },
+};
+const _KD_DN_P = { libur: 0, ujian: 1, phbi: 2, rapor: 3, pulang: 4, kbm: 5, rapat: 6 };
+const _KD_DN_NAMA = { "Libur": "libur", "Sumatif / Ujian": "ujian", "Perpulangan": "pulang", "Rapor": "rapor", "Rapat & Evaluasi": "rapat", "Hari Besar Islam": "phbi" };
+function _kdDuniaAktif() { return _kdAktif().tema === "dunia"; }
+function _kdDnKat(it) { const kt = _kdKategori(it); return (kt && _KD_DN_NAMA[kt.nama]) || (it.jenis === "ujian" ? "ujian" : it.jenis === "libur" ? "libur" : "kbm"); }
+function _kdDnHijri(dt) {
+  const g = Number(_kdOpsi("geserHijri")) || 0, d = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + g);
+  try {
+    const p = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { day: "numeric", month: "numeric" }).formatToParts(d);
+    return { d: +p.find((x) => x.type === "day").value, m: +p.find((x) => x.type === "month").value, pendek: new Intl.DateTimeFormat("id-ID-u-ca-islamic-umalqura", { day: "numeric", month: "short" }).format(d), panjang: new Intl.DateTimeFormat("id-ID-u-ca-islamic-umalqura", { month: "long", year: "numeric" }).format(d) };
+  } catch (e) { return null; }
+}
+function _kdDnCss() {
+  if (document.getElementById("kd-dn-css")) return;
+  const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,600&display=swap"; document.head.appendChild(l);
+  const s = document.createElement("style"); s.id = "kd-dn-css";
+  s.textContent = `
+#kaldik-header.kd-dn-mode{background:none!important;box-shadow:none!important;border:none!important;padding:0!important;margin-bottom:4px!important;min-height:0}
+#kaldik-header.kd-dn-mode>div{padding-top:0!important}#kaldik-header.kd-dn-mode>div>:not(.kaldik-admin-controls){display:none!important}
+#kaldik-header.kd-dn-mode .kaldik-admin-controls{position:static!important;justify-content:flex-end}
+.kd-dn{--emas:#B08D57;--tinta:#1F2A24;--abu:#6B7280;--garis:#E7E1D6;background:#fff;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.08);padding:34px 38px 28px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--tinta)}
+.kd-dn-kop{display:grid;grid-template-columns:70px 1fr 70px;align-items:center;gap:16px;padding-bottom:16px;border-bottom:2px solid var(--emas);position:relative}
+.kd-dn-kop:after{content:"";position:absolute;left:0;right:0;bottom:-6px;border-bottom:1px solid var(--emas)}
+.kd-dn-logo{width:64px;height:64px;display:grid;place-items:center}.kd-dn-logo img{width:64px;height:64px;object-fit:contain}
+.kd-dn-kt{text-align:center}.kd-dn-kt small{display:block;letter-spacing:4px;font-size:11px;color:var(--emas);font-weight:700}
+.kd-dn-kt h1{margin:4px 0 2px;font-family:'Playfair Display',serif;font-size:30px;letter-spacing:.5px;color:var(--tinta)}.kd-dn-kt h1 i{color:var(--emas);font-weight:600}
+.kd-dn-kt div{font-size:12.5px;color:var(--abu);font-weight:500}.kd-dn-motto{margin-top:6px;font-style:italic;color:var(--emas)!important}
+.kd-dn-kunci{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin:20px 0 18px;font-size:11.5px;font-weight:600}
+.kd-dn-kunci span{display:inline-flex;align-items:center;gap:6px}.kd-dn-kunci i{width:22px;height:12px;border-radius:999px;display:inline-block}.kd-dn-kunci .hj{font-weight:500;color:var(--abu)}
+.kd-dn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.kd-dn-grid .tengah{grid-column:2}
+.kd-dn-bln{border:1px solid var(--garis);border-radius:14px;padding:14px 14px 12px;background:#fff}
+.kd-dn-bh{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:8px}
+.kd-dn-bh b{font-size:16px;font-weight:800;letter-spacing:.5px}.kd-dn-bh b em{font-style:normal;color:var(--abu);font-weight:500;margin-left:5px}
+.kd-dn-bh .hj{font-size:10.5px;color:var(--emas);font-weight:600;display:block;margin-top:1px}
+.kd-dn-he{font-size:10.5px;font-weight:700;color:#0F5D4A;background:#E6F4EF;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.kd-dn-hh,.kd-dn-mg{display:grid;grid-template-columns:repeat(7,1fr)}
+.kd-dn-hh div{font-size:9.5px;font-weight:700;color:var(--abu);text-align:center;padding:4px 0;letter-spacing:.5px}.kd-dn-hh div:last-child{color:#B91C1C}
+.kd-dn-mg{margin-bottom:3px}
+.kd-dn-s{position:relative;height:var(--kd-dn-h,40px);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;cursor:pointer}
+.kd-dn-s .m{font-size:var(--kd-angka-px,14px);font-weight:600}.kd-dn-s .h{font-size:8px;color:#9CA3AF;margin-top:3px;font-weight:500}
+.kd-dn-s.mg .m{color:#B91C1C}.kd-dn-s.ini .m{outline:2px solid var(--emas);outline-offset:3px;border-radius:4px}
+.kd-dn-s.pita{background:var(--bg)}.kd-dn-s.pita .m{color:var(--fg);font-weight:800}.kd-dn-s.pita .h{color:var(--fg);opacity:.65}
+.kd-dn-s.awal{border-radius:999px 0 0 999px;margin-left:2px}.kd-dn-s.akhir{border-radius:0 999px 999px 0;margin-right:2px}.kd-dn-s.awal.akhir{border-radius:12px;margin:0 2px}
+.kd-dn-s.ramadhan:not(.pita):before{content:"";position:absolute;inset:3px 0;background:repeating-linear-gradient(135deg,rgba(176,141,87,.12) 0 4px,transparent 4px 8px)}
+.kd-dn-s .titik{position:absolute;bottom:3px;right:6px;display:flex;gap:2px}.kd-dn-s .titik i{width:6px;height:6px;border-radius:50%;border:1px solid #fff}
+.kd-dn-s .sabit{position:absolute;top:1px;left:3px;font-size:9px}.kd-dn-k{height:var(--kd-dn-h,40px)}
+.kd-dn-ket{margin-top:10px;padding-top:9px;border-top:1px dashed var(--garis);display:grid;gap:4px}
+.kd-dn-ket div{display:grid;grid-template-columns:20px 50px 1fr;align-items:start;font-size:var(--kd-leg-px,10.8px);line-height:1.35}
+.kd-dn-ket .tg{font-weight:800;color:var(--fg)}.kd-dn-ket .nm{color:#374151}
+.kd-dn-momen{margin-top:26px;border:1px solid var(--garis);border-radius:14px;padding:16px 22px 18px}
+.kd-dn-momen h3{margin:0 0 16px;font-size:12px;letter-spacing:3px;color:var(--emas);text-align:center}
+.kd-dn-gw{position:relative;display:flex;justify-content:space-around}
+.kd-dn-gw:before{content:"";position:absolute;left:5%;right:5%;top:15px;height:3px;border-radius:3px;background:linear-gradient(90deg,#0F766E,#B45309,#DC2626,#EA580C,#2563EB)}
+.kd-dn-gw div{position:relative;text-align:center;flex:1;font-size:10.5px;line-height:1.3;padding:0 4px}
+.kd-dn-gw i{display:grid;place-items:center;width:32px;height:32px;margin:0 auto 6px;border-radius:50%;background:#fff;border:3px solid var(--fg);font-style:normal;font-size:14px}
+.kd-dn-gw b{display:block;font-size:11px}.kd-dn-gw span{color:var(--abu)}
+.kd-dn-kaki{display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:end;margin-top:24px;font-size:11px;color:var(--abu)}
+.kd-dn-qr{display:flex;gap:10px;align-items:center}.kd-dn-qr .kotak{width:70px;height:70px}
+.kd-dn-ttd{text-align:center;color:var(--tinta)}.kd-dn-ttd .ruang{height:46px}.kd-dn-alamat{text-align:right}
+@media(max-width:820px){.kd-dn:not(.kd-dn-ekspor){padding:16px}.kd-dn:not(.kd-dn-ekspor) .kd-dn-grid{grid-template-columns:1fr 1fr}.kd-dn:not(.kd-dn-ekspor) .kd-dn-grid .tengah{grid-column:auto}
+.kd-dn:not(.kd-dn-ekspor) .kd-dn-gw{flex-wrap:wrap;gap:12px}.kd-dn:not(.kd-dn-ekspor) .kd-dn-gw:before{display:none}.kd-dn:not(.kd-dn-ekspor) .kd-dn-gw div{flex:0 0 30%}
+.kd-dn:not(.kd-dn-ekspor) .kd-dn-kaki{grid-template-columns:1fr}.kd-dn:not(.kd-dn-ekspor) .kd-dn-alamat{text-align:left}.kd-dn:not(.kd-dn-ekspor) .kd-dn-kop{grid-template-columns:48px 1fr 48px}.kd-dn:not(.kd-dn-ekspor) .kd-dn-logo img{width:46px;height:46px}.kd-dn:not(.kd-dn-ekspor) .kd-dn-kt h1{font-size:24px}}
+@media(max-width:520px){.kd-dn:not(.kd-dn-ekspor) .kd-dn-grid{grid-template-columns:1fr}}
+.kd-dn.kd-dn-ekspor{width:1240px;box-shadow:none;border-radius:0}`;
+  document.head.appendChild(s);
+}
+function _kdDnTgl(a, b) {
+  const NB = ["", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  const [, m1, d1] = a.split("-").map(Number), [, m2, d2] = (b || a).split("-").map(Number);
+  if (a === (b || a)) return `${d1} ${NB[m1]}`;
+  return m1 === m2 ? `${d1}–${d2} ${NB[m1]}` : `${d1} ${NB[m1]}–${d2} ${NB[m2]}`;
+}
+function _kdDnBulan(y, m, tengah, ekspor) {
+  const n = new Date(y, m, 0).getDate(), awal = (new Date(y, m - 1, 1).getDay() + 6) % 7, hariIni = ekspor ? "" : tanggalISO(new Date());
+  const iso = (d) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  const ev = (t) => (KALDIK_CACHE || []).filter((it) => it.tanggal_mulai <= t && (it.tanggal_selesai || it.tanggal_mulai) >= t).sort((a, b) => _KD_DN_P[_kdDnKat(a)] - _KD_DN_P[_kdDnKat(b)]);
+  const sel = []; for (let i = 0; i < awal; i++) sel.push('<div class="kd-dn-k"></div>');
+  for (let d = 1; d <= n; d++) {
+    const dt = new Date(y, m - 1, d), t = iso(d), w = dt.getDay(), es = ev(t), u = es[0], h = _kdDnHijri(dt), col = (awal + d - 1) % 7;
+    let c = "kd-dn-s" + (w === 0 ? " mg" : "") + (h && h.m === 9 ? " ramadhan" : "") + (t === hariIni ? " ini" : ""), st = "";
+    if (u) {
+      const k = KD_DN_K[_kdDnKat(u)], kemarin = d > 1 && col > 0 && ev(iso(d - 1))[0]?.id === u.id, besok = d < n && col < 6 && ev(iso(d + 1))[0]?.id === u.id;
+      c += " pita" + (kemarin ? "" : " awal") + (besok ? "" : " akhir"); st = ` style="--bg:${k.bg};--fg:${k.fg}"`;
+    }
+    const hj = !h ? "" : h.d === 1 ? `<b style="color:#B08D57">${h.pendek}</b>` : h.d;
+    const titik = es.length > 1 ? `<span class="titik">${es.slice(1, 3).map((e) => `<i style="background:${KD_DN_K[_kdDnKat(e)].fg}"></i>`).join("")}</span>` : "";
+    const klik = ekspor ? "" : ` onclick="klikTanggalKaldik('${t}')"`;
+    sel.push(`<div class="${c}"${st}${klik} title="${escapeHtml(es.map((e) => e.judul).join(", "))}">${h && h.d === 1 && h.m === 9 ? '<span class="sabit">🌙</span>' : ""}<span class="m">${d}</span><span class="h">${hj}</span>${titik}</div>`);
+  }
+  while (sel.length % 7) sel.push('<div class="kd-dn-k"></div>');
+  let baris = ""; for (let i = 0; i < sel.length; i += 7) baris += `<div class="kd-dn-mg">${sel.slice(i, i + 7).join("")}</div>`;
+  const a = iso(1), b = iso(n), daftar = (KALDIK_CACHE || []).filter((it) => it.tanggal_mulai <= b && (it.tanggal_selesai || it.tanggal_mulai) >= a).sort((p, q) => p.tanggal_mulai < q.tanggal_mulai ? -1 : 1);
+  const ket = _kdKelompokLegenda(daftar).map(({ it, semua }) => {
+    const k = KD_DN_K[_kdDnKat(it)];
+    const tg = semua.map((x) => { const d1 = +(x.tanggal_mulai < a ? a : x.tanggal_mulai).slice(8), d2 = +((x.tanggal_selesai || x.tanggal_mulai) > b ? b : (x.tanggal_selesai || x.tanggal_mulai)).slice(8); return d1 === d2 ? d1 : d1 + "–" + d2; }).join(", ");
+    return `<div style="--fg:${k.fg}"><span>${k.ik}</span><span class="tg">${tg}</span><span class="nm">${escapeHtml(it.judul)}</span></div>`;
+  }).join("");
+  const h1 = _kdDnHijri(new Date(y, m - 1, 1)), h2 = _kdDnHijri(new Date(y, m - 1, n));
+  const hjJudul = !h1 ? "" : h1.panjang === h2.panjang ? h1.panjang : h1.panjang.replace(/\s*\d+(\s*H)?$/, "") + " – " + h2.panjang;
+  const NBL = typeof NAMA_BULAN_KALDIK !== "undefined" ? NAMA_BULAN_KALDIK : {};
+  return `<div class="kd-dn-bln${tengah ? " tengah" : ""}"><div class="kd-dn-bh"><div><b>${String(NBL[m] || m).toUpperCase()}<em>${y}</em></b><span class="hj">${hjJudul}</span></div>${_kdTampilHE() ? `<span class="kd-dn-he">${_kdHariEfektif(y, m)} hari efektif${_kdBulanTambahan(y, m) ? "*" : ""}</span>` : ""}</div>
+    <div class="kd-dn-hh">${["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((x) => `<div>${x}</div>`).join("")}</div>${baris}${ket ? `<div class="kd-dn-ket">${ket}</div>` : ""}</div>`;
+}
+const KD_DN_MOMEN = [["📚", "Awal KBM", /awal kbm/i], ["🌙", "Awal Ramadhan", /awal ramadhan/i], ["🕌", "Idul Fitri", /idul fitri/i], ["📝", "Sumatif Tengah", /sumatif tengah|\bsts\b|\buts\b|\bpts\b/i], ["🕌", "Maulid Nabi", /maulid/i], ["🐑", "Idul Adha", /idul adha/i], ["📝", "Sumatif Akhir", /sumatif akhir|\bsas\b|\buas\b|\bpas\b/i], ["📘", "Pembagian Rapor", /rapor|raport|rapot/i]];
+function _kdDunia(bulanList, ekspor) {
+  _kdDnCss();
+  const p = typeof _pKaldik === "function" ? _pKaldik() : {}, d = _kdAktif(), genap = _kdSemester() === "genap";
+  const { val: ta } = typeof _tahunAjaranKaldik === "function" ? _tahunAjaranKaldik() : { val: "" };
+  const NBL = typeof NAMA_BULAN_KALDIK !== "undefined" ? NAMA_BULAN_KALDIK : {};
+  const [y1, m1] = bulanList[0], [y2, m2] = bulanList[bulanList.length - 1];
+  const a = `${y1}-${String(m1).padStart(2, "0")}-01`, b = `${y2}-${String(m2).padStart(2, "0")}-31`;
+  const isi = (KALDIK_CACHE || []).filter((it) => it.tanggal_mulai <= b && (it.tanggal_selesai || it.tanggal_mulai) >= a).sort((x, z) => x.tanggal_mulai < z.tanggal_mulai ? -1 : 1);
+  const tanpaLogo = !p.logo_kiri_url && !p.logo_kanan_url;
+  const logo = (u, kiri) => u ? `<div class="kd-dn-logo"><img src="${u}" crossorigin="anonymous"/></div>` : `<div class="kd-dn-logo">${kiri && tanpaLogo && typeof htmlLogoSekolah === "function" ? htmlLogoSekolah(60) : ""}</div>`;
+  const ada = new Set(isi.map(_kdDnKat));
+  const kunci = Object.entries(KD_DN_K).filter(([k]) => ada.has(k)).map(([, k]) => `<span><i style="background:${k.bg};box-shadow:inset 0 0 0 1.5px ${k.fg}"></i>${k.n}</span>`).join("")
+    + '<span class="hj"><i style="background:repeating-linear-gradient(135deg,rgba(176,141,87,.3) 0 4px,transparent 4px 8px)"></i>Bulan Ramadhan · angka kecil = tanggal Hijriah</span>';
+  const ganjil = bulanList.length % 3 === 1;
+  const grid = bulanList.map(([y, m], i) => _kdDnBulan(y, m, ganjil && i === bulanList.length - 1, ekspor)).join("");
+  const momen = KD_DN_MOMEN.map(([ik, nama, re]) => { const it = isi.find((x) => re.test(x.judul || "")); return it ? { ik, nama, it } : null; }).filter(Boolean).slice(0, 7);
+  const qr = (d.qrLink || "").trim();
+  const ttd = d.ttdTampil && (d.ttdNama || "").trim();
+  return `<div class="kd-dn${ekspor ? " kd-dn-ekspor" : ""}">
+    <div class="kd-dn-kop">${logo(p.logo_kiri_url, true)}<div class="kd-dn-kt"><small>KALENDER AKADEMIK</small><h1>Semester <i>${genap ? "Genap" : "Ganjil"}</i></h1>
+      <div>${escapeHtml(p.nama_lembaga_kop || "PKBM Al-Umm Barabai")} · Tahun Ajaran ${escapeHtml(ta)} · ${NBL[m1]} – ${NBL[m2]} ${y2}</div>
+      ${(d.teksMotto || "").trim() ? `<div class="kd-dn-motto" dir="auto">${escapeHtml(d.teksMotto.trim())}</div>` : ""}</div>${logo(p.logo_kanan_url)}</div>
+    <div class="kd-dn-kunci">${kunci}</div>
+    <div class="kd-dn-grid">${grid}</div>
+    ${momen.length ? `<div class="kd-dn-momen"><h3>MOMEN PENTING SEMESTER</h3><div class="kd-dn-gw">${momen.map(({ ik, nama, it }) => `<div style="--fg:${KD_DN_K[_kdDnKat(it)].fg}"><i>${ik}</i><b>${nama}</b><span>${_kdDnTgl(it.tanggal_mulai, it.tanggal_selesai)}</span></div>`).join("")}</div></div>` : ""}
+    ${qr || ttd || (d.alamatKop || "").trim() ? `<div class="kd-dn-kaki">
+      <div class="kd-dn-qr">${qr ? `<div class="kotak" data-qr="${escapeHtml(qr)}"></div><div>Pindai untuk melihat<br>kalender terbaru di HP</div>` : ""}</div>
+      <div class="kd-dn-ttd">${ttd ? `${escapeHtml(d.ttdKota || "")}<br>${escapeHtml(d.ttdJabatan || "Kepala Sekolah")}<div class="ruang"></div><b>${escapeHtml(d.ttdNama)}</b>` : ""}</div>
+      <div class="kd-dn-alamat">${escapeHtml(d.alamatKop || "").replace(/\n/g, "<br>")}${_kdTampilHE() ? `<br>Hari efektif: ${String(_kdOpsi("hariSekolah")) === "5" ? "Senin–Jumat" : "Senin–Sabtu"}, dikurangi hari libur.` : ""}</div></div>` : ""}
+  </div>`;
+}
+// QR dibuat setelah HTML terpasang (pustaka qrcode-generator, sama seperti di Profil)
+async function _kdDnPasangQr(root) {
+  const box = root && root.querySelector(".kd-dn-qr .kotak[data-qr]"); if (!box) return;
+  try {
+    if (!window.qrcode) await new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    const q = qrcode(0, "M"); q.addData(unescape(encodeURIComponent(box.dataset.qr))); q.make();
+    box.innerHTML = q.createSvgTag({ cellSize: 2, margin: 0 }).replace("<svg ", '<svg style="width:100%;height:100%;display:block" ');
+  } catch (e) { box.remove(); }
 }
