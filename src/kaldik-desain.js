@@ -112,7 +112,7 @@ function _kdGambarPanel() {
       <p class="kd-ket">Sekali klik: 4 bulan per baris, keterangan digabung, warna seragam per kategori, angka lebih besar & mudah dibaca.</p>
       ${d.tema === "dunia" ? `<div class="kd-sec">🌍 Tema Kelas Dunia</div>
       ${pilih("dnWarna", "Warna agenda", [["kategori", "Seragam per kategori (Libur merah, Ujian oranye, Rapat ungu, …) + Kunci Warna"], ["pilihan", "Ikuti warna yang dipilih saat menambah agenda"]])}
-      ${d.dnWarna !== "pilihan" ? `<p class="kd-ket">Ganti warna tiap kategori (latar lembut & angka otomatis menyesuaikan):</p><div class="kd-wgrid">${Object.entries(KD_DN_K).map(([kk, v]) => `<label class="kd-w"><input type="color" data-kk="${kk}" value="${((d.dnKatWarna || {})[kk] || v.fg).toLowerCase()}"/><span>${v.n}</span></label>`).join("")}</div><button type="button" class="btn btn-ghost kd-lebar" onclick="_kdDnWarnaBawaan()">↺ Kembalikan Warna Kategori Bawaan</button>` : ""}
+      ${d.dnWarna !== "pilihan" ? `<p class="kd-ket">Ganti warna tiap kategori (latar lembut & angka otomatis menyesuaikan):</p><div class="kd-wgrid">${Object.entries(KD_DN_K).map(([kk, v]) => `<label class="kd-w"><input type="color" data-kk="${kk}" value="${((d.dnKatWarna || {})[kk] || v.fg).toLowerCase()}"/><span>${v.n}</span></label>`).join("")}</div><button type="button" class="btn btn-accent kd-lebar" onclick="_kdDnPaduan()">🎨 Pakai Paduan Warna Siap Pakai</button><button type="button" class="btn btn-ghost kd-lebar" onclick="_kdDnWarnaBawaan()">↺ Kembalikan Warna Kategori Bawaan</button>` : ""}
       ${pilih("kopFoto", "Foto kop (diatur lewat tombol 🎨 di samping Studio Desain)", [["penuh", "Foto penuh di belakang kop + panel putih"], ["strip", "Foto sebagai pita di atas kop"], ["tanpa", "Tanpa foto (kop putih bersih)"]])}
       ${pilih("geserHijri", "Tanggal Hijriah (sesuaikan dengan ketetapan Kemenag)", [["0", "Sesuai hitungan (Ummul Qura)"], ["-1", "Mundur 1 hari"], ["1", "Maju 1 hari"]])}
       <label class="kd-f"><span>Tautan untuk kode QR (kosongkan bila tidak perlu)</span><input data-k="qrLink" value="${escapeHtml(d.qrLink || "")}" placeholder="https://..."/></label>
@@ -611,6 +611,9 @@ function _kdDnKatWarna(key) {
   const dasar = KD_DN_K[key] || KD_DN_K.kbm, c = (_kdOpsi("dnKatWarna") || {})[key];
   return c && /^#[0-9A-F]{6}$/i.test(c) && c.toUpperCase() !== dasar.fg.toUpperCase() ? _kdDnTurunan(c, dasar) : dasar;
 }
+// Paduan warna yang dijamin berbeda jelas (juga tetap terbedakan saat dicetak hitam-putih)
+const KD_DN_PADUAN = { libur: "#DC2626", ujian: "#9333EA", pulang: "#EA580C", rapor: "#2563EB", rapat: "#16A34A", phbi: "#0D9488", kbm: "#64748B" };
+function _kdDnPaduan() { _kdCatatRiwayat(); _KD_DRAFT.dnKatWarna = Object.assign({}, KD_DN_PADUAN); _kdGambarPanel(); renderKaldik(); toast("Paduan warna dipasang — jangan lupa Simpan", "ok"); }
 function _kdDnWarnaBawaan() { _kdCatatRiwayat(); _KD_DRAFT.dnKatWarna = {}; _kdGambarPanel(); renderKaldik(); }
 function _kdDnWarna(it) {
   const kt = _kdDnKatWarna(_kdDnKat(it)), c = _kdOpsi("dnWarna") === "pilihan" ? _kdWarnaPilihan(it) : "";
@@ -708,6 +711,21 @@ function _kdDnTgl(a, b) {
   if (a === (b || a)) return `${d1} ${NB[m1]}`;
   return m1 === m2 ? `${d1}–${d2} ${NB[m1]}` : `${d1} ${NB[m1]}–${d2} ${NB[m2]}`;
 }
+// Beberapa agenda satu tanggal dengan kategori sama (mis. 2 libur) → agenda berikutnya pakai warna pilihannya sendiri agar tetap terlihat campur
+const _KD_DN_ALT = {};
+const _KD_DN_CADANGAN = ["#7C3AED", "#0EA5E9", "#D97706", "#DB2777", "#059669", "#4F46E5"];
+function _kdDnWarnaBeda(es) {
+  const pakai = [];
+  return es.map((e, i) => {
+    let k = _KD_DN_ALT[e.id] || _kdDnWarna(e);
+    if (i > 0 && pakai.includes(k.bg)) {
+      const kt = _kdDnKatWarna(_kdDnKat(e)), c = String(e.warna || "").toUpperCase();
+      const coba = [c, ..._KD_DN_CADANGAN].filter((x) => /^#[0-9A-F]{6}$/.test(x)).map((x) => _kdDnTurunan(x, kt)).find((x) => !pakai.includes(x.bg));
+      if (coba) { k = coba; _KD_DN_ALT[e.id] = k; }
+    }
+    pakai.push(k.bg); return k;
+  });
+}
 function _kdDnBulan(y, m, tengah, ekspor) {
   const n = new Date(y, m, 0).getDate(), awal = (new Date(y, m - 1, 1).getDay() + 6) % 7, hariIni = ekspor ? "" : tanggalISO(new Date());
   const iso = (d) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
@@ -719,7 +737,7 @@ function _kdDnBulan(y, m, tengah, ekspor) {
     if (u) {
       const k = _kdDnWarna(u), kemarin = d > 1 && col > 0 && ev(iso(d - 1))[0]?.id === u.id, besok = d < n && col < 6 && ev(iso(d + 1))[0]?.id === u.id;
       c += " pita" + (kemarin ? "" : " awal") + (besok ? "" : " akhir");
-      const warna = [...new Set(es.map((e) => _kdDnWarna(e).bg))].slice(0, 3);
+      const warna = [...new Set(_kdDnWarnaBeda(es).map((x) => x.bg))].slice(0, 3);
       const latar = warna.length > 1 ? `linear-gradient(135deg,${warna.map((w, i) => `${w} ${(i / warna.length * 100).toFixed(1)}% ${((i + 1) / warna.length * 100).toFixed(1)}%`).join(",")})` : k.bg;
       if (warna.length > 1) c += " campur";
       st = ` style="--bg:${latar};--fg:${k.fg}"`;
@@ -738,7 +756,7 @@ function _kdDnBulan(y, m, tengah, ekspor) {
   }
   const a = iso(1), b = iso(n), daftar = (KALDIK_CACHE || []).filter((it) => it.tanggal_mulai <= b && (it.tanggal_selesai || it.tanggal_mulai) >= a).sort((p, q) => p.tanggal_mulai < q.tanggal_mulai ? -1 : 1);
   const ket = _kdKelompokLegenda(daftar).map(({ it, semua }) => {
-    const k = _kdDnWarna(it);
+    const k = _KD_DN_ALT[it.id] || _kdDnWarna(it);
     const tg = semua.map((x) => { const d1 = +(x.tanggal_mulai < a ? a : x.tanggal_mulai).slice(8), d2 = +((x.tanggal_selesai || x.tanggal_mulai) > b ? b : (x.tanggal_selesai || x.tanggal_mulai)).slice(8); return d1 === d2 ? d1 : d1 + "–" + d2; }).join(", ");
     return `<div style="--fg:${k.fg}"><span>${k.ik}</span><span class="tg">${tg}</span><span class="nm">${escapeHtml(it.judul)}</span></div>`;
   }).join("");
@@ -754,6 +772,7 @@ function _kdDnBulan(y, m, tengah, ekspor) {
 }
 const KD_DN_MOMEN = [["📚", "Awal KBM", /awal kbm/i], ["🌙", "Awal Ramadhan", /awal ramadhan/i], ["🕌", "Idul Fitri", /idul fitri/i], ["📝", "Sumatif Tengah", /sumatif tengah|\bsts\b|\buts\b|\bpts\b/i], ["🕌", "Maulid Nabi", /maulid/i], ["🐑", "Idul Adha", /idul adha/i], ["📝", "Sumatif Akhir", /sumatif akhir|\bsas\b|\buas\b|\bpas\b/i], ["📘", "Pembagian Rapor", /rapor|raport|rapot/i]];
 function _kdDunia(bulanList, ekspor, opsi = {}) {
+  for (const x in _KD_DN_ALT) delete _KD_DN_ALT[x];
   _kdDnCss();
   const p = typeof _pKaldik === "function" ? _pKaldik() : {}, d = _kdAktif(), genap = _kdSemester() === "genap";
   const { val: ta } = typeof _tahunAjaranKaldik === "function" ? _tahunAjaranKaldik() : { val: "" };
