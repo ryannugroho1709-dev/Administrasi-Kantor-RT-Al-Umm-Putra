@@ -297,7 +297,7 @@ async function _kdSalinSemester() {
 // ── Tahap 3: pilihan ukuran ekspor gambar ──
 const KD_UKURAN = { asli: ["Asli (sesuai isi)", 0], a4: ["A4 tegak", 210 / 297], f4: ["F4 tegak", 215 / 330], a4l: ["A4 mendatar", 297 / 210], story: ["Story / status 9:16", 9 / 16], persegi: ["Persegi 1:1", 1] };
 function pilihUkuranEksporKaldik() {
-  openModal(`<h3>🖼️ Ekspor Gambar Kalender</h3>${true ? `<button class="btn btn-accent" style="width:100%;margin:0 0 10px;padding:12px;flex-direction:column;gap:2px" onclick="closeModal();_kdEksporWa()"><b>📱 Untuk WhatsApp (Tulisan Besar)</b><small style="font-weight:400;opacity:.9">Beberapa gambar, 2 bulan per gambar, gaya Kelas Dunia, tetap jelas walau dikirim tanpa HD</small></button>` : ""}<div style="font-size:11.5px;color:var(--text-secondary);margin:-6px 0 12px;">Pilih ukuran. Kalender diletakkan di tengah dengan latar sesuai desain.</div>
+  openModal(`<h3>🖼️ Ekspor Gambar Kalender</h3>${true ? `<button class="btn btn-accent" style="width:100%;margin:0 0 6px;padding:12px;flex-direction:column;gap:2px" onclick="closeModal();_kdEksporWa1()"><b>📱 Untuk WhatsApp · Satu Gambar Utuh</b><small style="font-weight:400;opacity:.9">Semua bulan dalam 1 gambar hampir persegi, ukuran pas batas WA supaya tidak dikecilkan lagi</small></button><button class="btn btn-outline" style="width:100%;margin:0 0 12px;padding:8px;font-size:12px" onclick="closeModal();_kdEksporWa()">📑 WhatsApp Dipisah per 2 Bulan (Paling Besar Tulisannya)</button>` : ""}<div style="font-size:11.5px;color:var(--text-secondary);margin:-6px 0 12px;">Pilih ukuran. Kalender diletakkan di tengah dengan latar sesuai desain.</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${Object.entries(KD_UKURAN).map(([k, [nama, r]]) => `<button class="btn btn-outline" style="flex-direction:column;gap:6px;padding:12px 8px;" onclick="closeModal();eksporKaldikJPG('${k}')"><span style="display:block;width:${r ? Math.round(34 * Math.min(1, r)) : 34}px;height:${r ? Math.round(34 * Math.min(1, 1 / r)) : 26}px;border:2px solid currentColor;border-radius:3px;margin:0 auto;"></span>${nama}</button>`).join("")}</div>`);
 }
 // Bingkai gambar akhir ke rasio terpilih (isi diletakkan di tengah, tidak terpotong)
@@ -636,6 +636,12 @@ function _kdDnCss() {
 @media(max-width:520px){.kd-dn:not(.kd-dn-ekspor) .kd-dn-grid{grid-template-columns:1fr}}
 .kd-dn.kd-dn-ekspor{width:1240px;box-shadow:none;border-radius:0}
 .kd-dn-ekspor:not(.kd-dn-wa) .kd-dn-ket div{font-size:12.5px}.kd-dn-ekspor:not(.kd-dn-wa) .kd-dn-s .h{font-size:9px}.kd-dn-ekspor:not(.kd-dn-wa) .kd-dn-s .m{font-size:15.5px}.kd-dn-ekspor:not(.kd-dn-wa) .kd-dn-kunci{font-size:12.5px}
+.kd-dn.kd-dn-wa1{width:1240px;--py:20px;--px:22px}.kd-dn-wa1 .kd-dn-grid{grid-template-columns:repeat(var(--kol),1fr);gap:12px}.kd-dn-wa1 .kd-dn-bln{padding:10px 10px 8px}
+.kd-dn-wa1 .kd-dn-kop{padding-bottom:10px}.kd-dn-wa1 .kd-dn-kt h1{font-size:26px}.kd-dn-wa1 .kd-dn-logo,.kd-dn-wa1 .kd-dn-logo img{width:52px;height:52px}.kd-dn-wa1 .kd-dn-kunci{margin:12px 0 10px;font-size:12px}
+.kd-dn-wa1 .kd-dn-s{--kd-dn-h:33px}.kd-dn-wa1 .kd-dn-s .m{font-size:15px}.kd-dn-wa1 .kd-dn-s .h{font-size:8.5px;margin-top:2px}.kd-dn-wa1 .kd-dn-bh b{font-size:15px}.kd-dn-wa1 .kd-dn-he{font-size:10px;padding:2px 7px}
+.kd-dn-wa1 .kd-dn-ket div{font-size:11.5px;grid-template-columns:17px 42px 1fr;line-height:1.3}.kd-dn-wa1 .kd-dn-foto{padding:16px var(--px)}.kd-dn-wa1 .kd-dn-strip{height:90px}.kd-dn-wa1 .kd-dn-kaki{margin-top:12px}
+.kd-dn-momen-k h3{margin:2px 0 10px;font-size:12px;letter-spacing:2px;color:var(--emas);text-align:center}.kd-dn-momen-k>div{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.kd-dn-momen-k i{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:50%;border:2.5px solid var(--fg);font-style:normal;font-size:13px}.kd-dn-momen-k b{display:block;font-size:12.5px}.kd-dn-momen-k small{color:var(--abu);font-size:11.5px}
 .kd-dn.kd-dn-wa{width:540px;--py:18px;--px:18px}.kd-dn-wa .kd-dn-kop{grid-template-columns:44px 1fr 44px;gap:8px}.kd-dn-wa .kd-dn-logo,.kd-dn-wa .kd-dn-logo img{width:44px;height:44px}
 .kd-dn-wa .kd-dn-kt h1{font-size:24px}.kd-dn-wa .kd-dn-kt div{font-size:11px}.kd-dn-bagian{margin-top:4px;font-weight:700!important;color:var(--emas)!important}
 .kd-dn-wa .kd-dn-kunci{font-size:11px;gap:5px 10px;margin:12px 0}.kd-dn-wa .kd-dn-kunci .hj{display:none}.kd-dn-wa .kd-dn-grid{grid-template-columns:1fr;gap:14px}
@@ -703,7 +709,8 @@ function _kdDunia(bulanList, ekspor, opsi = {}) {
   const ada = new Set(isi.map(_kdDnKat));
   const kunci = Object.entries(KD_DN_K).filter(([k]) => ada.has(k)).map(([, k]) => `<span><i style="background:${k.bg};box-shadow:inset 0 0 0 1.5px ${k.fg}"></i>${k.n}</span>`).join("")
     + '<span class="hj"><i style="background:repeating-linear-gradient(135deg,rgba(176,141,87,.3) 0 4px,transparent 4px 8px)"></i>Bulan Ramadhan · angka kecil = tanggal Hijriah</span>';
-  const ganjil = !opsi.wa && bulanList.length % 3 === 1;
+  const ganjil = !opsi.wa && !opsi.wa1 && bulanList.length % 3 === 1;
+  const kolomWa1 = bulanList.length === 6 ? 3 : 4, slotMomen = opsi.wa1 && bulanList.length % kolomWa1 !== 0;
   const grid = bulanList.map(([y, m], i) => _kdDnBulan(y, m, ganjil && i === bulanList.length - 1, ekspor)).join("");
   const momen = KD_DN_MOMEN.map(([ik, nama, re]) => { const it = isiSmt.find((x) => re.test(x.judul || "")); return it ? { ik, nama, it } : null; }).filter(Boolean).slice(0, 7);
   const qr = (d.qrLink || "").trim();
@@ -712,14 +719,14 @@ function _kdDunia(bulanList, ekspor, opsi = {}) {
   const fotoGaya = foto ? `background-image:url('${p.kaldik_latar_url}');background-position:${p.kaldik_latar_pos_x ?? 50}% ${p.kaldik_latar_pos_y ?? 50}%;` : "";
   const akhir = opsi.akhir !== false, semua = opsi.semua || bulanList;
   const [, mA] = semua[0], [yZ, mZ] = semua[semua.length - 1];
-  return `<div class="kd-dn${ekspor ? " kd-dn-ekspor" : ""}${opsi.wa ? " kd-dn-wa" : ""}">
+  return `<div class="kd-dn${ekspor ? " kd-dn-ekspor" : ""}${opsi.wa ? " kd-dn-wa" : ""}${opsi.wa1 ? " kd-dn-wa1" : ""}" style="${opsi.wa1 ? `--kol:${kolomWa1}` : ""}">
     ${foto === "strip" ? `<div class="kd-dn-strip" style="${fotoGaya}"></div>` : ""}${foto === "penuh" ? `<div class="kd-dn-foto" style="${fotoGaya}">` : ""}
     <div class="kd-dn-kop">${logo(p.logo_kiri_url, true)}<div class="kd-dn-kt"><small>KALENDER AKADEMIK</small><h1>Semester <i>${genap ? "Genap" : "Ganjil"}</i></h1>
       <div>${escapeHtml(p.nama_lembaga_kop || "PKBM Al-Umm Barabai")} · Tahun Ajaran ${escapeHtml(ta)} · ${NBL[mA]} – ${NBL[mZ]} ${yZ}</div>${opsi.wa ? `<div class="kd-dn-bagian">Bagian ${opsi.bagian} dari ${opsi.total} · ${NBL[m1]}${m1 !== m2 ? " – " + NBL[m2] : ""} ${y2}</div>` : ""}
       ${(d.teksMotto || "").trim() ? `<div class="kd-dn-motto" dir="auto">${escapeHtml(d.teksMotto.trim())}</div>` : ""}</div>${logo(p.logo_kanan_url)}</div>${foto === "penuh" ? "</div>" : ""}
     <div class="kd-dn-kunci">${kunci}</div>
-    <div class="kd-dn-grid">${grid}</div>
-    ${akhir && momen.length ? `<div class="kd-dn-momen"><h3>MOMEN PENTING SEMESTER</h3><div class="kd-dn-gw">${momen.map(({ ik, nama, it }) => `<div style="--fg:${KD_DN_K[_kdDnKat(it)].fg}"><i>${ik}</i><b>${nama}</b><span>${_kdDnTgl(it.tanggal_mulai, it.tanggal_selesai)}</span></div>`).join("")}</div></div>` : ""}
+    <div class="kd-dn-grid">${grid}${slotMomen && momen.length ? `<div class="kd-dn-bln kd-dn-momen-k"><h3>MOMEN PENTING</h3>${momen.map(({ ik, nama, it }) => `<div style="--fg:${KD_DN_K[_kdDnKat(it)].fg}"><i>${ik}</i><span><b>${nama}</b><small>${_kdDnTgl(it.tanggal_mulai, it.tanggal_selesai)}</small></span></div>`).join("")}</div>` : ""}</div>
+    ${akhir && !opsi.wa1 && momen.length ? `<div class="kd-dn-momen"><h3>MOMEN PENTING SEMESTER</h3><div class="kd-dn-gw">${momen.map(({ ik, nama, it }) => `<div style="--fg:${KD_DN_K[_kdDnKat(it)].fg}"><i>${ik}</i><b>${nama}</b><span>${_kdDnTgl(it.tanggal_mulai, it.tanggal_selesai)}</span></div>`).join("")}</div></div>` : ""}
     ${akhir && (qr || ttd || (d.alamatKop || "").trim() ? `<div class="kd-dn-kaki">
       <div class="kd-dn-qr">${qr ? `<div class="kotak" data-qr="${escapeHtml(qr)}"></div><div>Pindai untuk melihat<br>kalender terbaru di HP</div>` : ""}</div>
       <div class="kd-dn-ttd">${ttd ? `${escapeHtml(d.ttdKota || "")}<br>${escapeHtml(d.ttdJabatan || "Kepala Sekolah")}<div class="ruang"></div><b>${escapeHtml(d.ttdNama)}</b>` : ""}</div>
@@ -770,4 +777,27 @@ async function _kdBagikanWa() {
 function _kdUnduhWa() {
   _KD_WA_FILE.forEach((f, i) => setTimeout(() => { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, i * 400));
   closeModal();
+}
+
+// ── WhatsApp satu gambar: susunan hampir persegi, sisi terpanjang = 1600px (batas WA kualitas biasa)
+//    sehingga WA tidak mengecilkan lagi → tulisan tetap tajam ──
+async function _kdEksporWa1() {
+  if (typeof html2canvas === "undefined") { toast("Modul ekspor gambar belum siap, coba lagi sebentar", "err"); return; }
+  toast("Menyiapkan gambar untuk WhatsApp...");
+  const { awal, akhir } = _tahunAjaranKaldik(), semua = _kdBulanList(awal, akhir);
+  const w = document.createElement("div"); w.style.cssText = "position:absolute;left:-99999px;top:0"; document.body.appendChild(w);
+  try {
+    w.innerHTML = _kdDunia(semua, true, { wa1: true, semua });
+    await _kdDnPasangQr(w); if (document.fonts) { try { await document.fonts.ready; } catch (e) {} }
+    await new Promise((r) => setTimeout(r, 60));
+    const el = w.querySelector(".kd-dn"), skala = 1600 / Math.max(el.offsetWidth, el.offsetHeight);
+    const c = await html2canvas(el, { backgroundColor: "#ffffff", scale: skala, useCORS: true, imageTimeout: 15000, windowWidth: 1400, onclone: _bersihWarnaKanvas });
+    const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+    _KD_WA_FILE = [new File([blob], `Kaldik_${_kdSemester() === "genap" ? "Genap" : "Ganjil"}_WhatsApp.png`, { type: "image/png" })];
+  } catch (e) { console.error(e); toast("Gagal membuat gambar: " + e.message, "err"); return; }
+  finally { w.remove(); }
+  const bisaBagikan = navigator.canShare && navigator.canShare({ files: _KD_WA_FILE });
+  openModal(`<h3>📱 Gambar WhatsApp Siap</h3><div style="font-size:12px;color:var(--text-secondary);margin:-6px 0 12px;">1 gambar utuh berisi semua bulan, ukuran pas batas WhatsApp.</div>
+    ${bisaBagikan ? '<button class="btn btn-wa" style="width:100%;margin-bottom:8px" onclick="_kdBagikanWa()">📤 Bagikan Langsung (pilih WhatsApp)</button>' : ""}
+    <button class="btn btn-outline" style="width:100%" onclick="_kdUnduhWa()">⬇️ Unduh Gambar</button>`);
 }
