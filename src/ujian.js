@@ -667,6 +667,7 @@ function _ujGambarRekap() {
       <button class="btn btn-outline btn-sm" onclick="_ujMuatRekap(UJ.rekap.pin)">↻ Muat ulang</button>
       <button class="btn btn-outline btn-sm" onclick="ujHitungUlang()" title="Setelah soal/kunci di bank diperbaiki: nilai semua santri dihitung ulang dengan kunci terbaru, tanpa mengulang ujian">🔁 Hitung Ulang Nilai</button>
       <button class="btn btn-accent btn-sm" onclick="ujPilihKirimRapor()" title="${ujian ? "" : "Sesi ini dibuka sebagai LATIHAN, tetapi nilainya tetap bisa dikirim ke rapor"}">📤 Kirim ke rapor (UH / UTS / UAS)</button>
+      ${ujian ? "" : `<button class="btn btn-outline btn-sm" onclick="ujUbahJadiUjian()" title="Ubah sesi Latihan ini menjadi Ujian, lalu kirim nilainya ke Input Nilai Rapor">🔁 Ubah Jadi Ujian</button>`}
       ${ujian ? `<button class="btn btn-sm ${s.remedial ? "uj-b-oranye" : "uj-b-abu"}" onclick="ujAturRemedial()" title="Santri boleh mengerjakan ulang; nilai terbaik yang dipakai">🔁 ${s.remedial ? "Remedial dibuka" : "Remedial"}</button>` : ""}
       ${ujian ? `<button class="btn btn-sm ${s.tampil_hasil ? "uj-b-hijau" : "uj-b-ungu"}" onclick="ujTampilHasil(${!s.tampil_hasil})" title="Santri bisa melihat nilai per bagian, soal yang benar/belum tepat beserta KUNCI JAWABAN & pembahasan, dan grafik kelas">${s.tampil_hasil ? "📢 Hasil terlihat santri · sembunyikan" : "📢 Tampilkan hasil ke santri"}</button>` : ""}
       <button class="btn btn-ghost btn-sm" onclick="ujUnduhRekap()">⬇️ Excel</button>
@@ -708,6 +709,16 @@ async function ujTampilHasil(nilai) {
   s.tampil_hasil = nilai; const x = UJ.sesi.find((y) => y.id === s.id); if (x) x.tampil_hasil = nilai;
   toast(nilai ? "Santri sekarang bisa melihat rincian hasil + kunci jawaban & pembahasan" : "Rincian hasil disembunyikan dari santri", "ok");
   _ujGambarRekap();
+}
+// Sesi terlanjur dibuka sebagai LATIHAN → bisa diubah jadi UJIAN (jawaban & nilai santri tetap), lalu langsung pilih UH/UTS/UAS
+async function ujUbahJadiUjian() {
+  const s = UJ.rekap && UJ.rekap.s; if (!s) return;
+  if (!(await konfirmasiTema("Ubah sesi ini dari Latihan menjadi Ujian? Jawaban dan nilai santri tetap tersimpan. Setelah itu pilih UH / UTS / UAS untuk dikirim ke Input Nilai Rapor.", { ikon: "🔁" }))) return;
+  const { error } = await supa.from("ujian_sesi").update({ mode: "ujian" }).eq("id", s.id);
+  if (error) { toast(_ujPesan(error), "err"); return; }
+  s.mode = "ujian"; const x = UJ.sesi.find((y) => y.id === s.id); if (x) x.mode = "ujian";
+  toast("Sesi sekarang berstatus Ujian", "ok");
+  _ujGambarRekap(); ujPilihKirimRapor();
 }
 // ── Remedial: santri boleh mengerjakan ulang; nilai terbaik yang dipakai ──
 function ujAturRemedial() {

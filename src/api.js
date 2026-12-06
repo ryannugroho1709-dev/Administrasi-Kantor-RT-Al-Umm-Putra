@@ -1254,7 +1254,9 @@ async function apiGetEkstrakurikulerSiswa(siswaId, semester, tahunAjaran) {
 async function apiSimpanEkstrakurikuler(row) {
   try {
     if (row.id) return unwrap(await supa.from("rapor_ekstrakurikuler").update(row).eq("id", row.id).select());
-    return unwrap(await supa.from("rapor_ekstrakurikuler").insert(row).select());
+    // tabel ini tidak punya nilai id otomatis → id dibuat di sini (pola sama seperti modul_ajar)
+    const { id: _abaikan, ...isi } = row;
+    return unwrap(await supa.from("rapor_ekstrakurikuler").insert({ id: crypto.randomUUID(), ...isi }).select());
   } catch (e) {
     throw new Error(_pesanErrorRamah(e) || e.message);
   }

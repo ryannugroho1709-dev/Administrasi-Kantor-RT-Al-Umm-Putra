@@ -74,7 +74,7 @@ function _logoAwal(){try{return localStorage.getItem("logoSekolahUrl")||"assets/
 <!-- pdf.js — hanya dipakai fitur "Ambil sampul dari halaman pertama PDF" di Modul Ajar (render page 1 ke canvas) -->
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script>if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";</script>
-<script src="src/api.js?v=28"></script>
+<script src="src/api.js?v=29"></script>
 <script>
 // ── Override apiPerbaikanAbsenAdmin: pakai RPC SECURITY DEFINER (bypass RLS) ──
 // Blok ini di index.html mengoverride versi dari api.js agar pasti termuat,
@@ -9854,6 +9854,17 @@ const KALDIK_WARNA_BULAN = {
   9: "#818CF8", 10: "#4ADE80", 11: "#E879F9", 12: "#38BDF8",
 };
 
+// html2canvas belum mengenal warna modern (color-mix → "color(srgb …)"). Sebelum digambar, warna itu
+// diubah dulu jadi rgba() biasa di salinan halaman, supaya ekspor gambar tidak gagal.
+function _bersihWarnaKanvas(doc) {
+  const ubah = (v) => v.replace(/color\(srgb\s+([\d.e+-]+)\s+([\d.e+-]+)\s+([\d.e+-]+)(?:\s*\/\s*([\d.e+-]+%?))?\)/g, (m, r, g, b, a) => `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${a == null ? 1 : String(a).endsWith("%") ? parseFloat(a) / 100 : a})`);
+  const props = ["color", "background-color", "background-image", "border-top-color", "border-right-color", "border-bottom-color", "border-left-color", "box-shadow", "text-shadow", "outline-color", "text-decoration-color", "fill", "stroke"];
+  const win = doc.defaultView || window;
+  doc.querySelectorAll("*").forEach((el) => {
+    const cs = win.getComputedStyle(el);
+    props.forEach((p) => { const v = cs.getPropertyValue(p); if (v && v.includes("color(")) el.style.setProperty(p, ubah(v), "important"); });
+  });
+}
 function renderMiniBulanKaldik(y, m, modeEkspor) {
   const jumlahHari = new Date(y, m, 0).getDate();
   const hariPertama = (new Date(y, m - 1, 1).getDay() + 6) % 7; // 0=Senin
@@ -10165,7 +10176,7 @@ async function eksporKaldikJPG(ukuran) {
 
     // 1) Grid bulan — tetap lewat html2canvas, ini selalu render benar.
     const latarDesain = getComputedStyle(document.getElementById("page-kaldik")).getPropertyValue("--kd-hal-bg").trim();
-    const gridCanvas = await html2canvas(gridEl, { backgroundColor: latarDesain || "#ffffff", scale: 2, useCORS: true, imageTimeout: 15000 });
+    const gridCanvas = await html2canvas(gridEl, { backgroundColor: latarDesain || "#ffffff", scale: 2, useCORS: true, imageTimeout: 15000, onclone: _bersihWarnaKanvas });
 
     // 2) Kop (header) — digambar manual (pengaturan kop sesuai semester yang sedang dibuka).
     const p = typeof _pKaldik === "function" ? _pKaldik() : (STATE.pengaturan || {});
@@ -13708,7 +13719,7 @@ async function _slipGajiKeCanvas(d, ctx) {
   document.body.appendChild(holder);
   try {
     const kartuEl = holder.firstElementChild;
-    return await html2canvas(kartuEl, { backgroundColor: "#ffffff", scale: 2, useCORS: true, imageTimeout: 15000 });
+    return await html2canvas(kartuEl, { backgroundColor: "#ffffff", scale: 2, useCORS: true, imageTimeout: 15000, onclone: _bersihWarnaKanvas });
   } finally {
     holder.remove();
   }
@@ -16306,7 +16317,7 @@ async function handleImportSiswa(evt) {
 <script src="src/profil.js?v=7"></script>
 <script src="src/kaldik-desain.js?v=8"></script>
 <script src="src/nilai-uraian.js?v=1"></script>
-<script src="src/ujian.js?v=36"></script>
+<script src="src/ujian.js?v=37"></script>
 <script src="src/ujian-editor.js?v=19"></script>
 <script src="src/jurnal-otomatis.js?v=6"></script>
 <script src="src/hp.js?v=8"></script>
