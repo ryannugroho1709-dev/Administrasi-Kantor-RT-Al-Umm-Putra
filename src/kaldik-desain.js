@@ -111,6 +111,7 @@ function _kdGambarPanel() {
       <button type="button" class="btn btn-accent kd-lebar" onclick="_kdRapikan()">✨ Rapikan Tampilan (Saran Terbaik)</button>
       <p class="kd-ket">Sekali klik: 4 bulan per baris, keterangan digabung, warna seragam per kategori, angka lebih besar & mudah dibaca.</p>
       ${d.tema === "dunia" ? `<div class="kd-sec">🌍 Tema Kelas Dunia</div>
+      ${pilih("dnWarna", "Warna agenda", [["kategori", "Seragam per kategori (Libur merah, Ujian oranye, Rapat ungu, …) + Kunci Warna"], ["pilihan", "Ikuti warna yang dipilih saat menambah agenda"]])}
       ${pilih("kopFoto", "Foto kop (diatur lewat tombol 🎨 di samping Studio Desain)", [["penuh", "Foto penuh di belakang kop + panel putih"], ["strip", "Foto sebagai pita di atas kop"], ["tanpa", "Tanpa foto (kop putih bersih)"]])}
       ${pilih("geserHijri", "Tanggal Hijriah (sesuaikan dengan ketetapan Kemenag)", [["0", "Sesuai hitungan (Ummul Qura)"], ["-1", "Mundur 1 hari"], ["1", "Maju 1 hari"]])}
       <label class="kd-f"><span>Tautan untuk kode QR (kosongkan bila tidak perlu)</span><input data-k="qrLink" value="${escapeHtml(d.qrLink || "")}" placeholder="https://..."/></label>
@@ -190,7 +191,7 @@ function _kdPratinjau(k) {
   if (k === "ttdTampil" || k === "warnaJenisAktif") _kdGambarPanel();
   if (k === "warnaJenisAktif") { clearTimeout(_kdTRender); _kdTRender = setTimeout(() => renderKaldik(), 120); return; }
   if (["posLegenda", "teksMotto", "ttdTampil", "ttdKota", "ttdJabatan", "ttdNama"].includes(k)) { _kdTambahan(document.getElementById("kaldik-grid")); return; }
-  if (!k || ["judulBulan", "sel", "legenda", "judulSmt", "tujuhBulan", "hariSekolah", "tampilHE", "warnaSeragam", "selGanda"].includes(k)) { clearTimeout(_kdTRender); _kdTRender = setTimeout(() => renderKaldik(), 120); }
+  if (!k || ["judulBulan", "sel", "legenda", "judulSmt", "tujuhBulan", "hariSekolah", "tampilHE", "warnaSeragam", "selGanda", "dnWarna"].includes(k)) { clearTimeout(_kdTRender); _kdTRender = setTimeout(() => renderKaldik(), 120); }
 }
 function _kdPilihTema(k) {
   _kdCatatRiwayat();
@@ -471,10 +472,10 @@ function _kdKartuRekap(bulanList) {
 // ── Warna identik: dipelajari dari warna yang paling sering Anda pakai untuk agenda yang sama ──
 const KD_KATEGORI = [
   { nama: "Libur", warna: "#DC2626", re: /libur|cuti|hari raya|idul fitri|idul adha|lebaran/i },
+  { nama: "Rapat & Evaluasi", warna: "#7C3AED", re: /rapat|evaluasi/i },
+  { nama: "Rapor", warna: "#2563EB", re: /rapor|raport|rapot/i },
   { nama: "Sumatif / Ujian", warna: "#EA580C", re: /sumatif|ujian|\buts\b|\buas\b|\bpts\b|\bpas\b|asesmen|\btka\b|anbk|munaqosyah|tasmi/i },
   { nama: "Perpulangan", warna: "#16A34A", re: /pulang|perpulangan|kepulangan|penjemputan|kembali ke asrama|penjengukan|kunjungan wali/i },
-  { nama: "Rapor", warna: "#2563EB", re: /rapor|raport|rapot/i },
-  { nama: "Rapat & Evaluasi", warna: "#7C3AED", re: /rapat|evaluasi/i },
   { nama: "Hari Besar Islam", warna: "#B45309", re: /maulid|isra|muharram|ramadhan|ramadan|nuzul|hijri|tahun baru islam|asyura|arafah/i },
 ];
 const KD_IDENTIK_BAWAAN = KD_KATEGORI.map((x) => [x.re, x.warna]);
@@ -520,7 +521,12 @@ function _kdFormAgenda(tglStr) {
   let manual = false;
   const tulis = () => {
     const r = _kdWarnaIdentik(j.value, jn.value), daftar = _kdDaftarIdentik();
-    box.innerHTML = (r ? `<div class="kd-id-saran">🎨 Warna identik: <i style="background:${r.warna}"></i> dari ${r.dasar}${r.kali ? ` (dipakai ${r.kali}×)` : ""}</div>` : "")
+    let info = "";
+    if (typeof _kdDuniaAktif === "function" && _kdDuniaAktif() && _kdOpsi("dnWarna") !== "pilihan" && (j.value || "").trim()) {
+      const kw = KD_DN_K[_kdDnKat({ judul: j.value, jenis: jn.value })];
+      info = `<div class="kd-id-saran" style="background:#FFF7E6;border-radius:8px;padding:6px 8px">ℹ️ Tema Kelas Dunia: tampil sebagai <i style="background:${kw.fg}"></i><b>${kw.n}</b>. Warna pilihan di atas tidak dipakai, kecuali Studio Desain → Warna Agenda diatur "Ikuti warna yang dipilih".</div>`;
+    }
+    box.innerHTML = info + (r ? `<div class="kd-id-saran">🎨 Warna identik: <i style="background:${r.warna}"></i> dari ${r.dasar}${r.kali ? ` (dipakai ${r.kali}×)` : ""}</div>` : "")
       + (daftar.length ? `<div class="kd-id-chip">${daftar.map((x) => `<button type="button" data-w="${x.warna}" title="Dipakai ${x.kali}×"><i style="background:${x.warna}"></i>${escapeHtml(x.judul)}</button>`).join("")}</div>` : "");
     box.querySelectorAll("[data-w]").forEach((b) => b.onclick = () => { w.value = b.dataset.w.toLowerCase(); manual = true; pratinjau(); });
     if (r && !manual && !KALDIK_EDIT_ID) { w.value = r.warna.toLowerCase(); pratinjau(); }
@@ -594,6 +600,12 @@ const KD_DN_K = {
 const _KD_DN_P = { libur: 0, ujian: 1, phbi: 2, rapor: 3, pulang: 4, kbm: 5, rapat: 6 };
 const _KD_DN_NAMA = { "Libur": "libur", "Sumatif / Ujian": "ujian", "Perpulangan": "pulang", "Rapor": "rapor", "Rapat & Evaluasi": "rapat", "Hari Besar Islam": "phbi" };
 function _kdDuniaAktif() { return _kdAktif().tema === "dunia"; }
+function _kdDnWarna(it) {
+  const kt = KD_DN_K[_kdDnKat(it)], c = _kdOpsi("dnWarna") === "pilihan" ? _kdWarnaPilihan(it) : "";
+  if (!c || !/^#[0-9A-F]{6}$/i.test(c)) return kt;
+  const [h, s] = _kdHsl(c);
+  return { n: kt.n, ik: kt.ik, bg: _kdHex(h, Math.min(s, 85), 91), fg: _kdHex(h, Math.min(Math.max(s, 45), 80), 30) };
+}
 function _kdDnKat(it) { const kt = _kdKategori(it); return (kt && _KD_DN_NAMA[kt.nama]) || (it.jenis === "ujian" ? "ujian" : it.jenis === "libur" ? "libur" : "kbm"); }
 function _kdDnHijri(dt) {
   const g = Number(_kdOpsi("geserHijri")) || 0, d = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + g);
@@ -694,9 +706,9 @@ function _kdDnBulan(y, m, tengah, ekspor) {
     const dt = new Date(y, m - 1, d), t = iso(d), w = dt.getDay(), es = ev(t), u = es[0], h = _kdDnHijri(dt), col = (awal + d - 1) % 7;
     let c = "kd-dn-s" + (w === 0 ? " mg" : "") + (h && h.m === 9 ? " ramadhan" : "") + (t === hariIni ? " ini" : ""), st = "";
     if (u) {
-      const k = KD_DN_K[_kdDnKat(u)], kemarin = d > 1 && col > 0 && ev(iso(d - 1))[0]?.id === u.id, besok = d < n && col < 6 && ev(iso(d + 1))[0]?.id === u.id;
+      const k = _kdDnWarna(u), kemarin = d > 1 && col > 0 && ev(iso(d - 1))[0]?.id === u.id, besok = d < n && col < 6 && ev(iso(d + 1))[0]?.id === u.id;
       c += " pita" + (kemarin ? "" : " awal") + (besok ? "" : " akhir");
-      const warna = [...new Set(es.map((e) => KD_DN_K[_kdDnKat(e)].bg))].slice(0, 3);
+      const warna = [...new Set(es.map((e) => _kdDnWarna(e).bg))].slice(0, 3);
       const latar = warna.length > 1 ? `linear-gradient(135deg,${warna.map((w, i) => `${w} ${(i / warna.length * 100).toFixed(1)}% ${((i + 1) / warna.length * 100).toFixed(1)}%`).join(",")})` : k.bg;
       if (warna.length > 1) c += " campur";
       st = ` style="--bg:${latar};--fg:${k.fg}"`;
@@ -715,7 +727,7 @@ function _kdDnBulan(y, m, tengah, ekspor) {
   }
   const a = iso(1), b = iso(n), daftar = (KALDIK_CACHE || []).filter((it) => it.tanggal_mulai <= b && (it.tanggal_selesai || it.tanggal_mulai) >= a).sort((p, q) => p.tanggal_mulai < q.tanggal_mulai ? -1 : 1);
   const ket = _kdKelompokLegenda(daftar).map(({ it, semua }) => {
-    const k = KD_DN_K[_kdDnKat(it)];
+    const k = _kdDnWarna(it);
     const tg = semua.map((x) => { const d1 = +(x.tanggal_mulai < a ? a : x.tanggal_mulai).slice(8), d2 = +((x.tanggal_selesai || x.tanggal_mulai) > b ? b : (x.tanggal_selesai || x.tanggal_mulai)).slice(8); return d1 === d2 ? d1 : d1 + "–" + d2; }).join(", ");
     return `<div style="--fg:${k.fg}"><span>${k.ik}</span><span class="tg">${tg}</span><span class="nm">${escapeHtml(it.judul)}</span></div>`;
   }).join("");
@@ -762,9 +774,9 @@ function _kdDunia(bulanList, ekspor, opsi = {}) {
     <div class="kd-dn-kop">${logo(p.logo_kiri_url, true)}<div class="kd-dn-kt"><small>KALENDER AKADEMIK</small><h1>Semester <i>${genap ? "Genap" : "Ganjil"}</i></h1>
       <div>${escapeHtml(p.nama_lembaga_kop || "PKBM Al-Umm Barabai")} · Tahun Ajaran ${escapeHtml(ta)} · ${NBL[mA]} – ${NBL[mZ]} ${yZ}</div>${opsi.wa ? `<div class="kd-dn-bagian">Bagian ${opsi.bagian} dari ${opsi.total} · ${NBL[m1]}${m1 !== m2 ? " – " + NBL[m2] : ""} ${y2}</div>` : ""}
       ${(d.teksMotto || "").trim() ? `<div class="kd-dn-motto" dir="auto">${escapeHtml(d.teksMotto.trim())}</div>` : ""}</div>${logo(p.logo_kanan_url)}</div>${foto === "penuh" ? "</div>" : ""}
-    <div class="kd-dn-kunci">${kunci}</div>
-    <div class="kd-dn-grid">${grid}${slotMomen && momen.length ? `<div class="kd-dn-bln kd-dn-momen-k"><h3>MOMEN PENTING</h3>${momen.map(({ ik, nama, it }) => `<div style="--fg:${KD_DN_K[_kdDnKat(it)].fg}"><i>${ik}</i><span><b>${nama}</b><small>${_kdDnTgl(it.tanggal_mulai, it.tanggal_selesai)}</small></span></div>`).join("")}</div>` : ""}</div>
-    ${akhir && !opsi.wa1 && momen.length ? `<div class="kd-dn-momen"><h3>MOMEN PENTING SEMESTER</h3><div class="kd-dn-gw">${momen.map(({ ik, nama, it }) => `<div style="--fg:${KD_DN_K[_kdDnKat(it)].fg}"><i>${ik}</i><b>${nama}</b><span>${_kdDnTgl(it.tanggal_mulai, it.tanggal_selesai)}</span></div>`).join("")}</div></div>` : ""}
+    ${_kdOpsi("dnWarna") === "pilihan" ? "" : `<div class="kd-dn-kunci">${kunci}</div>`}
+    <div class="kd-dn-grid">${grid}${slotMomen && momen.length ? `<div class="kd-dn-bln kd-dn-momen-k"><h3>MOMEN PENTING</h3>${momen.map(({ ik, nama, it }) => `<div style="--fg:${_kdDnWarna(it).fg}"><i>${ik}</i><span><b>${nama}</b><small>${_kdDnTgl(it.tanggal_mulai, it.tanggal_selesai)}</small></span></div>`).join("")}</div>` : ""}</div>
+    ${akhir && !opsi.wa1 && momen.length ? `<div class="kd-dn-momen"><h3>MOMEN PENTING SEMESTER</h3><div class="kd-dn-gw">${momen.map(({ ik, nama, it }) => `<div style="--fg:${_kdDnWarna(it).fg}"><i>${ik}</i><b>${nama}</b><span>${_kdDnTgl(it.tanggal_mulai, it.tanggal_selesai)}</span></div>`).join("")}</div></div>` : ""}
     ${akhir && (qr || ttd || (d.alamatKop || "").trim() ? `<div class="kd-dn-kaki">
       <div class="kd-dn-qr">${qr ? `<div class="kotak" data-qr="${escapeHtml(qr)}"></div><div>Pindai untuk melihat<br>kalender terbaru di HP</div>` : ""}</div>
       <div class="kd-dn-ttd">${ttd ? `${escapeHtml(d.ttdKota || "")}<br>${escapeHtml(d.ttdJabatan || "Kepala Sekolah")}<div class="ruang"></div><b>${escapeHtml(d.ttdNama)}</b>` : ""}</div>
