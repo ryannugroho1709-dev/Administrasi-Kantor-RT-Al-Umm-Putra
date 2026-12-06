@@ -118,7 +118,7 @@ function _kdGambarPanel() {
       <p class="kd-ket">Tanda tangan & motto diatur di bagian Teks bebas di bawah. Pilihan huruf & warna tidak dipakai tema ini.</p>` : ""}
       <div class="kd-sec">📅 Isi & Ukuran Kalender</div>
       <label class="kd-cek"><input type="checkbox" data-k="warnaSeragam"${d.warnaSeragam ? " checked" : ""}/> Warna seragam per kategori (Libur merah, Sumatif oranye, Perpulangan hijau, Rapor biru, Rapat ungu, Hari Besar Islam cokelat) + Kunci Warna</label>
-      ${pilih("selGanda", "Tanggal berisi 2 agenda atau lebih", [["titik", "Warna agenda utama + titik kecil"], ["belah", "Dibelah miring (lama)"]])}
+      ${pilih("selGanda", "Tanggal berisi 2 agenda atau lebih", [["belah", "Campur warna (dibelah miring)"], ["titik", "Warna agenda utama + titik kecil"]])}
       <label class="kd-f"><span>Ukuran angka tanggal: <b>${d.ukuranAngka ?? 10}px</b></span><input type="range" min="8" max="22" data-k="ukuranAngka" value="${d.ukuranAngka ?? 10}"/></label>
       <label class="kd-f"><span>Ukuran tulisan keterangan: <b>${d.ukuranLegenda ?? 10}px</b></span><input type="range" min="8" max="16" data-k="ukuranLegenda" value="${d.ukuranLegenda ?? 10}"/></label>
       ${smt === "genap" ? pilih("tujuhBulan", "Jumlah bulan tampil", [["ya", "7 bulan (Januari–Juli)"], ["tidak", "6 bulan (Januari–Juni)"]]) : ""}
@@ -555,7 +555,7 @@ function _kdKunciWarna(bulanList) {
 }
 function _kdRapikan() {
   _kdCatatRiwayat();
-  Object.assign(_KD_DRAFT, { kolom: "4", posLegenda: "gabung", sel: "polos", legenda: "kotak", ukuranAngka: 14, ukuranLegenda: 11, fontAngka: "Poppins", fontLegenda: "Poppins", judulSmt: true, warnaSeragam: true, tampilHE: true, selGanda: "titik", bentukSel: "bulat" });
+  Object.assign(_KD_DRAFT, { kolom: "4", posLegenda: "gabung", sel: "polos", legenda: "kotak", ukuranAngka: 14, ukuranLegenda: 11, fontAngka: "Poppins", fontLegenda: "Poppins", judulSmt: true, warnaSeragam: true, tampilHE: true, selGanda: "belah", bentukSel: "bulat" });
   _kdGambarPanel(); _kdTerapkan(); renderKaldik();
   toast("Tampilan dirapikan. Tekan Simpan bila sudah cocok, atau ↶ untuk membatalkan", "ok");
 }
@@ -615,7 +615,7 @@ function _kdDnCss() {
 .kd-dn-s.pita{background:var(--bg)}.kd-dn-s.pita .m{color:var(--fg);font-weight:800}.kd-dn-s.pita .h{color:var(--fg);opacity:.65}
 .kd-dn-s.awal{border-radius:999px 0 0 999px;margin-left:2px}.kd-dn-s.akhir{border-radius:0 999px 999px 0;margin-right:2px}.kd-dn-s.awal.akhir{border-radius:12px;margin:0 2px}
 .kd-dn-s.ramadhan:not(.pita):before{content:"";position:absolute;inset:3px 0;background:repeating-linear-gradient(135deg,rgba(176,141,87,.12) 0 4px,transparent 4px 8px)}
-.kd-dn-s .titik{position:absolute;bottom:3px;right:6px;display:flex;gap:2px}.kd-dn-s .titik i{width:6px;height:6px;border-radius:50%;border:1px solid #fff}
+.kd-dn-s.campur{box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}.kd-dn-s.campur .m{color:var(--tinta)!important}.kd-dn-s .titik{position:absolute;bottom:3px;right:6px;display:flex;gap:2px}.kd-dn-s .titik i{width:6px;height:6px;border-radius:50%;border:1px solid #fff}
 .kd-dn-s .sabit{position:absolute;top:1px;left:3px;font-size:9px}.kd-dn-k{height:var(--kd-dn-h,40px)}
 .kd-dn-ket{margin-top:10px;padding-top:9px;border-top:1px dashed var(--garis);display:grid;gap:4px}
 .kd-dn-ket div{display:grid;grid-template-columns:20px 50px 1fr;align-items:start;font-size:var(--kd-leg-px,10.8px);line-height:1.35}
@@ -672,10 +672,14 @@ function _kdDnBulan(y, m, tengah, ekspor) {
     let c = "kd-dn-s" + (w === 0 ? " mg" : "") + (h && h.m === 9 ? " ramadhan" : "") + (t === hariIni ? " ini" : ""), st = "";
     if (u) {
       const k = KD_DN_K[_kdDnKat(u)], kemarin = d > 1 && col > 0 && ev(iso(d - 1))[0]?.id === u.id, besok = d < n && col < 6 && ev(iso(d + 1))[0]?.id === u.id;
-      c += " pita" + (kemarin ? "" : " awal") + (besok ? "" : " akhir"); st = ` style="--bg:${k.bg};--fg:${k.fg}"`;
+      c += " pita" + (kemarin ? "" : " awal") + (besok ? "" : " akhir");
+      const warna = [...new Set(es.map((e) => KD_DN_K[_kdDnKat(e)].bg))].slice(0, 3);
+      const latar = warna.length > 1 ? `linear-gradient(135deg,${warna.map((w, i) => `${w} ${(i / warna.length * 100).toFixed(1)}% ${((i + 1) / warna.length * 100).toFixed(1)}%`).join(",")})` : k.bg;
+      if (warna.length > 1) c += " campur";
+      st = ` style="--bg:${latar};--fg:${k.fg}"`;
     }
     const hj = !h ? "" : h.d === 1 ? `<b style="color:#B08D57">${h.pendek}</b>` : h.d;
-    const titik = es.length > 1 ? `<span class="titik">${es.slice(1, 3).map((e) => `<i style="background:${KD_DN_K[_kdDnKat(e)].fg}"></i>`).join("")}</span>` : "";
+    const titik = "";
     const klik = ekspor ? "" : ` onclick="klikTanggalKaldik('${t}')"`;
     sel.push(`<div class="${c}"${st}${klik} title="${escapeHtml(es.map((e) => e.judul).join(", "))}">${h && h.d === 1 && h.m === 9 ? '<span class="sabit">🌙</span>' : ""}<span class="m">${d}</span><span class="h">${hj}</span>${titik}</div>`);
   }

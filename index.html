@@ -9882,7 +9882,7 @@ function renderMiniBulanKaldik(y, m, modeEkspor) {
   for (let d = 1; d <= jumlahHari; d++) {
     const tglStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
     const items = typeof _kdUrutItem === "function" ? _kdUrutItem(_itemUntukTanggalKaldik(tglStr)) : _itemUntukTanggalKaldik(tglStr);
-    const ganda = items.length > 1 && typeof _kdOpsi === "function" && _kdOpsi("selGanda") !== "belah";
+    const ganda = items.length > 1 && typeof _kdOpsi === "function" && _kdOpsi("selGanda") === "titik";
     const teksSel = items.length && typeof _kdWarnaTeksSel === "function" ? `color:${_kdWarnaTeksSel(items[0])};` : "";
     const titik = ganda ? `<span class="kd-titik-w">${items.slice(1, 4).map((x) => `<i style="background:${_kdWarnaItem(x)}"></i>`).join("")}</span>` : "";
     const isMinggu = (hariPertama + d - 1) % 7 === 6;
@@ -16362,7 +16362,7 @@ async function handleImportSiswa(evt) {
 <script src="src/pengumuman-isi.js?v=1"></script>
 <script src="src/kesimpulan.js?v=4"></script>
 <script src="src/profil.js?v=7"></script>
-<script src="src/kaldik-desain.js?v=16"></script>
+<script src="src/kaldik-desain.js?v=17"></script>
 <script src="src/nilai-uraian.js?v=1"></script>
 <script src="src/ujian.js?v=37"></script>
 <script src="src/ujian-editor.js?v=19"></script>
