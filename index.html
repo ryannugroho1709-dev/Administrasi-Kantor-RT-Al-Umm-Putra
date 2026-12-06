@@ -928,7 +928,11 @@ table.simple-table td{padding:8px 10px;border-bottom:1px solid var(--border-soft
 #page-kaldik .kaldik-hari,#page-kaldik.kd-custom .kaldik-hari{font-size:var(--kd-angka-px,10px);}
 #page-kaldik .kaldik-legend-item{font-size:var(--kd-leg-px,9.5px);}#page-kaldik.kd-custom .kaldik-legend-item{font-size:var(--kd-leg-px,10.5px);}
 #page-kaldik .kaldik-swatch{font-size:calc(var(--kd-leg-px,10px) - 1px);}
-.kd-he{font-size:calc(var(--kd-leg-px,10px) - .5px);text-align:center;margin:6px 0 4px;padding:3px 6px;border-radius:6px;background:color-mix(in srgb,var(--kd-hari-bg,#1F8A5F) 14%,transparent);color:var(--kd-bulan-warna,var(--text-primary));}
+.kaldik-bulan-card{position:relative;}
+.kd-he{position:absolute;top:7px;right:9px;font-size:10px;line-height:1;padding:3px 7px;border-radius:999px;background:var(--kd-pita-bg,#1F8A5F);color:#fff;letter-spacing:.3px;}.kd-he b{font-size:11px;}
+.kd-titik-w{position:absolute;right:3px;bottom:3px;display:flex;gap:2px;}.kd-titik-w i{display:block;width:7px;height:7px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 .5px rgba(0,0,0,.25);}
+.kd-kunci{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;margin:0 0 12px;padding:8px 12px;border-radius:10px;background:var(--kd-kartu-bg,#fff);border:1px solid var(--kd-kartu-border,#e5e7eb);font-size:var(--kd-leg-px,11px);color:var(--kd-bulan-warna,var(--text-primary));font-family:var(--kd-font-legenda,inherit);}
+.kd-kunci b{letter-spacing:1px;text-transform:uppercase;font-size:.9em;}.kd-kunci span{display:inline-flex;align-items:center;gap:5px;}.kd-kunci i{display:inline-block;width:14px;height:14px;border-radius:4px;}.kd-kunci-lain{background:repeating-linear-gradient(45deg,#9ca3af 0 3px,#e5e7eb 3px 6px);}
 .kd-bln-tambahan{opacity:.92;border-style:dashed!important;}
 .kd-rekap table.kd-rk{width:100%;border-collapse:collapse;font-size:var(--kd-leg-px,10.5px);margin-top:6px;}.kd-rk td{padding:3px 6px;border-bottom:1px dashed color-mix(in srgb,currentColor 25%,transparent);}.kd-rk td:last-child{text-align:right;font-weight:800;}
 .kd-rk tfoot td{border-top:2px solid currentColor;border-bottom:none;font-weight:800;}.kd-rk .kd-rk-tb{opacity:.7;font-style:italic;}.kd-rk-ket{font-size:9px;opacity:.75;margin-top:6px;line-height:1.35;}
@@ -9608,7 +9612,7 @@ async function renderKaldik() {
         <div style="font-size:${lembagaPx}px;font-weight:700;margin-top:2px;color:${warnaTeks};">${(p.nama_lembaga_kop || "PKBM AL-UMM BARABAI").toUpperCase()}</div>
         <div style="font-size:${tahunPx}px;margin-top:2px;color:${warnaTeks};opacity:.85;">Tahun Ajaran ${tahunAjaran}</div>
         ${typeof _kdOpsi === "function" && _kdOpsi("judulSmt") ? `<div class="kaldik-judul-smt"><span class="ks-besar">Semester</span><span class="ks-skrip">${genap ? "Genap" : "Ganjil"}</span></div>
-        <div class="kaldik-pita">${genap ? "Januari – Juni " + thnAkhir : "Juli – Desember " + thnAwal}</div>` : ""}
+        <div class="kaldik-pita">${genap ? "Januari – " + (typeof _kdOpsi === "function" && _kdOpsi("tujuhBulan") !== "tidak" ? "Juli " : "Juni ") + thnAkhir : "Juli – Desember " + thnAwal}</div>` : ""}
       </div>
     </div>`;
 
@@ -9624,7 +9628,7 @@ async function renderKaldik() {
       ? [[thnAwal, 7], [thnAwal, 8], [thnAwal, 9], [thnAwal, 10], [thnAwal, 11], [thnAwal, 12]]
       : [[thnAkhir, 1], [thnAkhir, 2], [thnAkhir, 3], [thnAkhir, 4], [thnAkhir, 5], [thnAkhir, 6]]);
     const rekapHE = typeof _kdKartuRekap === "function" ? _kdKartuRekap(bulanList) : "";
-    grid.innerHTML = `<div class="kaldik-bulan-grid tema-${KALDIK_SEMESTER}">${bulanList.map(([y, m]) => renderMiniBulanKaldik(y, m)).join("")}${rekapHE}</div>`;
+    grid.innerHTML = `${typeof _kdKunciWarna === "function" ? _kdKunciWarna(bulanList) : ""}<div class="kaldik-bulan-grid tema-${KALDIK_SEMESTER}">${bulanList.map(([y, m]) => renderMiniBulanKaldik(y, m)).join("")}${rekapHE}</div>`;
     if (typeof _kdTambahan === "function") { _kdTerapkan(); _kdTambahan(grid); }
   } catch (e) { console.error(e); grid.innerHTML = `<div class="card empty-state">Gagal memuat kaldik.</div>`; }
 }
@@ -9873,12 +9877,15 @@ function renderMiniBulanKaldik(y, m, modeEkspor) {
   for (let i = 0; i < hariPertama; i++) cells += `<div class="kaldik-hari kosong"></div>`;
   for (let d = 1; d <= jumlahHari; d++) {
     const tglStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-    const items = _itemUntukTanggalKaldik(tglStr);
+    const items = typeof _kdUrutItem === "function" ? _kdUrutItem(_itemUntukTanggalKaldik(tglStr)) : _itemUntukTanggalKaldik(tglStr);
+    const ganda = items.length > 1 && typeof _kdOpsi === "function" && _kdOpsi("selGanda") !== "belah";
+    const teksSel = items.length && typeof _kdWarnaTeksSel === "function" ? `color:${_kdWarnaTeksSel(items[0])};` : "";
+    const titik = ganda ? `<span class="kd-titik-w">${items.slice(1, 4).map((x) => `<i style="background:${_kdWarnaItem(x)}"></i>`).join("")}</span>` : "";
     const isMinggu = (hariPertama + d - 1) % 7 === 6;
     const isHariIni = hariIni && tglStr === hariIni;
-    const bg = _backgroundKaldikHari(items);
+    const bg = _backgroundKaldikHari(ganda ? items.slice(0, 1) : items);
     const klik = modeEkspor ? "" : ` onclick="klikTanggalKaldik('${tglStr}')"`;
-    cells += `<div class="kaldik-hari${items.length ? " ada-item" : ""}${isMinggu && !items.length ? " minggu" : ""}${isHariIni ? " hari-ini" : ""}"${klik} style="${items.length ? `background:${bg};` : ""}" title="${items.map((i) => i.judul).join(", ")}">${d}</div>`;
+    cells += `<div class="kaldik-hari${items.length ? " ada-item" : ""}${isMinggu && !items.length ? " minggu" : ""}${isHariIni ? " hari-ini" : ""}"${klik} style="${items.length ? `background:${bg};${teksSel}` : ""}" title="${items.map((i) => i.judul).join(", ")}">${d}${titik}</div>`;
   }
   const items = _itemBulanKaldik(y, m);
   const grup = typeof _kdKelompokLegenda === "function" ? _kdKelompokLegenda(items) : items.map((it) => ({ it, semua: [it] }));
@@ -10170,7 +10177,7 @@ async function eksporKaldikJPG(ukuran) {
       ? [[thnAwal, 7], [thnAwal, 8], [thnAwal, 9], [thnAwal, 10], [thnAwal, 11], [thnAwal, 12]]
       : [[thnAkhir, 1], [thnAkhir, 2], [thnAkhir, 3], [thnAkhir, 4], [thnAkhir, 5], [thnAkhir, 6]]);
     const rekapHE = typeof _kdKartuRekap === "function" ? _kdKartuRekap(bulanList) : "";
-    gridEl.innerHTML = `<div class="kaldik-bulan-grid tema-${KALDIK_SEMESTER}">${bulanList.map(([y, m]) => renderMiniBulanKaldik(y, m, true)).join("")}${rekapHE}</div>`;
+    gridEl.innerHTML = `${typeof _kdKunciWarna === "function" ? _kdKunciWarna(bulanList) : ""}<div class="kaldik-bulan-grid tema-${KALDIK_SEMESTER}">${bulanList.map(([y, m]) => renderMiniBulanKaldik(y, m, true)).join("")}${rekapHE}</div>`;
     if (typeof _kdTambahan === "function") _kdTambahan(gridEl);
     await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -10217,7 +10224,16 @@ async function eksporKaldikJPG(ukuran) {
     hctx.font = `400 ${tahunPx * scale}px ${fontStack}`;
     const wTahun = hctx.measureText(tahunTeks).width;
     const panelW = Math.min(W - 24 * scale, Math.max(wJudul, wLembaga, wTahun) + panelPadX * 2);
-    const panelH = (judulPx + 6 + lembagaPx + 6 + tahunPx) * scale + panelPadY * 2;
+    // Judul besar "Semester Genap" + pita periode (sama seperti di layar) — dulu tidak ikut tergambar di unduhan
+    const pakaiSmt = typeof _kdOpsi === "function" && _kdOpsi("judulSmt");
+    const gayaKd = getComputedStyle(document.getElementById("page-kaldik"));
+    const vKd = (k, b) => (gayaKd.getPropertyValue(k).trim() || b);
+    const fBesar = vKd("--kd-font-besar", "Anton, Impact, sans-serif"), fSkrip = vKd("--kd-font-skrip", "'Great Vibes', cursive");
+    const smtNama = KALDIK_SEMESTER === "genap" ? "Genap" : "Ganjil";
+    const pitaTeks = (qs("kaldik-header")?.querySelector(".kaldik-pita")?.textContent || "").toUpperCase();
+    if (pakaiSmt && document.fonts) { try { await Promise.all([document.fonts.load(`44px ${fBesar}`), document.fonts.load(`40px ${fSkrip}`)]); } catch (e) {} }
+    const smtH = pakaiSmt ? (70 + (pitaTeks ? 24 : 0)) : 0;
+    const panelH = (judulPx + 6 + lembagaPx + 6 + tahunPx + smtH) * scale + panelPadY * 2;
 
     const logoAreaH = logos.length ? logoSz : 0;
     const bottomPad = 16 * scale;
@@ -10286,6 +10302,20 @@ async function eksporKaldikJPG(ukuran) {
     hctx.font = `400 ${tahunPx * scale}px ${fontStack}`;
     hctx.fillText(tahunTeks, cx, ty);
     hctx.globalAlpha = 1;
+    if (pakaiSmt) {
+      ty += 50 * scale;
+      hctx.fillStyle = vKd("--kd-warna-besar", "#4A3B2A"); hctx.font = `${44 * scale}px ${fBesar}`;
+      const wBesar = hctx.measureText("Semester").width; hctx.fillText("Semester", cx, ty);
+      hctx.save(); hctx.translate(cx + wBesar * 0.12, ty + 6 * scale); hctx.rotate(-6 * Math.PI / 180);
+      hctx.font = `${40 * scale}px ${fSkrip}`; hctx.textAlign = "left"; hctx.fillStyle = "rgba(0,0,0,.25)"; hctx.fillText(smtNama, -wBesar * 0.2, 2 * scale);
+      hctx.fillStyle = vKd("--kd-warna-skrip", "#D4A24C"); hctx.fillText(smtNama, -wBesar * 0.2, 0); hctx.restore();
+      if (pitaTeks) {
+        ty += 24 * scale; hctx.font = `700 ${10 * scale}px ${fontStack}`;
+        const wp = hctx.measureText(pitaTeks).width + 24 * scale, hp = 16 * scale;
+        hctx.fillStyle = vKd("--kd-pita-bg", "#8B6B3E"); _roundRectKaldik(hctx, cx - wp / 2, ty - hp + 4 * scale, wp, hp, hp / 2); hctx.fill();
+        hctx.fillStyle = "#fff"; hctx.fillText(pitaTeks, cx, ty);
+      }
+    }
 
     // 3) Gabungkan kop + grid jadi satu gambar akhir.
     const gap = 12 * scale;
@@ -16315,7 +16345,7 @@ async function handleImportSiswa(evt) {
 <script src="src/pengumuman-isi.js?v=1"></script>
 <script src="src/kesimpulan.js?v=4"></script>
 <script src="src/profil.js?v=7"></script>
-<script src="src/kaldik-desain.js?v=8"></script>
+<script src="src/kaldik-desain.js?v=9"></script>
 <script src="src/nilai-uraian.js?v=1"></script>
 <script src="src/ujian.js?v=37"></script>
 <script src="src/ujian-editor.js?v=19"></script>

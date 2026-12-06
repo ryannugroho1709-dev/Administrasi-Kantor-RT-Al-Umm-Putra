@@ -106,7 +106,12 @@ function _kdGambarPanel() {
       <div class="kd-sec">⭐ Template saya</div>
       <div class="kd-tpl">${_KD_TEMPLATE.length ? _KD_TEMPLATE.map((tp) => `<div class="kd-tpl-i"><button type="button" onclick="_kdPakaiTemplate('${tp.id}')" style="--a:${tp.d.halBg || "#e5e7eb"};--b:${tp.d.hariBg || "#2563eb"}"><i></i><span>${escapeHtml(tp.nama)}</span></button><button type="button" class="kd-tpl-x" title="Hapus template" onclick="_kdHapusTemplate('${tp.id}')">✕</button></div>`).join("") : `<p class="kd-ket">Belum ada. Simpan desain yang Anda suka supaya bisa dipakai lagi tahun depan.</p>`}</div>
       <div class="kd-baris"><button type="button" class="btn btn-ghost" onclick="_kdSimpanTemplate()">⭐ Simpan desain ini sebagai template</button><button type="button" class="btn btn-ghost" onclick="_kdSalinSemester()">📋 Salin dari Semester ${smt === "genap" ? "Ganjil" : "Genap"}</button></div>
+      <div class="kd-sec">✨ Rapikan Otomatis</div>
+      <button type="button" class="btn btn-accent kd-lebar" onclick="_kdRapikan()">✨ Rapikan Tampilan (Saran Terbaik)</button>
+      <p class="kd-ket">Sekali klik: 4 bulan per baris, keterangan digabung, warna seragam per kategori, angka lebih besar & mudah dibaca.</p>
       <div class="kd-sec">📅 Isi & Ukuran Kalender</div>
+      <label class="kd-cek"><input type="checkbox" data-k="warnaSeragam"${d.warnaSeragam ? " checked" : ""}/> Warna seragam per kategori (Libur merah, Sumatif oranye, Perpulangan hijau, Rapor biru, Rapat ungu, Hari Besar Islam cokelat) + Kunci Warna</label>
+      ${pilih("selGanda", "Tanggal berisi 2 agenda atau lebih", [["titik", "Warna agenda utama + titik kecil"], ["belah", "Dibelah miring (lama)"]])}
       <label class="kd-f"><span>Ukuran angka tanggal: <b>${d.ukuranAngka ?? 10}px</b></span><input type="range" min="8" max="22" data-k="ukuranAngka" value="${d.ukuranAngka ?? 10}"/></label>
       <label class="kd-f"><span>Ukuran tulisan keterangan: <b>${d.ukuranLegenda ?? 10}px</b></span><input type="range" min="8" max="16" data-k="ukuranLegenda" value="${d.ukuranLegenda ?? 10}"/></label>
       ${smt === "genap" ? pilih("tujuhBulan", "Jumlah bulan tampil", [["ya", "7 bulan (Januari–Juli)"], ["tidak", "6 bulan (Januari–Juni)"]]) : ""}
@@ -177,7 +182,7 @@ function _kdPratinjau(k) {
   if (k === "ttdTampil" || k === "warnaJenisAktif") _kdGambarPanel();
   if (k === "warnaJenisAktif") { clearTimeout(_kdTRender); _kdTRender = setTimeout(() => renderKaldik(), 120); return; }
   if (["posLegenda", "teksMotto", "ttdTampil", "ttdKota", "ttdJabatan", "ttdNama"].includes(k)) { _kdTambahan(document.getElementById("kaldik-grid")); return; }
-  if (!k || ["judulBulan", "sel", "legenda", "judulSmt", "tujuhBulan", "hariSekolah", "tampilHE"].includes(k)) { clearTimeout(_kdTRender); _kdTRender = setTimeout(() => renderKaldik(), 120); }
+  if (!k || ["judulBulan", "sel", "legenda", "judulSmt", "tujuhBulan", "hariSekolah", "tampilHE", "warnaSeragam", "selGanda"].includes(k)) { clearTimeout(_kdTRender); _kdTRender = setTimeout(() => renderKaldik(), 120); }
 }
 function _kdPilihTema(k) {
   _kdCatatRiwayat();
@@ -302,6 +307,7 @@ function _kdBingkaiUkuran(kanvas, ukuran, latar) {
 
 // ── Saran lanjutan: warna per jenis, geser lebar panel, pratinjau penuh, bingkai ekspor, palet, pipet, kode, versi ──
 function _kdWarnaItem(it) {
+  if (_kdOpsi("warnaSeragam")) { const kt = _kdKategori(it); if (kt) return kt.warna; }
   const d = _kdAktif();
   if (d && d.tema && d.tema !== "asli" && d.warnaJenisAktif && !_kdWarnaPilihan(it)) return (d.warnaJenis || {})[it.jenis] || KD_WARNA_JENIS[it.jenis] || it.warna || "#93C5FD";
   return it.warna || "#93C5FD";
@@ -420,7 +426,7 @@ function _kdHariEfektif(y, m) {
 function _kdTampilHE() { return _kdOpsi("tampilHE") !== false; }
 function _kdBarisHE(y, m) {
   if (!_kdTampilHE()) return "";
-  return `<div class="kd-he">Hari Efektif: <b>${_kdHariEfektif(y, m)}</b> hari${_kdBulanTambahan(y, m) ? " · awal tahun ajaran baru" : ""}</div>`;
+  return `<div class="kd-he" title="Hari efektif${_kdBulanTambahan(y, m) ? " (awal tahun ajaran baru, tidak ikut jumlah semester)" : ""}"><b>${_kdHariEfektif(y, m)}</b> HE${_kdBulanTambahan(y, m) ? "*" : ""}</div>`;
 }
 // Kartu rekap (mengisi sel kosong terakhir di grid → 7 bulan + rekap = 8 kotak, rapi 4×2 atau 2×4)
 function _kdKartuRekap(bulanList) {
@@ -435,12 +441,16 @@ function _kdKartuRekap(bulanList) {
 }
 
 // ── Warna identik: dipelajari dari warna yang paling sering Anda pakai untuk agenda yang sama ──
-const KD_IDENTIK_BAWAAN = [
-  [/libur|cuti|hari raya|idul|tahun baru|maulid|isra|muharram|kemerdekaan|natal|imlek|waisak|nyepi/i, "#EF4444"],
-  [/sumatif|ujian|uts|uas|\bpts\b|\bpas\b|asesmen|\btka\b|anbk|munaqosyah/i, "#F97316"],
-  [/pulang|perpulangan|kepulangan|penjemputan/i, "#22C55E"],
-  [/rapor|raport/i, "#0EA5E9"], [/rapat|evaluasi/i, "#6366F1"],
+const KD_KATEGORI = [
+  { nama: "Libur", warna: "#DC2626", re: /libur|cuti|hari raya|idul fitri|idul adha|lebaran/i },
+  { nama: "Sumatif / Ujian", warna: "#EA580C", re: /sumatif|ujian|uts|uas|\bpts\b|\bpas\b|asesmen|\btka\b|anbk|munaqosyah|tasmi/i },
+  { nama: "Perpulangan", warna: "#16A34A", re: /pulang|perpulangan|kepulangan|penjemputan|kembali ke asrama/i },
+  { nama: "Rapor", warna: "#2563EB", re: /rapor|raport/i },
+  { nama: "Rapat & Evaluasi", warna: "#7C3AED", re: /rapat|evaluasi/i },
+  { nama: "Hari Besar Islam", warna: "#B45309", re: /maulid|isra|muharram|ramadhan|ramadan|nuzul|hijri|tahun baru islam|asyura|arafah/i },
 ];
+const KD_IDENTIK_BAWAAN = KD_KATEGORI.map((x) => [x.re, x.warna]);
+function _kdKategori(it) { const j = it.judul || ""; return KD_KATEGORI.find((x) => x.re.test(j)) || (it.jenis === "libur" ? KD_KATEGORI[0] : null); }
 const _KD_KATA_UMUM = new Set(["hari", "kegiatan", "semester", "kelas", "bersama", "tahun", "pekan", "minggu", "untuk", "dan", "dengan", "seluruh", "putra", "putri", "santri", "siswa", "awal", "akhir"]);
 function _kdKunci(j) { return String(j || "").toLowerCase().replace(/[0-9]+/g, " ").replace(/[^a-z؀-ۿ ]+/g, " ").replace(/\s+/g, " ").trim(); }
 // Warna acak bawaan sistem tidak dihitung sebagai "pilihan" — yang dipelajari hanya warna yang memang Anda pilih.
@@ -519,4 +529,24 @@ function _kdKelompokLegenda(items) {
   const g = [];
   items.forEach((it) => { const key = _kdKunci(it.judul) + "|" + String(it.warna || "").toUpperCase() + "|" + (it.jenis || ""); const x = g.find((z) => z.key === key); if (x) x.semua.push(it); else g.push({ key, it, semua: [it] }); });
   return g;
+}
+
+// ── Tampilan rapi: urutan agenda dalam satu tanggal, warna angka otomatis, kunci warna, rapikan otomatis ──
+const _KD_PRIORITAS = { libur: 0, ujian: 1, semester: 2, agenda: 3 };
+function _kdUrutItem(items) { return items.slice().sort((a, b) => (_KD_PRIORITAS[a.jenis] ?? 9) - (_KD_PRIORITAS[b.jenis] ?? 9)); }
+function _kdWarnaTeksSel(it) { const c = _kdWarnaItem(it); return /^#[0-9a-f]{6}$/i.test(c) ? _kdKontras(c) : "#fff"; }
+function _kdKunciWarna(bulanList) {
+  if (!_kdOpsi("warnaSeragam") || !bulanList.length) return "";
+  const [y1, m1] = bulanList[0], [y2, m2] = bulanList[bulanList.length - 1];
+  const a = `${y1}-${String(m1).padStart(2, "0")}-01`, b = `${y2}-${String(m2).padStart(2, "0")}-31`;
+  const ada = new Set(); let lain = false;
+  (KALDIK_CACHE || []).filter((it) => it.tanggal_mulai <= b && (it.tanggal_selesai || it.tanggal_mulai) >= a).forEach((it) => { const kt = _kdKategori(it); if (kt) ada.add(kt.nama); else lain = true; });
+  if (!ada.size) return "";
+  return `<div class="kd-kunci"><b>Kunci Warna</b>${KD_KATEGORI.filter((x) => ada.has(x.nama)).map((x) => `<span><i style="background:${x.warna}"></i>${x.nama}</span>`).join("")}${lain ? '<span><i class="kd-kunci-lain"></i>Agenda Lain</span>' : ""}</div>`;
+}
+function _kdRapikan() {
+  _kdCatatRiwayat();
+  Object.assign(_KD_DRAFT, { kolom: "4", posLegenda: "gabung", sel: "polos", legenda: "kotak", ukuranAngka: 14, ukuranLegenda: 11, fontAngka: "Poppins", fontLegenda: "Poppins", judulSmt: true, warnaSeragam: true, tampilHE: true, selGanda: "titik", bentukSel: "bulat" });
+  _kdGambarPanel(); _kdTerapkan(); renderKaldik();
+  toast("Tampilan dirapikan. Tekan Simpan bila sudah cocok, atau ↶ untuk membatalkan", "ok");
 }
