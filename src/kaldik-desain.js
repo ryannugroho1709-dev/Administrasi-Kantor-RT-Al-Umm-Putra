@@ -652,7 +652,7 @@ function _kdDnCss() {
 .kd-dn-bh .hj{font-size:10.5px;color:var(--emas);font-weight:600;display:block;margin-top:1px}
 .kd-dn-he{font-size:10.5px;font-weight:700;color:#0F5D4A;background:#E6F4EF;border-radius:999px;padding:3px 9px;white-space:nowrap}
 .kd-dn-hh,.kd-dn-mg{display:grid;grid-template-columns:20px repeat(7,1fr)}
-.kd-dn-pk{align-self:center;font-size:8.5px;font-weight:800;color:var(--emas);text-align:left;letter-spacing:-.2px}.kd-dn-hh div:first-child{color:var(--emas)!important;font-size:8.5px;text-align:left}
+.kd-dn-pk{align-self:center;font-size:8.5px;font-weight:800;color:var(--emas);text-align:left;letter-spacing:-.2px}.kd-dn-hh,.kd-dn-mg,.kd-dn-wa1 .kd-dn-hh,.kd-dn-wa1 .kd-dn-mg{grid-template-columns:repeat(7,1fr)!important}
 .hj-ar{font-family:"Amiri","Traditional Arabic",serif;font-size:1.15em;margin-left:4px;color:var(--emas)}
 .kd-dn-s.ini:after{content:"";position:absolute;inset:2px 4px;border:2px solid var(--emas);border-radius:10px;pointer-events:none}.kd-dn-s.ini .m{outline:none!important}
 .kd-dn{position:relative;overflow:hidden}.kd-dn-wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:.045;z-index:3}.kd-dn-wm img,.kd-dn-wm svg{width:460px!important;height:460px!important;object-fit:contain}
@@ -752,7 +752,7 @@ function _kdDnBulan(y, m, tengah, ekspor) {
   for (let i = 0; i < 42; i += 7) {
     const sen = new Date(y, m - 1, i - awal + 1), no = _kdBulanTambahan(y, m) ? 0 : _KD_DN_PEKAN[tanggalISO(sen)];
     const kosong = i - awal + 1 > n;
-    baris += `<div class="kd-dn-mg"><div class="kd-dn-pk">${no && !kosong ? "P" + no : ""}</div>${sel.slice(i, i + 7).join("")}</div>`;
+    baris += `<div class="kd-dn-mg">${sel.slice(i, i + 7).join("")}</div>`;
   }
   const a = iso(1), b = iso(n), daftar = (KALDIK_CACHE || []).filter((it) => it.tanggal_mulai <= b && (it.tanggal_selesai || it.tanggal_mulai) >= a).sort((p, q) => p.tanggal_mulai < q.tanggal_mulai ? -1 : 1);
   const ket = _kdKelompokLegenda(daftar).map(({ it, semua }) => {
@@ -768,7 +768,7 @@ function _kdDnBulan(y, m, tengah, ekspor) {
     hjAr = (a1 === a2 ? a1 : a1 + " – " + a2) + " " + fY.format(dB); } catch (e) {}
   const NBL = typeof NAMA_BULAN_KALDIK !== "undefined" ? NAMA_BULAN_KALDIK : {};
   return `<div class="kd-dn-bln${tengah ? " tengah" : ""}"><div class="kd-dn-bh"><div><b>${String(NBL[m] || m).toUpperCase()}<em>${y}</em></b><span class="hj">${hjJudul}${hjAr ? ` <span class="hj-ar" dir="rtl">${hjAr}</span>` : ""}</span></div>${_kdTampilHE() ? `<span class="kd-dn-he">${_kdHariEfektif(y, m)} hari efektif${_kdBulanTambahan(y, m) ? "*" : ""}</span>` : ""}</div>
-    <div class="kd-dn-hh"><div title="Pekan efektif ke-">Pkn</div>${["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((x) => `<div>${x}</div>`).join("")}</div>${baris}${ket ? `<div class="kd-dn-ket">${ket}</div>` : ""}</div>`;
+    <div class="kd-dn-hh">${["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((x) => `<div>${x}</div>`).join("")}</div>${baris}${ket ? `<div class="kd-dn-ket">${ket}</div>` : ""}</div>`;
 }
 const KD_DN_MOMEN = [["📚", "Awal KBM", /awal kbm/i], ["🌙", "Awal Ramadhan", /awal ramadhan/i], ["🕌", "Idul Fitri", /idul fitri/i], ["📝", "Sumatif Tengah", /sumatif tengah|\bsts\b|\buts\b|\bpts\b/i], ["🕌", "Maulid Nabi", /maulid/i], ["🐑", "Idul Adha", /idul adha/i], ["📝", "Sumatif Akhir", /sumatif akhir|\bsas\b|\buas\b|\bpas\b/i], ["📘", "Pembagian Rapor", /rapor|raport|rapot/i]];
 function _kdDunia(bulanList, ekspor, opsi = {}) {
