@@ -4,11 +4,12 @@
 //    ppdb:akses            { guru: { <guruId>: true } }              → diatur admin utama
 //    ppdb:set:<TA>         { santri, basis, biayaTetap, catatan }
 //    ppdb:ang:<TA>         { <id>: { kel, nama, harga, pcs, aktif, urut } }   (A per santri, B daftar ulang tahunan, C bersama, D SPP)
+//    ppdb:kamar            { <id>: { nama, ranjang, perRanjang, penghuni, ket, urut } }  → kamar asrama putra (tidak per tahun)
 //    ppdb:du:<TA>          { <id>: { nama, harga, aktif, urut } }  → daftar ulang santri lama (per santri)
 //    ppdb:bayar:<TA>       { <id>: { nama, jenis: "baru"|"lama", cicil[] } }
 //    ppdb:bel:<TA>         { <id>: { nama, angId, jumlah, harga, bayar, tglPesan, tglDatang, penjual, catatan, log[] } }
 // ============================================================
-const PPDB = { ta: "", tab: "ringkasan", set: {}, ang: {}, bel: {}, du: {}, akses: (() => { try { return JSON.parse(localStorage.getItem("ppdbAkses") || "null") || {}; } catch (e) { return {}; } })(), cari: "", filter: "" };
+const PPDB = { ta: "", tab: "ringkasan", set: {}, ang: {}, bel: {}, du: {}, kamar: {}, akses: (() => { try { return JSON.parse(localStorage.getItem("ppdbAkses") || "null") || {}; } catch (e) { return {}; } })(), cari: "", filter: "" };
 const PPDB_KEL = {
   A: { n: "Keperluan Santri", ket: "dibeli untuk tiap santri", ik: "🛏️" },
   B: { n: "Daftar Ulang Tahunan", ket: "per santri, sekali setahun", ik: "💡" },
@@ -53,7 +54,7 @@ async function renderPpdbInit() {
 async function _ppMuat() {
   const ta = PPDB.ta;
   const [s, a, b, p, du] = await Promise.all([_kvAmbil("ppdb:set:" + ta, {}), _kvAmbil("ppdb:ang:" + ta, {}), _kvAmbil("ppdb:bel:" + ta, {}), _kvAmbil("ppdb:bayar:" + ta, {}), _kvAmbil("ppdb:du:" + ta, {})]);
-  PPDB.set = s || {}; PPDB.ang = a || {}; PPDB.bel = b || {}; PPDB.bayar = p || {}; PPDB.du = du || {};
+  PPDB.set = s || {}; PPDB.ang = a || {}; PPDB.bel = b || {}; PPDB.bayar = p || {}; PPDB.du = du || {}; PPDB.kamar = (await _kvAmbil("ppdb:kamar", {}).catch(() => ({}))) || {};
 }
 async function ppGantiTa(ta) { PPDB.ta = ta; try { localStorage.setItem("ppdbTa", ta); } catch (e) {} await renderPpdbInit(); }
 
@@ -100,8 +101,8 @@ function _ppGambar() {
       <div><div class="pp-judul">🎒 PPDB · Daftar Ulang Santri Baru</div><div class="pp-sub">Rumah Tahfizh Al-Umm Putra Barabai · Paket B &amp; C Putra</div></div>
       <label class="pp-ta">Tahun Ajaran <select class="input" onchange="ppGantiTa(this.value)">${[...new Set([..._ppDaftarTa(), PPDB.ta])].sort().map((t) => `<option ${t === PPDB.ta ? "selected" : ""}>${t}</option>`).join("")}</select></label>
     </div>
-    <div class="pp-tabs">${tab("ringkasan", "📊 Ringkasan")}${tab("anggaran", "🧾 Anggaran")}${tab("bayar", "💳 Pembayaran")}${tab("belanja", "🛒 Belanja")}${tab("evaluasi", "🔍 Evaluasi")}${tab("semua", "🔄 Semua Santri")}${admin ? tab("akses", "🔐 Akses") : ""}${kosong ? "" : `<button class="pp-tab lapor" onclick="ppLaporan()">📤 Laporan</button>`}</div>
-    ${kosong && PPDB.tab !== "akses" ? _ppKosong() : PPDB.tab === "anggaran" ? _ppAnggaran(h) : PPDB.tab === "belanja" ? _ppBelanja(h) : PPDB.tab === "bayar" ? _ppBayar(h) : PPDB.tab === "evaluasi" ? _ppEvaluasi(h) : PPDB.tab === "semua" ? _ppSemua(h) : PPDB.tab === "akses" ? _ppAksesUI() : _ppRingkasan(h)}
+    <div class="pp-tabs">${tab("ringkasan", "📊 Ringkasan")}${tab("anggaran", "🧾 Anggaran")}${tab("bayar", "💳 Pembayaran")}${tab("belanja", "🛒 Belanja")}${tab("evaluasi", "🔍 Evaluasi")}${tab("semua", "🔄 Semua Santri")}${tab("kamar", "🛏️ Kamar")}${admin ? tab("akses", "🔐 Akses") : ""}${kosong ? "" : `<button class="pp-tab lapor" onclick="ppLaporan()">📤 Laporan</button>`}</div>
+    ${PPDB.tab === "kamar" ? _ppKamar(h) : kosong && PPDB.tab !== "akses" ? _ppKosong() : PPDB.tab === "anggaran" ? _ppAnggaran(h) : PPDB.tab === "belanja" ? _ppBelanja(h) : PPDB.tab === "bayar" ? _ppBayar(h) : PPDB.tab === "evaluasi" ? _ppEvaluasi(h) : PPDB.tab === "semua" ? _ppSemua(h) : PPDB.tab === "akses" ? _ppAksesUI() : _ppRingkasan(h)}
   </div>`;
 }
 function _ppKosong() {
@@ -538,4 +539,52 @@ async function ppSalinDuDariB() {
   const B = Object.values(PPDB.ang).filter((x) => x.kel === "B"); if (!B.length) { toast("Bagian B masih kosong", "err"); return; }
   const isi = {}; B.forEach((x, i) => { isi[_ppId() + i] = { nama: x.nama, harga: Number(x.harga) || 0, aktif: true, urut: Date.now() + i }; });
   try { PPDB.du = await _kvGabung("ppdb:du:" + PPDB.ta, isi); _ppGambar(); toast("Tersalin dari bagian B — periksa dan sesuaikan biayanya", "ok"); } catch (e) { toast("Gagal: " + e.message, "err"); }
+}
+
+// ── Kamar Asrama Putra: nama kamar, jumlah ranjang → kapasitas asrama (tidak per tahun ajaran) ──
+function _ppKamarHitung() {
+  const L = Object.entries(PPDB.kamar || {}).map(([id, x]) => { const kap = (Number(x.ranjang) || 0) * (Number(x.perRanjang) || 1); return { id, ...x, kap, isi: Number(x.penghuni) || 0, sisa: kap - (Number(x.penghuni) || 0) }; })
+    .sort((a, b) => (a.urut || 0) - (b.urut || 0) || String(a.nama).localeCompare(String(b.nama), "id", { numeric: true }));
+  const jum = (k) => L.reduce((t, x) => t + (k === "ranjang" ? Number(x.ranjang) || 0 : x[k]), 0);
+  return { L, ranjang: jum("ranjang"), kap: jum("kap"), isi: jum("isi"), sisa: jum("kap") - jum("isi"), adaIsi: L.some((x) => x.penghuni !== undefined && x.penghuni !== ""), belumIsi: L.filter((x) => x.penghuni === undefined || x.penghuni === "").length };
+}
+function _ppKamar(h) {
+  const k = _ppKamarHitung(), e = escapeHtml;
+  const kpi = (w, ik, l, v, kk) => `<div class="pp-kpi" style="--w:${w}"><div class="pp-kpi-ik">${ik}</div><div><div class="pp-kpi-l">${l}</div><div class="pp-kpi-v">${v}</div><div class="pp-kpi-k">${kk}</div></div></div>`;
+  const cukup = k.sisa - (h.n || 0);
+  const kartu = k.L.map((x) => { const p = x.kap ? Math.min(100, (x.isi / x.kap) * 100) : 0, penuh = x.kap && x.isi >= x.kap;
+    return `<div class="pp-bel" onclick="ppFormKamar('${x.id}')"><div class="pp-bel-a"><div class="nm">🚪 ${e(x.nama)}</div>
+      <div class="pp-sub">${x.ranjang || 0} ranjang${Number(x.perRanjang) > 1 ? ` × ${x.perRanjang} santri (tingkat)` : ""}${x.ket ? " · " + e(x.ket) : ""}</div>
+      <div class="pp-mini"><i style="width:${p.toFixed(1)}%;background:${penuh ? "#B91C1C" : "#15803D"}"></i></div></div>
+      <div class="pp-bel-b"><div class="pp-besar">${x.kap} santri</div>${x.penghuni !== undefined && x.penghuni !== "" ? `<span class="pp-chip ${penuh ? "belum" : "lunas"}">${penuh ? (x.isi > x.kap ? `lebih ${x.isi - x.kap}` : "Penuh") : `terisi ${x.isi} · sisa ${x.sisa}`}</span>` : `<span class="pp-chip" style="background:#FFF3B0;color:#7A5A00">penghuni belum diisi</span>`}</div></div>`; }).join("");
+  return `<div class="pp-kpi-grid">
+      ${kpi("#1D4ED8", "🚪", "Jumlah Kamar", k.L.length, "kamar asrama putra")}
+      ${kpi("#7C3AED", "🛏️", "Jumlah Ranjang", k.ranjang, "semua kamar")}
+      ${kpi("#0891B2", "👥", "Kapasitas Asrama", k.kap + " santri", "mampu menampung")}
+      ${kpi("#C2410C", "🏠", "Sudah Terisi", k.adaIsi ? k.isi + " santri" : "-", k.adaIsi ? (k.belumIsi ? k.belumIsi + " kamar belum diisi (dianggap kosong)" : "dari isian penghuni") : "isi penghuni tiap kamar")}
+      ${kpi(k.sisa < 0 ? "#B91C1C" : "#15803D", "✅", "Tempat Kosong", k.adaIsi ? k.sisa + " santri" : "-", k.adaIsi && h.n ? (cukup >= 0 ? `cukup untuk ${h.n} santri baru` : `kurang ${-cukup} untuk ${h.n} santri baru`) : "")}</div>
+    <div class="pp-kartu" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="pp-sub" style="flex:1;min-width:200px">Kapasitas = jumlah ranjang × santri per ranjang (ranjang tingkat = 2). Data kamar berlaku terus, tidak per tahun ajaran.</div>
+      <button class="btn btn-accent" onclick="ppFormKamar()">➕ Tambah Kamar</button></div>
+    <div class="pp-grid-bel">${kartu || '<div class="pp-kartu pp-sub">Belum ada kamar. Tekan Tambah Kamar.</div>'}</div>`;
+}
+function ppFormKamar(id) {
+  const x = (id && PPDB.kamar[id]) || { perRanjang: 1 };
+  openModal(`<h3>${id ? "✏️ Ubah" : "➕ Tambah"} Kamar</h3>
+    <div class="field"><label class="form-label">Nama Kamar</label><input id="pk-nama" class="input" autocomplete="off" value="${escapeHtml(x.nama || "")}" placeholder="mis. Kamar Abu Bakar"></div>
+    <div style="display:flex;gap:8px"><div class="field" style="flex:1"><label class="form-label">Jumlah Ranjang</label><input id="pk-ranjang" class="input" type="number" min="0" value="${x.ranjang ?? ""}"></div>
+      <div class="field" style="flex:1"><label class="form-label">Santri per Ranjang</label><select id="pk-per" class="input"><option value="1">1 (ranjang biasa)</option><option value="2" ${Number(x.perRanjang) === 2 ? "selected" : ""}>2 (ranjang tingkat)</option></select></div></div>
+    <div class="field"><label class="form-label">Penghuni Sekarang (boleh kosong)</label><input id="pk-isi" class="input" type="number" min="0" value="${x.penghuni ?? ""}"></div>
+    <div class="field"><label class="form-label">Keterangan</label><input id="pk-ket" class="input" autocomplete="off" value="${escapeHtml(x.ket || "")}" placeholder="mis. lantai 2, kelas 7"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">${id ? `<button class="btn btn-ghost" onclick="ppHapusKamar('${id}')">🗑️ Hapus</button>` : ""}<button class="btn btn-accent" style="flex:1" onclick="ppSimpanKamar('${id || ""}')">💾 Simpan</button></div>`);
+}
+async function ppSimpanKamar(id) {
+  const nama = qs("pk-nama").value.trim(); if (!nama) { toast("Nama kamar wajib diisi", "err"); return; }
+  const baru = !id; id = id || _ppId(); const isi = qs("pk-isi").value;
+  const row = { nama, ranjang: +qs("pk-ranjang").value || 0, perRanjang: +qs("pk-per").value || 1, penghuni: isi === "" ? "" : +isi || 0, ket: qs("pk-ket").value.trim() };
+  if (baru) row.urut = Date.now();
+  try { await _kvGabung("ppdb:kamar", { [id]: row }); PPDB.kamar[id] = { ...(PPDB.kamar[id] || {}), ...row }; closeModal(); _ppGambar(); toast("Kamar disimpan", "ok"); } catch (e) { toast("Gagal menyimpan: " + e.message, "err"); }
+}
+async function ppHapusKamar(id) {
+  if (!(await konfirmasiTema(`Hapus "${PPDB.kamar[id]?.nama}"?`, { ikon: "🗑️", judul: "Hapus Kamar" }))) return;
+  try { await _kvGabung("ppdb:kamar", { [id]: null }); delete PPDB.kamar[id]; closeModal(); _ppGambar(); } catch (e) { toast("Gagal: " + e.message, "err"); }
 }
