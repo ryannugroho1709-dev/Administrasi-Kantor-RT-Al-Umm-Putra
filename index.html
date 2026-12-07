@@ -3399,10 +3399,8 @@ function openModal(html, opsi = {}) {
   qs("modal-panel").innerHTML = `<button id="modal-close-btn" onclick="closeModal()" aria-label="Tutup" title="Tutup">✕</button>` + html;
   qs("modal-overlay").classList.add("open");
 }
-// Klik area gelap di luar kartu modal akan menutup modal (bukan klik di dalam kartu)
-qs("modal-overlay").addEventListener("click", (e) => { if (e.target.id === "modal-overlay") closeModal(); });
-// Tombol Escape juga menutup modal
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && qs("modal-overlay").classList.contains("open")) closeModal(); });
+// Kartu modal HANYA tertutup lewat tombol ✕ atau tombol di dalam kartu. Klik di luar kartu / tombol Escape
+// sengaja tidak menutup, supaya isian tidak hilang karena salah klik (permintaan pengguna 7 Des 2026).
 
 // ── Dialog input bertema (pengganti prompt() bawaan browser) ──
 function promptTema(labelTeks, defaultValue = "", opsi = {}) {
@@ -16386,7 +16384,7 @@ async function handleImportSiswa(evt) {
 <script src="src/hp.js?v=8"></script>
 <script src="src/leger-nilai.js?v=6"></script>
 <script src="src/stempel.js?v=3"></script>
-<script src="src/jadwal-ujian.js?v=29"></script>
+<script src="src/jadwal-ujian.js?v=30"></script>
 <script src="src/jadwal-ujian-plus.js?v=4"></script>
 <script src="src/jadwal-ujian-cek.js?v=1"></script>
 <script src="src/jadwal-merata.js?v=3"></script>
@@ -16399,6 +16397,7 @@ async function handleImportSiswa(evt) {
 <script src="src/jurnal-mengawas.js?v=5"></script>
 <script src="src/absen-mengawas.js?v=6"></script>
 <script src="src/izin-mengawas.js?v=1"></script>
+<script src="src/pantau-mengawas.js?v=1"></script>
 <script src="src/insentif-rapi.js?v=8"></script>
 <script src="src/insentif-struktur.js?v=18"></script>
 <script src="src/insentif-presentasi.js?v=7"></script>

@@ -174,7 +174,7 @@ function _juHtmlAktif(j, saya, atur) {
       <div class="ju2-aksi">
         <button class="btn btn-outline btn-sm" onclick="juLayarPenuh('${j.id}')" title="Lihat seluruh jadwal satu layar penuh (mendatar)">⛶ Layar Penuh</button><button class="btn btn-outline btn-sm" onclick="juPilihCetak('${j.id}')">🖨️ PDF</button>
         ${j.jenis !== "tahfizh" ? `<button class="btn btn-outline btn-sm" onclick="juPengumpulanSoal('${j.id}')">📥 ${atur ? "Pengumpulan soal" : "Rekap soal"}</button>` : ""}
-        ${atur ? `<button class="btn btn-accent btn-sm" onclick="juBukaEditor('${j.id}')">✏️ Susun</button><button class="btn btn-wa btn-sm" onclick="juBagikanWa('${j.id}')">💬 WA</button><button class="btn btn-outline btn-sm" onclick="juRekapHadir('${j.id}')">✅ Kehadiran</button>` : ""}
+        ${atur ? `<button class="btn btn-accent btn-sm" onclick="juBukaEditor('${j.id}')">✏️ Susun</button><button class="btn btn-wa btn-sm" onclick="juBagikanWa('${j.id}')">💬 WA</button><button class="btn btn-outline btn-sm" onclick="juRekapHadir('${j.id}')">✅ Kehadiran</button><button class="btn btn-outline btn-sm" onclick="pmwBuka('${j.id}')">🚨 Belum Mengawas</button>` : ""}
       </div>
     </div>
     <div class="ju2-ringkas">
@@ -278,7 +278,7 @@ function _juHtmlKartuJadwal(j) {
       ${atur ? `<button class="btn btn-accent btn-sm" onclick="juBukaEditor('${j.id}')">✏️ Susun</button>` : `<button class="btn btn-outline btn-sm" onclick="juBukaEditor('${j.id}')">📋 Lihat</button>`}
       <button class="btn btn-outline btn-sm" onclick="juPilihCetak('${j.id}')">🖨️ PDF</button>
       ${j.jenis !== "tahfizh" ? `<button class="btn btn-outline btn-sm" onclick="juPengumpulanSoal('${j.id}')">📥 Soal</button>` : ""}
-      ${atur ? `<button class="btn btn-wa btn-sm" onclick="juBagikanWa('${j.id}')">💬 WA</button><button class="btn btn-outline btn-sm" onclick="juRekapHadir('${j.id}')">✅ Kehadiran</button><button class="btn btn-ghost btn-sm" onclick="juHapus('${j.id}')">🗑️</button>` : ""}
+      ${atur ? `<button class="btn btn-wa btn-sm" onclick="juBagikanWa('${j.id}')">💬 WA</button><button class="btn btn-outline btn-sm" onclick="juRekapHadir('${j.id}')">✅ Kehadiran</button><button class="btn btn-outline btn-sm" onclick="pmwBuka('${j.id}')">🚨 Belum Mengawas</button><button class="btn btn-ghost btn-sm" onclick="juHapus('${j.id}')">🗑️</button>` : ""}
     </div>
   </div>`;
 }
