@@ -3,13 +3,15 @@
 //  Data di kuliah_pengaturan (per ruang), disimpan per entri lewat _kvGabung (tidak menimpa data orang lain):
 //    ppdb:akses            { guru: { <guruId>: true } }              → diatur admin utama
 //    ppdb:set:<TA>         { santri, basis, biayaTetap, catatan }
-//    ppdb:ang:<TA>         { <id>: { kel, nama, harga, pcs, aktif, urut } }   (A per santri, B bulanan, C bersama, D SPP)
+//    ppdb:ang:<TA>         { <id>: { kel, nama, harga, pcs, aktif, urut } }   (A per santri, B daftar ulang tahunan, C bersama, D SPP)
+//    ppdb:du:<TA>          { <id>: { nama, harga, aktif, urut } }  → daftar ulang santri lama (per santri)
+//    ppdb:bayar:<TA>       { <id>: { nama, jenis: "baru"|"lama", cicil[] } }
 //    ppdb:bel:<TA>         { <id>: { nama, angId, jumlah, harga, bayar, tglPesan, tglDatang, penjual, catatan, log[] } }
 // ============================================================
-const PPDB = { ta: "", tab: "ringkasan", set: {}, ang: {}, bel: {}, akses: (() => { try { return JSON.parse(localStorage.getItem("ppdbAkses") || "null") || {}; } catch (e) { return {}; } })(), cari: "", filter: "" };
+const PPDB = { ta: "", tab: "ringkasan", set: {}, ang: {}, bel: {}, du: {}, akses: (() => { try { return JSON.parse(localStorage.getItem("ppdbAkses") || "null") || {}; } catch (e) { return {}; } })(), cari: "", filter: "" };
 const PPDB_KEL = {
   A: { n: "Keperluan Santri", ket: "dibeli untuk tiap santri", ik: "🛏️" },
-  B: { n: "Daftar Ulang Bulanan", ket: "per santri", ik: "💡" },
+  B: { n: "Daftar Ulang Tahunan", ket: "per santri, sekali setahun", ik: "💡" },
   C: { n: "Iuran Bersama Santri Baru", ket: "dibagi rata ke santri", ik: "🏫" },
   D: { n: "SPP", ket: "per santri", ik: "📗" },
 };
@@ -50,8 +52,8 @@ async function renderPpdbInit() {
 }
 async function _ppMuat() {
   const ta = PPDB.ta;
-  const [s, a, b, p] = await Promise.all([_kvAmbil("ppdb:set:" + ta, {}), _kvAmbil("ppdb:ang:" + ta, {}), _kvAmbil("ppdb:bel:" + ta, {}), _kvAmbil("ppdb:bayar:" + ta, {})]);
-  PPDB.set = s || {}; PPDB.ang = a || {}; PPDB.bel = b || {}; PPDB.bayar = p || {};
+  const [s, a, b, p, du] = await Promise.all([_kvAmbil("ppdb:set:" + ta, {}), _kvAmbil("ppdb:ang:" + ta, {}), _kvAmbil("ppdb:bel:" + ta, {}), _kvAmbil("ppdb:bayar:" + ta, {}), _kvAmbil("ppdb:du:" + ta, {})]);
+  PPDB.set = s || {}; PPDB.ang = a || {}; PPDB.bel = b || {}; PPDB.bayar = p || {}; PPDB.du = du || {};
 }
 async function ppGantiTa(ta) { PPDB.ta = ta; try { localStorage.setItem("ppdbTa", ta); } catch (e) {} await renderPpdbInit(); }
 
@@ -59,7 +61,8 @@ async function ppGantiTa(ta) { PPDB.ta = ta; try { localStorage.setItem("ppdbTa"
 function _ppHitung() {
   const ang = Object.entries(PPDB.ang).map(([id, x]) => ({ id, ...x })).sort((a, b) => (a.kel || "").localeCompare(b.kel || "") || (a.urut || 0) - (b.urut || 0));
   const aktif = ang.filter((x) => x.aktif !== false);
-  const daftar = Object.entries(PPDB.bayar || {}).map(([id, x]) => ({ id, ...x, masuk: (x.cicil || []).reduce((t, c) => t + (Number(c.jml) || 0), 0) }));
+  const semuaBayar = Object.entries(PPDB.bayar || {}).map(([id, x]) => ({ id, ...x, masuk: (x.cicil || []).reduce((t, c) => t + (Number(c.jml) || 0), 0) }));
+  const daftar = semuaBayar.filter((x) => x.jenis !== "lama"), daftarLama = semuaBayar.filter((x) => x.jenis === "lama");
   const basis = Math.max(1, Number(PPDB.set.basis) || 15), n = Math.max(daftar.length, Number(PPDB.set.santri) || 0);
   const jml = (k) => aktif.filter((x) => x.kel === k).reduce((t, x) => t + (Number(x.harga) || 0) * (k === "C" ? Number(x.pcs) || 1 : 1), 0);
   const per = { A: jml("A"), B: jml("B"), C: jml("C") / basis, D: jml("D") };
@@ -73,7 +76,10 @@ function _ppHitung() {
   const semua = bel.reduce((t, x) => t + x.total, 0);
   const impas = biaya > per.A + per.B + per.D ? Math.ceil(jml("C") / (biaya - per.A - per.B - per.D)) : null;
   const nyata = daftar.reduce((t, x) => t + x.masuk, 0), kas = daftar.length ? nyata : biaya * n;
-  return { daftar, nyata, kas, ang, aktif, basis, n, per, jmlC: jml("C"), hitungan, biaya, masuk, rencana, surplus: masuk - rencana, bel, lunas, belum: semua - lunas, semua, sisa: masuk - semua, impas };
+  const du = Object.entries(PPDB.du || {}).map(([id, x]) => ({ id, ...x })).sort((a, b) => (a.urut || 0) - (b.urut || 0)), duAktif = du.filter((x) => x.aktif !== false);
+  const biayaLama = duAktif.reduce((t, x) => t + (Number(x.harga) || 0), 0), nLama = Math.max(daftarLama.length, Number(PPDB.set.santriLama) || 0);
+  const nyataLama = daftarLama.reduce((t, x) => t + x.masuk, 0), masukLama = biayaLama * nLama;
+  return { semuaBayar, daftarLama, du, duAktif, biayaLama, nLama, nyataLama, masukLama, daftar, nyata, kas, ang, aktif, basis, n, per, jmlC: jml("C"), hitungan, biaya, masuk, rencana, surplus: masuk - rencana, bel, lunas, belum: semua - lunas, semua, sisa: masuk - semua, impas };
 }
 function _ppTahap(x) {
   const hi = _ppHariIni();
@@ -94,8 +100,8 @@ function _ppGambar() {
       <div><div class="pp-judul">🎒 PPDB · Daftar Ulang Santri Baru</div><div class="pp-sub">Rumah Tahfizh Al-Umm Putra Barabai · Paket B &amp; C Putra</div></div>
       <label class="pp-ta">Tahun Ajaran <select class="input" onchange="ppGantiTa(this.value)">${[...new Set([..._ppDaftarTa(), PPDB.ta])].sort().map((t) => `<option ${t === PPDB.ta ? "selected" : ""}>${t}</option>`).join("")}</select></label>
     </div>
-    <div class="pp-tabs">${tab("ringkasan", "📊 Ringkasan")}${tab("anggaran", "🧾 Anggaran")}${tab("bayar", "💳 Pembayaran")}${tab("belanja", "🛒 Belanja")}${tab("evaluasi", "🔍 Evaluasi")}${admin ? tab("akses", "🔐 Akses") : ""}${kosong ? "" : `<button class="pp-tab lapor" onclick="ppLaporan()">📤 Laporan</button>`}</div>
-    ${kosong && PPDB.tab !== "akses" ? _ppKosong() : PPDB.tab === "anggaran" ? _ppAnggaran(h) : PPDB.tab === "belanja" ? _ppBelanja(h) : PPDB.tab === "bayar" ? _ppBayar(h) : PPDB.tab === "evaluasi" ? _ppEvaluasi(h) : PPDB.tab === "akses" ? _ppAksesUI() : _ppRingkasan(h)}
+    <div class="pp-tabs">${tab("ringkasan", "📊 Ringkasan")}${tab("anggaran", "🧾 Anggaran")}${tab("bayar", "💳 Pembayaran")}${tab("belanja", "🛒 Belanja")}${tab("evaluasi", "🔍 Evaluasi")}${tab("semua", "🔄 Semua Santri")}${admin ? tab("akses", "🔐 Akses") : ""}${kosong ? "" : `<button class="pp-tab lapor" onclick="ppLaporan()">📤 Laporan</button>`}</div>
+    ${kosong && PPDB.tab !== "akses" ? _ppKosong() : PPDB.tab === "anggaran" ? _ppAnggaran(h) : PPDB.tab === "belanja" ? _ppBelanja(h) : PPDB.tab === "bayar" ? _ppBayar(h) : PPDB.tab === "evaluasi" ? _ppEvaluasi(h) : PPDB.tab === "semua" ? _ppSemua(h) : PPDB.tab === "akses" ? _ppAksesUI() : _ppRingkasan(h)}
   </div>`;
 }
 function _ppKosong() {
@@ -159,14 +165,16 @@ function _ppAnggaran(h) {
         <span class="nm">${escapeHtml(x.nama)}${x.aktif === false ? ' <small class="pp-sub">(tidak dibeli tahun ini)</small>' : ""}</span>
         <span class="hg">${_ppRp(x.harga)}${k === "C" ? ` × ${x.pcs || 1} = <b>${_ppRp((x.harga || 0) * (x.pcs || 1))}</b>` : ""}</span>
         <button class="btn btn-ghost pp-kecil" onclick="ppFormAng('${x.id}')">✏️</button></div>`).join("") || `<div class="pp-sub">Belum ada.</div>`}
+      ${_ppTotalKel(k, h)}
       <button class="btn btn-ghost pp-kecil" style="margin-top:6px" onclick="ppFormAng('','${k}')">➕ Tambah</button></div>`;
   }).join("");
   return `<div class="pp-kartu pp-santri">
       <div><div class="pp-kpi-l">Pembagi Iuran Bersama</div><input class="input" type="number" min="1" value="${h.basis}" style="width:90px" onchange="ppSimpanSet({basis:+this.value||15})"> <span class="pp-sub">santri</span></div>
-      <div><div class="pp-kpi-l">Biaya Ditetapkan Lembaga (boleh kosong)</div><input class="input" type="number" min="0" step="1000" value="${PPDB.set.biayaTetap || ""}" placeholder="${Math.ceil(h.hitungan / 1000) * 1000}" style="width:160px" onchange="ppSimpanSet({biayaTetap:+this.value||0})">
+      <div><div class="pp-kpi-l">Biaya Ditetapkan Lembaga (boleh kosong)</div><input class="input" type="text" inputmode="numeric" oninput="this.value=formatRibuan(this.value)" value="${formatRibuan(PPDB.set.biayaTetap || "")}" placeholder="${formatRibuan(Math.ceil(h.hitungan / 1000) * 1000)}" style="width:160px" onchange="ppSimpanSet({biayaTetap:parseRibuan(this.value)})">
         <div class="pp-sub">Kosong = ikut hasil hitungan ${_ppRp(h.hitungan)}</div></div>
       <div><div class="pp-kpi-l">Biaya per Santri</div><div class="pp-besar">${_ppRp(h.biaya)}</div></div></div>
     <div class="pp-grid">${blok}</div>
+    ${_ppRumusBiaya(h)}
     <div class="pp-sub" style="margin-top:8px">💡 Matikan saklar barang yang tahun ini tidak dibeli (mis. ranjang masih ada) — rencana pengeluaran dan biaya per santri langsung berkurang.</div>`;
 }
 async function ppAktif(id, on) { try { await _kvGabung("ppdb:ang:" + PPDB.ta, { [id]: { aktif: on } }); PPDB.ang[id].aktif = on; _ppGambar(); } catch (e) { toast("Gagal menyimpan: " + e.message, "err"); } }
@@ -177,14 +185,14 @@ function ppFormAng(id, kel) {
   openModal(`<h3>${id ? "✏️ Ubah" : "➕ Tambah"} Barang Anggaran</h3>
     <div class="field"><label class="form-label">Kelompok</label><select id="pa-kel" class="input">${Object.entries(PPDB_KEL).map(([k, v]) => `<option value="${k}" ${x.kel === k ? "selected" : ""}>${k}. ${v.n}</option>`).join("")}</select></div>
     <div class="field"><label class="form-label">Nama Barang</label><input id="pa-nama" class="input" autocomplete="off" value="${escapeHtml(x.nama || "")}"></div>
-    <div style="display:flex;gap:8px"><div class="field" style="flex:2"><label class="form-label">Harga (Rp)</label><input id="pa-harga" class="input" type="number" min="0" step="1000" value="${x.harga || ""}"></div>
+    <div style="display:flex;gap:8px"><div class="field" style="flex:2"><label class="form-label">Harga (Rp)</label><input id="pa-harga" class="input" type="text" inputmode="numeric" oninput="this.value=formatRibuan(this.value)" value="${formatRibuan(x.harga || "")}"></div>
     <div class="field" style="flex:1"><label class="form-label">Jumlah (khusus Iuran Bersama)</label><input id="pa-pcs" class="input" type="number" min="1" value="${x.pcs || 1}"></div></div>
     <div style="display:flex;gap:8px;margin-top:12px">${id ? `<button class="btn btn-ghost" onclick="ppHapusAng('${id}')">🗑️ Hapus</button>` : ""}<button class="btn btn-accent" style="flex:1" onclick="ppSimpanAng('${id || ""}')">💾 Simpan</button></div>`);
 }
 async function ppSimpanAng(id) {
   const nama = qs("pa-nama").value.trim(); if (!nama) { toast("Nama barang wajib diisi", "err"); return; }
   const kel = qs("pa-kel").value, baru = !id; id = id || _ppId();
-  const row = { kel, nama, harga: +qs("pa-harga").value || 0, pcs: +qs("pa-pcs").value || 1 };
+  const row = { kel, nama, harga: parseRibuan(qs("pa-harga").value), pcs: +qs("pa-pcs").value || 1 };
   if (baru) { row.aktif = true; row.urut = Date.now(); }
   try { await _kvGabung("ppdb:ang:" + PPDB.ta, { [id]: row }); PPDB.ang[id] = { ...(PPDB.ang[id] || {}), ...row }; closeModal(); _ppGambar(); toast("Anggaran disimpan", "ok"); } catch (e) { toast("Gagal menyimpan: " + e.message, "err"); }
 }
@@ -199,7 +207,7 @@ function _ppBelanja(h) {
   const L = h.bel.filter((x) => (!cari || (x.nama + " " + (x.penjual || "")).toLowerCase().includes(cari)) && (!PPDB.filter || (PPDB.filter === "luar" ? !x.angId : PPDB.filter === "belum" ? x.dibayar < x.total : String(_ppTahap(x).k) === PPDB.filter)))
     .sort((a, b) => (b.tglPesan || "9").localeCompare(a.tglPesan || "9"));
   const kartu = L.map((x) => {
-    const t = _ppTahap(x), hari = _ppSelisihHari(x.tglPesan, x.tglDatang || (t.k === 2 ? _ppHariIni() : "")), ang = x.angId && PPDB.ang[x.angId];
+    const t = _ppTahap(x), hari = _ppSelisihHari(x.tglPesan, x.tglDatang || (t.k === 2 ? _ppHariIni() : "")), ang = x.angId && (PPDB.ang[x.angId] || (PPDB.du || {})[x.angId.replace(/^du:/, "")]);
     return `<div class="pp-bel" onclick="ppFormBel('${x.id}')">
       <div class="pp-bel-a"><div class="nm">${escapeHtml(x.nama)}</div>
         <div class="pp-sub">${x.jumlah} × ${_ppRp(x.harga)} · ${escapeHtml(x.penjual || "penjual belum diisi")}</div>
@@ -224,13 +232,13 @@ function ppFormBel(id) {
   _PP_NOTA = (x.nota || []).slice();
   openModal(`<h3>${id ? "✏️ Ubah" : "🛒 Catat"} Belanja</h3>
     <div class="field"><label class="form-label">Nama Barang</label><input id="pb-nama" class="input" autocomplete="off" value="${escapeHtml(x.nama || "")}"></div>
-    <div class="field"><label class="form-label">Masuk Anggaran</label><select id="pb-ang" class="input"><option value="">⚠️ Di Luar Anggaran (dicatat untuk evaluasi)</option>${ang.map(([k, v]) => `<option value="${k}" ${x.angId === k ? "selected" : ""}>${v.kel}. ${escapeHtml(v.nama)}</option>`).join("")}</select></div>
+    <div class="field"><label class="form-label">Masuk Anggaran</label><select id="pb-ang" class="input"><option value="">⚠️ Di Luar Anggaran (dicatat untuk evaluasi)</option>${ang.map(([k, v]) => `<option value="${k}" ${x.angId === k ? "selected" : ""}>${v.kel}. ${escapeHtml(v.nama)}</option>`).join("")}${Object.keys(PPDB.du || {}).length ? `<optgroup label="Daftar Ulang Santri Lama">${Object.entries(PPDB.du).map(([k, v]) => `<option value="du:${k}" ${x.angId === "du:" + k ? "selected" : ""}>${escapeHtml(v.nama)}</option>`).join("")}</optgroup>` : ""}</select></div>
     <div style="display:flex;gap:8px"><div class="field" style="flex:1"><label class="form-label">Jumlah</label><input id="pb-jml" class="input" type="number" min="1" value="${x.jumlah || 1}"></div>
-      <div class="field" style="flex:2"><label class="form-label">Harga Satuan (Rp)</label><input id="pb-harga" class="input" type="number" min="0" step="1000" value="${x.harga || ""}"></div></div>
+      <div class="field" style="flex:2"><label class="form-label">Harga Satuan (Rp)</label><input id="pb-harga" class="input" type="text" inputmode="numeric" oninput="this.value=formatRibuan(this.value)" value="${formatRibuan(x.harga || "")}"></div></div>
     <div style="display:flex;gap:8px"><div class="field" style="flex:1"><label class="form-label">Tanggal Pesan</label><input id="pb-pesan" class="input" type="date" value="${x.tglPesan || ""}"></div>
       <div class="field" style="flex:1"><label class="form-label">Tanggal Datang</label><input id="pb-datang" class="input" type="date" value="${x.tglDatang || ""}"></div></div>
     <div style="display:flex;gap:8px"><div class="field" style="flex:1"><label class="form-label">Pembayaran</label><select id="pb-bayar" class="input">${["Belum Lunas", "DP", "Cicil", "Lunas"].map((s) => `<option ${x.bayar === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
-      <div class="field" style="flex:1"><label class="form-label">Sudah Dibayar (Rp)</label><input id="pb-dibayar" class="input" type="number" min="0" step="1000" value="${x.dibayar || ""}" placeholder="untuk DP / Cicil"></div></div>
+      <div class="field" style="flex:1"><label class="form-label">Sudah Dibayar (Rp)</label><input id="pb-dibayar" class="input" type="text" inputmode="numeric" oninput="this.value=formatRibuan(this.value)" value="${formatRibuan(x.dibayar || "")}" placeholder="untuk DP / Cicil"></div></div>
     <div style="display:flex;gap:8px">
       <div class="field" style="flex:2"><label class="form-label">Penjual</label><input id="pb-jual" class="input" list="pb-jual-l" autocomplete="off" value="${escapeHtml(x.penjual || "")}"><datalist id="pb-jual-l">${[...new Set(Object.values(PPDB.bel).map((b) => b.penjual).filter(Boolean))].map((p) => `<option value="${escapeHtml(p)}">`).join("")}</datalist></div></div>
     <div class="field"><label class="form-label">Foto Nota / Bukti</label><div id="pb-nota">${_ppHtmlNota()}</div></div>
@@ -241,7 +249,7 @@ function ppFormBel(id) {
 async function ppSimpanBel(id) {
   const nama = qs("pb-nama").value.trim(); if (!nama) { toast("Nama barang wajib diisi", "err"); return; }
   const lama = (id && PPDB.bel[id]) || null; id = id || _ppId();
-  const row = { nama, angId: qs("pb-ang").value, jumlah: +qs("pb-jml").value || 1, harga: +qs("pb-harga").value || 0, tglPesan: qs("pb-pesan").value, tglDatang: qs("pb-datang").value, bayar: qs("pb-bayar").value, dibayar: +qs("pb-dibayar").value || 0, nota: _PP_NOTA.slice(), penjual: qs("pb-jual").value.trim(), catatan: qs("pb-cat").value.trim() };
+  const row = { nama, angId: qs("pb-ang").value, jumlah: +qs("pb-jml").value || 1, harga: parseRibuan(qs("pb-harga").value), tglPesan: qs("pb-pesan").value, tglDatang: qs("pb-datang").value, bayar: qs("pb-bayar").value, dibayar: parseRibuan(qs("pb-dibayar").value), nota: _PP_NOTA.slice(), penjual: qs("pb-jual").value.trim(), catatan: qs("pb-cat").value.trim() };
   const ubah = !lama ? "dicatat" : [(lama.bayar !== row.bayar || (lama.dibayar || 0) !== row.dibayar) && "pembayaran → " + row.bayar + (row.bayar === "DP" || row.bayar === "Cicil" ? " " + _ppRp(row.dibayar) : ""), (lama.nota || []).length !== row.nota.length && "nota diperbarui", lama.tglDatang !== row.tglDatang && row.tglDatang && "barang datang " + _ppTgl(row.tglDatang), (lama.harga !== row.harga || lama.jumlah !== row.jumlah) && "harga/jumlah diubah"].filter(Boolean).join(", ") || "diubah";
   row.log = [...((lama && lama.log) || []), { t: Date.now(), oleh: STATE.guruNama || "", aksi: ubah }].slice(-30);
   try { await _kvGabung("ppdb:bel:" + PPDB.ta, { [id]: row }); PPDB.bel[id] = row; closeModal(); _ppGambar(); toast("Belanja disimpan", "ok"); } catch (e) { toast("Gagal menyimpan: " + e.message, "err"); }
@@ -380,17 +388,17 @@ async function ppUnggahNota() {
 // ── Pembayaran daftar ulang per santri (bisa dicicil) ──
 function _ppBayar(h) {
   const cari = (PPDB.cariB || "").toLowerCase();
-  const L = h.daftar.filter((x) => !cari || (x.nama || "").toLowerCase().includes(cari)).sort((a, b) => (a.nama || "").localeCompare(b.nama || "", "id"));
-  const lunasN = h.daftar.filter((x) => x.masuk >= h.biaya).length;
-  const kartu = L.map((x) => { const p = h.biaya ? Math.min(100, (x.masuk / h.biaya) * 100) : 0, ok = x.masuk >= h.biaya;
-    return `<div class="pp-bel" onclick="ppFormBayar('${x.id}')"><div class="pp-bel-a"><div class="nm">${escapeHtml(x.nama)}</div>
+  const L = h.semuaBayar.filter((x) => !cari || (x.nama || "").toLowerCase().includes(cari)).sort((a, b) => (a.nama || "").localeCompare(b.nama || "", "id"));
+  const lunasN = h.semuaBayar.filter((x) => x.masuk >= _ppTarget(h, x)).length, nyataSemua = h.nyata + h.nyataLama, targetSemua = h.masuk + h.masukLama;
+  const kartu = L.map((x) => { const tg = _ppTarget(h, x), p = tg ? Math.min(100, (x.masuk / tg) * 100) : 0, ok = tg > 0 && x.masuk >= tg;
+    return `<div class="pp-bel" onclick="ppFormBayar('${x.id}')"><div class="pp-bel-a"><div class="nm">${escapeHtml(x.nama)} <span class="pp-chip ${x.jenis === "lama" ? "" : "lunas"}">${x.jenis === "lama" ? "Santri Lama" : "Santri Baru"}</span></div>
       <div class="pp-sub">${(x.cicil || []).length}× bayar · terakhir ${_ppTgl((x.cicil || []).slice(-1)[0]?.tgl)}</div>
       <div class="pp-mini"><i style="width:${p.toFixed(1)}%;background:${ok ? "#15803D" : "#C2410C"}"></i></div></div>
-      <div class="pp-bel-b"><div class="pp-besar">${_ppRp(x.masuk)}</div>${ok ? '<span class="pp-chip lunas">✅ Lunas</span>' : `<span class="pp-chip belum">kurang ${_ppRp(h.biaya - x.masuk)}</span>`}</div></div>`; }).join("");
+      <div class="pp-bel-b"><div class="pp-besar">${_ppRp(x.masuk)}</div>${ok ? '<span class="pp-chip lunas">✅ Lunas</span>' : `<span class="pp-chip belum">kurang ${_ppRp(tg - x.masuk)}</span>`}</div></div>`; }).join("");
   return `<div class="pp-kpi-grid tiga">
-      <div class="pp-kpi" style="--w:#1D4ED8"><div class="pp-kpi-ik">👥</div><div><div class="pp-kpi-l">Santri Terdaftar</div><div class="pp-kpi-v">${h.daftar.length}</div><div class="pp-kpi-k">${lunasN} lunas · ${h.daftar.length - lunasN} belum</div></div></div>
-      <div class="pp-kpi" style="--w:#0891B2"><div class="pp-kpi-ik">💳</div><div><div class="pp-kpi-l">Sudah Diterima</div><div class="pp-kpi-v">${_ppRp(h.nyata)}</div><div class="pp-kpi-k">target ${_ppRp(h.masuk)}</div></div></div>
-      <div class="pp-kpi" style="--w:#B91C1C"><div class="pp-kpi-ik">⏳</div><div><div class="pp-kpi-l">Belum Dibayar</div><div class="pp-kpi-v">${_ppRp(Math.max(0, h.masuk - h.nyata))}</div><div class="pp-kpi-k">biaya ${_ppRp(h.biaya)} / santri</div></div></div></div>
+      <div class="pp-kpi" style="--w:#1D4ED8"><div class="pp-kpi-ik">👥</div><div><div class="pp-kpi-l">Santri Terdaftar</div><div class="pp-kpi-v">${h.semuaBayar.length}</div><div class="pp-kpi-k">${h.daftar.length} baru · ${h.daftarLama.length} lama · ${lunasN} lunas</div></div></div>
+      <div class="pp-kpi" style="--w:#0891B2"><div class="pp-kpi-ik">💳</div><div><div class="pp-kpi-l">Sudah Diterima</div><div class="pp-kpi-v">${_ppRp(nyataSemua)}</div><div class="pp-kpi-k">target ${_ppRp(targetSemua)}</div></div></div>
+      <div class="pp-kpi" style="--w:#B91C1C"><div class="pp-kpi-ik">⏳</div><div><div class="pp-kpi-l">Belum Dibayar</div><div class="pp-kpi-v">${_ppRp(Math.max(0, targetSemua - nyataSemua))}</div><div class="pp-kpi-k">baru ${_ppRp(h.biaya)} · lama ${_ppRp(h.biayaLama)}</div></div></div></div>
     <div class="pp-kartu" style="display:flex;gap:8px;flex-wrap:wrap"><input class="input" style="flex:1;min-width:180px" placeholder="Cari nama santri" value="${escapeHtml(PPDB.cariB || "")}" oninput="PPDB.cariB=this.value;clearTimeout(window._ppT);window._ppT=setTimeout(()=>{_ppGambar();const i=document.querySelector('.pp input[placeholder^=Cari]');i&&(i.focus(),i.setSelectionRange(99,99))},350)">
       <button class="btn btn-accent" onclick="ppFormBayar()">➕ Tambah Santri / Pembayaran</button></div>
     <div class="pp-grid-bel">${kartu || '<div class="pp-kartu pp-sub">Belum ada santri baru yang tercatat membayar. Selama kosong, uang masuk memakai perkiraan (jumlah santri × biaya).</div>'}</div>`;
@@ -400,16 +408,17 @@ function ppFormBayar(id) {
   const nama = [...new Set((LOOKUP.siswa || LOOKUP.siswaAll || []).map((s) => s.nama).filter(Boolean))];
   openModal(`<h3>💳 ${id ? "Pembayaran Santri" : "Tambah Santri Baru"}</h3>
     <div class="field"><label class="form-label">Nama Santri</label><input id="py-nama" class="input" list="py-nama-l" autocomplete="off" value="${escapeHtml(x.nama || "")}"><datalist id="py-nama-l">${nama.map((n) => `<option value="${escapeHtml(n)}">`).join("")}</datalist></div>
+    <div class="field"><label class="form-label">Jenis Santri</label><select id="py-jenis" class="input"><option value="baru">Santri Baru (biaya ${_ppRp(h.biaya)})</option><option value="lama" ${x.jenis === "lama" || (!id && PPDB.tab === "semua") ? "selected" : ""}>Santri Lama (daftar ulang ${_ppRp(h.biayaLama)})</option></select></div>
     ${(x.cicil || []).length ? `<div class="pp-kartu" style="padding:8px 12px;margin-bottom:8px">${x.cicil.map((c, i) => `<div class="pp-baris"><span>${_ppTgl(c.tgl)} <small class="pp-sub">${escapeHtml(c.oleh || "")}</small></span><span><b>${_ppRp(c.jml)}</b> <a href="#" title="Hapus" onclick="ppHapusCicil('${id}',${i});return false">✕</a></span></div>`).join("")}
-      <div class="pp-baris pp-total"><span>Total dibayar</span><b>${_ppRp(masuk)}</b></div><div class="pp-sub">${masuk >= h.biaya ? "✅ Sudah lunas" : "Kurang " + _ppRp(h.biaya - masuk)}</div></div>` : ""}
+      <div class="pp-baris pp-total"><span>Total dibayar</span><b>${_ppRp(masuk)}</b></div><div class="pp-sub">${masuk >= _ppTarget(h, x) ? "✅ Sudah lunas" : "Kurang " + _ppRp(_ppTarget(h, x) - masuk)}</div></div>` : ""}
     <div style="display:flex;gap:8px"><div class="field" style="flex:1"><label class="form-label">Tanggal Bayar</label><input id="py-tgl" class="input" type="date" value="${_ppHariIni()}"></div>
-      <div class="field" style="flex:1"><label class="form-label">Jumlah Bayar (Rp)</label><input id="py-jml" class="input" type="number" min="0" step="1000" placeholder="${Math.max(0, h.biaya - masuk)}"></div></div>
+      <div class="field" style="flex:1"><label class="form-label">Jumlah Bayar (Rp)</label><input id="py-jml" class="input" type="text" inputmode="numeric" oninput="this.value=formatRibuan(this.value)" placeholder="${formatRibuan(Math.max(0, _ppTarget(h, x) - masuk))}"></div></div>
     <div style="display:flex;gap:8px;margin-top:12px">${id ? `<button class="btn btn-ghost" onclick="ppHapusBayar('${id}')">🗑️ Hapus Santri</button>` : ""}<button class="btn btn-accent" style="flex:1" onclick="ppSimpanBayar('${id || ""}')">💾 Simpan</button></div>`);
 }
 async function ppSimpanBayar(id) {
   const nama = qs("py-nama").value.trim(); if (!nama) { toast("Nama santri wajib diisi", "err"); return; }
-  const lama = (id && PPDB.bayar[id]) || { cicil: [] }, jml = +qs("py-jml").value || 0; id = id || _ppId();
-  const row = { nama, cicil: [...(lama.cicil || []), ...(jml ? [{ tgl: qs("py-tgl").value || _ppHariIni(), jml, oleh: STATE.guruNama || "" }] : [])] };
+  const lama = (id && PPDB.bayar[id]) || { cicil: [] }, jml = parseRibuan(qs("py-jml").value); id = id || _ppId();
+  const row = { nama, jenis: qs("py-jenis").value, cicil: [...(lama.cicil || []), ...(jml ? [{ tgl: qs("py-tgl").value || _ppHariIni(), jml, oleh: STATE.guruNama || "" }] : [])] };
   try { await _kvGabung("ppdb:bayar:" + PPDB.ta, { [id]: row }); PPDB.bayar[id] = row; closeModal(); _ppGambar(); toast(jml ? "Pembayaran dicatat" : "Santri disimpan", "ok"); } catch (e) { toast("Gagal menyimpan: " + e.message, "err"); }
 }
 async function ppHapusCicil(id, i) {
@@ -434,7 +443,7 @@ function _ppTeksLaporan(h) {
     ...(h.daftar.length ? [`Sudah diterima: ${_ppRp(h.nyata)}`, `Belum dibayar: ${_ppRp(Math.max(0, h.masuk - h.nyata))}`] : []),
     `Rencana pengeluaran: ${_ppRp(h.rencana)}`, `${h.surplus >= 0 ? "Selisih lebih (surplus)" : "Selisih kurang (defisit)"}: ${_ppRp(Math.abs(h.surplus))}`, "",
     `Sudah dibelanjakan: ${_ppRp(h.semua)} (${h.bel.length} belanja)`, `- Sudah dibayar: ${_ppRp(h.lunas)}`, `- Utang ke penjual: ${_ppRp(h.belum)}`,
-    `Sisa uang: ${_ppRp(h.kas - h.semua)}`, ...(h.bel.some((b) => !b.angId) ? ["", "Belanja di luar anggaran:", ...h.bel.filter((b) => !b.angId).map((b) => `- ${b.nama}: ${_ppRp(b.total)}`)] : [])].join("\n");
+    `Sisa uang: ${_ppRp(h.kas - h.semua)}`, ...(h.duAktif.length ? ["", "*Gabungan Daftar Ulang Semua Santri*", `Santri baru: ${h.n} x ${_ppRp(h.biaya)} = ${_ppRp(h.masuk)}`, `Santri lama: ${h.nLama} x ${_ppRp(h.biayaLama)} = ${_ppRp(h.masukLama)}`, `Total uang masuk: ${_ppRp(h.masuk + h.masukLama)}`, `Total uang keluar: ${_ppRp(h.semua)}`, `Sisa: ${_ppRp(h.masuk + h.masukLama - h.semua)}`] : []), ...(h.bel.some((b) => !b.angId) ? ["", "Belanja di luar anggaran:", ...h.bel.filter((b) => !b.angId).map((b) => `- ${b.nama}: ${_ppRp(b.total)}`)] : [])].join("\n");
 }
 function ppLaporanWa() {
   const t = typeof waAmanKomputer === "function" ? waAmanKomputer(_ppTeksLaporan(_ppHitung())) : _ppTeksLaporan(_ppHitung());
@@ -454,4 +463,79 @@ function ppLaporanCetak() {
     ${PPDB.set.catatan ? `<h2>Catatan Evaluasi</h2><div style="white-space:pre-wrap">${e(PPDB.set.catatan)}</div>` : ""}
     <script>setTimeout(()=>print(),400)<\/script></body></html>`);
   w.document.close();
+}
+
+// ── Total tiap bagian anggaran + rumus biaya per santri ──
+function _ppTarget(h, x) { return x && x.jenis === "lama" ? h.biayaLama : h.biaya; }
+function _ppTotalKel(k, h) {
+  const n = h.n, kali = (v) => n ? `<div class="pp-sub" style="text-align:right">× ${n} santri = <b>${_ppRp(v * n)}</b></div>` : "";
+  if (k === "C") return `<div class="pp-baris pp-total"><span>Total Iuran Bersama</span><b>${_ppRp(h.jmlC)}</b></div>
+    <div class="pp-baris" style="border:0"><span>${_ppRp(h.jmlC)} ÷ ${h.basis} santri</span><b style="color:#B45309">${_ppRp(h.per.C)} / santri</b></div>`;
+  const lbl = { A: "Total Keperluan per Santri", B: "Total Daftar Ulang Tahunan per Santri", D: "Total SPP per Santri" }[k];
+  return `<div class="pp-baris pp-total"><span>${lbl}</span><b>${_ppRp(h.per[k])}</b></div>${kali(h.per[k])}`;
+}
+function _ppRumusBiaya(h) {
+  const b = (k, t) => `<div class="pp-rumus-i"><small>${k}. ${t}</small><b>${_ppRp(h.per[k])}</b></div>`;
+  return `<div class="pp-kartu pp-rumus"><div class="pp-h">🧮 Rincian Biaya per Santri Baru</div>
+    <div class="pp-rumus-w">${b("A", "Keperluan")}<span>+</span>${b("B", "Daftar Ulang")}<span>+</span>${b("C", "Iuran Bersama")}<span>+</span>${b("D", "SPP")}<span>=</span>
+    <div class="pp-rumus-i hasil"><small>Hasil Hitungan</small><b>${_ppRp(h.hitungan)}</b></div></div>
+    <div class="pp-sub" style="margin-top:6px">Biaya yang dipakai: <b>${_ppRp(h.biaya)}</b>${PPDB.set.biayaTetap ? " (ditetapkan lembaga)" : " (hasil hitungan dibulatkan ke ribuan)"}${h.n ? ` · ${h.n} santri × ${_ppRp(h.biaya)} = <b>${_ppRp(h.masuk)}</b>` : ""}</div></div>`;
+}
+
+// ── Gabungan daftar ulang semua santri (baru + lama): untuk apa saja, uang masuk & keluar ──
+function _ppSemua(h) {
+  const pos = new Map(), tambah = (nama, kel, baru, lama) => { const k = nama.trim().toLowerCase(), p = pos.get(k) || { nama, kel, baru: 0, lama: 0, keluar: 0, ids: [] }; p.baru += baru; p.lama += lama; pos.set(k, p); return p; };
+  h.aktif.forEach((a) => tambah(a.nama, a.kel, (Number(a.harga) || 0) * (a.kel === "C" ? Number(a.pcs) || 1 : h.n), 0).ids.push(a.id));
+  h.duAktif.forEach((d) => tambah(d.nama, "L", 0, (Number(d.harga) || 0) * h.nLama).ids.push("du:" + d.id));
+  const luar = { nama: "Di luar anggaran", keluar: 0 };
+  h.bel.forEach((b) => { const p = [...pos.values()].find((q) => q.ids.includes(b.angId)); if (p) p.keluar += b.total; else luar.keluar += b.total; });
+  const L = [...pos.values()], tMasuk = h.masuk + h.masukLama, tTerima = h.nyata + h.nyataLama, adaBayar = h.semuaBayar.length, kas = adaBayar ? tTerima : tMasuk, sisa = kas - h.semua;
+  const kpi = (w, ik, l, v, k) => `<div class="pp-kpi" style="--w:${w}"><div class="pp-kpi-ik">${ik}</div><div><div class="pp-kpi-l">${l}</div><div class="pp-kpi-v">${v}</div><div class="pp-kpi-k">${k}</div></div></div>`;
+  const baris = L.map((p) => `<tr><td>${escapeHtml(p.nama)} <small class="pp-sub">${p.kel === "L" ? "lama" : p.kel}</small></td><td>${p.baru ? _ppRp(p.baru) : "-"}</td><td>${p.lama ? _ppRp(p.lama) : "-"}</td><td><b>${_ppRp(p.baru + p.lama)}</b></td><td>${p.keluar ? _ppRp(p.keluar) : "-"}</td><td style="color:${p.baru + p.lama - p.keluar < 0 ? "#B91C1C" : "#15803D"}">${_ppRp(p.baru + p.lama - p.keluar)}</td></tr>`).join("");
+  const du = h.du.map((x) => `<div class="pp-ang ${x.aktif === false ? "mati" : ""}">
+      <label class="pp-saklar"><input type="checkbox" ${x.aktif === false ? "" : "checked"} onchange="ppAktifDu('${x.id}',this.checked)"><i></i></label>
+      <span class="nm">${escapeHtml(x.nama)}</span><span class="hg">${_ppRp(x.harga)}</span>
+      <button class="btn btn-ghost pp-kecil" onclick="ppFormDu('${x.id}')">✏️</button></div>`).join("");
+  return `<div class="pp-kpi-grid">
+      ${kpi("#1D4ED8", "🆕", "Santri Baru", `${h.n} × ${_ppRp(h.biaya)}`, "= " + _ppRp(h.masuk))}
+      ${kpi("#7C3AED", "🔄", "Santri Lama", `${h.nLama} × ${_ppRp(h.biayaLama)}`, "= " + _ppRp(h.masukLama))}
+      ${kpi("#0891B2", "💰", "Total Uang Masuk", _ppRp(tMasuk), adaBayar ? "sudah diterima " + _ppRp(tTerima) : "perkiraan")}
+      ${kpi("#C2410C", "🛒", "Total Uang Keluar", _ppRp(h.semua), h.bel.length + " belanja")}
+      ${kpi(sisa < 0 ? "#B91C1C" : "#15803D", "💵", "Sisa Uang", _ppRp(sisa), adaBayar ? "dari uang yang diterima" : "dari perkiraan masuk")}</div>
+    <div class="pp-grid">
+      <div class="pp-kartu"><div class="pp-h">🔄 Daftar Ulang Santri Lama <small class="pp-sub">· per santri, sekali setahun</small></div>
+        <div style="display:flex;align-items:center;gap:8px;margin:4px 0 8px"><span class="pp-kpi-l">Jumlah Santri Lama</span>
+          <input class="input" type="number" min="0" value="${h.nLama || ""}" placeholder="0" style="width:90px;text-align:center;font-weight:800${h.nLama ? "" : ";background:#FFF3B0"}" onchange="ppSimpanSet({santriLama:+this.value||0})"></div>
+        ${du || `<div class="pp-sub" style="background:#FFF3B0;color:#7A5A00;border-radius:8px;padding:8px">Rincian daftar ulang santri lama belum diisi. Tambah satu per satu, atau salin dari bagian B (Daftar Ulang Tahunan) lalu sesuaikan.</div>`}
+        <div class="pp-baris pp-total"><span>Total per Santri Lama</span><b>${_ppRp(h.biayaLama)}</b></div>
+        ${h.nLama ? `<div class="pp-sub" style="text-align:right">× ${h.nLama} santri = <b>${_ppRp(h.masukLama)}</b></div>` : ""}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-ghost pp-kecil" onclick="ppFormDu()">➕ Tambah</button>${h.du.length ? "" : `<button class="btn btn-ghost pp-kecil" onclick="ppSalinDuDariB()">📋 Salin dari Bagian B</button>`}<button class="btn btn-ghost pp-kecil" onclick="ppFormBayar()">💳 Catat Pembayaran Santri Lama</button></div></div>
+      <div class="pp-kartu"><div class="pp-h">📊 Untuk Apa Saja Uang Daftar Ulang</div>
+        <div style="overflow:auto"><table class="pp-tabel"><thead><tr><th style="text-align:left">Pos</th><th>Santri Baru</th><th>Santri Lama</th><th>Total Masuk</th><th>Keluar</th><th>Sisa</th></tr></thead>
+        <tbody>${baris}${luar.keluar ? `<tr><td>⚠️ Di luar anggaran</td><td>-</td><td>-</td><td>-</td><td>${_ppRp(luar.keluar)}</td><td style="color:#B91C1C">${_ppRp(-luar.keluar)}</td></tr>` : ""}
+        <tr class="pp-total"><td>Jumlah</td><td>${_ppRp(L.reduce((t, p) => t + p.baru, 0))}</td><td>${_ppRp(h.masukLama)}</td><td>${_ppRp(L.reduce((t, p) => t + p.baru + p.lama, 0))}</td><td>${_ppRp(h.semua)}</td><td>${_ppRp(L.reduce((t, p) => t + p.baru + p.lama, 0) - h.semua)}</td></tr></tbody></table></div>
+        <div class="pp-sub" style="margin-top:6px">Kolom Total Masuk = rencana dari anggaran. Selisih anggaran dengan biaya yang dibulatkan/ditetapkan tidak masuk pos mana pun.</div></div></div>`;
+}
+function ppFormDu(id) {
+  const x = (id && PPDB.du[id]) || {};
+  openModal(`<h3>${id ? "✏️ Ubah" : "➕ Tambah"} Daftar Ulang Santri Lama</h3>
+    <div class="field"><label class="form-label">Nama Pos</label><input id="pd-nama" class="input" autocomplete="off" value="${escapeHtml(x.nama || "")}" placeholder="mis. Listrik"></div>
+    <div class="field"><label class="form-label">Biaya per Santri (Rp)</label><input id="pd-harga" class="input" type="text" inputmode="numeric" oninput="this.value=formatRibuan(this.value)" value="${formatRibuan(x.harga || "")}"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">${id ? `<button class="btn btn-ghost" onclick="ppHapusDu('${id}')">🗑️ Hapus</button>` : ""}<button class="btn btn-accent" style="flex:1" onclick="ppSimpanDu('${id || ""}')">💾 Simpan</button></div>`);
+}
+async function ppSimpanDu(id) {
+  const nama = qs("pd-nama").value.trim(); if (!nama) { toast("Nama pos wajib diisi", "err"); return; }
+  const baru = !id; id = id || _ppId(); const row = { nama, harga: parseRibuan(qs("pd-harga").value) };
+  if (baru) { row.aktif = true; row.urut = Date.now(); }
+  try { await _kvGabung("ppdb:du:" + PPDB.ta, { [id]: row }); PPDB.du[id] = { ...(PPDB.du[id] || {}), ...row }; closeModal(); _ppGambar(); toast("Disimpan", "ok"); } catch (e) { toast("Gagal menyimpan: " + e.message, "err"); }
+}
+async function ppHapusDu(id) {
+  if (!(await konfirmasiTema(`Hapus "${PPDB.du[id]?.nama}"?`, { ikon: "🗑️", judul: "Hapus Pos" }))) return;
+  try { await _kvGabung("ppdb:du:" + PPDB.ta, { [id]: null }); delete PPDB.du[id]; closeModal(); _ppGambar(); } catch (e) { toast("Gagal: " + e.message, "err"); }
+}
+async function ppAktifDu(id, on) { try { await _kvGabung("ppdb:du:" + PPDB.ta, { [id]: { aktif: on } }); PPDB.du[id].aktif = on; _ppGambar(); } catch (e) { toast("Gagal menyimpan: " + e.message, "err"); } }
+async function ppSalinDuDariB() {
+  const B = Object.values(PPDB.ang).filter((x) => x.kel === "B"); if (!B.length) { toast("Bagian B masih kosong", "err"); return; }
+  const isi = {}; B.forEach((x, i) => { isi[_ppId() + i] = { nama: x.nama, harga: Number(x.harga) || 0, aktif: true, urut: Date.now() + i }; });
+  try { PPDB.du = await _kvGabung("ppdb:du:" + PPDB.ta, isi); _ppGambar(); toast("Tersalin dari bagian B — periksa dan sesuaikan biayanya", "ok"); } catch (e) { toast("Gagal: " + e.message, "err"); }
 }
