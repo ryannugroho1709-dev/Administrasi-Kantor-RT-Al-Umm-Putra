@@ -66,6 +66,15 @@ function _kbUraiBaris(baris, ctx) {
   // nominal: semua angka uang setelah uraian
   const toks = []; let m; _KB_UANG_RE.lastIndex = 0;
   while ((m = _KB_UANG_RE.exec(s))) { if (/^(19|20)\d{2}$/.test(m[0].trim())) continue; toks.push({ i: m.index, t: m[0], n: _kbAngka(m[0]) }); } // angka tahun bukan uang
+  // gaya catatan WA: "Aqua 20", "Faros jubah 300" → angka kecil di ujung baris dibaca RIBUAN (20 → Rp 20.000)
+  let ribuanTebak = false;
+  if (!toks.length) {
+    const mr = s.match(/(?:^|\s)(\d{1,3}(?:,\d{1,2})?)\s*$/);
+    if (mr && /[a-z]{2}/i.test(s.slice(0, mr.index))) {
+      const n = Math.round(Number(mr[1].replace(",", ".")) * 1000);
+      if (n > 0) { toks.push({ i: mr.index + mr[0].indexOf(mr[1]), t: mr[1], n }); ribuanTebak = mr[1]; }
+    }
+  }
   const pertama = toks[0];
   let uraian = (pertama ? s.slice(0, pertama.i) : s).trim();
   // jumlah barang: "2 x 5.000", "3 @ 20rb", atau angka kecil tepat sebelum harga (tabel)
@@ -103,11 +112,11 @@ function _kbUraiBaris(baris, ctx) {
   if (saldo != null && p != null) {
     if (p + nominal === saldo) { jenis = "masuk"; pasti = true; } else if (p - nominal === saldo) { jenis = "keluar"; pasti = true; }
   }
-  if (tanggal) ctx.tglKini = tanggal;
+  if (tanggal) { ctx.tglKini = tanggal; ctx.adaTgl = true; }
   const tgl = tanggal || ctx.tglKini || ctx.tglBawaan;
   if (saldo != null) ctx.saldoKini = saldo; else if (p != null) ctx.saldoKini = p + (jenis === "masuk" ? nominal : -nominal);
   const rinci = qty > 1 && harga ? ` (${qty} × Rp ${formatRibuan(harga)})` : qty > 1 ? ` (${qty})` : "";
-  return { tanggal: tgl, tglIkut: !tanggal, uraian: (uraian || "(tanpa uraian)") + rinci, teksKategori, jenis, nominal, saldoFile: saldo, jenisPasti: pasti };
+  return { tanggal: tgl, tglIkut: !tanggal && !!ctx.adaTgl, tglBawaan: !tanggal && !ctx.adaTgl, ribuanTebak, uraian: (uraian || "(tanpa uraian)") + rinci, teksKategori, jenis, nominal, saldoFile: saldo, jenisPasti: pasti };
 }
 // Tabel yang disalin dari Excel/Google Sheets (dipisah TAB) dengan baris judul → pakai nama kolom
 function _kbUraiTabel(baris, ctx) {
@@ -142,7 +151,11 @@ function _kbUraiTabel(baris, ctx) {
   return out;
 }
 function kbBacaTeks(teks, sumber) {
-  const baris = String(teks || "").replace(/\r/g, "").split("\n").filter((x) => x.trim());
+  const baris = String(teks || "").replace(/\r/g, "").split("\n")
+    // salinan chat WA: "[08.15, 11/1/2026] Nama: isi" atau "[11/1/26 08.15] Nama: isi" → tanggal + isi saja
+    .map((x) => x.replace(/^\s*\[([^\]]{6,30})\]\s*[^:\n]{1,40}:\s*/, (_, w) => { const d = w.match(/\d{1,2}\/\d{1,2}\/\d{2,4}/); return d ? d[0].replace(/\/(\d{2})$/, "/20$1") + " " : ""; }))
+    .map((x) => x.replace(/[​-‏‪-‮⁦-⁩﻿]/g, ""))
+    .filter((x) => x.trim());
   if (!baris.length) { toast("Teksnya masih kosong", "info"); return; }
   const ctx = { saldoAwal: null, saldoAkhir: null, saldoKini: null, tglKini: null, tglBawaan: (KAS.bulan === tanggalISO().slice(0, 7) ? tanggalISO() : `${KAS.bulan}-01`) };
   let hasil = baris.filter((b) => b.includes("\t")).length >= Math.max(2, baris.length / 2) ? _kbUraiTabel(baris, ctx) : null;
@@ -355,7 +368,9 @@ function _kbSegarkan() {
     const el = qs(`kb-info-${i}`); if (!el) return;
     const tanda = [];
     if (b.duplikat) tanda.push(`<span class="dobel">sudah tercatat${b.pilih ? "" : " — tidak disimpan"}</span>`);
-    if (b.tglIkut && b.tanggal) tanda.push(`<span class="ikut">tanggal ikut baris atas</span>`);
+    if (b.ribuanTebak) tanda.push(`<span class="ikut">dibaca ribuan: ${escapeHtml(String(b.ribuanTebak))} → ${_kasRp(b.nominal)}</span>`);
+    if (b.tglBawaan && b.tanggal && i === 0) tanda.push(`<span class="ikut">tanggal tidak ditulis — semua baris memakai tanggal ini, ketuk untuk ganti</span>`);
+    else if (b.tglIkut && b.tanggal) tanda.push(`<span class="ikut">tanggal ikut baris atas</span>`);
     if (b.saldoFile != null && b.cocok === false) {
       const sebelum = b.hitung - (b.jenis === "masuk" ? b.nominal : -b.nominal), saran = b.saldoFile - sebelum;
       tanda.push(`<span class="beda">saldo catatan ${_kasRp(b.saldoFile)} ≠ hitungan ${_kasRp(b.hitung)}</span>`);

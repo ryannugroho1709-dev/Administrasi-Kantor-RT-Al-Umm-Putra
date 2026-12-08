@@ -369,3 +369,5 @@ button.bx-k{cursor:pointer}button.bx-k:hover{background:rgba(255,255,255,.1)}
 .kb-ocr-pct{font-size:12px;font-weight:800;color:var(--text-secondary);min-height:16px}
 .kb-ocr-kotak .btn{margin-top:4px;min-width:120px}
 #kb-setuju[hidden],.kb [hidden]{display:none!important}
+.kb-daftar{gap:6px;max-height:60vh}.kb-baris{padding:6px 8px;gap:5px;border-radius:12px}.kb-baris .input,.kb-tgl,.kb-jenis{height:34px}
+@media (max-width:720px){.kb-baris{grid-template-columns:22px minmax(0,.9fr) minmax(0,1.1fr) 28px;grid-template-areas:"c t j h" "c n u u" "c k k k" "c i i i"}.kb-nom{font-size:15px}.kb-baris .input,.kb-tgl,.kb-jenis{height:36px}}
