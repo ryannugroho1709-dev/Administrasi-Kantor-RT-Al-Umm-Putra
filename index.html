@@ -7977,7 +7977,8 @@ function _guruDenganJabatan(kode) {
 // Rekap, Insentif Musyrif, dll) supaya 1 sumber data, bukan diketik manual di tiap settingan.
 function _namaBendahara(p) { return (p.nama_bendahara || "").trim() || _guruDenganJabatan("bendahara")?.nama || "( _______________________ )"; }
 function _jabatanBendahara(p) { return (p.jabatan_bendahara || "").trim() || "Bendahara"; }
-function _namaPejabat(p) { return (p?.nama_pejabat || "").trim() || _guruDenganJabatan("kepala_sekolah")?.nama || ""; }
+// Kepala sekolah DARI JABATAN (data terbaru) didahulukan; isian manual "Nama Pejabat" hanya cadangan bila jabatan kosong
+function _namaPejabat(p) { return _guruDenganJabatan("kepala_sekolah")?.nama || (p?.nama_pejabat || "").trim() || ""; }
 function _jabatanPejabat(p) { return (p?.jabatan_pejabat || "").trim() || (_guruDenganJabatan("kepala_sekolah") ? "Kepala Sekolah" : ""); }
 
 // KKM: bisa dibedakan per KELAS (Pengaturan Penilaian). Disimpan di pengaturan_sekolah.bobot_nilai.kkm_kelas
@@ -11165,7 +11166,7 @@ async function renderRaporUmum() {
     // Susunan Rapor (format rapor sekolah) — lihat src/rapor-susunan.js
     if (typeof rsSiapkan === "function") {
       try {
-        const ctxRs = await rsSiapkan(siswa.kelas, nilai), b = rsBaris(ctxRs, nilai);
+        const ctxRs = await rsSiapkan(siswa.kelas, nilai, { semester, tahun }), b = rsBaris(ctxRs, nilai, siswaId);
         const ubah = (arr) => arr.map((x, i) => ({ no: i + 1, nama: x.nama, nilaiAkhir: x.na ?? "-", cp: x.cp ? escapeHtml(x.cp).split("\n").join("<br>") : "-" }));
         barisUmumRingkas = ubah(b.u); pemberdayaanRingkas = ubah(b.p);
       } catch (e) { console.warn("Susunan rapor:", e); }
@@ -11937,17 +11938,17 @@ async function simpanSemuaKurikulum() {
     const paketB = qs(id + "-paket-b").checked;
     const paketC = qs(id + "-paket-c").checked;
     const alias = (qs(id + "-alias").value || "").trim();
-    if (!masukUmum && !masukDiniyyah) { dilewati++; continue; }
+    if (!masukUmum && !masukDiniyyah && !m.dbRow) { dilewati++; continue; } // mapel lama boleh dikeluarkan dari kedua rapor
     // Kolom "kategori" di tabel mapel adalah peninggalan skema lama dan masih NOT NULL di database —
     // TIDAK BOLEH null. Kalau Umum dicentang pakai sub kategorinya (umum/pemberdayaan), kalau cuma
     // Diniyyah yang dicentang pakai "diniyyah" supaya tidak melanggar constraint tersebut.
-    const kategoriAman = masukUmum ? sub : "diniyyah";
+    const kategoriAman = masukUmum ? sub : masukDiniyyah ? "diniyyah" : (m.dbRow?.kategori || "umum");
     const row = { nama_mapel: m.nama, masuk_umum: masukUmum, masuk_diniyyah: masukDiniyyah, kategori: kategoriAman, paket_b: paketB, paket_c: paketC, alias_rapor_umum: alias || null };
     try {
       // PENTING: harus pakai unwrap() supaya error dari Supabase (mis. kolom belum ada) benar-benar
       // dilempar sebagai exception — kalau tidak, promise tetap dianggap sukses walau field .error
       // terisi, dan kegagalan simpan jadi tidak terdeteksi sama sekali.
-      if (m.dbRow) unwrap(await supa.from("mapel").update(row).eq("id", m.dbRow.id).select());
+      if (m.dbRow) { const hs = unwrap(await supa.from("mapel").update(row).in("id", [...new Set((LOOKUP.mapel || []).filter((x) => (x.nama_mapel || "").toLowerCase() === m.nama.toLowerCase()).map((x) => x.id).concat(m.dbRow.id))]).select()); if (Array.isArray(hs) && !hs.length) throw new Error("tidak ada baris yang berubah (hak akses?)"); }
       else unwrap(await supa.from("mapel").insert({ ...row, kkm: 70 }).select());
       berhasil++;
     } catch (e) {
@@ -11978,7 +11979,7 @@ try {
       // Lanjutkan proses normal - apiPerbaikanAbsenAdmin sudah bisa membuat jurnal baru
     }
           const { alias_rapor_umum, paket_b, paket_c, ...rowAman } = row;
-          if (m.dbRow) unwrap(await supa.from("mapel").update(rowAman).eq("id", m.dbRow.id).select());
+          if (m.dbRow) unwrap(await supa.from("mapel").update(rowAman).in("id", [...new Set((LOOKUP.mapel || []).filter((x) => (x.nama_mapel || "").toLowerCase() === m.nama.toLowerCase()).map((x) => x.id).concat(m.dbRow.id))]).select());
           else unwrap(await supa.from("mapel").insert({ ...rowAman, kkm: 70 }).select());
           berhasil++;
         } catch (e2) { console.error("Gagal simpan mapel " + m.nama, e2); gagal++; }
@@ -16361,12 +16362,12 @@ async function handleImportSiswa(evt) {
 <script src="src/presentasi-absen.js?v=4"></script>
 <script src="src/modul-peta.js?v=1"></script>
 <script src="src/jurnal-ekspor.js?v=4"></script>
-<script src="src/rapor-wk.js?v=6"></script>
+<script src="src/rapor-wk.js?v=7"></script>
 <script src="src/pantau-nilai.js?v=1"></script>
-<script src="src/rapor-susunan.js?v=1"></script>
+<script src="src/rapor-susunan.js?v=2"></script>
 <script src="src/ekskul-wk.js?v=2"></script>
-<script src="src/rapor-cetak.js?v=3"></script>
-<script src="src/rapor-diniyyah-ar.js?v=2"></script>
+<script src="src/rapor-cetak.js?v=4"></script>
+<script src="src/rapor-diniyyah-ar.js?v=3"></script>
 <script src="src/peringkat-kelas.js?v=1"></script>
 <link rel="stylesheet" href="src/ppdb.css?v=3">
 <script src="src/ppdb.js?v=5"></script>
@@ -16399,6 +16400,7 @@ async function handleImportSiswa(evt) {
 <script src="src/absen-mengawas.js?v=6"></script>
 <script src="src/izin-mengawas.js?v=1"></script>
 <script src="src/pantau-mengawas.js?v=1"></script>
+<script src="src/jaga-gulir.js?v=1"></script>
 <script src="src/insentif-rapi.js?v=8"></script>
 <script src="src/insentif-struktur.js?v=18"></script>
 <script src="src/insentif-presentasi.js?v=7"></script>

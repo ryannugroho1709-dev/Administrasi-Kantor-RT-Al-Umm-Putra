@@ -33,7 +33,7 @@ function _rcSusunGuruAr(g, nama) {
 function _rcGuruUsulAr(nama, g) { return _rcSusunGuruAr(g, nama); }
 const _rcSiswaAr = (s) => ({ teks: RC_ARAB.siswa[s.id] || _rcUsulArab(s.nama), usul: !RC_ARAB.siswa[s.id] });
 const _rcWaliAr = (w) => (w ? { teks: _rcSusunGuruAr(w), usul: !RC_ARAB.guru[w.id] } : { teks: "", usul: false });
-function _rcMudirAr(p) { if (RC_ARAB.mudir) return { teks: RC_ARAB.mudir, usul: false }; const n = typeof _namaPejabat === "function" ? _namaPejabat(p) : ""; const g = (LOOKUP.guruAll || []).find((x) => x.nama === n); return { teks: _rcSusunGuruAr(g, n), usul: !!n && !(g && RC_ARAB.guru[g.id]) }; }
+function _rcMudirAr(p) { const n = typeof _namaPejabat === "function" ? _namaPejabat(p) : ""; if (RC_ARAB.mudir && (!RC_ARAB.mudirLatin ? !_guruDenganJabatan("kepala_sekolah") : RC_ARAB.mudirLatin === n)) return { teks: RC_ARAB.mudir, usul: false }; // nama Arab mudir lama diabaikan bila kepala sekolah sudah berganti const g = (LOOKUP.guruAll || []).find((x) => x.nama === n); return { teks: _rcSusunGuruAr(g, n), usul: !!n && !(g && RC_ARAB.guru[g.id]) }; }
 function _rcMapelDiniyyah(kelas, dipakai, nilaiKelas) {
   const paket = paketDariNamaKelas(kelas?.nama_kelas);
   const cocok = (m) => !paket || (!m.paket_b && !m.paket_c) || (paket === "B" ? m.paket_b : m.paket_c);

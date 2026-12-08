@@ -47,7 +47,7 @@ renderRaporWaliKelas = async function () {
       apiGetEkstrakurikulerKelas(siswaIds, semester, tahun),
       apiGetCatatanKelas(siswaIds, semester, tahun),
     ]);
-    const susunan = typeof rsSiapkan === "function" ? await rsSiapkan(kelasObj, nilaiSemua).catch(() => null) : null; // urutan = susunan rapor
+    const susunan = typeof rsSiapkan === "function" ? await rsSiapkan(kelasObj, nilaiSemua, { semester, tahun }).catch(() => null) : null; // urutan = susunan rapor
     RAPOR_WK_CACHE = { kelasId, semester, tahun, siswaList, nilaiSemua, ekskulSemua, catatanSemua, kelasObj, susunan };
     _rwkGambar();
   } catch (e) { console.error(e); target.innerHTML = `<div class="card empty-state">Gagal memuat data rapor kelas.</div>`; }
@@ -101,7 +101,7 @@ function _rwkGambar() {
 
       <div class="rwk-judul">📚 Nilai mapel <small>(diisi guru mapel di menu Input Nilai)</small></div>
       <table class="simple-table"><thead><tr><th>Mapel</th><th style="width:60px">KKM</th><th style="width:70px">Nilai</th><th>Capaian</th></tr></thead>
-        <tbody>${_rwkBarisNilai(c, st)}</tbody></table>
+        <tbody>${_rwkBarisNilai(c, st, s)}</tbody></table>
 
       ${mapelTanpaGuru.length ? `<div class="rwk-judul">✍️ Mapel yang diisi wali kelas</div>
       <table class="simple-table"><thead><tr><th>Mapel</th><th style="width:80px">Nilai</th><th>Capaian</th><th style="width:44px"></th></tr></thead>
@@ -323,16 +323,31 @@ function _ppTotal() {
 bukaModalBobotNilai = bukaPengaturanPenilaian;
 
 // Nilai mapel sesuai URUTAN RAPOR (Susunan Rapor); mapel yang belum dinilai tetap tampil "Belum"
-function _rwkBarisNilai(c, st) {
+function _rwkBarisNilai(c, st, s) {
   const kkmDari = (id) => { const m = (LOOKUP.mapel || []).find((x) => x.id === id) || {}; return typeof kkmMapel === "function" ? kkmMapel(m, c.kelasId) : (m.kkm ?? 70); };
   const baris = (nama, v, kkm, cp) => `<tr><td>${escapeHtml(nama)}</td><td style="text-align:center">${kkm ?? "-"}</td><td style="text-align:center">${v == null ? '<span class="badge badge-gray">Belum</span>' : `<b class="${kkm != null && v < kkm ? "rwk-belum" : "rwk-tuntas"}">${v}</b>`}</td><td>${escapeHtml(cp || "-")}</td></tr>`;
   if (c.susunan && typeof rsBaris === "function") {
-    const b = rsBaris(c.susunan, st.nilai), src = c.susunan.baris;
+    const b = rsBaris(c.susunan, st.nilai, s.id), src = c.susunan.baris;
     const kk = (i) => { const id = String((src[i].src || [])[0] || "").split("::")[0]; return id ? kkmDari(id) : null; };
     const iu = src.map((x, i) => i).filter((i) => src[i].g !== "p"), ip = src.map((x, i) => i).filter((i) => src[i].g === "p");
-    const tulis = (L, idx) => L.map((x, j) => baris(x.nama, x.na != null && x.na > 0 ? x.na : null, kk(idx[j]), x.cp)).join("");
+    const tulis = (L, idx) => L.map((x, j) => x.manual ? _rwkBarisManual(c, s, x, idx[j], kk(idx[j])) : baris(x.nama, x.na != null && x.na > 0 ? x.na : null, kk(idx[j]), x.cp)).join("");
     return tulis(b.u, iu) + (b.p.length ? `<tr><td colspan="4" style="background:var(--surface-2,#F1F5F9);font-weight:700;font-size:12px">Muatan Pemberdayaan dan Keterampilan</td></tr>` + tulis(b.p, ip) : "");
   }
   const L = st.nilai.filter((n) => !n.mapel?.tanpa_guru).sort((a, b) => String(a.mapel?.nama_mapel).localeCompare(String(b.mapel?.nama_mapel), "id"));
   return L.map((n) => baris(n.mapel?.nama_mapel, hitungNilaiAkhir(n)?.nilaiAkhir ?? null, kkmDari(n.mapel_id), n.capaian_pembelajaran)).join("") || `<tr><td colspan="4" style="text-align:center;color:var(--text-secondary)">Belum ada nilai untuk semester ini.</td></tr>`;
+}
+
+// Baris rapor "✍️ Diisi Wali Kelas" (tanpa mapel; diatur di Susunan Rapor): wali kelas mengisi nilai & capaian di sini
+function _rwkBarisManual(c, s, x, i, kkm) {
+  const m = c.susunan.manual?.[s.id]?.[x.nama] || {}, id = `rsm-${i}-${s.id}`;
+  return `<tr style="background:#FFFBEB"><td>${escapeHtml(x.nama)}<br><small style="color:#92400E">✍️ diisi wali kelas</small></td><td style="text-align:center">${kkm ?? "-"}</td>
+    <td><input type="number" min="0" max="100" class="input" id="${id}-n" value="${m.n ?? ""}" style="width:70px;padding:4px${m.n ? "" : ";background:#FFF3B0"}"></td>
+    <td style="display:flex;gap:4px"><input class="input" id="${id}-cp" value="${escapeHtml(m.cp || "")}" placeholder="Capaian" style="padding:4px;flex:1"><button class="btn btn-ghost btn-sm" title="Simpan" onclick="rwkSimpanManual('${s.id}',${i})">💾</button></td></tr>`;
+}
+async function rwkSimpanManual(siswaId, i) {
+  const c = RAPOR_WK_CACHE, nama = c.susunan.baris[i]?.nama; if (!nama) return;
+  const id = `rsm-${i}-${siswaId}`, n = qs(id + "-n").value, cp = qs(id + "-cp").value.trim();
+  const row = { ...(c.susunan.manual?.[siswaId] || {}), [nama]: { n: n === "" ? null : Math.max(0, Math.min(100, Number(n))), cp } };
+  try { c.susunan.manual = await _kvGabung(_rsKvManual(c.kelasId, c.semester, c.tahun), { [siswaId]: row }); toast("Nilai " + nama + " tersimpan", "ok"); _rwkGambar(); }
+  catch (e) { toast("Gagal menyimpan: " + (e.message || e), "err"); }
 }

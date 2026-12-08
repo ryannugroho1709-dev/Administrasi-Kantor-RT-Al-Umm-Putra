@@ -210,7 +210,7 @@ async function _rcKonteks(kelasId, semester, tahun) {
     apiGetRekapKehadiranSiswa(kelasId, dari, sampai).catch(() => []),
   ]);
   const urut = {}; // urutan mapel = abjad, sama seperti rapor di aplikasi
-  const susunan = typeof rsSiapkan === "function" ? await rsSiapkan(kelas, nilai).catch(() => null) : null; // format rapor sekolah
+  const susunan = typeof rsSiapkan === "function" ? await rsSiapkan(kelas, nilai, { semester, tahun }).catch(() => null) : null; // format rapor sekolah
   return { kelas, siswa, semester, tahun, pengaturan, nilai, ekskul, catatan, hadir, urut, susunan };
 }
 const _rcNA = (row) => { if (!row) return null; const n = hitungNilaiAkhir(row); return n && n.nilaiAkhir > 0 ? Math.round(n.nilaiAkhir) : null; };
@@ -227,7 +227,7 @@ function _rcDataPkbm(k, s) {
   const baris = (arr, nama) => arr.map((m, i) => { const r = cari(m.id); return { no: i + 1, mapel: nama(m), nilai: _rcNA(r) ?? "-", cp: r?.capaian_pembelajaran || "-" }; });
   let u = [...baris(alias, (m) => m.alias_rapor_umum), ...baris(umum, (m) => m.nama_mapel)].map((x, i) => ({ ...x, no: i + 1 })), p = baris(daya, (m) => m.nama_mapel);
   if (k.susunan) {
-    const b = rsBaris(k.susunan, nilaiS), ubah = (arr) => arr.map((x, i) => ({ no: i + 1, mapel: x.nama, nilai: x.na != null && x.na > 0 ? Math.round(x.na) : "-", cp: x.cp || "-" }));
+    const b = rsBaris(k.susunan, nilaiS, s.id), ubah = (arr) => arr.map((x, i) => ({ no: i + 1, mapel: x.nama, nilai: x.na != null && x.na > 0 ? Math.round(x.na) : "-", cp: x.cp || "-" }));
     u = ubah(b.u); p = ubah(b.p);
   }
   const cat = k.catatan.find((c) => c.siswa_id === s.id) || {};
@@ -349,7 +349,7 @@ async function bukaNamaArab(kelasId) {
     <div class="rwk-judul">👥 Santri</div>${siswa.map((s) => baris(s.id, s.nama, RC_ARAB.siswa[s.id], s.nama, "siswa")).join("")}
     <div class="rwk-judul">👤 Penanda tangan</div>
     ${wali ? baris(wali.id, `Wali kelas — ${wali.nama}`, RC_ARAB.guru[wali.id], wali.nama, "guru") : `<div style="font-size:12px;color:var(--bad)">Kelas ini belum punya wali kelas.</div>`}
-    ${baris("mudir", "Mudir (مدير المدرسة)", RC_ARAB.mudir, "", "mudir")}
+    ${baris("mudir", "Mudir (مدير المدرسة)", typeof _rcMudirAr === "function" && !_rcMudirAr({}).usul ? _rcMudirAr({}).teks : "", "", "mudir")}
     ${baris("tempat", "Tempat terbit", RC_ARAB.tempat, "Barabai", "tempat")}
     <details class="je-atur"><summary>📚 Nama Arab mapel diniyyah</summary>${mapelD.map((m) => baris(m.id, m.nama_mapel, RC_ARAB.mapel[m.id] || RC_MAPEL_AR[m.nama_mapel.toLowerCase()] || "", "", "mapel")).join("")}</details>
     <button class="btn btn-accent" style="width:100%;margin-top:12px" id="rc-arab-ok">💾 Simpan</button>`, { lebar: true });
@@ -357,7 +357,7 @@ async function bukaNamaArab(kelasId) {
     const data = await _rcAmbilArab(true);
     qsa(".rc-arab").forEach((i) => {
       const v = i.value.trim(), j = i.dataset.jenis;
-      if (j === "mudir") data.mudir = v; else if (j === "tempat") data.tempat = v || "بارابي";
+      if (j === "mudir") { data.mudir = v; data.mudirLatin = typeof _namaPejabat === "function" ? _namaPejabat({}) : ""; } else if (j === "tempat") data.tempat = v || "بارابي";
       else if (v) data[j][i.dataset.id] = v; else delete data[j][i.dataset.id];
     });
     try { await _kvSimpan("rapor:arab", data); RC_ARAB = data; toast("🔤 Nama Arab tersimpan", "ok"); closeModal(); }

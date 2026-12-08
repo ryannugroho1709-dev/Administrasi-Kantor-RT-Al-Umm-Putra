@@ -49,6 +49,7 @@ async function _rsDipakai(kelasId) {
 const _rsMapel = (id) => (LOOKUP.mapel || []).find((m) => m.id === id);
 const _rsCocokPaket = (m, paket) => paket === "A" || (paket === "B" ? m.paket_b : paket === "C" ? m.paket_c : true);
 function _rsLabelSrc(src) {
+  if (src === "manual") return "✍️ Diisi Wali Kelas";
   const [id, sub] = String(src).split("::"), m = _rsMapel(id);
   if (!m) return "(mapel terhapus)";
   return sub ? `${sub} (bagian ${m.nama_mapel})` : m.nama_mapel;
@@ -135,20 +136,26 @@ function _rsTambahSisa(baris, paket, dipakai, nilaiMapelIds) {
 }
 
 // Siapkan susunan untuk satu kelas (dipanggil sekali per kelas sebelum menggambar/cetak)
-async function rsSiapkan(kelas, nilaiKelas) {
+const _rsKvManual = (kelasId, semester, tahun) => `rapor:manual:${kelasId}:${semester}:${tahun}`;
+async function rsSiapkan(kelas, nilaiKelas, opsi = {}) {
   await _rsMuat();
   const paket = _rsPaket(kelas?.nama_kelas), dipakai = kelas?.id ? await _rsDipakai(kelas.id) : new Set();
-  const atur = RS.data?.[paket];
+  const atur = (kelas?.id && RS.data?.["k:" + kelas.id]) || RS.data?.[paket]; // susunan khusus kelas didahulukan
   const baris = Array.isArray(atur) && atur.length ? atur : _rsBawaan(paket, dipakai);
   const nilaiIds = new Set((nilaiKelas || []).map((n) => n.mapel_id));
-  return { paket, dipakai, diatur: Array.isArray(atur) && atur.length > 0, baris: _rsTambahSisa(baris, paket, dipakai, nilaiIds) };
+  const semua = _rsTambahSisa(baris, paket, dipakai, nilaiIds);
+  let manual = {};
+  if (kelas?.id && opsi.semester && opsi.tahun && semua.some((b) => (b.src || []).includes("manual"))) manual = (await _kvAmbil(_rsKvManual(kelas.id, opsi.semester, opsi.tahun), {}).catch(() => ({}))) || {};
+  return { paket, dipakai, diatur: Array.isArray(atur) && atur.length > 0, baris: semua, manual, kelasId: kelas?.id, semester: opsi.semester, tahun: opsi.tahun };
 }
 // Baris rapor satu santri → { u:[{nama, na, cp, belum}], p:[…] }   na = nilai akhir (angka) atau null
-function rsBaris(ctx, nilaiSiswa) {
+function rsBaris(ctx, nilaiSiswa, siswaId) {
+  const sid = siswaId || (nilaiSiswa || [])[0]?.siswa_id;
   const cari = (id) => (nilaiSiswa || []).find((n) => n.mapel_id === id);
   const isi = (b) => {
     const nilai = [], cp = [];
     (b.src || []).forEach((src) => {
+      if (src === "manual") { const m = ctx.manual?.[sid]?.[b.nama]; if (m && Number(m.n) > 0) nilai.push(Number(m.n)); if (m && m.cp && !cp.includes(m.cp)) cp.push(m.cp); return; }
       const [id, sub] = String(src).split("::"), row = cari(id); if (!row) return;
       const na = hitungNilaiAkhir(sub ? lensaSub(row, sub) : row)?.nilaiAkhir;
       if (na > 0) nilai.push(na);
@@ -156,7 +163,7 @@ function rsBaris(ctx, nilaiSiswa) {
       if (c && !cp.includes(c)) cp.push(c);
     });
     const na = nilai.length ? Math.round((nilai.reduce((a, v) => a + v, 0) / nilai.length) * 10) / 10 : null;
-    return { nama: b.nama, na, cp: cp.join("\n"), belum: !(b.src || []).length, tambahan: !!b.tambahan };
+    return { nama: b.nama, na, cp: _rsRingkasCp(cp), belum: !(b.src || []).length, tambahan: !!b.tambahan, manual: (b.src || []).includes("manual") };
   };
   const semua = ctx.baris.map(isi);
   return { u: semua.filter((_, i) => ctx.baris[i].g !== "p"), p: semua.filter((_, i) => ctx.baris[i].g === "p") };
@@ -176,15 +183,17 @@ async function _rseMuatPaket() {
   const dipakai = new Set();
   for (const k of kelasPaket) (await _rsDipakai(k.id)).forEach((id) => dipakai.add(id));
   RSE.dipakai = dipakai;
-  const atur = RS.data?.[RSE.paket];
-  RSE.diatur = Array.isArray(atur) && atur.length > 0;
-  RSE.baris = _rsTambahSisa(JSON.parse(JSON.stringify(RSE.diatur ? atur : _rsBawaan(RSE.paket, dipakai))), RSE.paket, dipakai, new Set());
+  if (RSE.target && !kelasPaket.some((k) => k.id === RSE.target)) RSE.target = "";
+  const milik = RS.data?.[RSE.target ? "k:" + RSE.target : RSE.paket], paketAtur = RS.data?.[RSE.paket];
+  const atur = Array.isArray(milik) && milik.length ? milik : Array.isArray(paketAtur) && paketAtur.length ? paketAtur : null;
+  RSE.diatur = Array.isArray(milik) && milik.length > 0;
+  RSE.baris = _rsTambahSisa(JSON.parse(JSON.stringify(atur || _rsBawaan(RSE.paket, dipakai))), RSE.paket, dipakai, new Set());
   _rseGambar();
 }
 function _rseGambar() {
   const e = escapeHtml, paketAda = [...new Set((LOOKUP.kelas || []).map((k) => _rsPaket(k.nama_kelas)))].sort();
   const kelasPaket = (LOOKUP.kelas || []).filter((k) => _rsPaket(k.nama_kelas) === RSE.paket).map((k) => k.nama_kelas).join(", ");
-  const kand = _rsKandidat(RSE.paket, RSE.dipakai);
+  const kand = _rsKandidatSemua(RSE.paket, RSE.dipakai);
   const belum = RSE.baris.filter((b) => !(b.src || []).length).length;
   const grup = (g, judul) => {
     const idx = RSE.baris.map((b, i) => [b, i]).filter(([b]) => (b.g === "p") === (g === "p"));
@@ -193,7 +202,7 @@ function _rseGambar() {
         <span class="rse-no">${n + 1}</span>
         <div class="rse-isi"><input class="input rse-nama" value="${e(b.nama)}" onchange="RSE.baris[${i}].nama=this.value.trim()" placeholder="Nama di rapor">
           <div class="rse-src">${(b.src || []).map((s) => `<span class="rse-chip">${e(_rsLabelSrc(s))}<button onclick="_rseHapusSrc(${i},'${e(s)}')" title="Lepas">×</button></span>`).join("") || `<span class="rse-kosong">⚠️ Sumber nilai belum ditentukan — tercetak "-"</span>`}
-            <select class="input rse-tambah" onchange="if(this.value){_rseTambahSrc(${i},this.value)}"><option value="">＋ Ambil Nilai Dari</option>${kand.map((k) => `<option value="${e(k.src)}">${e(k.sub ? `   ↳ ${k.nama} (bagian ${k.m.nama_mapel})` : k.nama)}${k.dp ? "" : " — tidak ada di jadwal"}</option>`).join("")}</select></div>
+            <select class="input rse-tambah" onchange="if(this.value){_rseTambahSrc(${i},this.value)}"><option value="">＋ Ambil Nilai Dari</option><option value="manual">✍️ Diisi Wali Kelas (tanpa mapel)</option>${kand.map((k) => `<option value="${e(k.src)}">${e(k.sub ? `   ↳ ${k.nama} (bagian ${k.m.nama_mapel})` : k.nama)}${k.dp ? "" : " — tidak ada di jadwal"}</option>`).join("")}</select></div>
           ${b.tambahan ? `<small class="rse-ket">Ditambahkan otomatis: mapel ini dipakai kelas tetapi belum masuk baris mana pun.</small>` : ""}</div>
         <div class="rse-aksi"><button onclick="_rseGeser(${i},-1)" title="Naik">▲</button><button onclick="_rseGeser(${i},1)" title="Turun">▼</button><button onclick="_rsePindahGrup(${i})" title="Pindah kelompok">⇄</button><button onclick="_rseHapus(${i})" title="Hapus baris">🗑</button></div>
       </div>`).join("")}
@@ -202,13 +211,15 @@ function _rseGambar() {
   openModal(`<div class="rse">
     <h3>🧾 Susunan Rapor</h3>
     <div class="rse-sub">Baris rapor umum (cetak Word & Rapor Umum) mengikuti format rapor sekolah. Satu baris bisa mengambil nilai dari satu mapel, satu bagian mapel gabungan, atau beberapa mapel (dirata-rata).</div>
-    <div class="rse-tab">${paketAda.map((p) => `<button class="${p === RSE.paket ? "on" : ""}" onclick="RSE.paket='${p}';_rseMuatPaket()">Paket ${p}</button>`).join("")}</div>
+    <div class="rse-tab">${paketAda.map((p) => `<button class="${p === RSE.paket ? "on" : ""}" onclick="RSE.paket='${p}';RSE.target='';_rseMuatPaket()">Paket ${p}</button>`).join("")}</div>
+    <div class="rse-info"><b>Berlaku Untuk:</b> <select class="input" style="width:auto;display:inline-block;padding:4px 8px" onchange="RSE.target=this.value;_rseMuatPaket()"><option value="">Semua Kelas Paket ${RSE.paket}</option>${(LOOKUP.kelas || []).filter((k) => _rsPaket(k.nama_kelas) === RSE.paket).map((k) => `<option value="${k.id}" ${RSE.target === k.id ? "selected" : ""}>${e(k.nama_kelas)} saja${RS.data?.["k:" + k.id] ? " (susunan khusus)" : ""}</option>`).join("")}</select>
+      ${RSE.target ? (RS.data?.["k:" + RSE.target] ? ` <button class="btn btn-sm btn-ghost" onclick="_rseHapusKhusus()">🗑️ Kembali Ikut Susunan Paket</button>` : ` <small>Belum ada susunan khusus, yang tampil susunan paket. Ubah lalu simpan untuk membuat susunan khusus kelas ini.</small>`) : ""}</div>
     <div class="rse-info">Kelas: <b>${e(kelasPaket || "-")}</b> · ${RSE.diatur ? "✓ Susunan tersimpan" : "Belum disimpan — yang tampil adalah usulan otomatis"}${belum ? ` · <b class="rse-kuning-teks">${belum} baris belum ada sumber nilainya</b>` : ""}</div>
     <div class="rse-alat"><button class="btn btn-sm btn-outline" onclick="RSE.baris=_rsTambahSisa(_rsFormatSekolah(RSE.paket,RSE.dipakai),RSE.paket,RSE.dipakai,new Set());_rseGambar()">📄 Pakai Format Rapor Sekolah</button>
       <button class="btn btn-sm btn-outline" onclick="RSE.baris=_rsOtomatis(RSE.paket,RSE.dipakai);_rseGambar()">🤖 Otomatis dari Daftar Mapel</button></div>
     ${grup("u", "Kelompok Mata Pelajaran Umum")}
     ${grup("p", "Muatan Pemberdayaan dan Keterampilan")}
-    <div class="rse-kaki"><button class="btn btn-outline" onclick="closeModal()">Tutup</button><button class="btn btn-accent" onclick="_rseSimpan()">💾 Simpan Susunan Paket ${RSE.paket}</button></div>
+    <div class="rse-kaki"><button class="btn btn-outline" onclick="closeModal()">Tutup</button><button class="btn btn-accent" onclick="_rseSimpan()">💾 Simpan Susunan ${RSE.target ? e(LOOKUP.kelas.find((k) => k.id === RSE.target)?.nama_kelas || "Kelas") : "Paket " + RSE.paket}</button></div>
   </div>`, { lebar: true });
 }
 function _rseTambahSrc(i, src) { const b = RSE.baris[i]; b.src = [...new Set([...(b.src || []), src])]; delete b.tambahan; if (!b.nama) b.nama = _rsLabelSrc(src).replace(/ \(bagian.*$/, ""); _rseGambar(); }
@@ -225,8 +236,8 @@ async function _rseSimpan() {
   if (!baris.length) { toast("Susunan masih kosong", "err"); return; }
   try {
     setGlobalLoading(true, "Menyimpan susunan rapor…");
-    RS.data = await _kvGabung(_RS_KV, { [RSE.paket]: baris });
-    RSE.diatur = true; toast(`🧾 Susunan rapor Paket ${RSE.paket} tersimpan`, "ok"); _rseMuatPaket();
+    RS.data = await _kvGabung(_RS_KV, { [RSE.target ? "k:" + RSE.target : RSE.paket]: baris });
+    RSE.diatur = true; toast(`🧾 Susunan rapor ${RSE.target ? (LOOKUP.kelas.find((k) => k.id === RSE.target)?.nama_kelas || "kelas") : "Paket " + RSE.paket} tersimpan`, "ok"); _rseMuatPaket();
   } catch (e) { toast("Gagal menyimpan: " + (e.message || e), "err"); }
   finally { setGlobalLoading(false); }
 }
@@ -245,3 +256,30 @@ async function _rseSimpan() {
   @media (max-width:600px){.rse-baris{flex-wrap:wrap}.rse-aksi{flex-direction:row;width:100%;justify-content:flex-end}}`;
   const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
 })();
+
+// Semua mapel paket ini (termasuk mapel Diniyyah, mis. Aqidah + Fiqih → PAI) untuk pilihan "Ambil Nilai Dari"
+function _rsKandidatSemua(paket, dipakai) {
+  const out = [];
+  (LOOKUP.mapel || []).filter((m) => _rsCocokPaket(m, paket) || (!m.paket_b && !m.paket_c)).sort((a, b) => (a.masuk_umum ? 0 : 1) - (b.masuk_umum ? 0 : 1) || a.nama_mapel.localeCompare(b.nama_mapel, "id")).forEach((m) => {
+    const dp = !dipakai.size || dipakai.has(m.id), nm = m.nama_mapel + (m.masuk_umum ? "" : " (Diniyyah)");
+    out.push({ src: m.id, nama: nm, m, dp });
+    (typeof subMapel === "function" ? subMapel(m.id) : []).forEach((sb) => out.push({ src: `${m.id}::${sb}`, nama: sb, m, dp, sub: sb }));
+  });
+  return out;
+}
+async function _rseHapusKhusus() {
+  if (!RSE.target) return;
+  try { RS.data = await _kvGabung(_RS_KV, { ["k:" + RSE.target]: null }); toast("Kelas ini kembali ikut susunan paket", "ok"); _rseMuatPaket(); } catch (e) { toast("Gagal: " + (e.message || e), "err"); }
+}
+// Capaian dari beberapa mapel digabung & diringkas: ambil kalimat pertama tiap capaian, awalan yang sama ditulis sekali
+function _rsRingkasCp(arr) {
+  const L = (arr || []).map((x) => String(x || "").trim()).filter(Boolean);
+  if (L.length < 2) return L[0] || "";
+  const kal = L.map((t) => t.split(/(?<=[.!?])\s+/)[0].replace(/[.!?]+$/, "").trim());
+  const kecil = (t) => (t.length > 1 && t[1] === t[1].toLowerCase() ? t[0].toLowerCase() + t.slice(1) : t);
+  const kata = kal.map((k) => k.split(/\s+/)); let p = 0;
+  while (kata.every((w) => w[p] && w[p].toLowerCase() === kata[0][p].toLowerCase())) p++;
+  const sambung = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(", ") + ", serta " + xs[xs.length - 1] : xs[0] || "");
+  if (p >= 2) { const sisa = kata.map((w) => w.slice(p).join(" ")).filter(Boolean); return kata[0].slice(0, p).join(" ") + " " + sambung(sisa) + "."; }
+  return sambung(kal.map((k, i) => (i ? kecil(k) : k))) + ".";
+}
