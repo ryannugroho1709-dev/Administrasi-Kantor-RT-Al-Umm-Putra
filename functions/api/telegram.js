@@ -347,7 +347,12 @@ Aturan: angka tanpa titik dan tanpa Rp (Rp 150.000 -> 150000). jumlah = banyak b
   const jalankan = () => env.AI.run(MODEL, { prompt: perintah, image: [...bytes], max_tokens: 3000, temperature: 0 });
   let r;
   try { r = await jalankan(); }
-  catch (e) { if (/agree/i.test(String(e.message || e))) { await env.AI.run(MODEL, { prompt: "agree" }); r = await jalankan(); } else throw e; }
+  catch (e) {
+    // pemakaian pertama: model meminta persetujuan syarat ("agree"); balasan 5016 "Thank you for agreeing" juga dianggap galat → abaikan lalu ulangi
+    if (!/agree|5016/i.test(String(e.message || e))) throw e;
+    try { await env.AI.run(MODEL, { prompt: "agree" }); } catch (x) { /* sudah setuju */ }
+    r = await jalankan();
+  }
   const teks = String((r && (r.response || r.description)) || "");
   const a = teks.indexOf("{"), b = teks.lastIndexOf("}");
   if (a < 0 || b < a) throw new Error("hasil baca tidak berbentuk daftar — coba foto lebih jelas / dipotong");
@@ -438,6 +443,15 @@ export async function onRequestPost({ request, env, waitUntil }) {
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url), html = (isi) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;max-width:560px;margin:40px auto;padding:0 16px;line-height:1.6">${isi}</body>`, { headers: { "Content-Type": "text/html;charset=utf-8" } });
   if (!env.TG_TOKEN) return html("<h2>🤖 Bot Kas</h2><p>❌ <b>TG_TOKEN</b> belum diisi di Cloudflare → Settings → Variables and Secrets. Setelah diisi, lakukan deploy ulang lalu buka halaman ini lagi.</p>");
+  // uji pembaca gambar pada bukti yang sudah tersimpan di penyimpanan aplikasi (hanya alamat foto/kas/…)
+  const uji = url.searchParams.get("uji");
+  if (uji) {
+    if (!/^kas\/[\w.\-]+$/.test(uji) || !env.AI) return new Response(JSON.stringify({ ok: false, galat: env.AI ? "alamat tidak sah" : "AI belum aktif" }), { status: 400, headers: { "Content-Type": "application/json" } });
+    const g = await fetch(`${SB}/storage/v1/object/public/foto/${uji}`);
+    if (!g.ok) return new Response(JSON.stringify({ ok: false, galat: "gambar tidak ada" }), { status: 404, headers: { "Content-Type": "application/json" } });
+    try { const r = await bacaGambarAI(env, new Uint8Array(await g.arrayBuffer())); return new Response(JSON.stringify({ ok: true, ...r }, null, 1), { headers: { "Content-Type": "application/json;charset=utf-8" } }); }
+    catch (e) { return new Response(JSON.stringify({ ok: false, galat: String(e.message || e) }), { headers: { "Content-Type": "application/json" } }); }
+  }
   if (url.searchParams.get("pasang") !== "1") return html(`<h2>🤖 Bot Kas</h2><p>Kode bot sudah terisi. Foto bukti disimpan di: ${env.KAS_DRIVE_URL && env.KAS_KUNCI ? "Google Drive" : "penyimpanan aplikasi"}.</p><p><a href="?pasang=1">Pasang / perbarui bot</a></p>`);
   const me = await tg(env, "getMe", {});
   if (!me.ok) return html("<h2>🤖 Bot Kas</h2><p>❌ Kode bot (TG_TOKEN) salah. Salin ulang dari @BotFather.</p>");
