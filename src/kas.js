@@ -679,6 +679,12 @@ async function _kasEksporExcel({ y, m, judulBulan, periodeTeks, noDok, saldoAwal
 }
 
 // ── TAB ATUR (akun & kategori) ──────────────────────────────
+// Bukti dari Bot Telegram tersimpan di Google Drive → gambar kecil (terlihat bila browser masuk akun Google pemilik folder) + tombol buka
+function _kasBuktiDrive(url) {
+  const id = (String(url).match(/\/d\/([\w-]{20,})/) || String(url).match(/[?&]id=([\w-]{20,})/) || [])[1];
+  return `<div style="margin-top:8px">${id ? `<a href="${url}" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=${id}&sz=w900" alt="Bukti" class="kas-bukti-img" onerror="this.remove()"/></a>` : ""}
+    <a class="btn btn-ghost" style="width:100%;margin-top:6px;" href="${url}" target="_blank" rel="noopener">📎 Buka Bukti di Google Drive</a></div>`;
+}
 function htmlKasAtur() {
   const katList = (jenis) => KAS.kategori.filter((k) => k.jenis === jenis).map((k) => `<div class="kas-atur-baris">
       <span class="kas-baris-ikon" style="background:${k.warna}22;color:${k.warna};">${k.ikon || "•"}</span>
@@ -881,7 +887,7 @@ function bukaDetailKas(id) {
     ${baris("Metode", escapeHtml(t.metode || ""))}
     ${baris("Keterangan", escapeHtml(t.keterangan || ""))}
     ${baris("Dicatat oleh", escapeHtml(pencatat || ""))}
-    ${t.bukti_url ? (/\.pdf(\?|$)/i.test(t.bukti_url) ? `<a class="btn btn-ghost" style="width:100%;margin-top:8px;" href="${t.bukti_url}" target="_blank" rel="noopener">📄 Buka bukti (PDF)</a>` : `<a href="${t.bukti_url}" target="_blank" rel="noopener"><img src="${t.bukti_url}" alt="Bukti" class="kas-bukti-img"/></a>`) : ""}
+    ${t.bukti_url && /drive\.google\.com/.test(t.bukti_url) ? _kasBuktiDrive(t.bukti_url) : t.bukti_url ? (/\.pdf(\?|$)/i.test(t.bukti_url) ? `<a class="btn btn-ghost" style="width:100%;margin-top:8px;" href="${t.bukti_url}" target="_blank" rel="noopener">📄 Buka bukti (PDF)</a>` : `<a href="${t.bukti_url}" target="_blank" rel="noopener"><img src="${t.bukti_url}" alt="Bukti" class="kas-bukti-img"/></a>`) : ""}
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px;">
       <button class="btn btn-outline" style="color:var(--bad);" onclick="hapusTransaksiKas('${t.id}')">🗑️ Hapus</button>
       <button class="btn btn-ghost" onclick="cetakKuitansiKas('${t.id}')">🧾 Kuitansi</button>
