@@ -370,6 +370,75 @@ setTimeout(() => {
 .rkx-n{display:inline-block;min-width:30px;padding:3px 8px;border-radius:999px;font-weight:800;font-size:12px}.rkx-n.nol{opacity:.35}
 .rkx-n.h{background:#DCFCE7;color:#15803D}.rkx-n.b{background:#FEF08A;color:#78350F}.rkx-n.c{background:#DDD6FE;color:#4C1D95}.rkx-n.i{background:#DBEAFE;color:#1D4ED8}.rkx-n.s{background:#F3E8FF;color:#7E22CE}.rkx-n.a{background:#FEE2E2;color:#B91C1C}
 .rkx-persen{display:flex;align-items:center;gap:8px;min-width:150px}.rkx-bar{flex:1;height:8px;border-radius:999px;background:#E2E8F0;overflow:hidden}.rkx-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--w),color-mix(in srgb,var(--w) 55%,#fff))}.rkx-persen b{font-size:12.5px;min-width:38px;text-align:right}
-@media(max-width:520px){.amp-info{grid-template-columns:1fr 1fr}.amp-info b{font-size:12px}}`;
+@media(max-width:520px){.amp-info{grid-template-columns:1fr 1fr}.amp-info b{font-size:12px}}
+/* ── Kotak Pilih Guru & Bulan ── */
+.raf{position:relative;overflow:hidden;border-radius:22px;padding:16px 18px;margin-bottom:14px;color:#fff;display:flex;gap:16px;align-items:center;flex-wrap:wrap;
+  background:radial-gradient(120% 140% at 0% 0%,#14B8A6 0%,transparent 45%),radial-gradient(90% 120% at 100% 100%,#D4A017 0%,transparent 50%),linear-gradient(135deg,#052E25,#0B3B2E 45%,#123F5A);
+  box-shadow:0 18px 40px -22px rgba(5,46,37,.9),inset 0 1px 0 rgba(255,255,255,.18)}
+.raf::before{content:"";position:absolute;width:220px;height:220px;right:-60px;top:-110px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 65%);pointer-events:none}
+.raf-judul{display:flex;align-items:center;gap:12px;flex:1 1 220px;min-width:0}
+.raf-ikon{width:48px;height:48px;border-radius:16px;display:grid;place-content:center;font-size:24px;flex-shrink:0;background:linear-gradient(145deg,rgba(255,255,255,.35),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.35);box-shadow:0 10px 20px -10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+.raf-judul b{display:block;font-size:17px;letter-spacing:.2px}.raf-judul small{font-size:11.5px;opacity:.8}
+.raf-isi{display:flex;gap:12px;flex-wrap:wrap;flex:2 1 420px}
+.raf-kolom{flex:1 1 200px;min-width:0}.raf-kolom>label{display:block;font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;opacity:.8;margin:0 0 5px 4px}
+.raf-pil,.raf-bulan{display:flex;align-items:center;gap:8px;height:52px;padding:0 8px;border-radius:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 18px -12px rgba(0,0,0,.6);transition:.15s;position:relative}
+.raf-pil:hover,.raf-bulan:hover{background:rgba(255,255,255,.18)}.raf-pil:focus-within{border-color:#FDE68A;box-shadow:0 0 0 3px rgba(253,230,138,.3)}
+.raf-av{width:36px;height:36px;border-radius:12px;flex-shrink:0;display:grid;place-content:center;font-weight:800;font-size:12px;color:#fff;background:linear-gradient(135deg,hsl(var(--h,45),70%,52%),hsl(calc(var(--h,45) + 40),70%,36%));box-shadow:0 6px 12px -6px rgba(0,0,0,.6)}
+.raf-pil select{flex:1;min-width:0;height:100%;appearance:none;-webkit-appearance:none;background:transparent;border:0;outline:0;color:#fff;font:700 14px inherit;font-family:inherit;cursor:pointer;padding-right:22px}
+.raf-pil select option{color:#0F172A}.raf-pil select:disabled{cursor:default;opacity:1}
+.raf-panah{position:absolute;right:14px;pointer-events:none;opacity:.8}.raf-pil:has(select:disabled) .raf-panah{display:none}
+.raf-geser{width:36px;height:36px;border-radius:12px;border:0;flex-shrink:0;cursor:pointer;font-size:22px;line-height:1;color:#0B3B2E;font-weight:800;background:linear-gradient(180deg,#FFFFFF,#E2E8F0);box-shadow:0 4px 0 #94A3B8,0 8px 14px -6px rgba(0,0,0,.6);transition:transform .1s,box-shadow .1s}
+.raf-geser:active{transform:translateY(3px);box-shadow:0 1px 0 #94A3B8}
+.raf-bln{flex:1;min-width:0;text-align:center;cursor:pointer;position:relative;line-height:1.15}.raf-bln b{display:block;font-size:15px}.raf-bln small{font-size:10.5px;opacity:.75}
+.raf-bln input{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;border:0}
+/* ── Daftar sesi ── */
+.chip-filter{gap:8px;padding-bottom:12px}
+.chip-filter button{padding:8px 14px;border-radius:14px;background:var(--surface);box-shadow:0 6px 14px -12px rgba(15,23,42,.6);border:1px solid var(--border-soft)}
+.chip-filter button.aktif{background:linear-gradient(135deg,#0F766E,#0B3B2E);border-color:transparent;box-shadow:0 10px 18px -10px rgba(15,118,110,.9)}
+.rat{padding:0!important;overflow:hidden}.rat>div:nth-child(2){padding:8px 12px 0;margin-bottom:4px!important}.rat>table{margin:0}
+.rat-kepala{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:13px 16px;background:linear-gradient(135deg,#0B3B2E,#0F766E 70%,#B7791F 150%);color:#fff}
+.rat-kepala b{font-size:14px}.rat-kepala small{display:block;font-size:11px;opacity:.82;margin-top:2px}
+.rat-legenda{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:10.5px;font-weight:700;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);padding:5px 10px;border-radius:999px}
+.rat-legenda i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-left:6px}.rat-legenda i:first-child{margin-left:0}
+.rat-legenda i.selesai{background:#22C55E}.rat-legenda i.lupa{background:#F59E0B}.rat-legenda i.alpha{background:#EF4444}.rat-legenda i.izin{background:#8B5CF6}.rat-legenda i.bersyarat{background:#EAB308}
+#riwayat-absen-table .rat tbody tr td:first-child{box-shadow:inset 4px 0 0 var(--st,#CBD5E1)}
+.rat-st-selesai{--st:#22C55E}.rat-st-lupa,.rat-st-proses{--st:#F59E0B}.rat-st-alpha{--st:#EF4444}.rat-st-izin{--st:#8B5CF6}.rat-st-bersyarat{--st:#EAB308}
+#riwayat-absen-table .rat tr.rat-st-alpha td{background:color-mix(in srgb,#EF4444 4%,var(--surface,#fff))}
+.rat-tgl{font-size:12.5px}.rat-guru{display:flex;align-items:center;gap:8px;min-width:0}.rat-guru span{overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.rat-mapel{font-size:12.5px}.rat-kelas{display:inline-block;padding:3px 9px;border-radius:9px;font-size:11px;font-weight:800;background:#E0F2FE;color:#075985}
+.rat-jam{display:inline-block;padding:3px 8px;border-radius:9px;font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.rat-jam.masuk{background:#DCFCE7;color:#166534}.rat-jam.pulang{background:#E0E7FF;color:#3730A3}.rat-jam.kosong{color:#94A3B8;background:#F1F5F9}
+/* kartu HP */
+.ra-kartu-tgl{display:flex;align-items:center;gap:8px}.ra-kartu-tgl::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 40%,transparent),transparent)}
+#riwayat-absen-table .ra-kartu{border-left-width:5px;border-radius:18px;padding:12px 14px;box-shadow:0 12px 24px -18px rgba(15,23,42,.55)}
+.ra-kartu-waktu{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ra-kartu-waktu span{background:var(--surface-2,#F1F5F9);border-radius:11px;padding:6px 8px;display:flex;flex-direction:column;font-size:10px;text-transform:uppercase;letter-spacing:.4px;font-weight:700}
+.ra-kartu-waktu span b{font-size:13.5px;letter-spacing:0;text-transform:none}
+@media(max-width:640px){.raf{padding:14px;border-radius:20px;gap:12px}.raf-isi{flex-basis:100%}.raf-kolom{flex-basis:100%}.raf-judul small{display:none}}`;
   const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
 })();
+
+// ── Kotak Pilih Guru & Bulan (Riwayat Absen): nama bulan besar, tombol ‹ ›, avatar guru ──
+const _RAF_BLN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+function _rafSegarkan() {
+  const inp = document.getElementById("ra-bulan"), sel = document.getElementById("ra-guru");
+  if (inp && inp.value) {
+    const [y, m] = inp.value.split("-").map(Number), kini = new Date(), selisih = (y - kini.getFullYear()) * 12 + (m - 1 - kini.getMonth());
+    const t = document.getElementById("raf-bln-teks"), k = document.getElementById("raf-bln-ket");
+    if (t) t.textContent = `${_RAF_BLN[m - 1]} ${y}`;
+    if (k) k.textContent = selisih === 0 ? "Bulan ini" : selisih === -1 ? "Bulan lalu" : selisih < 0 ? `${-selisih} bulan lalu` : "Bulan depan";
+  }
+  const av = document.getElementById("raf-av");
+  if (av && sel) {
+    const nama = sel.value ? (sel.options[sel.selectedIndex]?.text || "") : "";
+    if (!nama) { av.textContent = "👥"; av.style.setProperty("--h", 160); return; }
+    av.textContent = nama.trim().split(/\s+/).slice(0, 2).map((x) => x[0] || "").join("").toUpperCase();
+    av.style.setProperty("--h", [...nama].reduce((q, c) => q + c.charCodeAt(0), 0) % 360);
+  }
+}
+function _rafGeser(n) {
+  const inp = document.getElementById("ra-bulan"); if (!inp || !inp.value) return;
+  const [y, m] = inp.value.split("-").map(Number), d = new Date(y, m - 1 + n, 1);
+  inp.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  _rafSegarkan(); if (typeof renderRiwayatAbsen === "function") renderRiwayatAbsen();
+}

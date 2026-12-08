@@ -1666,9 +1666,12 @@ table.bop-table tfoot td{font-weight:800;background:var(--surface2);}
 
       <!-- ══ RIWAYAT ABSEN ══ -->
       <section class="page" id="page-riwayat-absen">
-        <div id="ra-filter-card" class="card riwayat-filter-row" style="margin-bottom:12px;">
-          <div id="ra-guru-wrap"><label class="form-label" data-i18n="guru">Guru</label><select id="ra-guru" class="input" onchange="renderRiwayatAbsen()"><option value="">— <span data-i18n="semuaGuru"></span> —</option></select></div>
-          <div id="ra-bulan-wrap"><label class="form-label" data-i18n="pilihBulan">Pilih Bulan</label><input type="month" id="ra-bulan" class="input" onchange="renderRiwayatAbsen()"/></div>
+        <div id="ra-filter-card" class="raf">
+          <div class="raf-judul"><span class="raf-ikon">🗓️</span><div><b>Riwayat Absen</b><small>Pilih guru dan bulan yang ingin dilihat</small></div></div>
+          <div class="raf-isi">
+            <div id="ra-guru-wrap" class="raf-kolom"><label>👤 Guru</label><div class="raf-pil"><span class="raf-av" id="raf-av">⭐</span><select id="ra-guru" onchange="renderRiwayatAbsen();_rafSegarkan()"><option value="">— <span data-i18n="semuaGuru"></span> —</option></select><span class="raf-panah">▾</span></div></div>
+            <div id="ra-bulan-wrap" class="raf-kolom"><label>📅 Bulan</label><div class="raf-bulan"><button type="button" class="raf-geser" title="Bulan Sebelumnya" onclick="_rafGeser(-1)">‹</button><div class="raf-bln" onclick="try{qs('ra-bulan').showPicker()}catch(e){qs('ra-bulan').focus()}"><b id="raf-bln-teks">—</b><small id="raf-bln-ket"></small><input type="month" id="ra-bulan" onchange="renderRiwayatAbsen();_rafSegarkan()"/></div><button type="button" class="raf-geser" title="Bulan Berikutnya" onclick="_rafGeser(1)">›</button></div></div>
+          </div>
         </div>
         <div id="riwayat-absen-ringkasan"></div>
         <div id="riwayat-absen-table"></div>
@@ -8186,6 +8189,7 @@ async function renderRiwayatAbsenInit() {
   if (guruWrap) guruWrap.style.display = isAdmin() ? "" : "none";
   const bulanWrap = qs("ra-bulan-wrap");
   if (bulanWrap) bulanWrap.style.gridColumn = isAdmin() ? "" : "1 / -1";
+  if (typeof _rafSegarkan === "function") _rafSegarkan();
   renderRiwayatAbsen();
 }
 function rentangBulanRiwayat(val) {
@@ -8589,7 +8593,10 @@ async function renderRiwayatAbsen(pakaiCache) {
       </div>` : ""}
     </div>`;
     const tombolDisiplin = `<div style="display:flex;justify-content:flex-end;margin:0 0 8px;"><button class="btn btn-ghost" style="padding:6px 12px;font-size:11px;" onclick="bukaKedisiplinan()">📊 ${isAdmin() ? "Kedisiplinan & Rekap Pekanan" : "Skor Kedisiplinan Saya"}</button></div>`;
-    target.innerHTML = tombolDisiplin + htmlChip + kartuHp + `<div class="card${bulkMode ? "" : " desktop-only-table"}" style="overflow-x:auto;">
+    const avR = (n) => { const h = [...String(n)].reduce((q, c) => q + c.charCodeAt(0), 0) % 360, i = String(n).trim().split(/\s+/).slice(0, 2).map((x) => x[0] || "").join("").toUpperCase(); return `<span class="rkx-av" style="--h:${h}">${escapeHtml(i)}</span>`; };
+    const jamPil = (j, cls) => j ? `<span class="rat-jam ${cls}">${formatJam(j)}</span>` : `<span class="rat-jam kosong">–</span>`;
+    target.innerHTML = tombolDisiplin + htmlChip + kartuHp + `<div class="card rat${bulkMode ? "" : " desktop-only-table"}" style="overflow-x:auto;">
+      <div class="rat-kepala"><div><b>📋 Daftar Sesi</b><small>${tampil.length} sesi${_RA_FILTER ? " sesuai filter" : " bulan ini"} · garis warna di kiri = status</small></div><div class="rat-legenda"><i class="selesai"></i>Selesai<i class="lupa"></i>Lupa<i class="alpha"></i>Alpha<i class="izin"></i>Izin/Sakit<i class="bersyarat"></i>Bersyarat</div></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px;">
         ${isAdmin() && !bulkMode && typeof _amLupaDaftar === "function" && _amLupaDaftar().length ? `<button class="btn btn-ghost" style="padding:6px 12px;font-size:11px;" title="Pengawas ujian yang sudah absen masuk tapi lupa jurnal / absen pulang" onclick="amBantuLupaSekaligus()">⚡ Bantu Lupa Mengawas (${_amLupaDaftar().length})</button>` : ""}
         ${isAdmin() && !bulkMode && jmlLupa ? `<button class="btn btn-ghost" style="padding:6px 12px;font-size:11px;" title="Khusus guru yang SUDAH absen masuk tapi lupa absen pulang / lupa isi jurnal" onclick="bukaPerbaikanBeberapa()">🛠️ Bantu Lupa Pulang/Jurnal (${jmlLupa})</button>` : ""}
@@ -8598,15 +8605,15 @@ async function renderRiwayatAbsen(pakaiCache) {
           <button class="btn btn-outline" style="padding:6px 12px;font-size:11px;color:var(--bad);border-color:var(--bad);" onclick="hapusRiwayatAbsenTerpilih()">🗑️ ${t("hapusTerpilih")}</button>
         ` : isAdmin() ? `<button class="btn btn-outline" style="padding:6px 12px;font-size:11px;" title="Pilih untuk dihapus" onclick="toggleRiwayatBulkMode()">🗑️</button>` : ""}
       </div>
-      ${tampil.length ? `<table class="simple-table table-wrap" style="table-layout:fixed;width:100%;min-width:627px;">
-      <colgroup><col style="width:32px;"/><col style="width:104px;"/><col style="width:110px;"/><col style="width:90px;"/><col style="width:60px;"/><col style="width:55px;"/><col style="width:55px;"/><col style="width:140px;"/></colgroup>
+      ${tampil.length ? `<table class="simple-table table-wrap" style="table-layout:fixed;width:100%;min-width:792px;">
+      <colgroup><col style="width:36px;"/><col style="width:112px;"/><col style="width:160px;"/><col style="width:110px;"/><col style="width:76px;"/><col style="width:64px;"/><col style="width:64px;"/><col style="width:170px;"/></colgroup>
       <thead><tr>
         <th class="sticky-col-1" style="text-align:center;">${bulkMode ? `<input type="checkbox" id="ra-pilih-semua" onchange="riwayatAbsenTogglePilihSemua(this)"/>` : "#"}</th>
         <th class="sticky-col-2" style="left:32px;" data-i18n="tanggal">Tanggal</th><th data-i18n="guru">Guru</th><th data-i18n="mapel">Mapel</th><th data-i18n="kelas">Kelas</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead>
-      <tbody>${tampil.map((r, i) => `<tr${r._virtual ? ` title="${t("belumPernahDiabsenKeterangan")}"` : ""}>
+      <tbody>${tampil.map((r, i) => `<tr class="rat-st-${_raKategoriBaris(r)}"${r._virtual ? ` title="${t("belumPernahDiabsenKeterangan")}"` : ""}>
         <td class="sticky-col-1" style="text-align:center;color:var(--text-secondary);font-size:11px;">${bulkMode ? `<input type="checkbox" class="ra-pilih-baris" value="${r.id}"${r._virtual ? ` data-virtual="1"` : ""}/>` : (i + 1)}</td>
-        <td class="sticky-col-2" style="left:32px;white-space:nowrap;">${_tglHari(r.tanggal)}${r.jadwal_pelajaran?.jam_mulai ? `<span class="ra-jam-sesi">🕒 ${String(r.jadwal_pelajaran.jam_mulai).slice(0, 5)}–${String(r.jadwal_pelajaran.jam_selesai || "").slice(0, 5)}</span>` : ""}</td><td>${escapeHtml(r.guru?.nama || "-")}</td><td>${escapeHtml(r.mapel?.nama_mapel || "-")}</td><td>${escapeHtml(r.kelas?.nama_kelas || "-")}</td>
-        <td>${formatJam(r.jam_masuk)}</td><td>${formatJam(r.jam_pulang)}</td>
+        <td class="sticky-col-2" style="left:32px;white-space:nowrap;"><b class="rat-tgl">${_tglHari(r.tanggal)}</b>${r.jadwal_pelajaran?.jam_mulai ? `<span class="ra-jam-sesi">🕒 ${String(r.jadwal_pelajaran.jam_mulai).slice(0, 5)}–${String(r.jadwal_pelajaran.jam_selesai || "").slice(0, 5)}</span>` : ""}</td><td><div class="rat-guru">${avR(r.guru?.nama || "-")}<span>${escapeHtml(r.guru?.nama || "-")}</span></div></td><td><b class="rat-mapel">${escapeHtml(r.mapel?.nama_mapel || "-")}</b></td><td><span class="rat-kelas">${escapeHtml(r.kelas?.nama_kelas || "-")}</span></td>
+        <td>${jamPil(r.jam_masuk, "masuk")}</td><td>${jamPil(r.jam_pulang, "pulang")}</td>
         <td><div class="ra-status">${aksiBaris(r)}</div></td>
       </tr>`).join("")}</tbody>
     </table>` : kosongFilter}</div>`;
@@ -16414,7 +16421,7 @@ async function handleImportSiswa(evt) {
 <script src="src/rapi-soal.js?v=1"></script>
 <script src="src/soal-word.js?v=19"></script>
 <script src="src/jurnal-mengawas.js?v=5"></script>
-<script src="src/absen-mengawas.js?v=8"></script>
+<script src="src/absen-mengawas.js?v=9"></script>
 <script src="src/izin-mengawas.js?v=1"></script>
 <script src="src/pantau-mengawas.js?v=3"></script>
 <script src="src/jaga-gulir.js?v=2"></script>
