@@ -175,17 +175,40 @@ async function saldoAkun(akun) {
 async function siarkan() {
   try { await fetch(`${SB}/realtime/v1/api/broadcast`, { method: "POST", headers: { apikey: ANON, Authorization: "Bearer " + ANON, "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ topic: "kas-pa", event: "berubah", payload: { t: Date.now() } }] }) }); } catch (e) { /* aplikasi tetap memuat ulang saat dibuka */ }
 }
+const GARIS = "━━━━━━━━━━━━━━━━━━";
+const kolom = (label, nilai) => label.padEnd(14) + ": " + nilai;
+function blokSaldoHtml(namaAkun, sebelum, masuk, keluar) {
+  const sesudah = sebelum + masuk - keluar;
+  return `🏦 <b>${esc(namaAkun)}</b>\n<pre>${[kolom("Saldo sebelum", (sebelum < 0 ? "− " : "") + rp(sebelum)), masuk ? kolom("Uang masuk", "+ " + rp(masuk)) : "", keluar ? kolom("Uang keluar", "− " + rp(keluar)) : "", kolom("Saldo sesudah", (sesudah < 0 ? "− " : "") + rp(sesudah))].filter(Boolean).join("\n")}</pre>`;
+}
+// Daftar transaksi dikelompokkan per tanggal (dipakai untuk laporan & pratinjau)
+function daftarHtml(items, maks = 25) {
+  const perTgl = {}; items.forEach((r, i) => { (perTgl[r.tanggal] = perTgl[r.tanggal] || []).push({ r, i }); });
+  const out = []; let n = 0;
+  for (const tgl of Object.keys(perTgl).sort()) {
+    if (n >= maks) break;
+    out.push(`📅 <b>${tglTeks(tgl)}</b>`);
+    for (const { r } of perTgl[tgl]) { if (n++ >= maks) break; out.push(`${r.jenis === "masuk" ? "➕" : "➖"} ${esc(r.uraian)} — <b>${rp(r.nominal)}</b>${r.info ? `\n     <i>${r.info}</i>` : ""}`); }
+  }
+  if (items.length > maks) out.push(`<i>… dan ${items.length - maks} transaksi lainnya (lihat di aplikasi)</i>`);
+  return out.join("\n");
+}
 async function laporCatat(env, chat, rows, m, judul) {
   await siarkan();
   const kat = (id) => m.kategori.find((k) => k.id === id);
-  const akunIds = [...new Set(rows.map((r) => r.akun_id))];
-  const saldo = await Promise.all(akunIds.map(async (id) => { const a = m.akun.find((x) => x.id === id); return `${esc(a.nama)}: <b>${rp(await saldoAkun(a))}</b>`; }));
   const kunci = kunciAcak();
   await kvGabung({ ["b:" + kunci]: { chat, ids: rows.map((r) => r.id), t: Date.now() } });
-  const baris = rows.map((r) => `${r.jenis === "masuk" ? "➕" : "➖"} <b>${rp(r.nominal)}</b> · ${esc(r.keterangan)}\n      <i>${tglTeks(r.tanggal)} · ${esc(kat(r.kategori_id)?.nama || "Tanpa kategori")}${r.bukti_url ? " · 📎 bukti" : ""}</i>`);
+  const items = rows.map((r) => ({ tanggal: r.tanggal, jenis: r.jenis, uraian: r.keterangan, nominal: Number(r.nominal), info: `${esc(kat(r.kategori_id)?.nama || "Tanpa kategori")} · ${esc(r.nomor_bukti || "")}${r.bukti_url ? " · 📎 bukti" : ""}` }));
+  const akunIds = [...new Set(rows.map((r) => r.akun_id))];
+  const saldo = await Promise.all(akunIds.map(async (id) => {
+    const a = m.akun.find((x) => x.id === id), sesudah = await saldoAkun(a);
+    const ms = rows.filter((r) => r.akun_id === id && r.jenis === "masuk").reduce((t, r) => t + Number(r.nominal), 0);
+    const kl = rows.filter((r) => r.akun_id === id && r.jenis === "keluar").reduce((t, r) => t + Number(r.nominal), 0);
+    return blokSaldoHtml(a.nama, sesudah - ms + kl, ms, kl);
+  }));
   const tombol = [[{ text: rows.length > 1 ? `↩️ Batalkan ${rows.length} Catatan` : "↩️ Batalkan", callback_data: "b|" + kunci }]];
   if (rows.length === 1) tombol[0].push({ text: rows[0].jenis === "masuk" ? "⇄ Jadikan Keluar" : "⇄ Jadikan Masuk", callback_data: "j|" + kunci });
-  return kirim(env, chat, `✅ ${judul || `Tercatat ${rows.length} transaksi`}\n\n${baris.join("\n")}\n\n💰 Saldo ${saldo.join(" · ")}`, tombol);
+  return kirim(env, chat, `✅ <b>${esc(judul || `Tercatat ${rows.length} transaksi`)}</b>\n${GARIS}\n${daftarHtml(items)}\n${GARIS}\n${saldo.join("\n")}`, tombol);
 }
 
 // ── Pesan masuk ──
@@ -239,7 +262,7 @@ const BANTUAN = `<b>Cara mencatat</b> — kirim seperti catatan WA, satu baris s
 <code>5/12 Bensin 25</code>  → tanggal di depan (tanpa tanggal = hari ini)
 Tambah <code>#bank</code> bila lewat rekening bank (bawaan: Kas Tunai).
 
-📷 <b>Foto bukti transfer / nota</b>: kirim foto + tulis keterangan di kolom caption, mis. <code>Bayar jahit faros 300</code> → langsung tercatat bersama buktinya. Tanpa caption, bot menanyakan nominalnya.
+📷 <b>Foto / screenshot</b> tabel laporan, nota, atau bukti transfer → isinya dibaca otomatis, diperiksa dulu, lalu tekan <b>✅ Simpan</b>. Bisa juga foto + caption <code>Bayar jahit faros 300</code> → langsung tercatat bersama buktinya.
 
 /saldo — saldo sekarang · /bulanini — ringkasan bulan ini`;
 
@@ -254,7 +277,8 @@ async function prosesFoto(env, chat, foto, pesan, caption, orang, m) {
   const ext = (f.result.file_path.split(".").pop() || "jpg").toLowerCase();
   const nama = `${tgl}_${(dariCaption[0]?.uraian || caption || "bukti").replace(/[\\/:*?"<>|#%\n]+/g, " ").slice(0, 60).trim() || "bukti"}.${ext}`;
   const pakaiDrive = !!(env.KAS_DRIVE_URL && env.KAS_KUNCI), tempat = pakaiDrive ? "Google Drive" : "aplikasi";
-  let hasil;
+  let hasil, gambar = null;
+  try { const g = await fetch(`https://api.telegram.org/file/bot${env.TG_TOKEN}/${f.result.file_path}`); if (g.ok) gambar = new Uint8Array(await g.arrayBuffer()); } catch (e) { gambar = null; }
   if (pakaiDrive) {
     try {
       const r = await fetch(env.KAS_DRIVE_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow",
@@ -264,11 +288,10 @@ async function prosesFoto(env, chat, foto, pesan, caption, orang, m) {
   } else {
     // tanpa Google Drive: simpan di penyimpanan aplikasi (Supabase, bucket "foto/kas") — sama dengan bukti yang diunggah dari aplikasi
     try {
-      const asal = await fetch(`https://api.telegram.org/file/bot${env.TG_TOKEN}/${f.result.file_path}`);
-      if (!asal.ok) throw new Error("foto tidak bisa diambil dari Telegram");
+      if (!gambar) throw new Error("foto tidak bisa diambil dari Telegram");
       const jalur = `kas/${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${nama.replace(/[^\w.-]+/g, "_").slice(-70)}`;
       const mime = ext === "pdf" ? "application/pdf" : ext === "png" ? "image/png" : "image/jpeg";
-      const up = await fetch(`${SB}/storage/v1/object/foto/${jalur}`, { method: "POST", headers: { apikey: ANON, Authorization: "Bearer " + ANON, "Content-Type": mime, "x-upsert": "true" }, body: asal.body });
+      const up = await fetch(`${SB}/storage/v1/object/foto/${jalur}`, { method: "POST", headers: { apikey: ANON, Authorization: "Bearer " + ANON, "Content-Type": mime, "x-upsert": "true" }, body: gambar });
       if (!up.ok) throw new Error("penyimpanan menolak (" + up.status + ")");
       hasil = { ok: true, url: `${SB}/storage/v1/object/public/foto/${jalur}`, teks: "" };
     } catch (e) { hasil = { ok: false, galat: e.message }; }
@@ -279,12 +302,34 @@ async function prosesFoto(env, chat, foto, pesan, caption, orang, m) {
     const rows = await simpanTransaksi(dariCaption, orang, m);
     return laporCatat(env, chat, rows, m, `Tercatat + bukti tersimpan`);
   }
-  const b = bacaBukti(hasil.teks);
-  const uraian = b.berita || (b.penerima ? `Transfer ke ${b.penerima}` : "Belanja (lihat bukti)");
+  // baca isi gambar: Cloudflare Workers AI (gratis) → cadangan: teks OCR Google Drive
+  let daftar = [], catatan = "";
+  if (env.AI && gambar && ext !== "pdf") {
+    const tunggu = await kirim(env, chat, "🔎 Sedang membaca gambar… (± 10–30 detik)");
+    try { const r = await bacaGambarAI(env, gambar); daftar = r.daftar; catatan = r.catatan; }
+    catch (e) { catatan = "⚠️ Isi gambar belum bisa dibaca: " + esc(String(e.message || e).slice(0, 150)); }
+    if (tunggu && tunggu.result) await tg(env, "deleteMessage", { chat_id: chat, message_id: tunggu.result.message_id });
+  } else if (hasil.teks) {
+    const b = bacaBukti(hasil.teks);
+    if (b.nominal) daftar = [{ tanggal: b.tanggal || hariIni(), uraian: b.berita || (b.penerima ? `Transfer ke ${b.penerima}` : "Belanja (lihat bukti)"), nominal: b.nominal, jenis: "keluar", tag: {} }];
+  } else if (!env.AI) catatan = "ℹ️ Pembaca gambar otomatis (Workers AI) belum diaktifkan.";
+  if (caption && daftar.length === 1 && /[a-z]{2}/i.test(caption)) daftar[0].uraian = caption.trim().slice(0, 120);
+  daftar = daftar.slice(0, 60);
   const kunci = kunciAcak();
-  const tunda = { chat, url: hasil.url, nominal: b.nominal, tanggal: b.tanggal || hariIni(), uraian, t: Date.now() };
-  const tombol = [b.nominal ? [{ text: `➖ Catat Keluar ${rp(b.nominal)}`, callback_data: "k|" + kunci }, { text: "➕ Masuk", callback_data: "m|" + kunci }] : [], [{ text: "📁 Simpan Bukti Saja", callback_data: "s|" + kunci }]].filter((x) => x.length);
-  const kirimHasil = await kirim(env, chat, `📎 Bukti tersimpan di <a href="${hasil.url}">${tempat}</a>.\n\n${b.nominal ? `Terbaca: <b>${rp(b.nominal)}</b> · ${tglTeks(tunda.tanggal)}\nUraian: <i>${esc(uraian)}</i>` : "💬 <b>Berapa nominalnya?</b>"}\n\n✏️ Untuk mengganti uraian/nominal: <b>balas (reply) pesan ini</b>, mis. <code>Bayar jahit faros 300</code> — langsung tercatat.`, tombol);
+  const tunda = { chat, url: hasil.url, rows: daftar, t: Date.now() };
+  const caraUbah = "✏️ Ada yang salah? <b>Balas (reply) pesan ini</b> dengan catatan yang benar — satu baris satu transaksi, mis.\n<code>19/10 Banner tasmi 150\nKain lap meja 2 x 5000</code>";
+  let isi, tombol;
+  if (daftar.length) {
+    const ms = daftar.filter((d) => d.jenis === "masuk").reduce((t, d) => t + d.nominal, 0), kl = daftar.filter((d) => d.jenis === "keluar").reduce((t, d) => t + d.nominal, 0);
+    const akun = pilihAkun(m.akun, {}), sekarang = await saldoAkun(akun);
+    daftar.forEach((d) => { d.info = d.ragu ? `⚠️ ${esc(d.ragu)}` : ""; });
+    isi = `📄 <b>Terbaca ${daftar.length} transaksi</b> — periksa dulu sebelum disimpan\n${GARIS}\n${daftarHtml(daftar, 30)}\n${GARIS}\n<b>Bila disimpan:</b>\n${blokSaldoHtml(akun.nama, sekarang, ms, kl)}${catatan ? "\n" + catatan : ""}\n📎 <a href="${hasil.url}">Lihat bukti</a>\n\n${caraUbah}`;
+    tombol = [[{ text: `✅ Simpan ${daftar.length} Transaksi`, callback_data: "k|" + kunci }], [daftar.length === 1 ? { text: daftar[0].jenis === "masuk" ? "⇄ Jadikan Keluar" : "⇄ Jadikan Masuk", callback_data: "m|" + kunci } : null, { text: "📁 Simpan Bukti Saja", callback_data: "s|" + kunci }].filter(Boolean)];
+  } else {
+    isi = `📎 Bukti tersimpan (<a href="${hasil.url}">lihat</a>).${catatan ? "\n" + catatan : ""}\n\n💬 <b>Berapa nominalnya?</b>\n${caraUbah}`;
+    tombol = [[{ text: "📁 Simpan Bukti Saja", callback_data: "s|" + kunci }]];
+  }
+  const kirimHasil = await kirim(env, chat, isi, tombol);
   const pot = { ["t:" + kunci]: tunda };
   if (kirimHasil && kirimHasil.result) pot[`r:${chat}:${kirimHasil.result.message_id}`] = kunci;
   // bersihkan catatan sementara yang lebih dari 7 hari
@@ -292,11 +337,42 @@ async function prosesFoto(env, chat, foto, pesan, caption, orang, m) {
   Object.entries(kv).forEach(([k, v]) => { if (/^[tb]:/.test(k) && v && v.t < batas) pot[k] = null; if (/^r:/.test(k) && !kv["t:" + v]) pot[k] = null; });
   return kvGabung(pot);
 }
+// Membaca gambar dengan model penglihatan Cloudflare Workers AI (kuota gratis harian)
+async function bacaGambarAI(env, bytes) {
+  const perintah = `Gambar ini catatan keuangan berbahasa Indonesia (tabel laporan kas, nota/struk belanja, atau bukti transfer). Salin SETIAP baris transaksi persis seperti tertulis. Jangan menebak, jangan menambah baris, jangan melewatkan baris.
+Balas HANYA JSON tanpa penjelasan, bentuknya:
+{"baris":[{"tanggal":"tanggal persis seperti tertulis, atau kosong bila sel tanggalnya kosong","uraian":"...","jumlah":1,"harga":0,"total":0,"masuk":false}]}
+Aturan: angka tanpa titik dan tanpa Rp (Rp 150.000 -> 150000). jumlah = banyak barang, harga = harga satuan, total = jumlah uang baris itu. masuk = true hanya bila angkanya ada di kolom uang masuk/penerimaan. Abaikan judul, kepala tabel, nomor urut, dan baris TOTAL/JUMLAH keseluruhan. Bukti transfer = satu baris (uraian "Transfer ke <nama penerima>" ditambah berita bila ada; total = nominal transfer).`;
+  const MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
+  const jalankan = () => env.AI.run(MODEL, { prompt: perintah, image: [...bytes], max_tokens: 3000, temperature: 0 });
+  let r;
+  try { r = await jalankan(); }
+  catch (e) { if (/agree/i.test(String(e.message || e))) { await env.AI.run(MODEL, { prompt: "agree" }); r = await jalankan(); } else throw e; }
+  const teks = String((r && (r.response || r.description)) || "");
+  const a = teks.indexOf("{"), b = teks.lastIndexOf("}");
+  if (a < 0 || b < a) throw new Error("hasil baca tidak berbentuk daftar — coba foto lebih jelas / dipotong");
+  let data; try { data = JSON.parse(teks.slice(a, b + 1)); } catch (e) { throw new Error("hasil baca tidak rapi — coba foto lebih jelas / dipotong"); }
+  const angkaAI = (v) => (typeof v === "number" ? Math.round(v) : angka(String(v || "")));
+  let tglKini = null, ragu = 0;
+  const daftar = (data.baris || []).map((x) => {
+    const uraian = String(x.uraian || "").replace(/\s+/g, " ").trim();
+    const qty = Math.max(1, angkaAI(x.jumlah) || 1), harga = angkaAI(x.harga), total = angkaAI(x.total) || harga * qty;
+    if (!uraian || !total || /^(total|jumlah|saldo)\b/i.test(uraian)) return null;
+    const t = x.tanggal ? bacaTanggal(String(x.tanggal).replace(/\s+/g, " "), +(tglKini || hariIni()).slice(0, 4)) : null;
+    if (t) tglKini = t;
+    const d = { tanggal: t || tglKini || hariIni(), uraian: uraian + (qty > 1 && harga ? ` (${qty} × ${rp(harga)})` : ""), nominal: total, jenis: x.masuk === true || MASUK_RE.test(uraian) ? "masuk" : "keluar", tag: {} };
+    if (harga && qty > 1 && harga * qty !== total) { d.ragu = `${qty} × ${rp(harga)} ≠ ${rp(total)}`; ragu++; }
+    return d;
+  }).filter(Boolean);
+  return { daftar, catatan: ragu ? `⚠️ ${ragu} baris hitungannya tidak cocok — periksa yang bertanda ⚠️.` : "" };
+}
 async function lengkapiTunda(env, chat, kunci, tunda, teks, orang, m, pesanBot) {
-  const d = uraiBaris(teks, { tgl: tunda.tanggal }) || (tunda.nominal && /[a-z]{2}/i.test(teks) ? { tanggal: tunda.tanggal, uraian: teks.replace(/^\+\s*/, "").trim(), nominal: tunda.nominal, jenis: /^\s*\+/.test(teks) ? "masuk" : "keluar", tag: {} } : null);
-  if (!d) return kirim(env, chat, "Tulis keterangan dan nominalnya, mis. <code>Bayar jahit faros 300</code>.");
-  d.bukti = tunda.url;
-  const rows = await simpanTransaksi([d], orang, m);
+  const ctx = { tgl: (tunda.rows && tunda.rows[0] && tunda.rows[0].tanggal) || hariIni() };
+  let daftar = teks.split("\n").map((b) => uraiBaris(b, ctx)).filter(Boolean);
+  if (!daftar.length && tunda.rows && tunda.rows.length === 1 && /[a-z]{2}/i.test(teks)) daftar = [{ ...tunda.rows[0], uraian: teks.trim() }];
+  if (!daftar.length) return kirim(env, chat, "Tulis keterangan dan nominalnya, mis. <code>Bayar jahit faros 300</code>.");
+  daftar.forEach((d) => { d.bukti = tunda.url; });
+  const rows = await simpanTransaksi(daftar, orang, m);
   await kvGabung({ ["t:" + kunci]: null, [`r:${chat}:${pesanBot}`]: null });
   await tg(env, "editMessageReplyMarkup", { chat_id: chat, message_id: pesanBot, reply_markup: { inline_keyboard: [] } });
   return laporCatat(env, chat, rows, m, "Tercatat + bukti tersimpan");
@@ -331,12 +407,14 @@ async function prosesTombol(env, q) {
   const t = kv["t:" + kunci]; if (!t || t.chat !== chat) return jawab("Sudah diproses");
   const bersih = { ["t:" + kunci]: null, [`r:${chat}:${q.message.message_id}`]: null };
   if (aksi === "s") { await kvGabung(bersih); await ubahPesan("📁 Disimpan sebagai bukti saja (tidak dicatat)."); return jawab("Tersimpan"); }
+  const daftar = (t.rows || []).map((d) => ({ ...d, tag: {}, bukti: t.url, jenis: aksi === "m" ? (d.jenis === "masuk" ? "keluar" : "masuk") : d.jenis }));
+  if (!daftar.length) return jawab("Belum ada nominal — balas pesan ini dengan catatannya");
   const m = await master();
-  const rows = await simpanTransaksi([{ tanggal: t.tanggal, uraian: t.uraian, nominal: t.nominal, jenis: aksi === "m" ? "masuk" : "keluar", tag: {}, bukti: t.url }], orang, m);
+  const rows = await simpanTransaksi(daftar, orang, m);
   await kvGabung(bersih);
   await tg(env, "editMessageReplyMarkup", { chat_id: chat, message_id: q.message.message_id, reply_markup: { inline_keyboard: [] } });
-  await laporCatat(env, chat, rows, m, "Tercatat + bukti tersimpan");
-  return jawab("Tercatat");
+  await laporCatat(env, chat, rows, m, `Tersimpan ${rows.length} transaksi + bukti`);
+  return jawab("Tersimpan");
 }
 
 // ── Pintu masuk ──
@@ -371,5 +449,5 @@ export async function onRequestGet({ request, env }) {
     try { const r = await (await fetch(env.KAS_DRIVE_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ kunci: env.KAS_KUNCI, aksi: "cek" }) })).json(); drive = r.ok ? `✅ tersambung ke folder <b>${esc(r.folder)}</b> (${esc(r.akun)})` : "❌ " + esc(r.galat); }
     catch (e) { drive = "❌ skrip Google tidak membalas — periksa alamat Web App"; }
   }
-  return html(`<h2>🤖 Bot Kas</h2><p>${w.ok ? "✅" : "❌"} Bot <b>@${esc(me.result.username)}</b> ${w.ok ? "sudah terpasang" : "gagal dipasang: " + esc(w.description)}.</p><p>Google Drive: ${drive}</p><p>Langkah berikutnya: buka aplikasi → <b>Kas Bendahara → Atur → Catat Lewat Telegram</b> → <b>Sambungkan Telegram Saya</b>.</p>`);
+  return html(`<h2>🤖 Bot Kas</h2><p>${w.ok ? "✅" : "❌"} Bot <b>@${esc(me.result.username)}</b> ${w.ok ? "sudah terpasang" : "gagal dipasang: " + esc(w.description)}.</p><p>Foto bukti: ${drive}</p><p>Pembaca gambar (Workers AI): ${env.AI ? "✅ aktif" : "⚠️ belum diaktifkan — Settings → Bindings → Add → Workers AI, nama variabel <b>AI</b>"}</p><p>Langkah berikutnya: buka aplikasi → <b>Kas Bendahara → Atur → Catat Lewat Telegram</b> → <b>Sambungkan Telegram Saya</b>.</p>`);
 }
