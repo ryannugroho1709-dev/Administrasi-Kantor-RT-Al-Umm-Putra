@@ -51,7 +51,7 @@ ${jendela([404, 422, 470, 488], 160, 16, 10, "#0F766E")}
   // Foto asli pondok (Gedung Asrama, dikecilkan ±67 KB) + motif bintang + kaligrafi (huruf Amiri)
   const FOTO = 'url("assets/foto/gedung-asrama.jpg")';
   const css = `
-.raf{min-height:160px;align-items:flex-end;background:linear-gradient(90deg,#053B2F 0%,#065F46 34%,rgba(6,95,70,.6) 56%,rgba(6,95,70,0) 78%),${FOTO} right center/auto 100% no-repeat,#065F46!important}
+.raf{min-height:160px;align-items:flex-end;background:linear-gradient(90deg,rgba(4,52,41,.96) 0%,rgba(6,95,70,.86) 38%,rgba(6,95,70,.55) 70%,rgba(13,148,136,.38) 100%),${FOTO} center 38%/cover no-repeat,#065F46!important}
 .raf::before{display:block!important;inset:0;width:auto;height:auto;border-radius:0;background:${ILUS.motif} left top/56px;opacity:.08;-webkit-mask-image:linear-gradient(90deg,#000 40%,transparent 70%);mask-image:linear-gradient(90deg,#000 40%,transparent 70%)}
 .raf>*{position:relative}
 .raf{flex-direction:column;align-items:flex-start!important}.raf-judul{align-self:flex-start;flex:0 0 auto!important}
@@ -64,7 +64,7 @@ ${jendela([404, 422, 470, 488], 160, 16, 10, "#0F766E")}
 .rat-kepala>*,.rkx-kepala>*,.dash-hero>*{position:relative;z-index:1}
 .dash-hero>.dash-hero-deco{position:absolute}
 @media(max-width:900px){.raf-isi{width:100%}
- .raf{display:block!important;min-height:0!important;padding-top:150px!important;background:linear-gradient(180deg,rgba(5,59,47,0) 0,rgba(5,59,47,.2) 80px,#065F46 155px),${FOTO} center top/100% auto no-repeat,#065F46!important}
+ .raf{display:block!important;min-height:0!important;padding-top:128px!important;background:linear-gradient(180deg,rgba(4,52,41,.35) 0,rgba(6,95,70,.6) 110px,rgba(5,70,54,.93) 200px),${FOTO} center top/cover no-repeat,#065F46!important}
  .raf::before{-webkit-mask-image:linear-gradient(180deg,transparent 130px,#000 190px);mask-image:linear-gradient(180deg,transparent 130px,#000 190px)}
  .raf-judul{position:absolute!important;top:12px;left:12px;max-width:72%;background:rgba(5,59,47,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:8px 12px;border-radius:14px}
  .raf-ikon{display:none!important}.raf-judul b{font-size:16px!important}.raf-judul small{display:block!important;font-size:10.5px}
