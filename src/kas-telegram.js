@@ -19,7 +19,7 @@ function _ktgIsi() {
   const orang = Object.entries(kv).filter(([k]) => k.startsWith("c:")).map(([k, v]) => ({ k, ...v }));
   const saya = orang.some((o) => o.guru_id === STATE.guruId);
   return `<div class="ktg-kepala"><span class="ktg-ikon">✈️</span>
-      <div style="flex:1;min-width:0"><b>Catat Lewat Telegram</b><small>Cukup chat ke bot: <code>Aqua 20</code>, <code>+ SPP Fatih 150</code>, atau kirim foto bukti transfer — langsung tercatat di sini & bukti tersimpan di Google Drive.</small></div>
+      <div style="flex:1;min-width:0"><b>Catat Lewat Telegram</b><small>Cukup chat ke bot: <code>Aqua 20</code>, <code>+ SPP Fatih 150</code>, atau kirim foto bukti transfer — langsung tercatat di sini beserta foto buktinya.</small></div>
       <span class="ktg-status ${kv.bot ? "on" : ""}">${kv.bot ? `● @${e(kv.bot)}` : "Belum dipasang"}</span></div>
     ${orang.length ? `<div class="ktg-daftar">${orang.map((o) => `<div class="ktg-orang"><span>👤</span><div><b>${e(o.nama)}</b><small>Telegram: ${e(o.tg || "-")}${o.un ? " (@" + e(o.un) + ")" : ""} · sejak ${new Date(o.sejak).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</small></div>
         ${isAdmin() || o.guru_id === STATE.guruId ? `<button type="button" class="btn btn-ghost" onclick="ktgPutus('${e(o.k)}')">Putuskan</button>` : ""}</div>`).join("")}</div>` : ""}
@@ -63,7 +63,7 @@ function ktgPanduan() {
       <li><code>5/12 Bensin 25</code> → tanggal di depan; tanpa tanggal = hari ini</li>
       <li>Banyak baris dalam satu pesan = banyak transaksi sekaligus</li>
       <li><code>#bank</code> → dicatat di rekening bank (bawaan <b>Kas Tunai</b>)</li>
-      <li>📷 <b>Foto bukti transfer / nota</b> → tersimpan di Google Drive folder <b>Kas Bendahara SPP</b>, nominal dibaca otomatis, lalu pilih <b>Catat Keluar / Masuk / Simpan Bukti Saja</b>. Tulis keterangan di caption foto supaya langsung tercatat.</li>
+      <li>📷 <b>Foto bukti transfer / nota</b> + keterangan di caption (mis. <code>Bayar jahit 300</code>) → langsung tercatat beserta buktinya. Tanpa caption, bot menanyakan nominalnya.</li>
       <li>Tiap catatan ada tombol <b>↩️ Batalkan</b> & <b>⇄ Jadikan Masuk/Keluar</b>. Perintah: <code>/saldo</code>, <code>/bulanini</code></li>
     </ul>
     ${bot ? "" : `<h4>Memasang bot (sekali saja, ± 20 menit, gratis)</h4>
