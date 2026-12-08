@@ -140,6 +140,7 @@ async function amGabungRiwayat(rows, dari, sampai, guruId) {
     await _juMuatHadir(ids); if (typeof _jmMuat === "function") await _jmMuat(ids);
     JU._aju = JU._aju || {};
     await Promise.all(ids.map(async (id) => { JU._aju[id] = (await _kvAmbil("ujian:pengajuan:" + id, {}).catch(() => ({}))) || {}; }));
+    if (typeof PMW !== "undefined") await Promise.all(ids.map(async (id) => { PMW.ganti[id] = (await _kvAmbil("ujian:ganti:" + id, {}).catch(() => ({}))) || {}; }));
     const hariIni = tanggalISO(), tambah = [];
     jadwal.forEach((j) => Object.entries(j.slot || {}).forEach(([k, sl]) => {
       const [t, sid, kelasId] = k.split("|");
@@ -158,8 +159,20 @@ async function amGabungRiwayat(rows, dari, sampai, guruId) {
           jadwal_pelajaran: { jam_mulai: sesi.mulai, jam_selesai: sesi.selesai },
           jam_masuk: h?.t || null, jam_pulang: h?.pulang || null, jurnal_id: jr ? "awas" : null,
           hadir_bersyarat: !!(h && (h.bersyarat || h.manual)), status_kehadiran: h ? "hadir" : null,
+          _ganti: (typeof PMW !== "undefined" && PMW.ganti[j.id]?.[kl]) || null,
         });
       });
+    }));
+    // baris guru PENGGANTI (tidak terjadwal, tapi tercatat hadir menggantikan) → ikut tampil & dihitung insentif
+    jadwal.forEach((j) => Object.entries(JU._hadir?.[j.id] || {}).forEach(([kl, h]) => {
+      if (!h || !h.gantiDari) return;
+      const [t, sid, kelasId, g] = kl.split("|"), k = `${t}|${sid}|${kelasId}`, sl = j.slot?.[k];
+      if (!sl || (sl.p || []).includes(g) || t < dari || t > sampai || (guruId && g !== guruId)) return;
+      const sesi = _juSesiPada(j, t, j.sesi.find((x) => x.id === sid)); if (!sesi) return;
+      const jr = JU._jurnal?.[j.id]?.[kl] || null, guru = (LOOKUP.guruAll || []).find((x) => x.id === g), kelas = (LOOKUP.kelas || []).find((x) => x.id === kelasId);
+      tambah.push({ _awas: true, _virtual: true, _pengganti: h.gantiDari, id: `awas|${j.id}|${kl}`, _jadwalUjian: j.id, _kunci: k, tanggal: t, guru_id: g, guru: { nama: guru?.nama || _juNamaGuru(g) }, kelas_id: kelasId,
+        kelas: { nama_kelas: kelas?.nama_kelas || "Kelas " + _juAngkaKelas(kelasId) }, mapel: { nama_mapel: "📝 Mengawas " + _juLabelSlot(sl) + " (Pengganti)" },
+        jadwal_pelajaran: { jam_mulai: sesi.mulai, jam_selesai: sesi.selesai }, jam_masuk: h.t || null, jam_pulang: h.pulang || null, jurnal_id: jr ? "awas" : null, hadir_bersyarat: true, status_kehadiran: "hadir" });
     }));
     return rows.concat(tambah);
   } catch (e) { console.warn("Riwayat mengawas:", e); return rows; }
@@ -173,6 +186,8 @@ function amAksiBaris(r) {
   else if (r.jam_masuk && !r.jurnal_id) badge = `<span class="badge badge-gray">Belum Jurnal</span>`;
   else if (r.jam_masuk) badge = `<span class="badge badge-gray">Belum Pulang</span>`;
   else badge = lewat ? `<span class="badge badge-red">✕ ${t("statusAlpha")}</span>` : `<span class="badge badge-gray">Akan Datang</span>`;
+  if (r._ganti) badge += ` <span class="badge badge-ganti" title="${escapeHtml(r._ganti.ket || "")}">🔄 Digantikan ${escapeHtml(r._ganti.pengganti ? _juNamaGuru(r._ganti.pengganti) : r._ganti.nama || "Admin")}</span>`;
+  if (r._pengganti) return `<span class="badge badge-ganti">🔄 Menggantikan ${escapeHtml(_juNamaGuru(r._pengganti))}</span> ` + badge;
   let aksi = "";
   const aju = r._aju;
   if (aju && aju.status === "menunggu") {
@@ -180,7 +195,8 @@ function amAksiBaris(r) {
       ? ` <button class="btn btn-accent" style="padding:2px 8px;font-size:11px" title="${escapeHtml(aju.alasan || "")}" onclick="mpPutuskan('${r._jadwalUjian}','${r._kunci}|${r.guru_id}',true).then(()=>renderRiwayatAbsen())">✓ ACC</button> <button class="btn btn-outline" style="padding:2px 8px;font-size:11px" onclick="mpPutuskan('${r._jadwalUjian}','${r._kunci}|${r.guru_id}',false).then(()=>renderRiwayatAbsen())">Tolak</button>`
       : ` <span class="wa-tanda">⏳ Pengajuan menunggu ACC</span>`;
   } else if (!lengkap && lewat) {
-    if (isAdmin()) aksi += ` <button class="btn btn-outline" style="padding:2px 7px;font-size:13px;line-height:1;" title="Perbaiki: catat hadir mengawas (Hadir Bersyarat)" onclick="amPerbaikiSatu(${arg})">🛠️</button>`;
+    if (isAdmin() && r._ganti) aksi += ` <button class="btn btn-outline" style="padding:2px 7px;font-size:13px;line-height:1;" title="Ubah pengganti" onclick="amPerbaikiSatu(${arg})">✏️</button>`;
+    else if (isAdmin()) aksi += ` <button class="btn btn-outline" style="padding:2px 7px;font-size:13px;line-height:1;" title="Perbaiki: catat hadir mengawas (Hadir Bersyarat)" onclick="amPerbaikiSatu(${arg})">🛠️</button>`;
     if (r.guru_id === STATE.guruId && typeof juAjukanMengawas === "function") aksi += ` <button class="btn btn-accent btn-ajukan" title="Lupa absen mengawas: ajukan hadir (isi jurnal & alasan)" onclick="juAjukanMengawas('${r._jadwalUjian}','${r._kunci}')">📝 Ajukan Hadir</button>`;
     if (isAdmin()) aksi += amTombolWa(r);
   }
@@ -199,16 +215,72 @@ function amTombolWa(r) {
 // Admin: perbaiki satu sesi mengawas langsung dari Riwayat Absen → Hadir Bersyarat (masuk & pulang sesuai jam sesi)
 async function amPerbaikiSatu(jadwalId, kunci, guruId) {
   const j = JU.daftar.find((x) => x.id === jadwalId); if (!j) return;
-  const [t, sid] = kunci.split("|"), sesi = _juSesiPada(j, t, j.sesi.find((x) => x.id === sid));
-  if (!(await konfirmasiTema(`Catat ${_juNamaGuru(guruId)} HADIR mengawas ${_juLabelSlot(j.slot[kunci])} · ${_juHariPendek(t)} sesi ${sesi.mulai}–${sesi.selesai}?\n\nTercatat sebagai Hadir Bersyarat (dicatat admin). Jurnal mengawas diisi otomatis bila belum ada.`, { ikon: "🛠️", judul: "Perbaiki Absen Mengawas", teksYa: "Catat Hadir" }))) return;
+  const [t, sid, kelasId] = kunci.split("|"), sesi = _juSesiPada(j, t, j.sesi.find((x) => x.id === sid)), ke = j.sesi.findIndex((x) => x.id === sid) + 1;
+  const h = (JU._hadir?.[jadwalId] || {})[`${kunci}|${guruId}`] || null, ganti = (typeof PMW !== "undefined" && PMW.ganti[jadwalId]?.[`${kunci}|${guruId}`]) || null;
+  const guru = (LOOKUP.guruAll || []).filter((g) => g.id !== guruId && g.aktif !== false).sort((a, b) => String(a.nama).localeCompare(String(b.nama), "id"));
+  const awal = ganti ? "ganti" : "hadir", e = _juEsc;
+  openModal(`<div class="amp">
+    <div class="amp-kepala"><span class="amp-ikon">🛠️</span><div><b>Perbaiki Absen Mengawas</b><small>${e(_juNamaGuru(guruId))}</small></div></div>
+    <div class="amp-info">
+      <div><span>Mapel</span><b>${e(_juLabelSlot(j.slot[kunci]))}</b></div><div><span>Kelas</span><b>${e(_juAngkaKelas(kelasId))}</b></div>
+      <div><span>Hari</span><b>${e(_juHariPanjang(t))}</b></div><div><span>Jam Ujian</span><b>Sesi ${ke} · ${e(sesi.mulai)}–${e(sesi.selesai)}</b></div>
+      <div><span>Absen Masuk</span><b>${h && h.t ? new Date(h.t).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "Belum"}</b></div><div><span>Absen Pulang</span><b>${h && h.pulang ? new Date(h.pulang).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "Belum"}</b></div>
+    </div>
+    <div class="amp-pilih">
+      <label class="amp-opsi"><input type="radio" name="amp-jenis" value="hadir" ${awal === "hadir" ? "checked" : ""} onchange="_ampUbah()"><span><b>✅ Hadir Sendiri</b><small>Dicatat Hadir Bersyarat (oleh admin). Jurnal diisi otomatis bila belum ada. Insentif untuk guru ini.</small></span></label>
+      <label class="amp-opsi"><input type="radio" name="amp-jenis" value="ganti" ${awal === "ganti" ? "checked" : ""} onchange="_ampUbah()"><span><b>🔄 Digantikan Ustadz Lain</b><small>Guru ini tetap Alpha. <b>Insentif untuk pengganti.</b></small></span></label>
+    </div>
+    <div id="amp-ganti" style="${awal === "ganti" ? "" : "display:none"}">
+      <div class="field"><label class="form-label">Digantikan Oleh</label><select id="amp-oleh" class="input"><option value="">Pilih Ustadz…</option>${guru.map((g) => `<option value="${g.id}" ${ganti?.pengganti === g.id ? "selected" : ""}>${e(g.nama)}</option>`).join("")}</select></div>
+      <div class="field"><label class="form-label">Keterangan (boleh kosong)</label><input id="amp-ket" class="input" autocomplete="off" value="${e(ganti?.ket || "")}" placeholder="mis. sakit mendadak"></div>
+    </div>
+    <div class="amp-kaki">${ganti ? `<button class="btn btn-ghost" onclick="_ampSimpan('${jadwalId}','${kunci}','${guruId}',true)">🗑️ Hapus Pengganti</button>` : ""}<button class="btn btn-accent" style="flex:1" onclick="_ampSimpan('${jadwalId}','${kunci}','${guruId}')">💾 Simpan</button></div></div>`);
+}
+function _ampUbah() { const g = document.querySelector('input[name="amp-jenis"]:checked')?.value; qs("amp-ganti").style.display = g === "ganti" ? "" : "none"; }
+async function _ampSimpan(jadwalId, kunci, guruId, hapusGanti) {
+  const jenis = document.querySelector('input[name="amp-jenis"]:checked')?.value;
   try {
     setGlobalLoading(true, "Mencatat…");
-    const oleh = "Admin: " + (STATE.guruNama || ""), lama = (JU._hadir?.[jadwalId] || {})[`${kunci}|${guruId}`] || null;
-    const isi = { ...(lama || { t: new Date(`${t}T${sesi.mulai}:00+08:00`).toISOString() }), pulang: lama?.pulang || new Date(`${t}T${sesi.selesai}:00+08:00`).toISOString(), oleh: lama?.oleh || oleh, manual: oleh, bersyarat: true, manualAt: new Date().toISOString() };
-    (JU._hadir = JU._hadir || {})[jadwalId] = await _kvGabung("ujian:hadir:" + jadwalId, { [`${kunci}|${guruId}`]: isi });
-    await amJurnalOtomatis(jadwalId, kunci, guruId);
-    toast("✓ Hadir mengawas dicatat (Hadir Bersyarat)", "ok");
-    renderRiwayatAbsen();
+    if (hapusGanti) { await pmwCatatGanti(jadwalId, kunci, guruId, null); toast("Pengganti dihapus", "ok"); }
+    else if (jenis === "ganti") {
+      const p = qs("amp-oleh").value; if (!p) { toast("Pilih ustadz penggantinya dulu", "err"); return; }
+      await pmwCatatGanti(jadwalId, kunci, guruId, { pengganti: p, nama: "", ket: qs("amp-ket").value.trim() });
+      toast(`✓ Dicatat digantikan ${_juNamaGuru(p)} · insentif mengawas untuk pengganti`, "ok");
+    } else {
+      const j = JU.daftar.find((x) => x.id === jadwalId), [t, sid] = kunci.split("|"), sesi = _juSesiPada(j, t, j.sesi.find((x) => x.id === sid));
+      if (typeof PMW !== "undefined" && PMW.ganti[jadwalId]?.[`${kunci}|${guruId}`]) await pmwCatatGanti(jadwalId, kunci, guruId, null);
+      await _amCatatHadir(jadwalId, kunci, guruId, sesi, t);
+      toast("✓ Hadir mengawas dicatat (Hadir Bersyarat)", "ok");
+    }
+    closeModal(); renderRiwayatAbsen();
+  } catch (e) { toast("Gagal: " + (e.message || e), "err"); }
+  finally { setGlobalLoading(false); }
+}
+async function _amCatatHadir(jadwalId, kunci, guruId, sesi, t) {
+  const oleh = "Admin: " + (STATE.guruNama || ""), lama = (JU._hadir?.[jadwalId] || {})[`${kunci}|${guruId}`] || null;
+  const isi = { ...(lama || { t: new Date(`${t}T${sesi.mulai}:00+08:00`).toISOString() }), pulang: lama?.pulang || new Date(`${t}T${sesi.selesai}:00+08:00`).toISOString(), oleh: lama?.oleh || oleh, manual: oleh, bersyarat: true, manualAt: new Date().toISOString() };
+  (JU._hadir = JU._hadir || {})[jadwalId] = await _kvGabung("ujian:hadir:" + jadwalId, { [`${kunci}|${guruId}`]: isi });
+  await amJurnalOtomatis(jadwalId, kunci, guruId);
+}
+// Sekaligus: pengawas yang SUDAH absen masuk tapi lupa jurnal / absen pulang → dibantu semua (Hadir Bersyarat)
+function _amLupaDaftar() { return (typeof RIWAYAT_ABSEN_CACHE !== "undefined" ? RIWAYAT_ABSEN_CACHE : []).filter((r) => r._awas && !r._pengganti && r.jam_masuk && !(r.jam_pulang && r.jurnal_id) && _sesiSudahLewat(r.tanggal, r.jadwal_pelajaran?.jam_selesai)); }
+function amBantuLupaSekaligus() {
+  const L = _amLupaDaftar(); if (!L.length) { toast("Tidak ada pengawas yang lupa jurnal / absen pulang", "info"); return; }
+  openModal(`<div class="amp"><div class="amp-kepala"><span class="amp-ikon">⚡</span><div><b>Bantu Lupa Jurnal / Pulang Mengawas</b><small>Sudah absen masuk, tapi lupa jurnal atau absen pulang</small></div></div>
+    <label class="amp-semua"><input type="checkbox" checked onchange="qsa('.amp-cek').forEach(c=>c.checked=this.checked);_ampHitung()"> Pilih Semua (${L.length})</label>
+    <div class="amp-daftar">${L.map((r, i) => `<label class="amp-baris"><input type="checkbox" class="amp-cek" data-i="${i}" checked onchange="_ampHitung()">
+      <span><b>${_juEsc(r.guru?.nama || "")}</b><small>${_juEsc(_juHariPendek(r.tanggal))} · ${_juEsc(r.jadwal_pelajaran.jam_mulai)}–${_juEsc(r.jadwal_pelajaran.jam_selesai)} · ${_juEsc(r.mapel.nama_mapel.replace("📝 ", ""))} · ${_juEsc(r.kelas.nama_kelas)}</small></span>
+      <em>${r.jurnal_id ? "Lupa Pulang" : r.jam_pulang ? "Lupa Jurnal" : "Lupa Jurnal & Pulang"}</em></label>`).join("")}</div>
+    <div class="amp-kaki"><button class="btn btn-accent" id="amp-mulai" style="flex:1" onclick="_ampSekaligus()">⚡ Catat Hadir ${L.length} Sesi Sekaligus</button></div></div>`);
+  JU._ampL = L;
+}
+function _ampHitung() { const b = qs("amp-mulai"); if (b) b.textContent = `⚡ Catat Hadir ${qsa(".amp-cek").filter((c) => c.checked).length} Sesi Sekaligus`; }
+async function _ampSekaligus() {
+  const pilih = qsa(".amp-cek").filter((c) => c.checked).map((c) => JU._ampL[+c.dataset.i]); if (!pilih.length) { toast("Centang minimal satu", "err"); return; }
+  try {
+    setGlobalLoading(true, `Mencatat ${pilih.length} sesi…`);
+    for (const r of pilih) { const j = JU.daftar.find((x) => x.id === r._jadwalUjian), [t, sid] = r._kunci.split("|"); await _amCatatHadir(r._jadwalUjian, r._kunci, r.guru_id, _juSesiPada(j, t, j.sesi.find((x) => x.id === sid)), t); }
+    toast(`✓ ${pilih.length} sesi mengawas dicatat hadir (jurnal terisi otomatis)`, "ok"); closeModal(); renderRiwayatAbsen();
   } catch (e) { toast("Gagal: " + (e.message || e), "err"); }
   finally { setGlobalLoading(false); }
 }
@@ -260,4 +332,29 @@ setTimeout(() => {
     window.renderRiwayatAbsen._gulir = true;
   };
   setTimeout(pasang, 1300); setTimeout(pasang, 3000);
+})();
+
+// ── Gaya: dialog perbaiki mengawas + Riwayat Absen lebih modern ──
+(function () {
+  const css = `
+.amp-kepala{display:flex;align-items:center;gap:12px;margin:-4px 0 14px}.amp-ikon{width:48px;height:48px;border-radius:14px;display:grid;place-content:center;font-size:24px;background:linear-gradient(135deg,#FDE68A,#F59E0B);box-shadow:0 8px 18px -8px rgba(217,119,6,.8)}
+.amp-kepala b{display:block;font-size:16px}.amp-kepala small{color:var(--text-secondary);font-size:12.5px}
+.amp-info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.amp-info>div{background:var(--surface-2,#F1F5F9);border-radius:12px;padding:8px 10px}.amp-info span{display:block;font-size:10.5px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.4px;font-weight:700}.amp-info b{font-size:13px}
+.amp-pilih{display:grid;gap:8px;margin-bottom:10px}.amp-opsi{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--border-soft,#E2E8F0);border-radius:14px;padding:10px 12px;cursor:pointer;transition:.15s}.amp-opsi:has(input:checked){border-color:#2563EB;background:color-mix(in srgb,#2563EB 7%,transparent)}
+.amp-opsi input{margin-top:3px;accent-color:#2563EB}.amp-opsi b{display:block;font-size:13.5px}.amp-opsi small{font-size:11.5px;color:var(--text-secondary);line-height:1.4}
+.amp-kaki{display:flex;gap:8px;margin-top:12px}.amp-semua{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12.5px;margin-bottom:8px}
+.amp-daftar{max-height:50vh;overflow:auto;display:grid;gap:6px}.amp-baris{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:var(--surface-2,#F8FAFC);border:1px solid var(--border-soft,#EEF2F7);cursor:pointer}
+.amp-baris span{flex:1;min-width:0}.amp-baris b{display:block;font-size:13px}.amp-baris small{font-size:11px;color:var(--text-secondary)}.amp-baris em{font-style:normal;font-size:10.5px;font-weight:700;color:#B45309;background:#FEF3C7;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.badge-ganti{background:#EDE9FE;color:#5B21B6;border:1px solid #DDD6FE}
+.ra-jam-sesi{display:block;font-size:10.5px;color:var(--text-secondary);font-weight:600;margin-top:2px}
+#riwayat-absen-table .card{border-radius:18px;box-shadow:0 10px 30px -18px rgba(15,23,42,.35)}
+#riwayat-absen-table .simple-table{border-collapse:separate;border-spacing:0}
+#riwayat-absen-table .simple-table thead th{background:linear-gradient(180deg,#F8FAFC,#EEF2F7);font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:#475569;position:sticky;top:0;z-index:2;border-bottom:1px solid #E2E8F0}
+#riwayat-absen-table .simple-table tbody tr{transition:background .15s}#riwayat-absen-table .simple-table tbody tr:hover td{background:color-mix(in srgb,#2563EB 5%,var(--bg,#fff))}
+#riwayat-absen-table .simple-table td{border-bottom:1px solid color-mix(in srgb,#94A3B8 18%,transparent);padding-top:9px;padding-bottom:9px;vertical-align:middle}
+#riwayat-absen-table .badge{border-radius:999px;font-weight:700;padding:3px 9px}
+#riwayat-absen-table .chip-filter button,.chip-filter button{border-radius:999px}
+#riwayat-absen-table .ra-kartu{border-radius:16px;box-shadow:0 8px 20px -14px rgba(15,23,42,.4)}
+@media(max-width:520px){.amp-info{grid-template-columns:1fr 1fr}.amp-info b{font-size:12px}}`;
+  const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
 })();

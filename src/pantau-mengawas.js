@@ -69,29 +69,35 @@ function pmwFormGanti(kunci, guruId) {
     <div style="display:flex;gap:8px;margin-top:12px">${x.at ? `<button class="btn btn-ghost" onclick="pmwSimpanGanti('${kunci}','${guruId}',true)">🗑️ Hapus</button>` : ""}<button class="btn btn-outline" onclick="_pmwGambar()">Kembali</button><button class="btn btn-accent" style="flex:1" onclick="pmwSimpanGanti('${kunci}','${guruId}')">💾 Simpan</button></div>`);
 }
 async function pmwSimpanGanti(kunci, guruId, hapus) {
-  const key = `${kunci}|${guruId}`, j = JU.daftar.find((x) => x.id === PMW.id);
-  const lama = PMW.ganti[PMW.id]?.[key] || null;
-  const row = hapus ? null : { pengganti: qs("pmw-oleh").value, nama: qs("pmw-oleh").value ? "" : qs("pmw-nama").value.trim() || "Admin", ket: qs("pmw-ket").value.trim(), oleh: STATE.guruNama || "", at: new Date().toISOString() };
-  // semua kelas di sesi itu (mengawas gabungan) ikut digantikan
-  const grup = _pmwBaris(j).find((b) => b.k0 === kunci && b.g === guruId), semuaK = grup ? grup.kunci : [kunci];
-  try {
-    setGlobalLoading(true, "Menyimpan pengganti…");
-    PMW.ganti[PMW.id] = await _kvGabung(_pmwKv(PMW.id), { [key]: row });
-    // Insentif pengganti: pengganti (guru) dicatat hadir lengkap di sesi itu (absen masuk-pulang + jurnal otomatis),
-    // sehingga dihitung di slip gaji seperti mengawas biasa. Guru yang digantikan tetap Alpha (tidak dapat).
-    const hadir = await _kvAmbil("ujian:hadir:" + PMW.id, {}), patch = {};
-    if (lama && lama.pengganti && (!row || row.pengganti !== lama.pengganti))
-      semuaK.forEach((k) => { const h = hadir[`${k}|${lama.pengganti}`]; if (h && h.gantiDari === guruId) patch[`${k}|${lama.pengganti}`] = null; });
-    if (row && row.pengganti) {
-      const [t, sid] = kunci.split("|"), sesi = _juSesiPada(j, t, j.sesi.find((x) => x.id === sid));
-      const mulai = new Date(`${t}T${sesi.mulai}:00+08:00`).toISOString(), selesai = new Date(`${t}T${sesi.selesai}:00+08:00`).toISOString();
-      semuaK.forEach((k) => { const kk = `${k}|${row.pengganti}`; if (!hadir[kk]) patch[kk] = { t: mulai, pulang: selesai, oleh: "Pengganti: " + (STATE.guruNama || ""), manual: "Pengganti " + _juNamaGuru(guruId), gantiDari: guruId, bersyarat: true, manualAt: new Date().toISOString() }; });
-    }
-    if (Object.keys(patch).length) (JU._hadir = JU._hadir || {})[PMW.id] = await _kvGabung("ujian:hadir:" + PMW.id, patch);
-    if (row && row.pengganti && typeof amJurnalOtomatis === "function") for (const k of semuaK) await amJurnalOtomatis(PMW.id, k, row.pengganti);
-    toast(hapus ? "Catatan pengganti dihapus" : row.pengganti ? "Pengganti dicatat · ikut dihitung insentif mengawas" : "Pengganti dicatat", "ok"); _pmwGambar();
-  } catch (e) { toast("Gagal menyimpan: " + (e.message || e), "err"); }
+  const row = hapus ? null : { pengganti: qs("pmw-oleh").value, nama: qs("pmw-oleh").value ? "" : qs("pmw-nama").value.trim() || "Admin", ket: qs("pmw-ket").value.trim() };
+  try { setGlobalLoading(true, "Menyimpan pengganti…"); await pmwCatatGanti(PMW.id, kunci, guruId, row);
+    toast(hapus ? "Catatan pengganti dihapus" : row.pengganti ? "Pengganti dicatat · ikut dihitung insentif mengawas" : "Pengganti dicatat", "ok"); _pmwGambar(); }
+  catch (e) { toast("Gagal menyimpan: " + (e.message || e), "err"); }
   finally { setGlobalLoading(false); }
+}
+// Inti catat pengganti (dipakai di jendela Belum Mengawas & 🛠️ Perbaiki di Riwayat Absen).
+// row = { pengganti: guruId|"", nama, ket } atau null (hapus). Pengganti GURU dicatat hadir lengkap
+// (absen masuk-pulang + jurnal otomatis) → dapat insentif mengawas; guru yang digantikan tetap Alpha.
+async function pmwCatatGanti(jadwalId, kunci, guruId, row) {
+  const key = `${kunci}|${guruId}`, j = JU.daftar.find((x) => x.id === jadwalId); if (!j) throw new Error("Jadwal ujian tidak ditemukan");
+  if (!PMW.ganti[jadwalId]) PMW.ganti[jadwalId] = (await _kvAmbil(_pmwKv(jadwalId), {}).catch(() => ({}))) || {};
+  const lama = PMW.ganti[jadwalId][key] || null;
+  if (row) row = { ...row, oleh: STATE.guruNama || "", at: new Date().toISOString() };
+  const [t, sid] = kunci.split("|");
+  // semua kelas di sesi itu yang diawasi guru ini (mengawas gabungan) ikut digantikan
+  const semuaK = Object.keys(j.slot || {}).filter((k) => k.startsWith(`${t}|${sid}|`) && (j.slot[k].p || []).includes(guruId)); if (!semuaK.includes(kunci)) semuaK.push(kunci);
+  PMW.ganti[jadwalId] = await _kvGabung(_pmwKv(jadwalId), { [key]: row });
+  const hadir = await _kvAmbil("ujian:hadir:" + jadwalId, {}), patch = {};
+  if (lama && lama.pengganti && (!row || row.pengganti !== lama.pengganti))
+    semuaK.forEach((k) => { const h = hadir[`${k}|${lama.pengganti}`]; if (h && h.gantiDari === guruId) patch[`${k}|${lama.pengganti}`] = null; });
+  if (row && row.pengganti) {
+    const sesi = _juSesiPada(j, t, j.sesi.find((x) => x.id === sid));
+    const mulai = new Date(`${t}T${sesi.mulai}:00+08:00`).toISOString(), selesai = new Date(`${t}T${sesi.selesai}:00+08:00`).toISOString();
+    semuaK.forEach((k) => { const kk = `${k}|${row.pengganti}`; if (!hadir[kk]) patch[kk] = { t: mulai, pulang: selesai, oleh: "Pengganti: " + (STATE.guruNama || ""), manual: "Pengganti " + _juNamaGuru(guruId), gantiDari: guruId, bersyarat: true, manualAt: new Date().toISOString() }; });
+  }
+  if (Object.keys(patch).length) (JU._hadir = JU._hadir || {})[jadwalId] = await _kvGabung("ujian:hadir:" + jadwalId, patch);
+  if (row && row.pengganti && typeof amJurnalOtomatis === "function") for (const k of semuaK) await amJurnalOtomatis(jadwalId, k, row.pengganti);
+  return PMW.ganti[jadwalId];
 }
 function pmwSalinWa() {
   const j = JU.daftar.find((x) => x.id === PMW.id), L = _pmwBaris(j).filter((b) => b.st === "alpha");

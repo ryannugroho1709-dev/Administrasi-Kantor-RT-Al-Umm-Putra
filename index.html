@@ -8569,12 +8569,14 @@ async function renderRiwayatAbsen(pakaiCache) {
     }).join("") : `<div class="card">${kosongFilter}</div>`}
       ${isAdmin() ? `<div class="ra-aksi-hp">
         ${jmlLupa ? `<button class="btn btn-ghost" onclick="bukaPerbaikanBeberapa()">🛠️ Bantu Lupa Pulang/Jurnal (${jmlLupa})</button>` : ""}
+        ${isAdmin() && !bulkMode && typeof _amLupaDaftar === "function" && _amLupaDaftar().length ? `<button class="btn btn-ghost" title="Pengawas ujian yang sudah absen masuk tapi lupa jurnal / absen pulang" onclick="amBantuLupaSekaligus()">⚡ Bantu Lupa Mengawas (${_amLupaDaftar().length})</button>` : ""}
         <button class="btn btn-outline" onclick="toggleRiwayatBulkMode()">🗑️ Pilih &amp; hapus</button>
       </div>` : ""}
     </div>`;
     const tombolDisiplin = `<div style="display:flex;justify-content:flex-end;margin:0 0 8px;"><button class="btn btn-ghost" style="padding:6px 12px;font-size:11px;" onclick="bukaKedisiplinan()">📊 ${isAdmin() ? "Kedisiplinan & Rekap Pekanan" : "Skor Kedisiplinan Saya"}</button></div>`;
     target.innerHTML = tombolDisiplin + htmlChip + kartuHp + `<div class="card${bulkMode ? "" : " desktop-only-table"}" style="overflow-x:auto;">
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px;">
+        ${isAdmin() && !bulkMode && typeof _amLupaDaftar === "function" && _amLupaDaftar().length ? `<button class="btn btn-ghost" style="padding:6px 12px;font-size:11px;" title="Pengawas ujian yang sudah absen masuk tapi lupa jurnal / absen pulang" onclick="amBantuLupaSekaligus()">⚡ Bantu Lupa Mengawas (${_amLupaDaftar().length})</button>` : ""}
         ${isAdmin() && !bulkMode && jmlLupa ? `<button class="btn btn-ghost" style="padding:6px 12px;font-size:11px;" title="Khusus guru yang SUDAH absen masuk tapi lupa absen pulang / lupa isi jurnal" onclick="bukaPerbaikanBeberapa()">🛠️ Bantu Lupa Pulang/Jurnal (${jmlLupa})</button>` : ""}
         ${isAdmin() && bulkMode ? `
           <button class="btn btn-outline" style="padding:6px 12px;font-size:11px;" onclick="toggleRiwayatBulkMode()">✕ Batal</button>
@@ -8582,13 +8584,13 @@ async function renderRiwayatAbsen(pakaiCache) {
         ` : isAdmin() ? `<button class="btn btn-outline" style="padding:6px 12px;font-size:11px;" title="Pilih untuk dihapus" onclick="toggleRiwayatBulkMode()">🗑️</button>` : ""}
       </div>
       ${tampil.length ? `<table class="simple-table table-wrap" style="table-layout:fixed;width:100%;min-width:627px;">
-      <colgroup><col style="width:32px;"/><col style="width:85px;"/><col style="width:110px;"/><col style="width:90px;"/><col style="width:60px;"/><col style="width:55px;"/><col style="width:55px;"/><col style="width:140px;"/></colgroup>
+      <colgroup><col style="width:32px;"/><col style="width:104px;"/><col style="width:110px;"/><col style="width:90px;"/><col style="width:60px;"/><col style="width:55px;"/><col style="width:55px;"/><col style="width:140px;"/></colgroup>
       <thead><tr>
         <th class="sticky-col-1" style="text-align:center;">${bulkMode ? `<input type="checkbox" id="ra-pilih-semua" onchange="riwayatAbsenTogglePilihSemua(this)"/>` : "#"}</th>
         <th class="sticky-col-2" style="left:32px;" data-i18n="tanggal">Tanggal</th><th data-i18n="guru">Guru</th><th data-i18n="mapel">Mapel</th><th data-i18n="kelas">Kelas</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead>
       <tbody>${tampil.map((r, i) => `<tr${r._virtual ? ` title="${t("belumPernahDiabsenKeterangan")}"` : ""}>
         <td class="sticky-col-1" style="text-align:center;color:var(--text-secondary);font-size:11px;">${bulkMode ? `<input type="checkbox" class="ra-pilih-baris" value="${r.id}"${r._virtual ? ` data-virtual="1"` : ""}/>` : (i + 1)}</td>
-        <td class="sticky-col-2" style="left:32px;white-space:nowrap;">${_tglHari(r.tanggal)}</td><td>${escapeHtml(r.guru?.nama || "-")}</td><td>${escapeHtml(r.mapel?.nama_mapel || "-")}</td><td>${escapeHtml(r.kelas?.nama_kelas || "-")}</td>
+        <td class="sticky-col-2" style="left:32px;white-space:nowrap;">${_tglHari(r.tanggal)}${r.jadwal_pelajaran?.jam_mulai ? `<span class="ra-jam-sesi">🕒 ${String(r.jadwal_pelajaran.jam_mulai).slice(0, 5)}–${String(r.jadwal_pelajaran.jam_selesai || "").slice(0, 5)}</span>` : ""}</td><td>${escapeHtml(r.guru?.nama || "-")}</td><td>${escapeHtml(r.mapel?.nama_mapel || "-")}</td><td>${escapeHtml(r.kelas?.nama_kelas || "-")}</td>
         <td>${formatJam(r.jam_masuk)}</td><td>${formatJam(r.jam_pulang)}</td>
         <td><div class="ra-status">${aksiBaris(r)}</div></td>
       </tr>`).join("")}</tbody>
@@ -16397,9 +16399,9 @@ async function handleImportSiswa(evt) {
 <script src="src/rapi-soal.js?v=1"></script>
 <script src="src/soal-word.js?v=19"></script>
 <script src="src/jurnal-mengawas.js?v=5"></script>
-<script src="src/absen-mengawas.js?v=6"></script>
+<script src="src/absen-mengawas.js?v=7"></script>
 <script src="src/izin-mengawas.js?v=1"></script>
-<script src="src/pantau-mengawas.js?v=2"></script>
+<script src="src/pantau-mengawas.js?v=3"></script>
 <script src="src/jaga-gulir.js?v=2"></script>
 <script src="src/insentif-rapi.js?v=8"></script>
 <script src="src/insentif-struktur.js?v=18"></script>
