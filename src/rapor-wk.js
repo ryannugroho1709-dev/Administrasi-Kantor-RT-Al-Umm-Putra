@@ -83,7 +83,7 @@ function _rwkGambar() {
           <small>Wali kelas: <b>${wali ? escapeHtml(wali.nama) : `<span style="color:var(--bad)">${t("belumAdaWaliKelas")}</span>`}</b> · ${semuaLengkap}/${siswaList.length} rapor lengkap
           ${isAdmin() ? ` · <a href="#" onclick="bukaGantiWaliKelas('${kelasId}');return false;">ganti</a>` : ""}</small></div></div>
       <div class="rwk-aksi">
-        <button class="btn btn-sm rwk-b-emas" onclick="bukaPantauNilai('rw')">📋 Pantau Kelengkapan Nilai</button><button class="btn btn-sm rwk-b-ungu" onclick="bukaEkskulMassal('rw')">👥 Ekskul banyak santri</button>
+        <button class="btn btn-sm rwk-b-ungu" onclick="bukaEkskulMassal('rw')">👥 Ekskul banyak santri</button>
         ${_rwkBolehAtur() ? `<button class="btn btn-sm rwk-b-emas" onclick="bukaPengaturanPenilaian()">⚖️ Bobot & KKM</button><button class="btn btn-sm rwk-b-emas" onclick="bukaSusunanRapor(_rsPaket(kelasObj?.nama_kelas))">🧾 Susunan Rapor</button>` : ""}
         <button class="btn btn-sm rwk-b-hijau" onclick="eksporRaporKelas()">📄 Ekspor Word</button>
       </div>
