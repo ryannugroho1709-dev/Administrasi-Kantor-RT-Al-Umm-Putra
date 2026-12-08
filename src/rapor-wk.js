@@ -47,7 +47,8 @@ renderRaporWaliKelas = async function () {
       apiGetEkstrakurikulerKelas(siswaIds, semester, tahun),
       apiGetCatatanKelas(siswaIds, semester, tahun),
     ]);
-    RAPOR_WK_CACHE = { kelasId, semester, tahun, siswaList, nilaiSemua, ekskulSemua, catatanSemua, kelasObj };
+    const susunan = typeof rsSiapkan === "function" ? await rsSiapkan(kelasObj, nilaiSemua).catch(() => null) : null; // urutan = susunan rapor
+    RAPOR_WK_CACHE = { kelasId, semester, tahun, siswaList, nilaiSemua, ekskulSemua, catatanSemua, kelasObj, susunan };
     _rwkGambar();
   } catch (e) { console.error(e); target.innerHTML = `<div class="card empty-state">Gagal memuat data rapor kelas.</div>`; }
 };
@@ -82,7 +83,7 @@ function _rwkGambar() {
           <small>Wali kelas: <b>${wali ? escapeHtml(wali.nama) : `<span style="color:var(--bad)">${t("belumAdaWaliKelas")}</span>`}</b> · ${semuaLengkap}/${siswaList.length} rapor lengkap
           ${isAdmin() ? ` · <a href="#" onclick="bukaGantiWaliKelas('${kelasId}');return false;">ganti</a>` : ""}</small></div></div>
       <div class="rwk-aksi">
-        <button class="btn btn-sm rwk-b-ungu" onclick="bukaEkskulMassal('rw')">👥 Ekskul banyak santri</button>
+        <button class="btn btn-sm rwk-b-emas" onclick="bukaPantauNilai('rw')">📋 Pantau Kelengkapan Nilai</button><button class="btn btn-sm rwk-b-ungu" onclick="bukaEkskulMassal('rw')">👥 Ekskul banyak santri</button>
         ${_rwkBolehAtur() ? `<button class="btn btn-sm rwk-b-emas" onclick="bukaPengaturanPenilaian()">⚖️ Bobot & KKM</button><button class="btn btn-sm rwk-b-emas" onclick="bukaSusunanRapor(_rsPaket(kelasObj?.nama_kelas))">🧾 Susunan Rapor</button>` : ""}
         <button class="btn btn-sm rwk-b-hijau" onclick="eksporRaporKelas()">📄 Ekspor Word</button>
       </div>
@@ -100,9 +101,7 @@ function _rwkGambar() {
 
       <div class="rwk-judul">📚 Nilai mapel <small>(diisi guru mapel di menu Input Nilai)</small></div>
       <table class="simple-table"><thead><tr><th>Mapel</th><th style="width:60px">KKM</th><th style="width:70px">Nilai</th><th>Capaian</th></tr></thead>
-        <tbody>${nilaiBerGuru.map((n) => { const na = hitungNilaiAkhir(n); const kkm = typeof kkmMapel === "function" ? kkmMapel({ ...(n.mapel || {}), id: n.mapel_id }, n.kelas_id) : (n.mapel?.kkm ?? 70), v = na ? na.nilaiAkhir : null;
-          return `<tr><td>${escapeHtml(n.mapel?.nama_mapel)}</td><td style="text-align:center">${kkm}</td><td style="text-align:center"><b class="${v == null ? "" : v >= kkm ? "rwk-tuntas" : "rwk-belum"}">${v ?? "-"}</b></td><td>${escapeHtml(n.capaian_pembelajaran || "-")}</td></tr>`; }).join("")
-          || `<tr><td colspan="4" style="text-align:center;color:var(--text-secondary)">Belum ada nilai untuk semester ini.</td></tr>`}</tbody></table>
+        <tbody>${_rwkBarisNilai(c, st)}</tbody></table>
 
       ${mapelTanpaGuru.length ? `<div class="rwk-judul">✍️ Mapel yang diisi wali kelas</div>
       <table class="simple-table"><thead><tr><th>Mapel</th><th style="width:80px">Nilai</th><th>Capaian</th><th style="width:44px"></th></tr></thead>
@@ -322,3 +321,18 @@ function _ppTotal() {
 }
 // tombol lama "⚖️ Bobot" di Input Nilai diarahkan ke pengaturan gabungan ini
 bukaModalBobotNilai = bukaPengaturanPenilaian;
+
+// Nilai mapel sesuai URUTAN RAPOR (Susunan Rapor); mapel yang belum dinilai tetap tampil "Belum"
+function _rwkBarisNilai(c, st) {
+  const kkmDari = (id) => { const m = (LOOKUP.mapel || []).find((x) => x.id === id) || {}; return typeof kkmMapel === "function" ? kkmMapel(m, c.kelasId) : (m.kkm ?? 70); };
+  const baris = (nama, v, kkm, cp) => `<tr><td>${escapeHtml(nama)}</td><td style="text-align:center">${kkm ?? "-"}</td><td style="text-align:center">${v == null ? '<span class="badge badge-gray">Belum</span>' : `<b class="${kkm != null && v < kkm ? "rwk-belum" : "rwk-tuntas"}">${v}</b>`}</td><td>${escapeHtml(cp || "-")}</td></tr>`;
+  if (c.susunan && typeof rsBaris === "function") {
+    const b = rsBaris(c.susunan, st.nilai), src = c.susunan.baris;
+    const kk = (i) => { const id = String((src[i].src || [])[0] || "").split("::")[0]; return id ? kkmDari(id) : null; };
+    const iu = src.map((x, i) => i).filter((i) => src[i].g !== "p"), ip = src.map((x, i) => i).filter((i) => src[i].g === "p");
+    const tulis = (L, idx) => L.map((x, j) => baris(x.nama, x.na != null && x.na > 0 ? x.na : null, kk(idx[j]), x.cp)).join("");
+    return tulis(b.u, iu) + (b.p.length ? `<tr><td colspan="4" style="background:var(--surface-2,#F1F5F9);font-weight:700;font-size:12px">Muatan Pemberdayaan dan Keterampilan</td></tr>` + tulis(b.p, ip) : "");
+  }
+  const L = st.nilai.filter((n) => !n.mapel?.tanpa_guru).sort((a, b) => String(a.mapel?.nama_mapel).localeCompare(String(b.mapel?.nama_mapel), "id"));
+  return L.map((n) => baris(n.mapel?.nama_mapel, hitungNilaiAkhir(n)?.nilaiAkhir ?? null, kkmDari(n.mapel_id), n.capaian_pembelajaran)).join("") || `<tr><td colspan="4" style="text-align:center;color:var(--text-secondary)">Belum ada nilai untuk semester ini.</td></tr>`;
+}

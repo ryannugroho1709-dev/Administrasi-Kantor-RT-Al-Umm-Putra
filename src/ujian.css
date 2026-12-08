@@ -649,6 +649,7 @@ input.nt-baru{animation:ntKedip 1.2s ease 3;box-shadow:0 0 0 2px #22c55e inset}
   .uj-item>.uj-aksi>.btn{width:100%;justify-content:center;margin:0;padding:8px 4px;font-size:12px;white-space:nowrap}
   .uj-item>.uj-aksi>.btn-accent{grid-column:1 / -1;padding:9px}
   .uj-item>.uj-aksi>.uj-kunci-lain{grid-column:span 2;align-self:center;font-size:11.5px}
+  .uj-item>.uj-aksi>.uj-b-papan,.uj-item>.uj-aksi>.btn[onclick^="ujSaklar"],.uj-item>.uj-aksi>.btn[onclick^="ujLihatUbah"]{grid-column:1 / -1;white-space:normal;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
 }
 /* ── Kartu Jadwal Ujian bisa dilipat ── */
 .lipat-siap>.ju2-kolom-h{cursor:pointer;user-select:none;position:relative;padding-right:40px}
