@@ -42,19 +42,32 @@ ${jendela([404, 422, 470, 488], 160, 16, 10, "#0F766E")}
 <rect x="60" y="52" width="40" height="28"/><path d="M62 54 Q80 34 98 54Z"/><rect x="200" y="52" width="40" height="28"/><path d="M202 54 Q220 34 238 54Z"/>
 <rect x="100" y="42" width="100" height="38"/><path d="M106 44 Q106 10 150 4 Q194 10 194 44Z"/><rect x="149" y="-4" width="2" height="10"/>
 </g></svg>`;
-  return { masjid: url(masjid), siluet: url(siluet) };
+  // motif bintang segi delapan (geometri Islami), garis putih — dipakai transparan di kepala kartu
+  const motif = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><g fill="none" stroke="#fff" stroke-width="1.1"><rect x="21" y="21" width="22" height="22"/><rect x="21" y="21" width="22" height="22" transform="rotate(45 32 32)"/><circle cx="32" cy="32" r="5"/><path d="M0 0L11 11M64 0L53 11M0 64L11 53M64 64L53 53M32 0v5M32 64v-5M0 32h5M64 32h-5"/></g></svg>`;
+  return { masjid: url(masjid), siluet: url(siluet), motif: url(motif) };
 })();
 
 (function () {
+  // Foto asli pondok (Gedung Asrama, dikecilkan ±67 KB) + motif bintang + kaligrafi (huruf Amiri)
+  const FOTO = 'url("assets/foto/gedung-asrama.jpg")';
   const css = `
-.raf{min-height:150px;align-items:flex-end;background:${ILUS.masjid} right bottom/auto 100% no-repeat,linear-gradient(90deg,#064E3B 0%,#065F46 38%,rgba(6,95,70,.55) 62%,rgba(6,95,70,0) 80%),linear-gradient(180deg,#0D9488 0%,#10B981 70%,#6EE7B7 100%)!important}
-.raf::before{display:none}
-.raf-judul{align-self:flex-start}
-.raf-isi{flex:0 1 560px;margin-right:clamp(0px,24vw,300px)}
-.rat-kepala,.rkx-kepala{position:relative;overflow:hidden;background:${ILUS.siluet} right 12px bottom/auto 82% no-repeat,linear-gradient(135deg,#064E3B,#0F766E 65%,#B7791F 150%)!important}
-.rat-kepala{padding-right:150px}.rkx-kepala{padding-bottom:22px}
-.rat-kepala{background-blend-mode:soft-light,normal}.rkx-kepala{background-blend-mode:soft-light,normal}
-@media(max-width:900px){.raf-isi{margin-right:0;flex-basis:100%}.raf{display:block!important;min-height:0!important;padding-top:112px!important;background:${ILUS.masjid} right top/auto 120px no-repeat,linear-gradient(180deg,rgba(6,78,59,0) 0,rgba(6,78,59,0) 80px,#065F46 150px),linear-gradient(180deg,#0D9488,#10B981 60%,#065F46)!important}
- .raf-judul{position:absolute;top:16px;left:16px;max-width:42%}.raf-ikon{display:none!important}.raf-judul b{font-size:18px!important;line-height:1.15}.raf-kolom+.raf-kolom{margin-top:10px}.raf-judul small{display:block!important;margin-top:4px;font-size:11px}.rat-kepala{padding-right:16px}}`;
+.raf{min-height:160px;align-items:flex-end;background:linear-gradient(90deg,#053B2F 0%,#065F46 34%,rgba(6,95,70,.6) 56%,rgba(6,95,70,0) 78%),${FOTO} right center/auto 100% no-repeat,#065F46!important}
+.raf::before{display:block!important;inset:0;width:auto;height:auto;border-radius:0;background:${ILUS.motif} left top/56px;opacity:.08;-webkit-mask-image:linear-gradient(90deg,#000 40%,transparent 70%);mask-image:linear-gradient(90deg,#000 40%,transparent 70%)}
+.raf>*{position:relative}
+.raf{flex-direction:column;align-items:flex-start!important}.raf-judul{align-self:flex-start;flex:0 0 auto!important}
+.raf-isi{flex:0 0 auto!important;width:min(560px,56%)}
+.rat-kepala,.rkx-kepala,.dash-hero{position:relative;overflow:hidden}
+.rat-kepala::before,.rkx-kepala::before,.dash-hero::before{content:"";position:absolute;inset:0;background:${ILUS.motif} center/56px;opacity:.08;pointer-events:none}
+.dash-hero::before{opacity:.06}
+.rat-kepala::after,.rkx-kepala::after{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:"Amiri",serif;font-size:40px;line-height:1;color:#fff;opacity:.17;pointer-events:none;white-space:nowrap}
+.rat-kepala::after{content:"اَلْوَقْتُ كَالسَّيْفِ"}.rkx-kepala::after{content:"اَلِاسْتِقَامَةُ";left:auto;right:18px;top:auto;bottom:6px;transform:none;font-size:34px}
+.rat-kepala>*,.rkx-kepala>*,.dash-hero>*{position:relative;z-index:1}
+.dash-hero>.dash-hero-deco{position:absolute}
+@media(max-width:900px){.raf-isi{width:100%}
+ .raf{display:block!important;min-height:0!important;padding-top:150px!important;background:linear-gradient(180deg,rgba(5,59,47,0) 0,rgba(5,59,47,.2) 80px,#065F46 155px),${FOTO} center top/100% auto no-repeat,#065F46!important}
+ .raf::before{-webkit-mask-image:linear-gradient(180deg,transparent 130px,#000 190px);mask-image:linear-gradient(180deg,transparent 130px,#000 190px)}
+ .raf-judul{position:absolute!important;top:12px;left:12px;max-width:72%;background:rgba(5,59,47,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:8px 12px;border-radius:14px}
+ .raf-ikon{display:none!important}.raf-judul b{font-size:16px!important}.raf-judul small{display:block!important;font-size:10.5px}
+ .raf-kolom+.raf-kolom{margin-top:10px}.rat-kepala::after{font-size:28px;opacity:.12}}`;
   const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
 })();
