@@ -97,3 +97,34 @@ function ktgPanduan() {
 @media(max-width:640px){.ktg-kepala{flex-wrap:wrap}.ktg-aksi .btn{flex:1 1 100%;text-align:center}}`;
   const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
 })();
+
+// ── Pembaruan langsung: catatan dari Telegram muncul tanpa refresh ──
+// Bot mengirim sinyal "kas-pa" (Supabase Realtime broadcast) setiap mencatat/membatalkan.
+// Cadangan: saat aplikasi dibuka lagi (pindah dari Telegram) daftar kas dimuat ulang diam-diam.
+const _ktgTampil = () => { const r = qs("kas-root"); return !!(r && r.offsetParent !== null && KAS.siap); };
+let _ktgMuatTerakhir = 0, _ktgSedangMuat = false;
+async function _ktgMuatUlang(pesan) {
+  if (!_ktgTampil() || _ktgSedangMuat) return;
+  const fokus = document.activeElement;
+  if (fokus && qs("kas-root").contains(fokus) && /INPUT|TEXTAREA|SELECT/.test(fokus.tagName) && !pesan) return; // jangan ganggu yang sedang mengetik
+  _ktgSedangMuat = true;
+  try {
+    const sebelum = KAS.semua.length, akhirLama = KAS.semua[0]?.id;
+    await kasMuatTransaksi(); _ktgMuatTerakhir = Date.now();
+    if (KAS.semua.length !== sebelum || KAS.semua[0]?.id !== akhirLama || pesan) {
+      const y = window.scrollY; renderKas(); window.scrollTo(0, y);
+      if (pesan) toast(pesan, "info");
+    }
+  } catch (e) { /* diam: dicoba lagi nanti */ } finally { _ktgSedangMuat = false; }
+}
+function _ktgPantau() {
+  if (KTG.kanal || !_ktgRuangOk() || typeof supaSemua === "undefined") return;
+  try { KTG.kanal = supaSemua.channel("kas-pa").on("broadcast", { event: "berubah" }, () => setTimeout(() => _ktgMuatUlang("📲 Kas diperbarui dari Telegram"), 400)).subscribe(); } catch (e) { KTG.kanal = null; }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - _ktgMuatTerakhir > 15000) _ktgMuatUlang(); });
+window.addEventListener("focus", () => { if (Date.now() - _ktgMuatTerakhir > 15000) _ktgMuatUlang(); });
+(function () {
+  if (typeof renderKasInit !== "function") return;
+  const asli = renderKasInit;
+  renderKasInit = async function () { _ktgPantau(); const h = await asli.apply(this, arguments); _ktgMuatTerakhir = Date.now(); return h; };
+})();

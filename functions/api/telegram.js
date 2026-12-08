@@ -171,7 +171,12 @@ async function saldoAkun(akun) {
   }
   return saldo;
 }
+// Beri tahu aplikasi yang sedang membuka Kas supaya langsung menampilkan perubahan (Supabase Realtime broadcast)
+async function siarkan() {
+  try { await fetch(`${SB}/realtime/v1/api/broadcast`, { method: "POST", headers: { apikey: ANON, Authorization: "Bearer " + ANON, "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ topic: "kas-pa", event: "berubah", payload: { t: Date.now() } }] }) }); } catch (e) { /* aplikasi tetap memuat ulang saat dibuka */ }
+}
 async function laporCatat(env, chat, rows, m, judul) {
+  await siarkan();
   const kat = (id) => m.kategori.find((k) => k.id === id);
   const akunIds = [...new Set(rows.map((r) => r.akun_id))];
   const saldo = await Promise.all(akunIds.map(async (id) => { const a = m.akun.find((x) => x.id === id); return `${esc(a.nama)}: <b>${rp(await saldoAkun(a))}</b>`; }));
@@ -310,6 +315,7 @@ async function prosesTombol(env, q) {
     if (aksi === "b") {
       await sb(`kas_transaksi?id=in.${ids}`, { method: "PATCH", body: JSON.stringify({ dihapus: true, diubah_at: new Date().toISOString() }) });
       await kvGabung({ ["b:" + kunci]: null });
+      await siarkan();
       await ubahPesan("↩️ DIBATALKAN — catatan di atas sudah dihapus dari aplikasi.");
       return jawab("Dibatalkan");
     }
