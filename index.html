@@ -47,7 +47,7 @@
 <link rel="stylesheet" href="src/sop.css?v=5">
 <link rel="stylesheet" href="src/cari-fitur.css?v=1">
 <link rel="stylesheet" href="src/kosp.css?v=3">
-<link rel="stylesheet" href="src/kas.css?v=6">
+<link rel="stylesheet" href="src/kas.css?v=8">
 <link rel="stylesheet" href="src/hp.css?v=3">
 <link rel="stylesheet" href="src/kuliah.css?v=6">
 <link rel="stylesheet" href="src/modul-baca.css?v=11">
@@ -1850,13 +1850,6 @@ table.bop-table tfoot td{font-weight:800;background:var(--surface2);}
               <select id="rw-semester" class="input" onchange="renderRaporWaliKelas()"><option>Ganjil</option><option selected>Genap</option></select>
             </div>
             <div><label class="form-label" data-i18n="tahunAjaran">Tahun Ajaran</label><input id="rw-tahun" class="input" value="2025/2026" onchange="renderRaporWaliKelas()"/></div>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-ghost" style="font-size:11px;" onclick="bukaEkskulMassal('rw')">🏃 Isi Ekskul Santri</button>
-            <button class="btn btn-accent" style="font-size:11px;" onclick="bukaCetakRapor('rw')">🖨️ Cetak Rapor</button>
-            <button class="btn btn-ghost" style="font-size:11px;" onclick="bukaPeringkatKelas('rw')">🏆 Peringkat Kelas</button>
-            <button class="btn btn-ghost pk-tombol" style="font-size:11px;display:none" onclick="bukaKelengkapanNilai('rw')">📋 Pantau Kelengkapan</button>
-            <button class="btn btn-outline" onclick="openPengaturanRapor()" data-i18n="tempatTerbit">Tempat/Tanggal Terbit</button>
           </div>
         </div>
         <div id="rapor-walikelas-content"></div>
@@ -16376,7 +16369,7 @@ async function handleImportSiswa(evt) {
 }
 </script>
 <script src="src/kas.js?v=4"></script>
-<script src="src/kas-banyak.js?v=1"></script>
+<script src="src/kas-banyak.js?v=2"></script>
 <script src="src/bop-data.js?v=2"></script>
 <script src="src/kontak-google.js?v=1"></script>
 <script src="src/kuliah.js?v=22"></script>
@@ -16387,7 +16380,7 @@ async function handleImportSiswa(evt) {
 <script src="src/modul-peta.js?v=1"></script>
 <script src="src/jurnal-ekspor.js?v=4"></script>
 <script src="src/rapor-wk.js?v=8"></script>
-<script src="src/pantau-nilai.js?v=1"></script>
+<script src="src/pantau-nilai.js?v=2"></script>
 <script src="src/rapor-susunan.js?v=2"></script>
 <script src="src/ekskul-wk.js?v=3"></script>
 <script src="src/rapor-cetak.js?v=4"></script>
@@ -16397,7 +16390,7 @@ async function handleImportSiswa(evt) {
 <script src="src/ppdb.js?v=5"></script>
 <script src="src/nama-arab.js?v=2"></script>
 <script src="src/rekap-hadir-cetak.js?v=1"></script>
-<script src="src/kelengkapan-nilai.js?v=3"></script>
+<script src="src/kelengkapan-nilai.js?v=4"></script>
 <script src="src/pengumuman.js?v=5"></script>
 <script src="src/pengumuman-isi.js?v=1"></script>
 <script src="src/kesimpulan.js?v=4"></script>
@@ -16423,7 +16416,7 @@ async function handleImportSiswa(evt) {
 <script src="src/jurnal-mengawas.js?v=5"></script>
 <script src="src/absen-mengawas.js?v=9"></script>
 <script src="src/ilustrasi.js?v=4"></script>
-<script src="src/rapor-wkx.js?v=1"></script>
+<script src="src/rapor-wkx.js?v=2"></script>
 <script src="src/izin-mengawas.js?v=1"></script>
 <script src="src/pantau-mengawas.js?v=3"></script>
 <script src="src/jaga-gulir.js?v=2"></script>

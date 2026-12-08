@@ -260,7 +260,6 @@ async function rwxOtomatisKosong() {
   const FOTO = 'url("assets/foto/bagi-rapor.jpg")';
   const css = `
 #page-rapor-walikelas>.card:first-child{border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,#4F46E5 6%,var(--surface,#fff)),var(--surface,#fff));box-shadow:0 10px 26px -20px rgba(30,27,75,.5)}
-#page-rapor-walikelas>.card:first-child>div:last-child{display:none}
 .rwx{--u:#4F46E5;--u2:#7C3AED;--c:#06B6D4}
 .rwx-hero{position:relative;overflow:hidden;border-radius:24px;padding:20px 22px;color:#fff;display:grid;grid-template-columns:1fr auto;gap:16px 20px;align-items:center;margin-bottom:12px;
   background:linear-gradient(100deg,rgba(30,27,75,.97) 0%,rgba(49,46,129,.9) 40%,rgba(79,70,229,.6) 75%,rgba(6,182,212,.45) 100%),${FOTO} center 30%/cover no-repeat,#312E81;box-shadow:0 22px 44px -26px rgba(30,27,75,.9),inset 0 1px 0 rgba(255,255,255,.2)}

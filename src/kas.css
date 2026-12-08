@@ -349,3 +349,23 @@ button.bx-k{cursor:pointer}button.bx-k:hover{background:rgba(255,255,255,.1)}
   .bx-rumus-baris output{grid-column:1/-1;font-size:15px}
   .bx-lipat .bx-rumus-baris{grid-template-columns:1fr}
 }
+/* Catat Banyak — tanggal chip, saran saldo, kotak baca gambar */
+.kb-tgl{position:relative;display:flex;align-items:center;justify-content:center;height:36px;padding:0 8px;border-radius:10px;border:1px solid var(--border-soft,#e3e8ef);background:var(--input-bg,var(--card-bg,#fff));font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer;overflow:hidden}
+.kb-tgl input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.kb-tgl.ikut span{opacity:.6}
+.kb-saran{border:0;border-radius:99px;padding:3px 10px;font-size:10.5px;font-weight:800;cursor:pointer;background:#16a34a;color:#fff}
+.kb-saran.abu{background:var(--surface-2,#f1f5f9);color:var(--text-secondary);border:1px solid var(--border-soft,#e3e8ef)}
+.kb-lewat{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;font-size:12px}
+.kb-lewat details{background:var(--surface-2,#f1f5f9);border-radius:12px;padding:7px 11px}.kb-lewat summary{cursor:pointer;font-weight:700;color:var(--text-secondary)}
+.kb-lewat ul{margin:6px 0 2px 16px;padding:0;color:var(--text-secondary);line-height:1.5}
+.kb-lewat .kb-saran.abu{align-self:flex-start;padding:5px 12px;font-size:11.5px}
+.kb-ocr{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.45);backdrop-filter:blur(3px);padding:16px}
+.kb-ocr-kotak{width:min(360px,100%);background:var(--card-bg,#fff);border-radius:22px;padding:22px 20px 16px;text-align:center;box-shadow:0 24px 60px rgba(2,8,23,.35);display:flex;flex-direction:column;gap:6px;align-items:center}
+.kb-ocr-ikon{font-size:34px;animation:kbOcrDenyut 1.4s ease-in-out infinite}
+@keyframes kbOcrDenyut{50%{transform:scale(1.12)}}
+.kb-ocr-kotak b{font-size:15px}.kb-ocr-kotak small{font-size:11.5px;color:var(--text-secondary);min-height:14px}
+.kb-ocr-bar{width:100%;height:10px;border-radius:99px;background:var(--surface-2,#eef2f7);overflow:hidden;margin-top:6px}
+.kb-ocr-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#7c3aed,#22c55e);transition:width .3s}
+.kb-ocr-pct{font-size:12px;font-weight:800;color:var(--text-secondary);min-height:16px}
+.kb-ocr-kotak .btn{margin-top:4px;min-width:120px}
+#kb-setuju[hidden],.kb [hidden]{display:none!important}

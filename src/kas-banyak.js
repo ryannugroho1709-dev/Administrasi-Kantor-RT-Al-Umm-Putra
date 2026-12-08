@@ -29,7 +29,7 @@ function bukaCatatBanyakKas() {
   </div>`, { lebar: true });
 }
 function kbTampilTempel() { qs("kb-tempel").hidden = false; setTimeout(() => qs("kb-teks")?.focus(), 30); }
-function kbMulaiKosong() { kbSiapkan([], null, "manual"); for (let i = 0; i < 5; i++) kbTambahBaris(true); kbGambar(); }
+function kbMulaiKosong() { KB.lewat = []; KB.teksOcr = null; kbSiapkan([], null, "manual"); for (let i = 0; i < 5; i++) kbTambahBaris(true); kbGambar(); }
 
 // ── PEMBACA TEKS ────────────────────────────────────────────
 const _KB_BULAN_RE = Object.keys(_KAS_BULAN_TEKS).sort((a, b) => b.length - a.length).join("|");
@@ -74,12 +74,22 @@ function _kbUraiBaris(baris, ctx) {
   if (mq && toks.length) { qty = +mq[1] || 1; kali = !!mq[2] || /[x×@]\s*$/.test(uraian); uraian = uraian.slice(0, mq.index).trim(); }
   uraian = uraian.replace(/\s*(rp\.?|[-–|:@x×])\s*$/i, "").replace(/^[-–|:]\s*/, "").trim();
   if (/^[\d\s.,\-–]*$/.test(uraian)) uraian = ""; // sisa nomor urut saja = baris kosong
+  // kolom Kategori yang ikut terbaca di ujung uraian (tabel laporan) → dipakai untuk menebak kategori
+  let teksKategori = "";
+  for (const k of [...(KAS.kategori || [])].sort((x, y) => (y.nama || "").length - (x.nama || "").length)) {
+    const n = String(k.nama || "").trim(); if (n.length < 3) continue;
+    if (uraian.length > n.length + 2 && uraian.toLowerCase().endsWith(" " + n.toLowerCase())) { teksKategori = n; uraian = uraian.slice(0, -n.length).trim(); break; }
+  }
   const A = toks.map((x) => x.n).filter((n) => n !== 0 || toks.length === 1);
-  if (!uraian && !A.length) return null;
+  if (!A.length || (uraian.match(/[a-z]/gi) || []).length < 2 && A.length < 2) { if (uraian || A.length) (ctx.lewat = ctx.lewat || []).push(String(baris).trim()); return null; } // judul, periode, nama lembaga, sisa coretan
+  if (/^(laporan|periode|bulan|rumah tahfi|pkbm|yayasan|bendahara|mengetahui|kepala)\b/i.test(uraian) && A.length < 2) { (ctx.lewat = ctx.lewat || []).push(String(baris).trim()); return null; }
   if (!uraian && A.length <= 1) return null; // baris kosong yang hanya berisi saldo
   let nominal = 0, harga = 0, saldo = null;
   const p = ctx.saldoKini;
-  if (A.length >= 3) { harga = Math.abs(A[0]); nominal = Math.abs(A[A.length - 2]); saldo = A[A.length - 1]; }
+  if (A.length >= 3) {
+    harga = Math.abs(A[0]); nominal = Math.abs(A[A.length - 2]); saldo = A[A.length - 1];
+    if (p != null && p + nominal !== saldo && p - nominal !== saldo) { const c = A.slice(0, -1).find((x) => p + Math.abs(x) === saldo || p - Math.abs(x) === saldo); if (c != null) nominal = Math.abs(c); }
+  }
   else if (A.length === 2) {
     const [a, b] = A;
     if (qty > 1 && Math.abs(a) * qty === Math.abs(b)) { harga = Math.abs(a); nominal = Math.abs(b); }
@@ -97,7 +107,7 @@ function _kbUraiBaris(baris, ctx) {
   const tgl = tanggal || ctx.tglKini || ctx.tglBawaan;
   if (saldo != null) ctx.saldoKini = saldo; else if (p != null) ctx.saldoKini = p + (jenis === "masuk" ? nominal : -nominal);
   const rinci = qty > 1 && harga ? ` (${qty} × Rp ${formatRibuan(harga)})` : qty > 1 ? ` (${qty})` : "";
-  return { tanggal: tgl, tglIkut: !tanggal, uraian: (uraian || "(tanpa uraian)") + rinci, jenis, nominal, saldoFile: saldo, jenisPasti: pasti };
+  return { tanggal: tgl, tglIkut: !tanggal, uraian: (uraian || "(tanpa uraian)") + rinci, teksKategori, jenis, nominal, saldoFile: saldo, jenisPasti: pasti };
 }
 // Tabel yang disalin dari Excel/Google Sheets (dipisah TAB) dengan baris judul → pakai nama kolom
 function _kbUraiTabel(baris, ctx) {
@@ -146,6 +156,7 @@ function kbBacaTeks(teks, sumber) {
   }
   if (!hasil.length) { toast("Belum ada transaksi yang terbaca. Pastikan tiap baris berisi uraian & nominal.", "err"); return; }
   kbSiapkan(hasil, ctx, sumber);
+  KB.lewat = ctx.lewat || [];
   kbGambar();
 }
 
@@ -155,35 +166,97 @@ async function _kbMuatOcr() {
   await new Promise((ok, gagal) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"; s.onload = ok; s.onerror = () => gagal(new Error("Pembaca gambar gagal dimuat — periksa internet")); document.head.appendChild(s); });
 }
 async function _kbPerbesar(file) {
-  // perbesar gambar kecil supaya huruf & angka lebih terbaca
+  // perbesar gambar kecil, jadikan abu-abu & pertajam kontras supaya huruf & angka lebih terbaca
   const url = URL.createObjectURL(file);
   try {
-    const img = await new Promise((ok, gagal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = gagal; i.src = url; });
-    const skala = img.width < 1400 ? Math.min(2.2, 2600 / img.width) : 1;
+    const img = await new Promise((ok, gagal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => gagal(new Error("File ini bukan gambar yang bisa dibuka")); i.src = url; });
+    const skala = img.width < 1600 ? Math.min(2.5, 2800 / img.width) : img.width > 3200 ? 3200 / img.width : 1;
     const c = document.createElement("canvas"); c.width = Math.round(img.width * skala); c.height = Math.round(img.height * skala);
-    const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(img, 0, 0, c.width, c.height);
+    const x = c.getContext("2d", { willReadFrequently: true }); x.imageSmoothingQuality = "high"; x.drawImage(img, 0, 0, c.width, c.height);
+    try {
+      const d = x.getImageData(0, 0, c.width, c.height), p = d.data, hist = new Uint32Array(256);
+      for (let i = 0; i < p.length; i += 4) { const g = (p[i] * 299 + p[i + 1] * 587 + p[i + 2] * 114) / 1000 | 0; p[i] = g; hist[g]++; }
+      // batas gelap/terang 2% (abaikan bintik), lalu regangkan
+      const n = p.length / 4; let lo = 0, hi = 255, k = 0;
+      while (lo < 255 && (k += hist[lo]) < n * 0.02) lo++;
+      k = 0; while (hi > 0 && (k += hist[hi]) < n * 0.02) hi--;
+      const r = Math.max(1, hi - lo);
+      for (let i = 0; i < p.length; i += 4) { const v = Math.max(0, Math.min(255, ((p[i] - lo) * 255) / r)); p[i] = p[i + 1] = p[i + 2] = v; }
+      x.putImageData(d, 0, 0);
+    } catch (e) { /* gambar tetap dipakai apa adanya */ }
     return c;
   } finally { URL.revokeObjectURL(url); }
 }
+// Kotak kemajuan sendiri (bukan loading layar penuh) — selalu bisa dibatalkan
+let _KB_OCR = null;
+function _kbOcrTampil(judul, persen, ket) {
+  let el = qs("kb-ocr");
+  if (!el) {
+    el = document.createElement("div"); el.id = "kb-ocr"; el.className = "kb-ocr";
+    el.innerHTML = `<div class="kb-ocr-kotak" role="status"><div class="kb-ocr-ikon">📷</div><b id="kb-ocr-judul"></b><small id="kb-ocr-ket"></small>
+      <div class="kb-ocr-bar"><i id="kb-ocr-isi"></i></div><div class="kb-ocr-pct" id="kb-ocr-pct"></div>
+      <button type="button" class="btn btn-ghost" onclick="kbBatalOcr()">Batal</button></div>`;
+    document.body.appendChild(el);
+  }
+  qs("kb-ocr-judul").textContent = judul;
+  qs("kb-ocr-ket").textContent = ket || "";
+  qs("kb-ocr-isi").style.width = (persen || 0) + "%";
+  qs("kb-ocr-pct").textContent = persen == null ? "" : persen + "%";
+}
+function _kbOcrTutup() { qs("kb-ocr")?.remove(); }
+async function kbBatalOcr() {
+  const o = _KB_OCR; _KB_OCR = null; _kbOcrTutup();
+  if (!o) return;
+  o.batal = true; o.henti?.(new Error("dibatalkan"));
+  try { await o.worker?.terminate(); } catch (e) { /* abaikan */ }
+  toast("Pembacaan gambar dibatalkan", "info");
+}
 async function kbBacaFoto(input) {
   const files = [...(input.files || [])]; input.value = "";
-  if (!files.length) return;
+  if (!files.length || _KB_OCR) return;
+  const o = (_KB_OCR = { batal: false, worker: null, henti: null });
+  const tunggu = (janji, detik) => new Promise((ok, gagal) => {
+    o.henti = gagal;
+    const t = setTimeout(() => gagal(new Error("waktu habis — coba gambar yang lebih jelas / dipotong per bagian")), detik * 1000);
+    janji.then((v) => { clearTimeout(t); ok(v); }, (e) => { clearTimeout(t); gagal(e); });
+  });
+  const ke = (i) => (files.length > 1 ? `Gambar ${i + 1} dari ${files.length}` : "");
+  let iKini = 0;
   try {
-    setGlobalLoading(true, "Menyiapkan pembaca gambar…");
-    await _kbMuatOcr();
+    _kbOcrTampil("Menyiapkan pembaca gambar…", null, "Pertama kali perlu mengunduh ± 10 MB, berikutnya lebih cepat");
+    await tunggu(_kbMuatOcr(), 90);
+    const LABEL = { "loading tesseract core": "Menyiapkan mesin…", "initializing tesseract": "Menyiapkan mesin…", "loading language traineddata": "Mengunduh kamus huruf…", "initializing api": "Menyiapkan mesin…", "recognizing text": "Membaca tulisan…" };
+    o.worker = await tunggu(Tesseract.createWorker("ind+eng", 1, { logger: (m) => { if (o.batal || _KB_OCR !== o) return; const pct = m.status === "recognizing text" ? Math.round(m.progress * 100) : null; _kbOcrTampil(LABEL[m.status] || "Memproses…", pct, ke(iKini)); } }), 120);
+    if (o.batal) return;
+    await o.worker.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" }); // tabel: baca baris demi baris
     let teks = "";
     for (let i = 0; i < files.length; i++) {
-      setGlobalLoading(true, `Membaca gambar ${files.length > 1 ? `${i + 1}/${files.length} ` : ""}…`);
+      iKini = i;
+      _kbOcrTampil("Menyiapkan gambar…", 0, ke(i));
       const kanvas = await _kbPerbesar(files[i]);
-      const r = await Tesseract.recognize(kanvas, "ind+eng", { logger: (m) => { if (m.status === "recognizing text") setGlobalLoading(true, `Membaca gambar ${files.length > 1 ? `${i + 1}/${files.length} ` : ""}${Math.round(m.progress * 100)}%`); } });
+      if (o.batal) return;
+      const r = await tunggu(o.worker.recognize(kanvas), 180);
       teks += (r.data.text || "") + "\n";
     }
-    setGlobalLoading(false);
+    if (o.batal) return;
+    _KB_OCR = null; _kbOcrTutup();
+    try { await o.worker.terminate(); } catch (e) { /* abaikan */ }
     KB.teksOcr = teks;
+    if (!teks.trim()) { toast("Tidak ada tulisan yang terbaca dari gambar", "err"); return; }
     kbBacaTeks(teks, "foto");
-  } catch (e) { console.error(e); toast("Gagal membaca gambar: " + (e.message || e), "err"); }
-  finally { setGlobalLoading(false); }
+  } catch (e) {
+    if (o.batal) return;
+    console.error(e); toast("Gagal membaca gambar: " + (e.message || e), "err");
+    try { await o.worker?.terminate(); } catch (x) { /* abaikan */ }
+  } finally {
+    if (_KB_OCR === o) { _KB_OCR = null; _kbOcrTutup(); }
+  }
 }
+function kbLihatTeksOcr() {
+  const el = qs("kb-teks-asli"); if (!el) return;
+  el.hidden = !el.hidden;
+}
+function kbBacaUlangTeksOcr() { const t = qs("kb-teks-asli-isi")?.value; if (t != null) { KB.teksOcr = t; kbBacaTeks(t, "foto"); } }
 
 // ── DAFTAR YANG BISA DIUBAH ─────────────────────────────────
 function kbSiapkan(hasil, ctx, sumber) {
@@ -237,6 +310,9 @@ function kbGambar() {
     </div>
     ${KB.saldoAwal != null && saldoApp != null && Math.round(saldoApp) !== Math.round(KB.saldoAwal) ? `<div class="kb-peringatan">ℹ️ Saldo ${escapeHtml(_kasAkun(KB.akunId)?.nama || "")} di aplikasi per ${_kasTglDok(sebelum)} adalah <b>${_kasRp(saldoApp)}</b>, sedangkan saldo awal di catatan <b>${_kasRp(KB.saldoAwal)}</b>${KB.saldoAwalTebak ? " (ditebak dari baris pertama)" : ""}. Pastikan tidak ada transaksi yang terlewat / tercatat dua kali.</div>` : ""}
     <div id="kb-status"></div>
+    ${KB.lewat?.length || KB.teksOcr && KB.sumber === "foto" ? `<div class="kb-lewat">${KB.lewat?.length ? `<details><summary>🙈 ${KB.lewat.length} baris dilewati (judul, periode, atau tanpa angka uang)</summary><ul>${KB.lewat.slice(0, 30).map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul></details>` : ""}
+      ${KB.sumber === "foto" && KB.teksOcr ? `<button type="button" class="kb-saran abu" onclick="kbLihatTeksOcr()">📝 Lihat / Perbaiki Teks Hasil Baca</button>
+      <div id="kb-teks-asli" hidden><textarea id="kb-teks-asli-isi" class="input" rows="7">${escapeHtml(KB.teksOcr)}</textarea><button type="button" class="btn btn-ghost" style="margin-top:6px" onclick="kbBacaUlangTeksOcr()">🔎 Baca Ulang Teks Ini</button></div>` : ""}</div>` : ""}
     <div class="kb-daftar" id="kb-daftar">${KB.baris.map(_kbHtmlBaris).join("")}</div>
     <button type="button" class="kb-tambah" onclick="kbTambahBaris()">＋ Tambah baris</button>
     <label class="kas-imp-opsi" id="kb-setuju" hidden><input type="checkbox" ${KB.setuju ? "checked" : ""} onchange="KB.setuju=this.checked;_kbSegarkan()"><span>Saya sudah memeriksa selisih saldo dan tetap ingin menyimpan<small>Sebaiknya perbaiki angka yang ditandai merah dulu supaya saldo aplikasi sama persis dengan catatan.</small></span></label>
@@ -248,7 +324,7 @@ function _kbHtmlBaris(b, i) {
   const opsi = KAS.kategori.filter((k) => k.jenis === b.jenis).map((k) => `<option value="${k.id}" ${k.id === b.kategori_id ? "selected" : ""}>${k.ikon || ""} ${escapeHtml(k.nama)}</option>`).join("");
   return `<div class="kb-baris ${b.jenis} ${b.pilih ? "" : "mati"}" data-i="${i}">
     <input type="checkbox" class="kb-cek" ${b.pilih ? "checked" : ""} onchange="KB.baris[${i}].pilih=this.checked;this.closest('.kb-baris').classList.toggle('mati',!this.checked);_kbSegarkan()" aria-label="Ikut disimpan">
-    <input type="date" class="input kb-tgl ${b.tglIkut ? "ikut" : ""}" value="${b.tanggal || ""}" onchange="KB.baris[${i}].tanggal=this.value;KB.baris[${i}].tglIkut=false;this.classList.remove('ikut');_kbSegarkan()" aria-label="Tanggal">
+    <label class="kb-tgl ${b.tglIkut ? "ikut" : ""}" title="Ketuk untuk ganti tanggal"><span>📅 ${_kbTglPendek(b.tanggal)}</span><input type="date" value="${b.tanggal || ""}" onclick="try{this.showPicker()}catch(e){}" onchange="KB.baris[${i}].tanggal=this.value;KB.baris[${i}].tglIkut=false;this.parentNode.classList.remove('ikut');this.previousElementSibling.textContent='📅 '+_kbTglPendek(this.value);_kbSegarkan()" aria-label="Tanggal"></label>
     <button type="button" class="kb-jenis" onclick="kbBalikJenis(${i})" title="Ketuk untuk ganti Masuk / Keluar">${b.jenis === "masuk" ? "＋ Masuk" : "－ Keluar"}</button>
     <input class="input kb-nom" inputmode="numeric" value="${b.nominal ? formatRibuan(b.nominal) : ""}" placeholder="Nominal" oninput="this.value=formatRibuan(this.value);KB.baris[${i}].nominal=Number(this.value.replace(/\\D/g,''))||0;_kbSegarkan()" aria-label="Nominal">
     <input class="input kb-ur" value="${escapeHtml(b.uraian)}" placeholder="Uraian (untuk apa?)" oninput="KB.baris[${i}].uraian=this.value" onchange="_kbTebakUlang(${i})" aria-label="Uraian">
@@ -257,6 +333,8 @@ function _kbHtmlBaris(b, i) {
     <div class="kb-info" id="kb-info-${i}"></div>
   </div>`;
 }
+const _KB_BLN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+function _kbTglPendek(iso) { if (!iso) return "Pilih"; const [y, m, d] = iso.split("-").map(Number); return `${d} ${_KB_BLN[m - 1]} ${y}`; }
 function kbBalikJenis(i) {
   const b = KB.baris[i]; b.jenis = b.jenis === "masuk" ? "keluar" : "masuk";
   const t = _kasTebakKategori(b.jenis, b.uraian); b.kategori_id = t.id; b.yakin = t.yakin;
@@ -264,6 +342,13 @@ function kbBalikJenis(i) {
   _kbSegarkan();
 }
 function _kbTebakUlang(i) { const b = KB.baris[i]; if (b.yakin && !b.baru) return; const t = _kasTebakKategori(b.jenis, b.uraian); if (t.yakin) { b.kategori_id = t.id; b.yakin = true; const s = document.querySelector(`.kb-baris[data-i="${i}"] .kb-kat`); if (s) { s.value = t.id; s.classList.remove("ragu"); } } }
+function kbPakaiSaran(i, saran) {
+  const b = KB.baris[i], jenis = saran > 0 ? "masuk" : "keluar";
+  b.nominal = Math.abs(saran);
+  if (jenis !== b.jenis) { b.jenis = jenis; const t = _kasTebakKategori(jenis, b.uraian); b.kategori_id = t.id; b.yakin = t.yakin; }
+  const el = document.querySelector(`.kb-baris[data-i="${i}"]`); if (el) el.outerHTML = _kbHtmlBaris(b, i);
+  _kbSegarkan();
+}
 function _kbSegarkan() {
   const c = _kbCek();
   KB.baris.forEach((b, i) => {
@@ -271,7 +356,12 @@ function _kbSegarkan() {
     const tanda = [];
     if (b.duplikat) tanda.push(`<span class="dobel">sudah tercatat${b.pilih ? "" : " — tidak disimpan"}</span>`);
     if (b.tglIkut && b.tanggal) tanda.push(`<span class="ikut">tanggal ikut baris atas</span>`);
-    if (b.saldoFile != null) tanda.push(b.cocok === false ? `<span class="beda">saldo catatan ${_kasRp(b.saldoFile)} ≠ hitungan ${_kasRp(b.hitung)}</span>` : b.cocok ? `<span class="ok">saldo ${_kasRp(b.saldoFile)} ✓</span>` : `<span>saldo catatan ${_kasRp(b.saldoFile)}</span>`);
+    if (b.saldoFile != null && b.cocok === false) {
+      const sebelum = b.hitung - (b.jenis === "masuk" ? b.nominal : -b.nominal), saran = b.saldoFile - sebelum;
+      tanda.push(`<span class="beda">saldo catatan ${_kasRp(b.saldoFile)} ≠ hitungan ${_kasRp(b.hitung)}</span>`);
+      if (saran && Math.abs(saran) !== b.nominal || saran && (saran > 0) !== (b.jenis === "masuk")) tanda.push(`<button type="button" class="kb-saran" onclick="kbPakaiSaran(${i},${saran})">✓ Pakai ${saran > 0 ? "Masuk" : "Keluar"} ${_kasRp(Math.abs(saran))} (sesuai saldo)</button>`);
+      tanda.push(`<button type="button" class="kb-saran abu" onclick="KB.baris[${i}].saldoFile=null;_kbSegarkan()">Saldo di catatan salah baca</button>`);
+    } else if (b.saldoFile != null) tanda.push(b.cocok === false ? "" : b.cocok ? `<span class="ok">saldo ${_kasRp(b.saldoFile)} ✓</span>` : `<span>saldo catatan ${_kasRp(b.saldoFile)}</span>`);
     else if (b.hitung != null && c.adaSaldo === false && KB.saldoAwal != null) tanda.push(`<span>saldo ${_kasRp(b.hitung)}</span>`);
     el.innerHTML = tanda.join("");
     el.closest(".kb-baris")?.classList.toggle("salah", b.cocok === false);

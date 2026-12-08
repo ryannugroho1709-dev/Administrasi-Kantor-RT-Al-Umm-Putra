@@ -30,6 +30,12 @@ async function _pnlMuatKelas(kelasId, semester, tahun) {
   ]);
   const sus = typeof rsSiapkan === "function" ? await rsSiapkan(kelas, nilai).catch(() => null) : null;
   let ids = sus ? [...new Set(sus.baris.flatMap((b) => (b.src || []).map((x) => String(x).split("::")[0])))] : [...new Set(nilai.map((n) => n.mapel_id))];
+  // mapel diniyyah (rapor diniyyah) — sama dengan yang tampil di rapor diniyyah kelas ini
+  const dipakai = new Set(jadwal.map((j) => j.mapel_id).filter(Boolean));
+  const din = typeof _rcMapelDiniyyah === "function" ? _rcMapelDiniyyah(kelas, dipakai, nilai.map((n) => ({ ...n, kelas_id: kelasId })))
+    : (LOOKUP.mapel || []).filter((m) => m.masuk_diniyyah && (!dipakai.size || dipakai.has(m.id) || nilai.some((n) => n.mapel_id === m.id)));
+  const dinIds = new Set(din.map((m) => m.id));
+  ids = [...ids.filter((id) => !dinIds.has(id)), ...din.map((m) => m.id)];
   ids = ids.filter((id) => (LOOKUP.mapel || []).some((m) => m.id === id));
   const wali = guruWaliKelasDari(kelasId);
   const mapel = ids.map((id) => {
@@ -37,7 +43,7 @@ async function _pnlMuatKelas(kelasId, semester, tahun) {
     const guru = m.tanpa_guru ? (wali ? [wali.id] : []) : [...new Set(jadwal.filter((j) => j.mapel_id === id && j.guru_id).map((j) => j.guru_id))];
     const per = siswa.map((s) => { const r = rows.find((n) => n.siswa_id === s.id); const kurang = wajib.filter((k) => !_pnlAda(r, k)); return { s, kurang }; });
     const belum = {}; wajib.forEach((k) => { belum[k] = per.filter((x) => x.kurang.includes(k)).length; });
-    return { id, nama: m.nama_mapel, wajib, guru, per, belum, lengkap: per.filter((x) => !x.kurang.length).length };
+    return { id, nama: m.nama_mapel, din: dinIds.has(id), wajib, guru, per, belum, lengkap: per.filter((x) => !x.kurang.length).length };
   });
   return { kelas, siswa, mapel };
 }

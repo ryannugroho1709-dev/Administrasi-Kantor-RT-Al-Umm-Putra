@@ -138,7 +138,7 @@ function _pkGambarKelas(el) {
       <div class="pkx-stat" style="--w:#16A34A"><b>${d.mapel.filter((m) => m.lengkap >= d.siswa.length).length}</b><span>Mapel Tuntas</span></div></div>
     <div class="pkx-daftar">${L.map((m) => { const p = d.siswa.length ? Math.round((m.lengkap * 100) / d.siswa.length) : 0, k = "m" + m.id, terbuka = PK.buka[k];
       return `<div class="pkx-kartu"><div class="pkx-kepala" onclick="PK.buka['${k}']=!PK.buka['${k}'];_pkGambar()"><span class="pkx-avatar mapel" style="--h:${[...m.nama].reduce((a, c) => a + c.charCodeAt(0), 0) % 360}">📘</span>
-        <div class="pkx-nama"><b>${e(m.nama)}</b><span>${e(_pnlNamaGuru(m.guru))}</span></div>
+        <div class="pkx-nama"><b>${e(m.nama)}${m.din ? ' <span class="pkx-chip wali" style="font-size:10px;padding:1px 7px">Diniyyah</span>' : ""}</b><span>${e(_pnlNamaGuru(m.guru))}</span></div>
         <div class="pkx-mini" style="--p:${p};--w:${_pkWarna(p)}"><b>${m.lengkap}/${d.siswa.length}</b></div><span class="pkx-panah ${terbuka ? "on" : ""}">⌄</span></div>
         <div class="pkx-komp">${m.wajib.map((x) => `<span class="pkx-chip ${m.belum[x] ? "merah" : "hijau"}">${_pnlLabelK(x)} ${m.belum[x] ? `belum ${m.belum[x]}` : "✓"}</span>`).join("")}</div>
         ${terbuka ? `<div class="pkx-isi">${m.per.filter((x) => x.kurang.length).map((x) => `<div class="pkx-santri"><span>${e(x.s.nama)}</span><small>belum ${x.kurang.map(_pnlLabelK).join(", ")}</small></div>`).join("") || '<div class="pkx-santri">Semua santri lengkap ✓</div>'}</div>` : ""}</div>`; }).join("") || `<div class="pkx-kosong">🎉 Semua nilai kelas ini sudah lengkap.</div>`}</div>
