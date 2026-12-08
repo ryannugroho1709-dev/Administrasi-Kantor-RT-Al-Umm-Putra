@@ -339,10 +339,16 @@ async function prosesFoto(env, chat, foto, pesan, caption, orang, m) {
 }
 // Membaca gambar dengan model penglihatan Cloudflare Workers AI (kuota gratis harian)
 async function bacaGambarAI(env, bytes) {
-  const perintah = `Gambar ini catatan keuangan berbahasa Indonesia (tabel laporan kas, nota/struk belanja, atau bukti transfer). Salin SETIAP baris transaksi persis seperti tertulis. Jangan menebak, jangan menambah baris, jangan melewatkan baris.
-Balas HANYA JSON tanpa penjelasan, bentuknya:
-{"baris":[{"tanggal":"tanggal persis seperti tertulis, atau kosong bila sel tanggalnya kosong","uraian":"...","jumlah":1,"harga":0,"total":0,"masuk":false}]}
-Aturan: angka tanpa titik dan tanpa Rp (Rp 150.000 -> 150000). jumlah = banyak barang, harga = harga satuan, total = jumlah uang baris itu. masuk = true hanya bila angkanya ada di kolom uang masuk/penerimaan. Abaikan judul, kepala tabel, nomor urut, dan baris TOTAL/JUMLAH keseluruhan. Bukti transfer = satu baris (uraian "Transfer ke <nama penerima>" ditambah berita bila ada; total = nominal transfer).`;
+  const perintah = `This image is an Indonesian financial record (a cash report table, a shop receipt, or a bank transfer receipt).
+Copy EVERY transaction row exactly as written, from top to bottom. Do not skip rows, do not invent rows.
+Output ONLY lines in this exact format, one line per row, nothing else:
+tanggal | uraian | jumlah | harga | total | M/K
+- tanggal: the date exactly as written in that row, or "-" if the date cell is empty
+- uraian: the description text
+- jumlah: quantity (number of items), harga: unit price, total: the row's money amount (write numbers as written, e.g. 150.000)
+- M if the amount is income (uang masuk / penerimaan), otherwise K
+Ignore the title, the table header, row numbers, and any grand TOTAL row.
+For a bank transfer receipt output one line: date | Transfer ke <receiver name> <note> | 1 | amount | amount | K`;
   const MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
   const jalankan = () => env.AI.run(MODEL, { prompt: perintah, image: [...bytes], max_tokens: 3000, temperature: 0 });
   let r;
@@ -354,12 +360,20 @@ Aturan: angka tanpa titik dan tanpa Rp (Rp 150.000 -> 150000). jumlah = banyak b
     r = await jalankan();
   }
   const teks = String((r && (r.response || r.description)) || "");
-  const a = teks.indexOf("{"), b = teks.lastIndexOf("}");
-  if (a < 0 || b < a) throw new Error("hasil baca tidak berbentuk daftar — coba foto lebih jelas / dipotong");
-  let data; try { data = JSON.parse(teks.slice(a, b + 1)); } catch (e) { throw new Error("hasil baca tidak rapi — coba foto lebih jelas / dipotong"); }
-  const angkaAI = (v) => (typeof v === "number" ? Math.round(v) : angka(String(v || "")));
+  // baris "tanggal | uraian | jumlah | harga | total | M/K" (cadangan: JSON bila model membalas JSON)
+  let data = [];
+  teks.split("\n").forEach((l) => {
+    let p = l.replace(/^\s*(?:[*•]|-(?=\s+[^|\s]))\s+/, "").replace(/^\||\|\s*$/g, "").split("|").map((x) => x.replace(/[`*]/g, "").trim());
+    if (p.length >= 7 && /^\d{1,3}\.?$/.test(p[0])) p = p.slice(1); // kolom No ikut tersalin
+    if (p.length < 3 || /^-+$/.test(p.join("").replace(/\s/g, "")) || /^tanggal$/i.test(p[0])) return;
+    const mk = p.length >= 6 ? p[5] : "";
+    data.push({ tanggal: /^[-–]?$/.test(p[0]) ? "" : p[0], uraian: p[1], jumlah: p[2], harga: p.length >= 5 ? p[3] : "", total: p.length >= 5 ? p[4] : p[3], masuk: /^m/i.test(mk) });
+  });
+  if (!data.length) { const a = teks.indexOf("{"), b = teks.lastIndexOf("}"); try { data = JSON.parse(teks.slice(a, b + 1)).baris || []; } catch (e) { data = []; } }
+  if (!data.length) { const g = new Error("tidak ada baris transaksi yang terbaca — kirim sebagai berkas (bukan foto) atau potong gambarnya"); g.mentah = teks; throw g; }
+  const angkaAI = (v) => (typeof v === "number" ? Math.round(v) : angka(String(v || "").replace(/^rp\.?\s*/i, "")));
   let tglKini = null, ragu = 0;
-  const daftar = (data.baris || []).map((x) => {
+  const daftar = data.map((x) => {
     const uraian = String(x.uraian || "").replace(/\s+/g, " ").trim();
     const qty = Math.max(1, angkaAI(x.jumlah) || 1), harga = angkaAI(x.harga), total = angkaAI(x.total) || harga * qty;
     if (!uraian || !total || /^(total|jumlah|saldo)\b/i.test(uraian)) return null;
@@ -369,7 +383,7 @@ Aturan: angka tanpa titik dan tanpa Rp (Rp 150.000 -> 150000). jumlah = banyak b
     if (harga && qty > 1 && harga * qty !== total) { d.ragu = `${qty} × ${rp(harga)} ≠ ${rp(total)}`; ragu++; }
     return d;
   }).filter(Boolean);
-  return { daftar, catatan: ragu ? `⚠️ ${ragu} baris hitungannya tidak cocok — periksa yang bertanda ⚠️.` : "" };
+  return { daftar, mentah: teks, catatan: ragu ? `⚠️ ${ragu} baris hitungannya tidak cocok — periksa yang bertanda ⚠️.` : "" };
 }
 async function lengkapiTunda(env, chat, kunci, tunda, teks, orang, m, pesanBot) {
   const ctx = { tgl: (tunda.rows && tunda.rows[0] && tunda.rows[0].tanggal) || hariIni() };
@@ -450,7 +464,7 @@ export async function onRequestGet({ request, env }) {
     const g = await fetch(`${SB}/storage/v1/object/public/foto/${uji}`);
     if (!g.ok) return new Response(JSON.stringify({ ok: false, galat: "gambar tidak ada" }), { status: 404, headers: { "Content-Type": "application/json" } });
     try { const r = await bacaGambarAI(env, new Uint8Array(await g.arrayBuffer())); return new Response(JSON.stringify({ ok: true, ...r }, null, 1), { headers: { "Content-Type": "application/json;charset=utf-8" } }); }
-    catch (e) { return new Response(JSON.stringify({ ok: false, galat: String(e.message || e) }), { headers: { "Content-Type": "application/json" } }); }
+    catch (e) { return new Response(JSON.stringify({ ok: false, galat: String(e.message || e), mentah: e.mentah || "" }), { headers: { "Content-Type": "application/json" } }); }
   }
   if (url.searchParams.get("pasang") !== "1") return html(`<h2>🤖 Bot Kas</h2><p>Kode bot sudah terisi. Foto bukti disimpan di: ${env.KAS_DRIVE_URL && env.KAS_KUNCI ? "Google Drive" : "penyimpanan aplikasi"}.</p><p><a href="?pasang=1">Pasang / perbarui bot</a></p>`);
   const me = await tg(env, "getMe", {});
