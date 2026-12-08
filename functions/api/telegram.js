@@ -304,15 +304,15 @@ async function prosesFoto(env, chat, foto, pesan, caption, orang, m) {
   }
   // baca isi gambar: Cloudflare Workers AI (gratis) → cadangan: teks OCR Google Drive
   let daftar = [], catatan = "";
-  if (env.AI && gambar && ext !== "pdf") {
+  if ((env.AI || env.GEMINI_KEY) && gambar && ext !== "pdf") {
     const tunggu = await kirim(env, chat, "🔎 Sedang membaca gambar… (± 10–30 detik)");
-    try { const r = await bacaGambarAI(env, gambar); daftar = r.daftar; catatan = r.catatan; }
+    try { const r = await bacaGambar(env, gambar); daftar = r.daftar; catatan = r.catatan; }
     catch (e) { catatan = "⚠️ Isi gambar belum bisa dibaca: " + esc(String(e.message || e).slice(0, 150)); }
     if (tunggu && tunggu.result) await tg(env, "deleteMessage", { chat_id: chat, message_id: tunggu.result.message_id });
   } else if (hasil.teks) {
     const b = bacaBukti(hasil.teks);
     if (b.nominal) daftar = [{ tanggal: b.tanggal || hariIni(), uraian: b.berita || (b.penerima ? `Transfer ke ${b.penerima}` : "Belanja (lihat bukti)"), nominal: b.nominal, jenis: "keluar", tag: {} }];
-  } else if (!env.AI) catatan = "ℹ️ Pembaca gambar otomatis (Workers AI) belum diaktifkan.";
+  } else if (!env.AI && !env.GEMINI_KEY) catatan = "ℹ️ Pembaca gambar otomatis (Workers AI) belum diaktifkan.";
   if (caption && daftar.length === 1 && /[a-z]{2}/i.test(caption)) daftar[0].uraian = caption.trim().slice(0, 120);
   daftar = daftar.slice(0, 60);
   const kunci = kunciAcak();
@@ -377,19 +377,55 @@ For a bank transfer receipt output one line: date | Transfer ke <receiver name> 
   });
   if (!data.length) { const a = teks.indexOf("{"), b = teks.lastIndexOf("}"); try { data = JSON.parse(teks.slice(a, b + 1)).baris || []; } catch (e) { data = []; } }
   if (!data.length) { const g = new Error("tidak ada baris transaksi yang terbaca — kirim sebagai berkas (bukan foto) atau potong gambarnya"); g.mentah = teks; throw g; }
+  return { ...rapikanBaris(data, null), mentah: teks };
+}
+// Saring & rapikan hasil baca AI: buang kepala tabel/sisa coretan/baris kembar, cek jumlah × harga
+const KEPALA_TABEL = /^(no\.?|banyaknya|jenis pesanan|nama barang|ukuran|ukuran\s*\/\s*m2|harga( satuan)?|jumlah( uang)?|total|sub ?total|saldo|keterangan|uraian|tanggal|qty|kuantitas|tanda terima|hormat kami|catatan|dibayar|sisa)\b/i;
+function rapikanBaris(data, totalNota) {
   const angkaAI = (v) => (typeof v === "number" ? Math.round(v) : angka(String(v || "").replace(/^rp\.?\s*/i, "")));
   let tglKini = null, ragu = 0;
+  const lihat = new Set();
   const daftar = data.map((x) => {
     const uraian = String(x.uraian || "").replace(/\s+/g, " ").trim();
     const qty = Math.max(1, angkaAI(x.jumlah) || 1), harga = angkaAI(x.harga), total = angkaAI(x.total) || harga * qty;
-    if (!uraian || !total || /^(total|jumlah|saldo)\b/i.test(uraian)) return null;
-    const t = x.tanggal ? bacaTanggal(String(x.tanggal).replace(/\s+/g, " "), +(tglKini || hariIni()).slice(0, 4)) : null;
+    if (!uraian || total < 500 || KEPALA_TABEL.test(uraian) || !/[a-z]{3}/i.test(uraian) || /^\d+\s*[x×]\s*[\d,.]+\s*m?$/i.test(uraian)) return null;
+    const t = x.tanggal ? (/^\d{4}-\d{2}-\d{2}$/.test(x.tanggal) ? x.tanggal : bacaTanggal(String(x.tanggal).replace(/\s+/g, " "), +(tglKini || hariIni()).slice(0, 4))) : null;
     if (t) tglKini = t;
-    const d = { tanggal: t || tglKini || hariIni(), uraian: uraian + (qty > 1 && harga ? ` (${qty} × ${rp(harga)})` : ""), nominal: total, jenis: x.masuk === true || MASUK_RE.test(uraian) ? "masuk" : "keluar", tag: {} };
+    const kunci = uraian.toLowerCase() + "|" + total + "|" + (t || "");
+    if (lihat.has(kunci)) return null; lihat.add(kunci); // baris kembar hasil salah baca
+    const d = { tanggal: t || tglKini || hariIni(), uraian: uraian + (qty > 1 && harga ? ` (${qty} × ${rp(harga)})` : ""), nominal: total, jenis: (x.yakinMasuk ? x.masuk === true : MASUK_RE.test(uraian)) ? "masuk" : "keluar", tag: {} };
     if (harga && qty > 1 && harga * qty !== total) { d.ragu = `${qty} × ${rp(harga)} ≠ ${rp(total)}`; ragu++; }
     return d;
   }).filter(Boolean);
-  return { daftar, mentah: teks, catatan: ragu ? `⚠️ ${ragu} baris hitungannya tidak cocok — periksa yang bertanda ⚠️.` : "" };
+  const jml = daftar.reduce((a, d) => a + d.nominal, 0);
+  const cat = [];
+  if (ragu) cat.push(`⚠️ ${ragu} baris hitungannya tidak cocok — periksa yang bertanda ⚠️.`);
+  if (totalNota && jml && Math.round(totalNota) !== jml) cat.push(`⚠️ Jumlah baris ${rp(jml)} ≠ total di nota ${rp(totalNota)} — periksa lagi.`);
+  return { daftar, catatan: cat.join("\n") };
+}
+// Google Gemini (gratis dengan kunci dari aistudio.google.com) — jauh lebih pandai membaca tulisan tangan, foto miring/buram
+async function bacaGambarGemini(env, bytes) {
+  let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  const perintah = `Kamu juru tulis bendahara pesantren. Gambar ini nota/struk belanja (bisa tulisan tangan, miring, terbalik, buram), tabel laporan kas, atau bukti transfer bank.
+Salin HANYA transaksi yang benar-benar ada. Nota belanja biasanya hanya 1–3 barang: jangan jadikan kepala tabel (No, Banyaknya, Jenis Pesanan, Ukuran, Harga Satuan, Jumlah Uang), nama toko, alamat, nomor nota, cap, atau tanda tangan sebagai transaksi. Gabungkan keterangan tambahan barang yang sama (mis. ukuran "2 x 2,5m" atau "file dari cetak") ke uraian barang itu.
+tanggal: format YYYY-MM-DD (tahun dari nota; kosong bila tidak ada). jumlah = banyaknya barang, harga = harga satuan, total = jumlah uang baris itu (angka penuh rupiah, mis. 150.000 → 150000).
+masuk = true HANYA bila ini uang yang DITERIMA bendahara (setoran/SPP/infaq/penerimaan); nota belanja & bukti transfer keluar = false.
+total_nota = angka "Jumlah/Total" di bawah nota bila ada.`;
+  const skema = { type: "OBJECT", properties: { jenis: { type: "STRING" }, total_nota: { type: "NUMBER" }, baris: { type: "ARRAY", items: { type: "OBJECT", properties: { tanggal: { type: "STRING" }, uraian: { type: "STRING" }, jumlah: { type: "NUMBER" }, harga: { type: "NUMBER" }, total: { type: "NUMBER" }, masuk: { type: "BOOLEAN" } }, required: ["uraian", "total"] } } }, required: ["baris"] };
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
+    body: JSON.stringify({ contents: [{ parts: [{ text: perintah }, { inline_data: { mime_type: "image/jpeg", data: btoa(bin) } }] }], generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: skema } }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error("Gemini: " + ((j.error && j.error.message) || r.status));
+  const teks = ((j.candidates || [])[0]?.content?.parts || []).map((p) => p.text || "").join("");
+  let data; try { data = JSON.parse(teks); } catch (e) { const g = new Error("hasil Gemini tidak rapi"); g.mentah = teks; throw g; }
+  (data.baris || []).forEach((b) => { b.yakinMasuk = true; });
+  return { ...rapikanBaris(data.baris || [], data.total_nota), mentah: teks };
+}
+async function bacaGambar(env, bytes, pilihModel) {
+  if (env.GEMINI_KEY && (!pilihModel || pilihModel === "gemini")) { try { return await bacaGambarGemini(env, bytes); } catch (e) { if (!env.AI || pilihModel === "gemini") throw e; } }
+  return bacaGambarAI(env, bytes, pilihModel === "cf" ? "" : pilihModel);
 }
 async function lengkapiTunda(env, chat, kunci, tunda, teks, orang, m, pesanBot) {
   const ctx = { tgl: (tunda.rows && tunda.rows[0] && tunda.rows[0].tanggal) || hariIni() };
@@ -466,10 +502,10 @@ export async function onRequestGet({ request, env }) {
   // uji pembaca gambar pada bukti yang sudah tersimpan di penyimpanan aplikasi (hanya alamat foto/kas/…)
   const uji = url.searchParams.get("uji");
   if (uji) {
-    if (!/^kas\/[\w.\-]+$/.test(uji) || !env.AI) return new Response(JSON.stringify({ ok: false, galat: env.AI ? "alamat tidak sah" : "AI belum aktif" }), { status: 400, headers: { "Content-Type": "application/json" } });
+    if (!/^kas\/[\w.\-]+$/.test(uji) || !(env.AI || env.GEMINI_KEY)) return new Response(JSON.stringify({ ok: false, galat: (env.AI || env.GEMINI_KEY) ? "alamat tidak sah" : "AI belum aktif" }), { status: 400, headers: { "Content-Type": "application/json" } });
     const g = await fetch(`${SB}/storage/v1/object/public/foto/${uji}`);
     if (!g.ok) return new Response(JSON.stringify({ ok: false, galat: "gambar tidak ada" }), { status: 404, headers: { "Content-Type": "application/json" } });
-    try { const r = await bacaGambarAI(env, new Uint8Array(await g.arrayBuffer()), url.searchParams.get("model") || ""); return new Response(JSON.stringify({ ok: true, ...r }, null, 1), { headers: { "Content-Type": "application/json;charset=utf-8" } }); }
+    try { const r = await bacaGambar(env, new Uint8Array(await g.arrayBuffer()), url.searchParams.get("model") || ""); return new Response(JSON.stringify({ ok: true, ...r }, null, 1), { headers: { "Content-Type": "application/json;charset=utf-8" } }); }
     catch (e) { return new Response(JSON.stringify({ ok: false, galat: String(e.message || e), mentah: e.mentah || "" }), { headers: { "Content-Type": "application/json" } }); }
   }
   if (url.searchParams.get("pasang") !== "1") return html(`<h2>🤖 Bot Kas</h2><p>Kode bot sudah terisi. Foto bukti disimpan di: ${env.KAS_DRIVE_URL && env.KAS_KUNCI ? "Google Drive" : "penyimpanan aplikasi"}.</p><p><a href="?pasang=1">Pasang / perbarui bot</a></p>`);
@@ -483,5 +519,5 @@ export async function onRequestGet({ request, env }) {
     try { const r = await (await fetch(env.KAS_DRIVE_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ kunci: env.KAS_KUNCI, aksi: "cek" }) })).json(); drive = r.ok ? `✅ tersambung ke folder <b>${esc(r.folder)}</b> (${esc(r.akun)})` : "❌ " + esc(r.galat); }
     catch (e) { drive = "❌ skrip Google tidak membalas — periksa alamat Web App"; }
   }
-  return html(`<h2>🤖 Bot Kas</h2><p>${w.ok ? "✅" : "❌"} Bot <b>@${esc(me.result.username)}</b> ${w.ok ? "sudah terpasang" : "gagal dipasang: " + esc(w.description)}.</p><p>Foto bukti: ${drive}</p><p>Pembaca gambar (Workers AI): ${env.AI ? "✅ aktif" : "⚠️ belum diaktifkan — Settings → Bindings → Add → Workers AI, nama variabel <b>AI</b>"}</p><p>Langkah berikutnya: buka aplikasi → <b>Kas Bendahara → Atur → Catat Lewat Telegram</b> → <b>Sambungkan Telegram Saya</b>.</p>`);
+  return html(`<h2>🤖 Bot Kas</h2><p>${w.ok ? "✅" : "❌"} Bot <b>@${esc(me.result.username)}</b> ${w.ok ? "sudah terpasang" : "gagal dipasang: " + esc(w.description)}.</p><p>Foto bukti: ${drive}</p><p>Pembaca gambar Google Gemini: ${env.GEMINI_KEY ? "✅ aktif (utama)" : "⚠️ belum — tambahkan Secret <b>GEMINI_KEY</b>"}</p><p>Pembaca gambar cadangan (Workers AI): ${env.AI ? "✅ aktif" : "⚠️ belum diaktifkan — Settings → Bindings → Add → Workers AI, nama variabel <b>AI</b>"}</p><p>Langkah berikutnya: buka aplikasi → <b>Kas Bendahara → Atur → Catat Lewat Telegram</b> → <b>Sambungkan Telegram Saya</b>.</p>`);
 }
