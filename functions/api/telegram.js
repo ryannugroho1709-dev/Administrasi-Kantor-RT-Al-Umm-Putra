@@ -338,7 +338,8 @@ async function prosesFoto(env, chat, foto, pesan, caption, orang, m) {
   return kvGabung(pot);
 }
 // Membaca gambar dengan model penglihatan Cloudflare Workers AI (kuota gratis harian)
-async function bacaGambarAI(env, bytes) {
+const MODEL_GAMBAR = "@cf/meta/llama-4-scout-17b-16e-instruct";
+async function bacaGambarAI(env, bytes, pilihModel) {
   const perintah = `This image is an Indonesian financial record (a cash report table, a shop receipt, or a bank transfer receipt).
 Copy EVERY transaction row exactly as written, from top to bottom. Do not skip rows, do not invent rows.
 Output ONLY lines in this exact format, one line per row, nothing else:
@@ -349,8 +350,13 @@ tanggal | uraian | jumlah | harga | total | M/K
 - M if the amount is income (uang masuk / penerimaan), otherwise K
 Ignore the title, the table header, row numbers, and any grand TOTAL row.
 For a bank transfer receipt output one line: date | Transfer ke <receiver name> <note> | 1 | amount | amount | K`;
-  const MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
-  const jalankan = () => env.AI.run(MODEL, { prompt: perintah, image: [...bytes], max_tokens: 3000, temperature: 0 });
+  const MODEL = pilihModel || MODEL_GAMBAR;
+  const jalankan = async () => {
+    if (/llama-3\.2/.test(MODEL)) return env.AI.run(MODEL, { prompt: perintah, image: [...bytes], max_tokens: 3000, temperature: 0 });
+    let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    const dataUrl = "data:image/jpeg;base64," + btoa(bin);
+    return env.AI.run(MODEL, { messages: [{ role: "user", content: [{ type: "text", text: perintah }, { type: "image_url", image_url: { url: dataUrl } }] }], max_tokens: 3000, temperature: 0 });
+  };
   let r;
   try { r = await jalankan(); }
   catch (e) {
@@ -359,7 +365,7 @@ For a bank transfer receipt output one line: date | Transfer ke <receiver name> 
     try { await env.AI.run(MODEL, { prompt: "agree" }); } catch (x) { /* sudah setuju */ }
     r = await jalankan();
   }
-  const teks = String((r && (r.response || r.description)) || "");
+  const teks = String((r && (typeof r.response === "string" ? r.response : r.response ? JSON.stringify(r.response) : r.description || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content))) || "");
   // baris "tanggal | uraian | jumlah | harga | total | M/K" (cadangan: JSON bila model membalas JSON)
   let data = [];
   teks.split("\n").forEach((l) => {
@@ -463,7 +469,7 @@ export async function onRequestGet({ request, env }) {
     if (!/^kas\/[\w.\-]+$/.test(uji) || !env.AI) return new Response(JSON.stringify({ ok: false, galat: env.AI ? "alamat tidak sah" : "AI belum aktif" }), { status: 400, headers: { "Content-Type": "application/json" } });
     const g = await fetch(`${SB}/storage/v1/object/public/foto/${uji}`);
     if (!g.ok) return new Response(JSON.stringify({ ok: false, galat: "gambar tidak ada" }), { status: 404, headers: { "Content-Type": "application/json" } });
-    try { const r = await bacaGambarAI(env, new Uint8Array(await g.arrayBuffer())); return new Response(JSON.stringify({ ok: true, ...r }, null, 1), { headers: { "Content-Type": "application/json;charset=utf-8" } }); }
+    try { const r = await bacaGambarAI(env, new Uint8Array(await g.arrayBuffer()), url.searchParams.get("model") || ""); return new Response(JSON.stringify({ ok: true, ...r }, null, 1), { headers: { "Content-Type": "application/json;charset=utf-8" } }); }
     catch (e) { return new Response(JSON.stringify({ ok: false, galat: String(e.message || e), mentah: e.mentah || "" }), { headers: { "Content-Type": "application/json" } }); }
   }
   if (url.searchParams.get("pasang") !== "1") return html(`<h2>🤖 Bot Kas</h2><p>Kode bot sudah terisi. Foto bukti disimpan di: ${env.KAS_DRIVE_URL && env.KAS_KUNCI ? "Google Drive" : "penyimpanan aplikasi"}.</p><p><a href="?pasang=1">Pasang / perbarui bot</a></p>`);
