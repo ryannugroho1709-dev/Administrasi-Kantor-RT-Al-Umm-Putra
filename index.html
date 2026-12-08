@@ -8219,10 +8219,26 @@ function _kaldikKbmLibur(items) {
   const daftar = typeof _kaldikTanpaKbm === "function" ? _kaldikTanpaKbm(items) : (items || []).filter((k) => k.jenis === "libur");
   return daftar.map((k) => (k.tanggal_selesai ? k : { ...k, tanggal_selesai: k.tanggal_mulai }));
 }
+// Hari UJIAN dari Jadwal Ujian: kelas yang ujian di tanggal itu tidak punya KBM (jadwal pelajaran tidak dihitung /
+// tidak Alpha), diganti sesi MENGAWAS sesuai jadwal ujian. set = "tanggal|kelasId", awas = { guruId: jumlah sesi mengawas }
+async function _kbmLiburUjianKelas(dari, sampai) {
+  const set = new Set(), awas = {};
+  try {
+    if (typeof JU === "undefined" || typeof _juLabelSlot !== "function") return { set, awas };
+    if (!JU.daftar.length) JU.daftar = (await _kvAmbil(_JU_KUNCI, []).catch(() => [])) || [];
+    JU.daftar.forEach((j) => Object.entries(j.slot || {}).forEach(([k, sl]) => {
+      const [t, , kelasId] = k.split("|");
+      if (t < dari || t > sampai || !(j.hari || []).includes(t) || !_juLabelSlot(sl)) return;
+      set.add(`${t}|${kelasId}`);
+      (sl.p || []).forEach((g) => { awas[g] = (awas[g] || 0) + 1; });
+    }));
+  } catch (e) { console.warn("Hari ujian:", e); }
+  return { set, awas };
+}
 // Hitung Hari Aktif dalam rentang (dikurangi Minggu jika diblokir & hari libur Kaldik), lalu bandingkan
 // JP Seharusnya (dari jadwal_pelajaran x hari aktif yang cocok) dengan JP Hadir (dari riwayat yang sudah dimuat).
 async function hitungRingkasanKehadiran(dari, sampai, guruIdFilter, rowsRiwayat) {
-  const [jadwalSemua, kaldikSemua] = await Promise.all([apiGetSemuaJadwal(), apiGetKaldikSemua()]);
+  const [jadwalSemua, kaldikSemua, ujian] = await Promise.all([apiGetSemuaJadwal(), apiGetKaldikSemua(), _kbmLiburUjianKelas(dari, sampai)]);
   const p = STATE.pengaturan || {};
   const blokirMinggu = p.blokir_hari_minggu !== false;
   const liburSet = new Set();
@@ -8251,11 +8267,15 @@ async function hitungRingkasanKehadiran(dari, sampai, guruIdFilter, rowsRiwayat)
         // atau jadwal pekan-ke-berapa dalam bulan) — supaya JP Seharusnya hanya menghitung jadwal
         // yang benar-benar berlaku hari itu.
         if (!_cocokTipeMinggu(j, iso) || !_cocokPekanBulan(j, iso)) return;
+        if (ujian.set.has(`${iso}|${j.kelas_id}`)) return; // kelas sedang ujian: KBM libur
         jpSeharusnyaPerGuru[j.guru_id] = (jpSeharusnyaPerGuru[j.guru_id] || 0) + 1;
       });
     }
     d.setDate(d.getDate() + 1);
   }
+  // Sesi MENGAWAS sesuai jadwal ujian ikut jadi JP seharusnya (pengganti: dihitung untuk yang menggantikan)
+  Object.entries(ujian.awas).forEach(([g, n]) => { jpSeharusnyaPerGuru[g] = (jpSeharusnyaPerGuru[g] || 0) + n; });
+  rowsRiwayat.forEach((r) => { if (r._awas && r._pengganti) jpSeharusnyaPerGuru[r.guru_id] = (jpSeharusnyaPerGuru[r.guru_id] || 0) + 1; });
   // Rincian per guru: hadir (termasuk hadir bersyarat), izin, sakit, alpha — dipakai untuk kolom
   // rincian berwarna di tabel ringkasan (warna sama seperti Monitor Harian: hijau/ungu/merah).
   const jpHadirPerGuru = {}, jpIzinPerGuru = {}, jpSakitPerGuru = {}, jpAlphaPerGuru = {};
@@ -8270,6 +8290,7 @@ async function hitungRingkasanKehadiran(dari, sampai, guruIdFilter, rowsRiwayat)
     } else if (r.status_kehadiran === "izin") jpIzinPerGuru[r.guru_id] = (jpIzinPerGuru[r.guru_id] || 0) + 1;
     else if (r.status_kehadiran === "sakit") jpSakitPerGuru[r.guru_id] = (jpSakitPerGuru[r.guru_id] || 0) + 1;
     else if (r.status_kehadiran === "alpha") jpAlphaPerGuru[r.guru_id] = (jpAlphaPerGuru[r.guru_id] || 0) + 1;
+    else if (r._awas && !r.jam_masuk && _sesiSudahLewat(r.tanggal, r.jadwal_pelajaran?.jam_selesai)) jpAlphaPerGuru[r.guru_id] = (jpAlphaPerGuru[r.guru_id] || 0) + 1; // tidak mengawas
   });
   // Semua guru aktif WAJIB muncul di ringkasan, walau tidak ada JP Seharusnya (mis. belum ada jadwal
   // tercatat) maupun catatan hadir sama sekali di rentang ini — sebelumnya guru seperti ini malah
@@ -8329,29 +8350,22 @@ function htmlRingkasanKehadiran({ hariAktif, daftar }) {
     }).join("")}
     ${daftar.length > 5 ? `<button type="button" class="btn btn-ghost rk-lihat" onclick="this.closest('.rk-kartu-wrap').classList.toggle('ringkas');this.textContent=this.closest('.rk-kartu-wrap').classList.contains('ringkas')?'Lihat semua (${daftar.length} guru) ▾':'Ringkas ▴'">Lihat semua (${daftar.length} guru) ▾</button>` : ""}
   </div>`;
-  return kartuHp + `<div class="card desktop-only-table"
- style="margin-bottom:12px;overflow-x:auto;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-      <b style="font-size:13px;">📊 ${t("persentaseKehadiran")}</b>
-
-      <span style="font-size:11px;color:var(--text-secondary);">${t("hariAktifLabel")}: <b>${hariAktif}</b></span>
-    </div>
-    <table class="simple-table table-wrap" style="table-layout:fixed;width:100%;min-width:${rkTableWidth}px;">
-      ${rkColGroup}
-      <thead><tr>
-        <th class="sticky-col-1" data-i18n="guru">Guru</th>
-        <th>${t("jpSeharusnyaLabel")}</th>
-        <th data-i18n="statusHadir">Hadir</th>
-        <th title="JP hadir di ${labelPaket("B")}" style="background:#fef9c3;color:#78350f;border-top:2px solid #fbbf24;">🅱 ${labelPaket("B")}</th>
-        <th title="JP hadir di Paket C (Kelas 10–12)" style="background:#ede9fe;color:#4c1d95;border-top:2px solid #a78bfa;">🅲 Paket C</th>
-        <th data-i18n="statusIzin">Izin</th>
-        <th data-i18n="statusSakit">Sakit</th>
-        <th data-i18n="statusAlpha">Alpha</th>
-        <th>${t("persentaseKehadiran")}</th>
-      </tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-  </div>`;
+  // Versi komputer: kartu ringkasan modern (statistik + tabel dengan avatar & batang persen)
+  const rata = daftar.length ? Math.round(daftar.reduce((t, x) => t + x.persen, 0) / daftar.length) : 0;
+  const totA = daftar.reduce((t, x) => t + x.alpha, 0), rendah = daftar.filter((x) => x.seharusnya && x.persen < 70).length;
+  const wPersen = (p) => (p >= 90 ? "#16A34A" : p >= 70 ? "#D97706" : "#DC2626");
+  const av = (n) => { const h = [...String(n)].reduce((q, c) => q + c.charCodeAt(0), 0) % 360, i = String(n).trim().split(/\s+/).slice(0, 2).map((x) => x[0] || "").join("").toUpperCase(); return `<span class="rkx-av" style="--h:${h}">${escapeHtml(i)}</span>`; };
+  const angka = (v, k) => `<td><span class="rkx-n ${k}${v ? "" : " nol"}">${v}</span></td>`;
+  return kartuHp + `<div class="card desktop-only-table rkx">
+    <div class="rkx-kepala"><div><b>📊 ${t("persentaseKehadiran")}</b><small>JP Seharusnya = jadwal pelajaran di hari aktif. Saat ujian, kelas yang ujian tidak dihitung KBM-nya dan diganti sesi mengawas sesuai Jadwal Ujian.</small></div>
+      <div class="rkx-stat"><div style="--w:#2563EB"><b>${hariAktif}</b><span>${t("hariAktifLabel")}</span></div><div style="--w:${wPersen(rata)}"><b>${rata}%</b><span>Rata-Rata Hadir</span></div><div style="--w:#DC2626"><b>${totA}</b><span>Total Alpha</span></div><div style="--w:#D97706"><b>${rendah}</b><span>Guru &lt; 70%</span></div></div></div>
+    <div style="overflow-x:auto"><table class="rkx-tabel">
+      <thead><tr><th class="kiri">${t("guru")}</th><th>${t("jpSeharusnyaLabel")}</th><th>Hadir</th><th class="b">🅱 ${labelPaket("B")}</th><th class="c">🅲 Paket C</th><th>Izin</th><th>Sakit</th><th>Alpha</th><th class="kiri">${t("persentaseKehadiran")}</th></tr></thead>
+      <tbody>${daftar.map((x) => `<tr>
+        <td class="kiri"><div class="rkx-guru">${av(x.nama)}<b>${escapeHtml(x.nama)}</b></div></td>
+        <td><b>${x.seharusnya}</b></td>${angka(x.hadir, "h")}${angka(x.hadirB, "b")}${angka(x.hadirC, "c")}${angka(x.izin, "i")}${angka(x.sakit, "s")}${angka(x.alpha, "a")}
+        <td class="kiri"><div class="rkx-persen"><div class="rkx-bar"><i style="width:${Math.min(100, x.persen)}%;--w:${wPersen(x.persen)}"></i></div><b style="color:${wPersen(x.persen)}">${x.persen}%</b></div></td></tr>`).join("")}</tbody>
+    </table></div></div>`;
 }
 // Gabungkan hasil query absensi_sesi (yang HANYA berisi baris yang sudah pernah dibuat — dibuat
 // otomatis saat guru buka halaman Absensi Guru hari itu) dengan Jadwal Pelajaran sebagai sumber
@@ -8366,7 +8380,7 @@ function htmlRingkasanKehadiran({ hariAktif, daftar }) {
 // bukan hilang begitu saja. Sengaja tidak menulis apa pun ke DB (belajar dari insiden backfill massal
 // sebelumnya) — ini murni perhitungan tampilan yang dihitung ulang tiap kali halaman dibuka.
 async function _gabungRiwayatDenganJadwal(rowsAsli, dari, sampai, guruIdFilter) {
-  const [jadwalSemua, kaldikSemua] = await Promise.all([apiGetSemuaJadwal(), apiGetKaldikSemua()]);
+  const [jadwalSemua, kaldikSemua, ujian] = await Promise.all([apiGetSemuaJadwal(), apiGetKaldikSemua(), _kbmLiburUjianKelas(dari, sampai)]);
   const p = STATE.pengaturan || {};
   const blokirMinggu = p.blokir_hari_minggu !== false;
   const liburSet = new Set();
@@ -8410,6 +8424,7 @@ async function _gabungRiwayatDenganJadwal(rowsAsli, dari, sampai, guruIdFilter) 
   });
   const virtual = [];
   const buatVirtual = (j, iso) => {
+    if (ujian.set.has(`${iso}|${j.kelas_id}`)) return; // kelas sedang ujian (Jadwal Ujian): bukan Alpha mengajar
     if (lewati.has(`${j.guru_id}|${iso}|${j.id}`) || existingKeys.has(`${j.guru_id}|${iso}|${j.id}`)) return;
     existingKeys.add(`${j.guru_id}|${iso}|${j.id}`);
     virtual.push({
@@ -16399,7 +16414,7 @@ async function handleImportSiswa(evt) {
 <script src="src/rapi-soal.js?v=1"></script>
 <script src="src/soal-word.js?v=19"></script>
 <script src="src/jurnal-mengawas.js?v=5"></script>
-<script src="src/absen-mengawas.js?v=7"></script>
+<script src="src/absen-mengawas.js?v=8"></script>
 <script src="src/izin-mengawas.js?v=1"></script>
 <script src="src/pantau-mengawas.js?v=3"></script>
 <script src="src/jaga-gulir.js?v=2"></script>
