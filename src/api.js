@@ -1291,9 +1291,22 @@ async function apiGetCatatanSiswa(siswaId, semester, tahunAjaran) {
     throw new Error(_pesanErrorRamah(e) || e.message);
   }
 }
-async function apiSimpanCatatanSiswa(row) {
+// Simpan tanpa bergantung pada aturan unik di database (upsert onConflict gagal karena aturan
+// unik siswa+semester+tahun tidak ada). Ubah dulu; bila belum ada barisnya, tambah.
+// Antrean per siswa supaya catatan Indonesia & Arab yang tersimpan bersamaan tidak membuat baris ganda.
+const _antreCatatan = {};
+function apiSimpanCatatanSiswa(row) {
+  const kunci = row.siswa_id + "|" + row.semester + "|" + row.tahun_ajaran;
+  const jalan = (_antreCatatan[kunci] || Promise.resolve()).catch(() => {}).then(() => _simpanCatatanSiswa(row));
+  _antreCatatan[kunci] = jalan;
+  return jalan;
+}
+async function _simpanCatatanSiswa(row) {
   try {
-    return unwrap(await supa.from("rapor_catatan_siswa").upsert(row, { onConflict: "siswa_id,semester,tahun_ajaran" }).select());
+    const { siswa_id, semester, tahun_ajaran, ...isi } = row;
+    const ubah = unwrap(await supa.from("rapor_catatan_siswa").update(isi).eq("siswa_id", siswa_id).eq("semester", semester).eq("tahun_ajaran", tahun_ajaran).select());
+    if (ubah && ubah.length) return ubah;
+    return unwrap(await supa.from("rapor_catatan_siswa").insert(row).select());
   } catch (e) {
     throw new Error(_pesanErrorRamah(e) || e.message);
   }
