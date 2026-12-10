@@ -63,7 +63,7 @@ function angka(tok) {
   if (u) return Math.round(Number(u[1].replace(",", ".")) * (/^j/.test(u[2]) ? 1e6 : 1e3));
   return Number(s.replace(/[.,]\d{1,2}$/, "").replace(/\D/g, "")) || 0;
 }
-const MASUK_RE = /\b(uang masuk|pemasukan|diterima|terima|setoran|spp|syahriah|infa[qk]|donasi|sedekah|shodaqoh|sumbangan|hibah|kembalian|pengembalian)\b/i;
+const MASUK_RE = /^\s*masuk\b|\b(uang masuk|dana masuk|transfer masuk|top ?up|isi (saldo|kas)|tambah (saldo|kas|dana)|modal|pencairan|dropping|pemasukan|diterima|terima|setoran|spp|syahriah|infa[qk]|donasi|sedekah|shodaqoh|sumbangan|hibah|kembalian|pengembalian)\b/i;
 function uraiBaris(baris, ctx) {
   let s = String(baris).replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "").replace(/\s+/g, " ").trim();
   s = s.replace(/^\s*\[([^\]]{6,30})\]\s*[^:]{1,40}:\s*/, (_, w) => { const d = w.match(/\d{1,2}\/\d{1,2}\/\d{2,4}/); return d ? d[0] + " " : ""; });
@@ -179,7 +179,7 @@ const GARIS = "━━━━━━━━━━━━━━━━━━";
 const kolom = (label, nilai) => label.padEnd(14) + ": " + nilai;
 function blokSaldoHtml(namaAkun, sebelum, masuk, keluar) {
   const sesudah = sebelum + masuk - keluar;
-  return `🏦 <b>${esc(namaAkun)}</b>\n<pre>${[kolom("Saldo sebelum", (sebelum < 0 ? "− " : "") + rp(sebelum)), masuk ? kolom("Uang masuk", "+ " + rp(masuk)) : "", keluar ? kolom("Uang keluar", "− " + rp(keluar)) : "", kolom("Saldo sesudah", (sesudah < 0 ? "− " : "") + rp(sesudah))].filter(Boolean).join("\n")}</pre>`;
+  return `🏦 <b>${esc(namaAkun)}</b>\n<pre>${[kolom("Saldo sebelum", (sebelum < 0 ? "− " : "") + rp(sebelum)), masuk ? kolom("Uang masuk", "+ " + rp(masuk)) : "", keluar ? kolom("Uang keluar", "− " + rp(keluar)) : "", kolom("Saldo sesudah", (sesudah < 0 ? "MINUS " : "") + rp(sesudah))].filter(Boolean).join("\n")}</pre>${sesudah < 0 ? `\n🔴 <b>Saldo jadi MINUS ${rp(sesudah)}</b> — uang keluar lebih besar dari uang yang ada. Catat dulu uang masuknya (top up), mis. <code>+ Terima dana dari bendahara 500rb</code>, atau periksa lagi angkanya.` : ""}`;
 }
 // Daftar transaksi dikelompokkan per tanggal (dipakai untuk laporan & pratinjau)
 function daftarHtml(items, maks = 25) {
@@ -259,6 +259,7 @@ const BANTUAN = `<b>Cara mencatat</b> — kirim seperti catatan WA, satu baris s
 <code>Faros jubah 300rb</code>
 <code>Kain lap 2 x 5000</code>
 <code>+ SPP Fatih 150</code>  → tanda + berarti <b>uang masuk</b>
+<code>Top up kas 1jt</code> / <code>Masuk dana dari bendahara 500rb</code> → juga uang masuk
 <code>5/12 Bensin 25</code>  → tanggal di depan (tanpa tanggal = hari ini)
 Tambah <code>#bank</code> bila lewat rekening bank (bawaan: Kas Tunai).
 
@@ -323,7 +324,7 @@ async function prosesFoto(env, chat, foto, pesan, caption, orang, m) {
     const ms = daftar.filter((d) => d.jenis === "masuk").reduce((t, d) => t + d.nominal, 0), kl = daftar.filter((d) => d.jenis === "keluar").reduce((t, d) => t + d.nominal, 0);
     const akun = pilihAkun(m.akun, {}), sekarang = await saldoAkun(akun);
     daftar.forEach((d) => { d.info = d.ragu ? `⚠️ ${esc(d.ragu)}` : ""; });
-    isi = `📄 <b>Terbaca ${daftar.length} transaksi</b> — periksa dulu sebelum disimpan\n${GARIS}\n${daftarHtml(daftar, 30)}\n${GARIS}\n<b>Bila disimpan:</b>\n${blokSaldoHtml(akun.nama, sekarang, ms, kl)}${catatan ? "\n" + catatan : ""}\n📎 <a href="${hasil.url}">Lihat bukti</a>\n\n${caraUbah}`;
+    isi = `📄 <b>Terbaca ${daftar.length} transaksi</b> — periksa dulu sebelum disimpan\n${GARIS}\n${daftarHtml(daftar, 30)}\n${GARIS}\n🧮 Jumlah ${daftar.length} baris: ${ms ? "masuk <b>" + rp(ms) + "</b> · " : ""}keluar <b>${rp(kl)}</b> — cocokkan dengan total di kertas.\n<b>Bila disimpan:</b>\n${blokSaldoHtml(akun.nama, sekarang, ms, kl)}${catatan ? "\n" + catatan : ""}\n📎 <a href="${hasil.url}">Lihat bukti</a>\n\n${caraUbah}`;
     tombol = [[{ text: `✅ Simpan ${daftar.length} Transaksi`, callback_data: "k|" + kunci }], [daftar.length === 1 ? { text: daftar[0].jenis === "masuk" ? "⇄ Jadikan Keluar" : "⇄ Jadikan Masuk", callback_data: "m|" + kunci } : null, { text: "📁 Simpan Bukti Saja", callback_data: "s|" + kunci }].filter(Boolean)];
   } else {
     isi = `📎 Bukti tersimpan (<a href="${hasil.url}">lihat</a>).${catatan ? "\n" + catatan : ""}\n\n💬 <b>Berapa nominalnya?</b>\n${caraUbah}`;
@@ -412,9 +413,29 @@ tanggal: format YYYY-MM-DD (tahun dari nota; kosong bila tidak ada). jumlah = ba
 masuk = true HANYA bila ini uang yang DITERIMA bendahara (setoran/SPP/infaq/penerimaan); nota belanja & bukti transfer keluar = false.
 total_nota = angka "Jumlah/Total" di bawah nota bila ada.`;
   const skema = { type: "OBJECT", properties: { jenis: { type: "STRING" }, total_nota: { type: "NUMBER" }, baris: { type: "ARRAY", items: { type: "OBJECT", properties: { tanggal: { type: "STRING" }, uraian: { type: "STRING" }, jumlah: { type: "NUMBER" }, harga: { type: "NUMBER" }, total: { type: "NUMBER" }, masuk: { type: "BOOLEAN" } }, required: ["uraian", "total"] } } }, required: ["baris"] };
-  // Coba model terbaik dulu; bila tidak tersedia untuk kunci ini / kuota habis, turun ke berikutnya
+  const b64 = btoa(bin);
+  const ulang = "\nIni PEMBACAAN ULANG untuk pemeriksaan: baca baris demi baris dari bawah ke atas dengan sangat teliti, periksa tiap digit angka (jangan tertukar 0/6/8, 1/7, 3/8), lalu susun lagi urut dari atas.";
+  const [a, b] = await Promise.all([panggilGemini(env, b64, perintah, skema), panggilGemini(env, b64, perintah + ulang, skema).catch(() => null)]);
+  (a.data.baris || []).forEach((x) => { x.yakinMasuk = true; });
+  const hasil = rapikanBaris(a.data.baris || [], a.data.total_nota);
+  const cat = hasil.catatan ? [hasil.catatan] : [];
+  if (b) {
+    (b.data.baris || []).forEach((x) => { x.yakinMasuk = true; });
+    const kedua = rapikanBaris(b.data.baris || [], b.data.total_nota).daftar;
+    const sisa = kedua.map((d) => d.nominal);
+    let beda = 0;
+    hasil.daftar.forEach((d) => { const i = sisa.indexOf(d.nominal); if (i >= 0) sisa.splice(i, 1); else { d.ragu = (d.ragu ? d.ragu + "; " : "") + "dibaca ulang berbeda"; beda++; } });
+    beda += sisa.length && !beda ? sisa.length : 0;
+    if (!beda && kedua.length === hasil.daftar.length) cat.unshift("✅ Dibaca 2 kali oleh AI, hasilnya sama persis.");
+    else cat.unshift(`⚠️ Dibaca 2 kali, ada ${beda || Math.abs(kedua.length - hasil.daftar.length)} baris yang berbeda${sisa.length ? " (bacaan kedua juga menemukan: " + sisa.map(rp).join(", ") + ")" : ""} — cocokkan dengan kertasnya.`);
+  }
+  const tn = Math.round(+a.data.total_nota || 0), jml = hasil.daftar.reduce((x, d) => x + d.nominal, 0);
+  if (tn && tn === jml) cat.push(`✅ Cocok dengan total di gambar (${rp(tn)}).`);
+  return { daftar: hasil.daftar, catatan: cat.join("\n"), mentah: a.teks };
+}
+async function panggilGemini(env, b64, perintah, skema) {
   const MODEL_GEMINI = (env.GEMINI_MODEL ? [env.GEMINI_MODEL] : []).concat(["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3-flash", "gemini-2.5-flash-lite"]);
-  const badan = JSON.stringify({ contents: [{ parts: [{ text: perintah }, { inline_data: { mime_type: "image/jpeg", data: btoa(bin) } }] }], generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: skema } });
+  const badan = JSON.stringify({ contents: [{ parts: [{ text: perintah }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }], generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: skema } });
   let r, j = {}, galat = "";
   for (const m of MODEL_GEMINI) {
     r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY }, body: badan });
@@ -426,8 +447,7 @@ total_nota = angka "Jumlah/Total" di bawah nota bila ada.`;
   if (!r.ok) throw new Error("Gemini: " + galat);
   const teks = ((j.candidates || [])[0]?.content?.parts || []).map((p) => p.text || "").join("");
   let data; try { data = JSON.parse(teks); } catch (e) { const g = new Error("hasil Gemini tidak rapi"); g.mentah = teks; throw g; }
-  (data.baris || []).forEach((b) => { b.yakinMasuk = true; });
-  return { ...rapikanBaris(data.baris || [], data.total_nota), mentah: teks };
+  return { data, teks };
 }
 async function bacaGambar(env, bytes, pilihModel) {
   if (env.GEMINI_KEY && (!pilihModel || pilihModel === "gemini")) { try { return await bacaGambarGemini(env, bytes); } catch (e) { if (!env.AI || pilihModel === "gemini") throw e; } }
