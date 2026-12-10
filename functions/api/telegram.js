@@ -412,12 +412,18 @@ tanggal: format YYYY-MM-DD (tahun dari nota; kosong bila tidak ada). jumlah = ba
 masuk = true HANYA bila ini uang yang DITERIMA bendahara (setoran/SPP/infaq/penerimaan); nota belanja & bukti transfer keluar = false.
 total_nota = angka "Jumlah/Total" di bawah nota bila ada.`;
   const skema = { type: "OBJECT", properties: { jenis: { type: "STRING" }, total_nota: { type: "NUMBER" }, baris: { type: "ARRAY", items: { type: "OBJECT", properties: { tanggal: { type: "STRING" }, uraian: { type: "STRING" }, jumlah: { type: "NUMBER" }, harga: { type: "NUMBER" }, total: { type: "NUMBER" }, masuk: { type: "BOOLEAN" } }, required: ["uraian", "total"] } } }, required: ["baris"] };
-  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
-    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
-    body: JSON.stringify({ contents: [{ parts: [{ text: perintah }, { inline_data: { mime_type: "image/jpeg", data: btoa(bin) } }] }], generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: skema } }),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error("Gemini: " + ((j.error && j.error.message) || r.status));
+  // Coba model terbaik dulu; bila tidak tersedia untuk kunci ini / kuota habis, turun ke berikutnya
+  const MODEL_GEMINI = (env.GEMINI_MODEL ? [env.GEMINI_MODEL] : []).concat(["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3-flash", "gemini-2.5-flash-lite"]);
+  const badan = JSON.stringify({ contents: [{ parts: [{ text: perintah }, { inline_data: { mime_type: "image/jpeg", data: btoa(bin) } }] }], generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: skema } });
+  let r, j = {}, galat = "";
+  for (const m of MODEL_GEMINI) {
+    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY }, body: badan });
+    j = await r.json().catch(() => ({}));
+    if (r.ok) break;
+    galat = m + ": " + ((j.error && j.error.message) || r.status);
+    if (r.status === 400 && !/model/i.test(galat)) break; // kesalahan permintaan, bukan soal model
+  }
+  if (!r.ok) throw new Error("Gemini: " + galat);
   const teks = ((j.candidates || [])[0]?.content?.parts || []).map((p) => p.text || "").join("");
   let data; try { data = JSON.parse(teks); } catch (e) { const g = new Error("hasil Gemini tidak rapi"); g.mentah = teks; throw g; }
   (data.baris || []).forEach((b) => { b.yakinMasuk = true; });
