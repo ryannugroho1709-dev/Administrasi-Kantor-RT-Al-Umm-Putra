@@ -179,7 +179,7 @@ const GARIS = "━━━━━━━━━━━━━━━━━━";
 const kolom = (label, nilai) => label.padEnd(14) + ": " + nilai;
 function blokSaldoHtml(namaAkun, sebelum, masuk, keluar) {
   const sesudah = sebelum + masuk - keluar;
-  return `🏦 <b>${esc(namaAkun)}</b>\n<pre>${[kolom("Saldo sebelum", (sebelum < 0 ? "− " : "") + rp(sebelum)), masuk ? kolom("Uang masuk", "+ " + rp(masuk)) : "", keluar ? kolom("Uang keluar", "− " + rp(keluar)) : "", kolom("Saldo sesudah", (sesudah < 0 ? "MINUS " : "") + rp(sesudah))].filter(Boolean).join("\n")}</pre>${sesudah < 0 ? `\n🔴 <b>Saldo jadi MINUS ${rp(sesudah)}</b> — uang keluar lebih besar dari uang yang ada. Catat dulu uang masuknya (top up), mis. <code>+ Terima dana dari bendahara 500rb</code>, atau periksa lagi angkanya.` : ""}`;
+  return `🏦 <b>${esc(namaAkun)}</b>\n<pre>${[kolom("Saldo sebelum", (sebelum < 0 ? "🔴 −" : "") + rp(sebelum)), masuk ? kolom("Uang masuk", "➕ " + rp(masuk)) : "", keluar ? kolom("Uang keluar", "➖ " + rp(keluar)) : "", kolom("Saldo sesudah", (sesudah < 0 ? "🔴 −" : "🟢 ") + rp(sesudah))].filter(Boolean).join("\n")}</pre>${sesudah < 0 ? `\n⛔ <b>Saldo kurang ${rp(sesudah)}</b> — uang keluar lebih besar dari uang yang ada. Catat dulu uang masuknya (top up), mis. <code>+ Terima dana dari bendahara 500rb</code>, atau periksa lagi angkanya.` : ""}`;
 }
 // Daftar transaksi dikelompokkan per tanggal (dipakai untuk laporan & pratinjau)
 function daftarHtml(items, maks = 25) {
@@ -192,6 +192,18 @@ function daftarHtml(items, maks = 25) {
   }
   if (items.length > maks) out.push(`<i>… dan ${items.length - maks} transaksi lainnya (lihat di aplikasi)</i>`);
   return out.join("\n");
+}
+// Hanya pesan bot TERAKHIR yang tombolnya aktif. Tombol pesan sebelumnya dihapus & kuncinya dibuang,
+// supaya tidak ada simpan/batal dobel karena kepencet di pesan lama.
+async function matikanLama(env, chat, baru) {
+  const kv = await kvAmbil(), lama = kv["a:" + chat] || [];
+  const pot = { ["a:" + chat]: baru ? [baru] : [] };
+  await Promise.all(lama.filter((x) => !baru || x.id !== baru.id).map(async (x) => {
+    try { await tg(env, "editMessageReplyMarkup", { chat_id: chat, message_id: x.id, reply_markup: { inline_keyboard: [] } }); } catch (e) { /* pesan sudah tidak ada */ }
+    if (x.k) pot[x.k] = null;
+    pot[`r:${chat}:${x.id}`] = null;
+  }));
+  await kvGabung(pot);
 }
 async function laporCatat(env, chat, rows, m, judul) {
   await siarkan();
@@ -208,7 +220,9 @@ async function laporCatat(env, chat, rows, m, judul) {
   }));
   const tombol = [[{ text: rows.length > 1 ? `↩️ Batalkan ${rows.length} Catatan` : "↩️ Batalkan", callback_data: "b|" + kunci }]];
   if (rows.length === 1) tombol[0].push({ text: rows[0].jenis === "masuk" ? "⇄ Jadikan Keluar" : "⇄ Jadikan Masuk", callback_data: "j|" + kunci });
-  return kirim(env, chat, `✅ <b>${esc(judul || `Tercatat ${rows.length} transaksi`)}</b>\n${GARIS}\n${daftarHtml(items)}\n${GARIS}\n${saldo.join("\n")}`, tombol);
+  const h = await kirim(env, chat, `✅ <b>${esc(judul || `Tercatat ${rows.length} transaksi`)}</b>\n${GARIS}\n${daftarHtml(items)}\n${GARIS}\n${saldo.join("\n")}\n\n<i>Tombol di pesan sebelumnya otomatis dimatikan.</i>`, tombol);
+  if (h && h.result) await matikanLama(env, chat, { id: h.result.message_id, k: "b:" + kunci });
+  return h;
 }
 
 // ── Pesan masuk ──
@@ -280,7 +294,13 @@ async function prosesFoto(env, chat, foto, pesan, caption, orang, m) {
   const pakaiDrive = !!(env.KAS_DRIVE_URL && env.KAS_KUNCI), tempat = pakaiDrive ? "Google Drive" : "aplikasi";
   let hasil, gambar = null;
   try { const g = await fetch(`https://api.telegram.org/file/bot${env.TG_TOKEN}/${f.result.file_path}`); if (g.ok) gambar = new Uint8Array(await g.arrayBuffer()); } catch (e) { gambar = null; }
-  if (pakaiDrive) {
+  const bisaBaca = (env.AI || env.GEMINI_KEY) && gambar && ext !== "pdf" && !dariCaption.length;
+  const tunggu = bisaBaca ? await kirim(env, chat, "🔎 Sedang membaca gambar… (± 10–20 detik)") : null;
+  const bacaan = bisaBaca ? bacaGambar(env, gambar).then((r) => ({ r }), (e) => ({ e })) : null;
+  const mime = ext === "pdf" ? "application/pdf" : ext === "png" ? "image/png" : "image/jpeg";
+  if (env.ARSIP_KUNCI && gambar) hasil = await unggahDriveKas(env, gambar, nama, mime, tgl, `Dikirim lewat Telegram oleh ${orang.nama}${caption ? "\n" + caption : ""}`);
+  if (hasil && hasil.ok) { /* tersimpan di Google Drive (folder Kas Bendahara SPP) */ }
+  else if (pakaiDrive) {
     try {
       const r = await fetch(env.KAS_DRIVE_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow",
         body: JSON.stringify({ kunci: env.KAS_KUNCI, aksi: "simpan", url: `https://api.telegram.org/file/bot${env.TG_TOKEN}/${f.result.file_path}`, nama, jalur: [tgl.slice(0, 4), `${tgl.slice(5, 7)} ${BLN[+tgl.slice(5, 7) - 1]}`], ocr: !dariCaption.length, ket: `Dikirim lewat Telegram oleh ${orang.nama}${caption ? "\n" + caption : ""}` }) });
@@ -291,13 +311,12 @@ async function prosesFoto(env, chat, foto, pesan, caption, orang, m) {
     try {
       if (!gambar) throw new Error("foto tidak bisa diambil dari Telegram");
       const jalur = `kas/${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${nama.replace(/[^\w.-]+/g, "_").slice(-70)}`;
-      const mime = ext === "pdf" ? "application/pdf" : ext === "png" ? "image/png" : "image/jpeg";
       const up = await fetch(`${SB}/storage/v1/object/foto/${jalur}`, { method: "POST", headers: { apikey: ANON, Authorization: "Bearer " + ANON, "Content-Type": mime, "x-upsert": "true" }, body: gambar });
       if (!up.ok) throw new Error("penyimpanan menolak (" + up.status + ")");
       hasil = { ok: true, url: `${SB}/storage/v1/object/public/foto/${jalur}`, teks: "" };
     } catch (e) { hasil = { ok: false, galat: e.message }; }
   }
-  if (!hasil || !hasil.ok) return kirim(env, chat, `❌ Foto belum tersimpan: ${esc(hasil?.galat || "gagal")}`);
+  if (!hasil || !hasil.ok) { if (tunggu && tunggu.result) await tg(env, "deleteMessage", { chat_id: chat, message_id: tunggu.result.message_id }); return kirim(env, chat, `❌ Foto belum tersimpan: ${esc(hasil?.galat || "gagal")}`); }
   if (dariCaption.length) {
     dariCaption.forEach((d) => { d.bukti = hasil.url; });
     const rows = await simpanTransaksi(dariCaption, orang, m);
@@ -305,10 +324,10 @@ async function prosesFoto(env, chat, foto, pesan, caption, orang, m) {
   }
   // baca isi gambar: Cloudflare Workers AI (gratis) → cadangan: teks OCR Google Drive
   let daftar = [], catatan = "";
-  if ((env.AI || env.GEMINI_KEY) && gambar && ext !== "pdf") {
-    const tunggu = await kirim(env, chat, "🔎 Sedang membaca gambar… (± 10–30 detik)");
-    try { const r = await bacaGambar(env, gambar); daftar = r.daftar; catatan = r.catatan; }
-    catch (e) { catatan = "⚠️ Isi gambar belum bisa dibaca: " + esc(String(e.message || e).slice(0, 150)); }
+  if (bacaan) {
+    const x = await bacaan;
+    if (x.r) { daftar = x.r.daftar; catatan = x.r.catatan; }
+    else catatan = "⚠️ Isi gambar belum bisa dibaca: " + esc(String(x.e.message || x.e).slice(0, 150));
     if (tunggu && tunggu.result) await tg(env, "deleteMessage", { chat_id: chat, message_id: tunggu.result.message_id });
   } else if (hasil.teks) {
     const b = bacaBukti(hasil.teks);
@@ -332,11 +351,25 @@ async function prosesFoto(env, chat, foto, pesan, caption, orang, m) {
   }
   const kirimHasil = await kirim(env, chat, isi, tombol);
   const pot = { ["t:" + kunci]: tunda };
-  if (kirimHasil && kirimHasil.result) pot[`r:${chat}:${kirimHasil.result.message_id}`] = kunci;
+  if (kirimHasil && kirimHasil.result) { pot[`r:${chat}:${kirimHasil.result.message_id}`] = kunci; await matikanLama(env, chat, { id: kirimHasil.result.message_id, k: "t:" + kunci }); }
   // bersihkan catatan sementara yang lebih dari 7 hari
   const kv = await kvAmbil(), batas = Date.now() - 7 * 864e5;
   Object.entries(kv).forEach(([k, v]) => { if (/^[tb]:/.test(k) && v && v.t < batas) pot[k] = null; if (/^r:/.test(k) && !kv["t:" + v]) pot[k] = null; });
   return kvGabung(pot);
+}
+// Foto bukti → Google Drive lewat skrip "Arsip PKBM" yang sudah terpasang (aksi botKas, folder terpisah
+// "Kas Bendahara SPP/<tahun>/<MM Bulan>"). Perlu secret ARSIP_KUNCI = Script Property BOT_KUNCI di skrip itu.
+async function unggahDriveKas(env, bytes, nama, mime, tgl, ket) {
+  try {
+    const [row] = await sb("kuliah_pengaturan?kunci=eq.bosp:arsip-drive&ruang_id=eq.*&select=nilai");
+    const url = row && row.nilai && row.nilai.url;
+    if (!url) return { ok: false, galat: "alamat skrip Arsip Drive belum diatur" };
+    let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    const r = await fetch(url, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ aksi: "botKas", kunci: env.ARSIP_KUNCI, nama, mime, data: btoa(bin), jalur: [tgl.slice(0, 4), `${tgl.slice(5, 7)} ${BLN[+tgl.slice(5, 7) - 1]}`], ket }) });
+    const j = await r.json().catch(() => ({ ok: false, galat: "skrip Google tidak membalas (" + r.status + ")" }));
+    return j.ok ? { ok: true, url: j.url, teks: "" } : { ok: false, galat: j.galat || "gagal" };
+  } catch (e) { return { ok: false, galat: String(e.message || e) }; }
 }
 // Membaca gambar dengan model penglihatan Cloudflare Workers AI (kuota gratis harian)
 const MODEL_GAMBAR = "@cf/meta/llama-4-scout-17b-16e-instruct";
@@ -415,10 +448,13 @@ total_nota = angka "Jumlah/Total" di bawah nota bila ada.`;
   const skema = { type: "OBJECT", properties: { jenis: { type: "STRING" }, total_nota: { type: "NUMBER" }, baris: { type: "ARRAY", items: { type: "OBJECT", properties: { tanggal: { type: "STRING" }, uraian: { type: "STRING" }, jumlah: { type: "NUMBER" }, harga: { type: "NUMBER" }, total: { type: "NUMBER" }, masuk: { type: "BOOLEAN" } }, required: ["uraian", "total"] } } }, required: ["baris"] };
   const b64 = btoa(bin);
   const ulang = "\nIni PEMBACAAN ULANG untuk pemeriksaan: baca baris demi baris dari bawah ke atas dengan sangat teliti, periksa tiap digit angka (jangan tertukar 0/6/8, 1/7, 3/8), lalu susun lagi urut dari atas.";
-  const [a, b] = await Promise.all([panggilGemini(env, b64, perintah, skema), panggilGemini(env, b64, perintah + ulang, skema).catch(() => null)]);
+  const pB = panggilGemini(env, b64, perintah + ulang, skema).catch(() => null);
+  const a = await panggilGemini(env, b64, perintah, skema);
+  const b = await Promise.race([pB, new Promise((r) => setTimeout(() => r(false), 5000))]);
   (a.data.baris || []).forEach((x) => { x.yakinMasuk = true; });
   const hasil = rapikanBaris(a.data.baris || [], a.data.total_nota);
   const cat = hasil.catatan ? [hasil.catatan] : [];
+  if (b === false) cat.unshift("ℹ️ Dibaca 1 kali (bacaan kedua terlambat) — cocokkan jumlahnya dengan kertas.");
   if (b) {
     (b.data.baris || []).forEach((x) => { x.yakinMasuk = true; });
     const kedua = rapikanBaris(b.data.baris || [], b.data.total_nota).daftar;
@@ -435,11 +471,14 @@ total_nota = angka "Jumlah/Total" di bawah nota bila ada.`;
 }
 async function panggilGemini(env, b64, perintah, skema) {
   const MODEL_GEMINI = (env.GEMINI_MODEL ? [env.GEMINI_MODEL] : []).concat(["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3-flash", "gemini-2.5-flash-lite"]);
-  const badan = JSON.stringify({ contents: [{ parts: [{ text: perintah }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }], generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: skema } });
+  const badan = (m, pikir) => JSON.stringify({ contents: [{ parts: [{ text: perintah }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }],
+    generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: skema, ...(pikir ? { thinkingConfig: /^gemini-2/.test(m) ? { thinkingBudget: 0 } : { thinkingLevel: "low" } } : {}) } });
   let r, j = {}, galat = "";
   for (const m of MODEL_GEMINI) {
-    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY }, body: badan });
+    const coba = (pikir) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY }, body: badan(m, pikir) });
+    r = await coba(true);
     j = await r.json().catch(() => ({}));
+    if (r.status === 400 && /think/i.test(JSON.stringify(j))) { r = await coba(false); j = await r.json().catch(() => ({})); } // model tidak mengenal pengaturan berpikir
     if (r.ok) break;
     galat = m + ": " + ((j.error && j.error.message) || r.status);
     if (r.status === 400 && !/model/i.test(galat)) break; // kesalahan permintaan, bukan soal model
@@ -471,6 +510,9 @@ async function prosesTombol(env, q) {
   const jawab = (text) => tg(env, "answerCallbackQuery", { callback_query_id: q.id, text });
   const kv = await kvAmbil(), orang = kv["c:" + chat];
   if (!orang) return jawab("Akun ini belum tersambung");
+  const aktif = (kv["a:" + chat] || []).some((x) => x.id === q.message.message_id);
+  await tg(env, "editMessageReplyMarkup", { chat_id: chat, message_id: q.message.message_id, reply_markup: { inline_keyboard: [] } });
+  if (!aktif) return jawab("Tombol pesan lama sudah tidak berlaku");
   const ubahPesan = (tambahan) => tg(env, "editMessageText", { chat_id: chat, message_id: q.message.message_id, text: (q.message.text || "") + "\n\n" + tambahan, reply_markup: { inline_keyboard: [] } });
   if (aksi === "b" || aksi === "j") {
     const b = kv["b:" + kunci]; if (!b || b.chat !== chat) return jawab("Sudah tidak bisa diubah");
@@ -496,9 +538,9 @@ async function prosesTombol(env, q) {
   if (aksi === "s") { await kvGabung(bersih); await ubahPesan("📁 Disimpan sebagai bukti saja (tidak dicatat)."); return jawab("Tersimpan"); }
   const daftar = (t.rows || []).map((d) => ({ ...d, tag: {}, bukti: t.url, jenis: aksi === "m" ? (d.jenis === "masuk" ? "keluar" : "masuk") : d.jenis }));
   if (!daftar.length) return jawab("Belum ada nominal — balas pesan ini dengan catatannya");
+  await kvGabung(bersih); // kunci dibuang dulu → tekan kedua kali tidak menyimpan lagi
   const m = await master();
   const rows = await simpanTransaksi(daftar, orang, m);
-  await kvGabung(bersih);
   await tg(env, "editMessageReplyMarkup", { chat_id: chat, message_id: q.message.message_id, reply_markup: { inline_keyboard: [] } });
   await laporCatat(env, chat, rows, m, `Tersimpan ${rows.length} transaksi + bukti`);
   return jawab("Tersimpan");
@@ -531,7 +573,7 @@ export async function onRequestGet({ request, env }) {
     if (!/^kas\/[\w.\-]+$/.test(uji) || !(env.AI || env.GEMINI_KEY)) return new Response(JSON.stringify({ ok: false, galat: (env.AI || env.GEMINI_KEY) ? "alamat tidak sah" : "AI belum aktif" }), { status: 400, headers: { "Content-Type": "application/json" } });
     const g = await fetch(`${SB}/storage/v1/object/public/foto/${uji}`);
     if (!g.ok) return new Response(JSON.stringify({ ok: false, galat: "gambar tidak ada" }), { status: 404, headers: { "Content-Type": "application/json" } });
-    try { const r = await bacaGambar(env, new Uint8Array(await g.arrayBuffer()), url.searchParams.get("model") || ""); return new Response(JSON.stringify({ ok: true, ...r }, null, 1), { headers: { "Content-Type": "application/json;charset=utf-8" } }); }
+    try { const t0 = Date.now(), r = await bacaGambar(env, new Uint8Array(await g.arrayBuffer()), url.searchParams.get("model") || ""); return new Response(JSON.stringify({ ok: true, detik: (Date.now() - t0) / 1000, ...r }, null, 1), { headers: { "Content-Type": "application/json;charset=utf-8" } }); }
     catch (e) { return new Response(JSON.stringify({ ok: false, galat: String(e.message || e), mentah: e.mentah || "" }), { headers: { "Content-Type": "application/json" } }); }
   }
   if (url.searchParams.get("pasang") !== "1") return html(`<h2>🤖 Bot Kas</h2><p>Kode bot sudah terisi. Foto bukti disimpan di: ${env.KAS_DRIVE_URL && env.KAS_KUNCI ? "Google Drive" : "penyimpanan aplikasi"}.</p><p><a href="?pasang=1">Pasang / perbarui bot</a></p>`);
@@ -540,8 +582,15 @@ export async function onRequestGet({ request, env }) {
   const w = await tg(env, "setWebhook", { url: url.origin + "/api/telegram", secret_token: await rahasia(env.TG_TOKEN), allowed_updates: ["message", "callback_query"], drop_pending_updates: true });
   await tg(env, "setMyCommands", { commands: [{ command: "saldo", description: "Saldo kas sekarang" }, { command: "bulanini", description: "Ringkasan bulan ini" }, { command: "bantuan", description: "Cara mencatat" }] });
   await kvGabung({ bot: me.result.username, dipasang: Date.now() });
-  let drive = "disimpan di penyimpanan aplikasi ✅";
-  if (env.KAS_DRIVE_URL && env.KAS_KUNCI) {
+  let drive = "⚠️ masih di penyimpanan aplikasi (Supabase) — pasang secret <b>ARSIP_KUNCI</b> supaya masuk Google Drive";
+  if (env.ARSIP_KUNCI) {
+    try {
+      const [row] = await sb("kuliah_pengaturan?kunci=eq.bosp:arsip-drive&ruang_id=eq.*&select=nilai");
+      const u = row && row.nilai && row.nilai.url;
+      const r = u ? await (await fetch(u, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ aksi: "botKas", kunci: env.ARSIP_KUNCI }) })).json() : { galat: "alamat skrip Arsip Drive belum diatur di aplikasi" };
+      drive = r.galat === "Berkas kosong" ? "✅ masuk Google Drive, folder <b>Kas Bendahara SPP</b>" : r.galat === "Kunci bot tidak cocok" ? "❌ kunci tidak cocok — samakan ARSIP_KUNCI (Cloudflare) dengan BOT_KUNCI (Script Properties)" : "❌ skrip Google belum diperbarui (" + esc(r.galat || "?") + ") — sementara disimpan di aplikasi";
+    } catch (e) { drive = "❌ skrip Google tidak membalas — sementara disimpan di aplikasi"; }
+  } else if (env.KAS_DRIVE_URL && env.KAS_KUNCI) {
     try { const r = await (await fetch(env.KAS_DRIVE_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ kunci: env.KAS_KUNCI, aksi: "cek" }) })).json(); drive = r.ok ? `✅ tersambung ke folder <b>${esc(r.folder)}</b> (${esc(r.akun)})` : "❌ " + esc(r.galat); }
     catch (e) { drive = "❌ skrip Google tidak membalas — periksa alamat Web App"; }
   }
