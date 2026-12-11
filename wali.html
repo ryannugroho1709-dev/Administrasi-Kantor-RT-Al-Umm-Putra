@@ -32,7 +32,7 @@ svg{display:block}
 .hero .bulan{position:absolute;right:26px;top:66px;width:46px;height:46px;border-radius:50%;box-shadow:-9px 6px 0 0 #fef3c7;transform:rotate(-20deg);opacity:.9}
 .hero .lanskap{position:absolute;left:0;right:0;bottom:0;width:100%;height:120px}
 .bar{position:relative;display:flex;align-items:center;gap:10px}
-.bar img{width:40px;height:40px;border-radius:12px;background:#fff;padding:4px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.bar img{width:46px;height:46px;border-radius:50%;background:#fff;padding:3px;object-fit:contain;image-rendering:auto;box-shadow:0 4px 12px rgba(0,0,0,.15)}
 .bar .nm{line-height:1.2}.bar .nm b{display:block;font-size:14px;font-weight:800}.bar .nm small{font-size:11px;opacity:.9}
 .bar .ikon-btn{margin-left:auto;position:relative;width:40px;height:40px;border-radius:13px;background:rgba(255,255,255,.18);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;color:#fff}
 .bar .ikon-btn i{position:absolute;top:6px;right:6px;min-width:16px;height:16px;border-radius:99px;background:#f43f5e;font-style:normal;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid #0f766e}
@@ -264,7 +264,7 @@ const pengBaru = () => W.umum.pengumuman.filter((p) => Date.now() - (p.t || 0) <
 function heroHtml() {
   const nb = W.umum ? pengBaru() : 0;
   return `<header class="hero"><div class="bintang"></div><div class="bulan"></div>${LANSKAP}
-    <div class="bar"><img src="icons/icon-192.png" alt="Logo PKBM Al Umm Barabai"/><div class="nm"><b>PKBM Al Umm Barabai</b><small>Paket B &amp; C Putra</small></div>
+    <div class="bar"><img src="assets/logo-pkbm-256.png" width="46" height="46" alt="Logo PKBM Al Umm Barabai"/><div class="nm"><b>PKBM Al Umm Barabai</b><small>Paket B &amp; C Putra</small></div>
       <button class="ikon-btn" onclick="lihatPengumuman()" aria-label="Pengumuman">${ik("lonceng", 20)}${nb ? `<i>${nb}</i>` : ""}</button></div>
     <h1>Portal Wali Santri</h1>
     <div class="sub">Pantau kegiatan, jadwal, dan kehadiran ananda dengan mudah dari genggaman.</div>
