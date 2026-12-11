@@ -53,11 +53,33 @@ function pwlGambarTautan() {
     <li>Pilih kelas di bawah.</li><li>Tekan <b>Kirim ke Ayah</b> atau <b>Kirim ke Ibu</b>. WhatsApp terbuka dengan nomor orang tua dan pesan yang sudah berisi tautan khusus ananda.</li><li>Di WhatsApp tekan <b>Kirim</b> ➤, lalu kembali ke aplikasi. Santri itu otomatis bertanda ✓ terkirim.</li><li>Ulangi untuk santri berikutnya. Kalau nomor WA belum ada, tekan <b>Salin</b> dan kirim manual, atau lengkapi nomornya di Data Siswa.</li>
     <li>Wali cukup membuka tautan itu sekali. Portal akan mengingat HP-nya.</li></ol>
     <p style="margin:6px 0 0">⚠️ Setiap tautan berbeda untuk tiap santri. <b>Jangan kirim tautan pribadi ke grup.</b> Untuk grup, pakai tautan umum <b>${PWL_DOMAIN}/wali</b>; wali masuk dengan tanggal lahir ananda.</p></details></div>`;
-  h += `<div class="card"><div class="pwl-kepala"><div class="chip-baris">${kelasList.map((k) => `<button class="${PWL.kelas === k ? "on" : ""}" onclick="PWL.kelas='${_pwE(k)}';pwlGambarTautan()">${_pwE(k)}</button>`).join("")}</div><span class="pwl-hitung">✓ ${nKirim}/${list.length} terkirim</span></div>
+  h += `<div class="card"><div class="pwl-kepala"><div class="chip-baris">${kelasList.map((k) => `<button class="${PWL.kelas === k ? "on" : ""}" onclick="PWL.kelas='${_pwE(k)}';pwlGambarTautan()">${_pwE(k)}</button>`).join("")}</div><span class="pwl-hitung">✓ ${nKirim}/${list.length} terkirim</span>${d.kunciSendiri && nKirim < list.length ? `<button class="btn btn-accent" onclick="pwlBerurutan()">▶ Kirim Berurutan (${list.length - nKirim} belum)</button>` : ""}</div>
     <div class="pwl-daftar">${list.map((s) => { const x = PWL.siswa[s.id] || {}, tk = terkirim(s); const tb = (u, no) => { const n = _pwNoWa(no); return n && d.kunciSendiri ? `<a class="btn ${tk[u] ? "btn-outline" : "btn-accent"}" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(pwlPesan(s, u))}" onclick="pwlTandai('${s.id}','${u}')">${tk[u] ? "✓ " : ""}Kirim ke ${u}</a>` : `<span class="btn btn-outline pwl-mati" title="${n ? "Pasang kunci tautan dulu" : "Nomor WA " + u + " belum ada di Data Siswa"}">${u}: ${n ? "🔒" : "tanpa nomor"}</span>`; };
       return `<div class="pwl-baris"><div><b>${_pwE(s.nama)}</b><small>${x.nama_ayah ? "Ayah: " + _pwE(x.nama_ayah) : ""}${x.nama_ibu ? " · Ibu: " + _pwE(x.nama_ibu) : ""}</small></div><div class="pwl-aksi">${tb("Ayah", x.no_wa_ayah)}${tb("Ibu", x.no_wa_ibu)}${d.kunciSendiri ? `<button class="btn btn-outline" onclick="pwlSalinPesan('${s.id}')">📋 Salin</button>` : ""}</div></div>`; }).join("") || '<div class="empty-state">Belum ada santri.</div>'}</div></div>`;
   qs("pwl-isi").innerHTML = h;
 }
+// ── Kirim Berurutan: satu santri per layar → tekan Kirim → WA terbuka → kembali → Berikutnya ──
+function pwlBerurutan() {
+  const sudah = (s) => { const t = PWL.info["k:" + s.id] || {}; return t.Ayah || t.Ibu; };
+  PWL.antre = PWL.data.santri.filter((s) => s.kelas === PWL.kelas && !sudah(s)).map((s) => s.id);
+  PWL.posisi = 0; PWL.kirimKini = {};
+  pwlGambarBerurutan();
+}
+function pwlGambarBerurutan() {
+  const id = PWL.antre[PWL.posisi], total = PWL.antre.length;
+  if (!id) { openModal(`<h3>✅ Selesai</h3><p>Semua santri ${_pwE(PWL.kelas)} di antrean sudah diproses. Jazakumullahu khairan.</p><button class="btn btn-accent" style="width:100%" onclick="closeModal();pwlGambarTautan()">Tutup</button>`); return; }
+  const s = PWL.data.santri.find((x) => x.id === id), x = PWL.siswa[id] || {}, kk = PWL.kirimKini;
+  const tb = (u, no, nama) => { const n = _pwNoWa(no); return n ? `<a class="btn ${kk[u] ? "btn-outline" : "btn-accent"}" style="flex:1;justify-content:center;padding:12px;text-decoration:none;text-align:center" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(pwlPesan(s, u))}" onclick="pwlKirimUrut('${id}','${u}')">${kk[u] ? "✓ Terkirim ke " : "Kirim ke "}${u}${nama ? "<br><small>" + _pwE(nama) + "</small>" : ""}</a>` : `<span class="btn btn-outline pwl-mati" style="flex:1;justify-content:center;padding:12px">${u}: tanpa nomor</span>`; };
+  openModal(`<h3 style="margin-top:0">▶ Kirim Berurutan · ${_pwE(PWL.kelas)}</h3>
+    <div style="height:8px;border-radius:99px;background:#e5e7eb;overflow:hidden;margin:6px 0 4px"><div style="height:100%;width:${Math.round((PWL.posisi / total) * 100)}%;background:linear-gradient(90deg,#0f766e,#10b981)"></div></div>
+    <small style="color:var(--text-soft,#64748b)">Santri ${PWL.posisi + 1} dari ${total}</small>
+    <div style="font-size:19px;font-weight:800;margin:14px 0 4px">${_pwE(s.nama)}</div>
+    <p style="margin:0 0 12px;font-size:13px;color:var(--text-soft,#64748b)">Tekan tombol hijau → WhatsApp terbuka → tekan Kirim ➤ di WhatsApp → kembali ke sini → tekan Berikutnya.</p>
+    <div style="display:flex;gap:8px">${tb("Ayah", x.no_wa_ayah, x.nama_ayah)}${tb("Ibu", x.no_wa_ibu, x.nama_ibu)}</div>
+    <div style="display:flex;gap:8px;margin-top:14px">${PWL.posisi ? `<button class="btn btn-outline" onclick="pwlUrutGeser(-1)">◀ Sebelumnya</button>` : ""}<button class="btn ${kk.Ayah || kk.Ibu ? "btn-accent" : "btn-outline"}" style="flex:1" onclick="pwlUrutGeser(1)">${kk.Ayah || kk.Ibu ? "Berikutnya ▶" : "Lewati ▶"}</button></div>`);
+}
+function pwlKirimUrut(id, u) { PWL.kirimKini[u] = 1; pwlTandai(id, u, true); setTimeout(pwlGambarBerurutan, 400); }
+function pwlUrutGeser(n) { PWL.posisi = Math.max(0, PWL.posisi + n); PWL.kirimKini = {}; pwlGambarBerurutan(); }
 function pwlBuatKunci() {
   const abjad = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", b = crypto.getRandomValues(new Uint8Array(40));
   PWL.kunciBaru = Array.from(b, (x) => abjad[x % abjad.length]).join("");
@@ -65,11 +87,11 @@ function pwlBuatKunci() {
 }
 function pwlSalin(teks, pesan) { if (!teks) { toast("Belum ada yang disalin", "warn"); return; } navigator.clipboard.writeText(teks).then(() => toast(pesan || "Disalin", "ok")).catch(() => toast("Gagal menyalin — tekan lama lalu salin manual", "err")); }
 function pwlSalinPesan(id) { const s = PWL.data.santri.find((x) => x.id === id); if (s) { pwlSalin(pwlPesan(s, "Ayah"), "Pesan berisi tautan disalin"); pwlTandai(id, "Salin"); } }
-async function pwlTandai(id, untuk) {
+async function pwlTandai(id, untuk, diam) {
   const lama = PWL.info["k:" + id] || {}, baru = { ...lama, [untuk]: Date.now() };
   PWL.info["k:" + id] = baru;
   try { await _kvGabung("wali:info", { ["k:" + id]: baru }); } catch (e) { console.warn(e); }
-  setTimeout(pwlGambarTautan, 300);
+  if (!diam) setTimeout(pwlGambarTautan, 300);
 }
 // ── Pengumuman ──
 function pwlGambarPengumuman() {
