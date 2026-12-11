@@ -1,0 +1,33 @@
+/* Survei Wali Santri (admin) */
+.svw-kepala{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end;background:linear-gradient(135deg,#0b4a3c,#13715b 60%,#1f9c7c);color:#fff;border-radius:18px;padding:18px;margin-bottom:12px}
+.svw-kepala h2{margin:6px 0 4px;font-size:18px;color:#fff}
+.svw-sub{font-size:12.5px;opacity:.9}
+.svw-sub b{background:#fff;border-radius:99px;padding:1px 8px}
+.svw-lencana{display:inline-block;background:#d4a72c;color:#3a2a00;font-weight:800;font-size:11.5px;border-radius:99px;padding:3px 10px}
+.svw-tombol{display:flex;gap:6px;flex-wrap:wrap}
+.svw-tombol .btn{padding:7px 12px;font-size:12px}
+.svw-kepala .btn-outline{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)}
+.svw-angka{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.svw-angka div{background:var(--card,#fff);border:1px solid var(--border-soft,#e3e9e6);border-radius:14px;padding:10px 12px}
+.svw-angka b{display:block;font-size:22px;color:#0b4a3c}
+.svw-angka span{font-size:11.5px;color:var(--text-soft,#6b7c76);font-weight:600}
+.svw-angka .awas{background:#fff7e6;border-color:#f1dca1}
+.svw-angka .awas b{color:#b45309}
+.svw-hasil h3,.svw-ajuan h3{margin-top:0}
+.svw-bar{margin-bottom:12px}
+.svw-bar-teks{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:5px}
+.svw-bar-teks b{white-space:nowrap}
+.svw-bar-jalur{height:12px;border-radius:99px;background:#eef2f0;overflow:hidden}
+.svw-bar-jalur i{display:block;height:100%;border-radius:99px;transition:width .6s}
+.svw-ket{font-size:11.5px;color:var(--text-soft,#6b7c76)}
+.svw-aj{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px dashed var(--border-soft,#e3e9e6);font-size:13px;flex-wrap:wrap}
+.svw-aj-p{margin-top:4px}
+.svw-aj-a{margin-top:3px;color:var(--text-soft,#6b7c76)}
+.svw-aj-t{display:flex;gap:6px;align-items:center}
+.svw-aj-t .btn{padding:5px 12px;font-size:12px}
+.svw-tabel td{font-size:13px;vertical-align:top}
+.svw-belum td{color:var(--text-soft,#8a9a94)}
+.svw-tanda{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.svw-riw{font-size:12.5px;padding:4px 0}
+.svw-jenis{font-size:11px;background:#eef2f0;border-radius:99px;padding:6px 8px;white-space:nowrap;align-self:center}
+@media (max-width:640px){.svw-angka{grid-template-columns:repeat(2,1fr)}.svw-kepala h2{font-size:16px}}
