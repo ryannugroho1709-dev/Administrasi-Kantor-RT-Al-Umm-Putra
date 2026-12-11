@@ -81,6 +81,7 @@
   <div class="lencana"><b id="tahap">Tahap I</b> Belum final · pilihan sementara</div>
 </header>
 <main id="isi"><div class="kartu muat">Memuat…</div></main>
+<div class="kaki" id="ke-portal"></div>
 <div class="kaki">Rumah Tahfizh Al Umm Putra Barabai · Survei ini hanya untuk wali santri kelas 9</div>
 <script>
 const PRM = new URLSearchParams(location.search);
@@ -220,6 +221,7 @@ function hasil(jenis) {
     <p class="catat">Wassalamu'alaikum warahmatullahi wabarakatuh.</p></div>`;
   scrollTo(0, 0);
 }
+if (TAUTAN_ID) $("ke-portal").innerHTML = '<a href="/wali" style="color:#13715b;font-weight:700;text-decoration:none">← Kembali ke Portal Wali Santri</a>';
 mulai();
 </script>
 </body>

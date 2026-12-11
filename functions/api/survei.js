@@ -7,6 +7,7 @@
 //    a:<id>        → { siswa, p, oleh, nama, alasan, t, status }            (ajuan ganti pilihan → disetujui admin)
 //  Pilihan yang sudah masuk TIDAK bisa ditimpa dari halaman publik; perubahan hanya lewat ajuan.
 // ============================================================
+import { waAdminBawaan } from "../_wali.js";
 const SB = "https://izvsypocfpaerahfpgrk.supabase.co";
 const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml6dnN5cG9jZnBhZXJhaGZwZ3JrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc0MjI2ODQsImV4cCI6MjEwMjk5ODY4NH0.bU2mSuh0S0rbcgp6xQ4A5ZZzb2o4T-p1ylbl9DlVqJ0";
 const RUANG = "Pa";
@@ -77,6 +78,7 @@ export async function onRequestGet({ request, env }) {
       const ajuan = Object.values(kv).filter((x) => x && x.siswa === siswa && x.alasan !== undefined && x.status === "menunggu").length;
       return json({ ok: true, pilihan: p ? { p: p.p, oleh: p.oleh, t: p.t } : null, ajuanMenunggu: ajuan });
     }
+    if (!a.waAdmin) a.waAdmin = await waAdminBawaan();
     return json({ ok: true, ...a, santri: (await daftarSantri(a.kelas)).map((x) => ({ id: x.id, nama: x.nama })) });
   } catch (e) { return json({ ok: false, galat: String(e.message || e) }, 500); }
 }

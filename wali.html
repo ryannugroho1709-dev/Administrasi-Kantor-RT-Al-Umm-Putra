@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Portal Wali Santri · Rumah Tahfizh Al Umm Putra Barabai</title>
+<meta name="theme-color" content="#0b4a3c"/>
+<meta name="description" content="Portal Wali Santri Rumah Tahfizh Al Umm Putra Barabai — pengumuman, kalender akademik, jadwal ujian, kehadiran ananda"/>
+<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root{--hijau:#0b4a3c;--hijau2:#13715b;--hijau3:#1f9c7c;--emas:#d4a72c;--latar:#eef4f1;--teks:#1d2a26;--abu:#6b7c76;--garis:#dfe7e3;--merah:#c23b3b;--pilih:#e3f3ec}
+  *{box-sizing:border-box}
+  html,body{margin:0;color:var(--teks);font-family:"Plus Jakarta Sans",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+  body{background:var(--latar);background-image:radial-gradient(circle at 10% 0%,rgba(31,156,124,.12),transparent 40%),radial-gradient(circle at 100% 30%,rgba(212,167,44,.12),transparent 35%);min-height:100vh;padding-bottom:84px}
+  button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+  @keyframes naik{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .anim{animation:naik .3s ease both}
+  .atas{position:relative;overflow:hidden;background:linear-gradient(135deg,#0b4a3c,#13715b 60%,#1f9c7c);color:#fff;padding:20px 18px 58px}
+  .atas::before{content:"";position:absolute;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.07);right:-70px;top:-100px}
+  .atas-baris{display:flex;align-items:center;gap:12px;position:relative}
+  .atas img{width:46px;height:46px;border-radius:14px;background:#fff;padding:5px}
+  .atas .l{font-size:11px;letter-spacing:1.4px;opacity:.85;font-weight:700}
+  .atas h1{margin:2px 0 0;font-size:19px;font-weight:800}
+  .anak{position:relative;margin-top:14px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:10px 12px}
+  .anak .av{width:38px;height:38px;border-radius:50%;background:#fff;color:var(--hijau);display:flex;align-items:center;justify-content:center;font-weight:800}
+  .anak b{display:block;font-size:15px}.anak small{opacity:.85}
+  .anak button{margin-left:auto;background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700}
+  .masuk-btn{position:relative;margin-top:14px;width:100%;background:#fff;color:var(--hijau);border:0;border-radius:14px;padding:12px;font-weight:800}
+  main{max-width:600px;margin:-40px auto 0;padding:0 14px;position:relative;z-index:2}
+  .kartu{background:#fff;border-radius:20px;box-shadow:0 8px 30px rgba(11,74,60,.10);padding:16px 16px 18px;margin-bottom:12px}
+  .kartu h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+  .sub{font-size:13px;color:var(--abu);margin:-4px 0 10px}
+  .info{display:flex;gap:10px;background:#fff8e6;border:1px solid #f1dca1;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.55;color:#6b4e00}
+  .peng{border-left:4px solid var(--hijau3);background:#f7faf8;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .peng.penting{border-color:var(--emas);background:#fffaf0}
+  .peng b{display:block;font-size:14.5px}.peng p{margin:5px 0 4px;font-size:13.5px;line-height:1.6;white-space:pre-line}.peng small{color:var(--abu);font-size:11.5px}
+  .agenda{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--garis)}
+  .agenda:last-child{border:0}
+  .tgl{min-width:52px;text-align:center;border-radius:12px;background:var(--pilih);padding:5px 4px;font-weight:800;color:var(--hijau);line-height:1.1}
+  .tgl small{display:block;font-size:10.5px;font-weight:700;opacity:.8}
+  .agenda b{font-size:14px}.agenda .k{font-size:12px;color:var(--abu)}
+  .lbl{display:inline-block;font-size:10.5px;font-weight:800;border-radius:99px;padding:2px 8px;margin-top:3px;color:#fff}
+  .bln-judul{font-size:13px;font-weight:800;color:var(--hijau2);margin:14px 0 2px;text-transform:uppercase;letter-spacing:.8px}
+  .lewat{opacity:.55}
+  .chip{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .chip button{border:1.5px solid var(--garis);background:#fff;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700}
+  .chip button.on{border-color:var(--hijau3);background:var(--pilih);color:var(--hijau)}
+  .uj-hari{border:1px solid var(--garis);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+  .uj-hari b{font-size:13.5px}
+  .uj-sesi{display:flex;gap:10px;font-size:13.5px;padding-top:6px}
+  .uj-sesi span:first-child{min-width:96px;color:var(--abu);font-variant-numeric:tabular-nums}
+  .hadir-ring{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+  .hadir-ring div{border-radius:14px;padding:8px;text-align:center;font-size:11.5px;font-weight:700}
+  .hadir-ring b{display:block;font-size:20px}
+  .kal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .kal .h{font-size:10.5px;text-align:center;color:var(--abu);font-weight:700;padding-bottom:2px}
+  .kal .d{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;background:#f4f7f5;color:#9aa8a3}
+  .kal .d i{font-style:normal;font-size:9px;font-weight:800;margin-top:1px}
+  .s-hadir{background:#dcfce7 !important;color:#166534 !important}.s-izin{background:#dbeafe !important;color:#1e40af !important}
+  .s-sakit{background:#fef3c7 !important;color:#92400e !important}.s-alpha{background:#fee2e2 !important;color:#991b1b !important}
+  .nav-bln{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .nav-bln button{border:1.5px solid var(--garis);background:#fff;border-radius:12px;padding:6px 12px;font-weight:800}
+  .kirim{width:100%;border:0;border-radius:16px;padding:14px;font-size:15.5px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--hijau),var(--hijau3));box-shadow:0 8px 20px rgba(11,74,60,.22);text-align:center;display:block;text-decoration:none}
+  .kedua{width:100%;border:1.5px solid var(--hijau3);border-radius:16px;padding:12px;font-size:14px;font-weight:700;color:var(--hijau);background:#fff;margin-top:8px;display:block;text-align:center;text-decoration:none}
+  .isian{width:100%;border:1.5px solid var(--garis);border-radius:14px;padding:11px 12px;font-size:15px;background:#fbfdfc;outline:none}
+  .label{font-size:13px;color:var(--abu);margin:12px 0 6px;font-weight:600}
+  .daftar{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .santri{display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--garis);background:#fff;border-radius:14px;padding:9px 12px;font-weight:600}
+  .santri.on{border-color:var(--hijau3);background:var(--pilih)}
+  .galat{background:#fdeeee;border:1px solid #f3c4c4;color:var(--merah);border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:10px}
+  .kosong{color:var(--abu);font-size:13.5px;text-align:center;padding:14px}
+  .muat{text-align:center;padding:26px;color:var(--abu)}
+  .bawah{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--garis);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:9}
+  .bawah button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:700;color:var(--abu);padding:4px 0}
+  .bawah button span{font-size:20px}
+  .bawah button.on{color:var(--hijau)}
+  .tutup{position:fixed;inset:0;background:rgba(11,30,24,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+  .lembar{background:#fff;border-radius:22px 22px 0 0;width:100%;max-width:600px;max-height:92vh;overflow:auto;padding:18px 16px 24px;animation:naik .25s ease}
+  .lembar-kepala{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .lembar-kepala button{border:0;background:#f1f4f2;border-radius:50%;width:34px;height:34px;font-size:16px}
+  .kaki{text-align:center;font-size:11.5px;color:var(--abu);padding:6px 16px 18px}
+</style>
+</head>
+<body>
+<header class="atas">
+  <div class="atas-baris"><img src="icons/icon-192.png" alt="Logo"/><div><div class="l">RUMAH TAHFIZH AL UMM PUTRA BARABAI</div><h1>Portal Wali Santri</h1></div></div>
+  <div id="kotak-anak"></div>
+</header>
+<main id="isi"><div class="kartu muat">Memuat…</div></main>
+<div class="kaki">Rumah Tahfizh Al Umm Putra Barabai · Portal resmi untuk wali santri</div>
+<nav class="bawah" id="nav"></nav>
+<div id="lapis"></div>
+<script>
+const PRM = new URLSearchParams(location.search);
+const W = { umum: null, w: "", anak: null, tab: PRM.get("tab") || "beranda", bulan: "", hadir: {}, kelasUjian: "", santri: null, pilih: {} };
+const $ = (id) => document.getElementById(id);
+const e = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const BLN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+const BLN3 = BLN.map((b) => b.slice(0, 3));
+const HARI = ["Ahad", "Senin", "Selasa", "Rabu", "Kamis", "Jum'at", "Sabtu"];
+const tglObj = (t) => new Date(t + "T00:00:00");
+const tglPanjang = (t) => { const d = tglObj(t); return `${HARI[d.getDay()]}, ${d.getDate()} ${BLN[d.getMonth()]} ${d.getFullYear()}`; };
+const inisial = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+const TAB = [["beranda", "🏠", "Beranda"], ["kalender", "📅", "Kalender"], ["ujian", "📝", "Ujian"], ["hadir", "✅", "Kehadiran"], ["survei", "🗳️", "Survei"]];
+async function ambil(q) { return fetch("/api/wali?" + q).then((r) => r.json()).catch(() => ({ ok: false, galat: "Tidak tersambung. Periksa internet lalu coba lagi." })); }
+
+async function mulai() {
+  const dariUrl = PRM.get("w");
+  W.w = dariUrl || localStorage.getItem("wali_w") || "";
+  const [u, s] = await Promise.all([ambil("bagian=umum"), W.w ? ambil("bagian=saya&w=" + encodeURIComponent(W.w)) : Promise.resolve(null)]);
+  if (!u.ok) { $("isi").innerHTML = `<div class="kartu"><div class="galat">${e(u.galat)}</div></div>`; return; }
+  W.umum = u;
+  if (s && s.ok) { W.anak = s.santri; localStorage.setItem("wali_w", W.w); }
+  else { W.w = ""; localStorage.removeItem("wali_w"); }
+  if (dariUrl) history.replaceState(null, "", location.pathname + (W.tab !== "beranda" ? "?tab=" + W.tab : "")); // kode tidak tertinggal di alamat
+  W.kelasUjian = (W.anak && W.anak.kelas_id) || (u.kelas[0] && u.kelas[0].id) || "";
+  gambar();
+}
+function gambar() {
+  $("kotak-anak").innerHTML = W.anak
+    ? `<div class="anak"><span class="av">${inisial(W.anak.nama)}</span><span><b>${e(W.anak.nama)}</b><small>${e(W.anak.kelas)} · Wali santri</small></span><button onclick="keluar()">Keluar</button></div>`
+    : `<button class="masuk-btn" onclick="bukaMasuk()">🔑 Masuk sebagai Wali Santri</button>`;
+  $("nav").innerHTML = TAB.map(([k, i, l]) => `<button class="${W.tab === k ? "on" : ""}" onclick="keTab('${k}')"><span>${i}</span>${l}</button>`).join("");
+  const f = { beranda, kalender, ujian, hadir, survei }[W.tab] || beranda;
+  $("isi").innerHTML = f();
+  if (W.tab === "hadir" && W.anak && !W.hadir[W.bulan || bulanIni()]) muatHadir();
+}
+function keTab(k) { W.tab = k; gambar(); scrollTo(0, 0); }
+function keluar() { localStorage.removeItem("wali_w"); W.w = ""; W.anak = null; W.hadir = {}; gambar(); }
+const bulanIni = () => W.umum.hariIni.slice(0, 7);
+function tombolWa(teks, label) { const no = W.umum && W.umum.waAdmin; return no ? `<a class="kedua" target="_blank" rel="noopener" href="https://wa.me/${no}?text=${encodeURIComponent(teks)}">💬 ${label}</a>` : ""; }
+function perluMasuk(apa) {
+  return `<div class="kartu anim"><h2>🔒 Khusus Wali Santri</h2><p class="sub" style="margin:0 0 12px">${apa} hanya bisa dilihat oleh wali dari ananda sendiri. Silakan masuk dengan tautan pribadi dari sekolah, atau dengan tanggal lahir ananda.</p>
+    <button class="kirim" onclick="bukaMasuk()">🔑 Masuk sebagai Wali Santri</button>${tombolWa("Assalamu'alaikum, saya wali santri. Mohon dikirimkan tautan pribadi Portal Wali Santri untuk ananda: ", "Minta Tautan Pribadi ke Admin")}</div>`;
+}
+
+// ── BERANDA ──
+function beranda() {
+  const u = W.umum, t = u.hariIni;
+  const mendatang = u.kaldik.filter((k) => (k.tanggal_selesai || k.tanggal_mulai) >= t).slice(0, 4);
+  const ujianDekat = u.ujian.filter((j) => j.selesai >= t)[0];
+  let h = "";
+  if (W.anak) h += `<div class="kartu anim" style="background:linear-gradient(135deg,#fff,#f2faf6)"><b style="font-size:15px">Assalamu'alaikum, Bapak/Ibu wali ananda ${e(W.anak.nama.split(" ")[0])} 👋</b><p class="sub" style="margin:6px 0 0">Selamat datang di Portal Wali Santri. Pantau kegiatan dan kehadiran ananda di sini.</p></div>`;
+  h += `<div class="kartu anim"><h2>📢 Pengumuman</h2>${u.pengumuman.length ? u.pengumuman.map((p) => `<div class="peng ${p.penting ? "penting" : ""}"><b>${p.penting ? "⭐ " : ""}${e(p.judul)}</b>${p.isi ? `<p>${e(p.isi)}</p>` : ""}<small>${p.t ? tglPanjang(new Date(p.t + 8 * 3600e3).toISOString().slice(0, 10)) : ""}</small></div>`).join("") : `<div class="kosong">Belum ada pengumuman.</div>`}</div>`;
+  if (ujianDekat) h += `<div class="kartu anim"><h2>📝 Ujian Terdekat</h2><b>${e(ujianDekat.judul)}</b><div class="sub" style="margin:4px 0 10px">${tglPanjang(ujianDekat.mulai)} – ${tglPanjang(ujianDekat.selesai)}</div><button class="kedua" style="margin:0" onclick="keTab('ujian')">Lihat Jadwal Ujian</button></div>`;
+  h += `<div class="kartu anim"><h2>📅 Agenda Mendatang</h2>${mendatang.length ? mendatang.map(agendaHtml).join("") : `<div class="kosong">Belum ada agenda.</div>`}<button class="kedua" onclick="keTab('kalender')">Lihat Kalender Lengkap</button></div>`;
+  if (W.anak && sesuaiSurvei() && u.survei.buka) h += `<div class="kartu anim"><h2>🗳️ ${e(u.survei.judul)}</h2><div class="info"><span>📌</span><span>${e(u.survei.tahap)}, belum final. Mohon Bapak/Ibu mengisi survei ini.</span></div><a class="kirim" style="margin-top:10px" href="/survei?w=${encodeURIComponent(W.w)}">Isi Survei</a></div>`;
+  h += `<div class="kartu anim"><h2>💬 Hubungi Sekolah</h2><p class="sub" style="margin:0">Ada pertanyaan atau masukan? Silakan hubungi admin.</p>${tombolWa(`Assalamu'alaikum, saya wali${W.anak ? " dari ananda " + W.anak.nama + " (" + W.anak.kelas + ")" : " santri"}. `, "Kirim Pesan ke Admin") || '<div class="kosong">Nomor admin belum tersedia.</div>'}</div>`;
+  return h;
+}
+function agendaHtml(k) {
+  const d = tglObj(k.tanggal_mulai), s = k.tanggal_selesai && k.tanggal_selesai !== k.tanggal_mulai ? tglObj(k.tanggal_selesai) : null;
+  const lewat = (k.tanggal_selesai || k.tanggal_mulai) < W.umum.hariIni;
+  const jenis = { libur: "Libur", ujian: "Ujian", kegiatan: "Kegiatan", rapat: "Rapat" }[k.jenis] || (k.jenis ? k.jenis[0].toUpperCase() + k.jenis.slice(1) : "");
+  return `<div class="agenda ${lewat ? "lewat" : ""}"><div class="tgl">${d.getDate()}<small>${BLN3[d.getMonth()]}</small></div><div><b>${e(k.judul)}</b><div class="k">${s ? `s.d. ${s.getDate()} ${BLN[s.getMonth()]} ${s.getFullYear()}` : HARI[d.getDay()]}${k.keterangan ? " · " + e(k.keterangan) : ""}</div>${jenis ? `<span class="lbl" style="background:${e(k.warna || (k.jenis === "libur" ? "#dc2626" : "#13715b"))}">${e(jenis)}</span>` : ""}</div></div>`;
+}
+// ── KALENDER ──
+function kalender() {
+  const u = W.umum; let h = `<div class="kartu anim"><h2>📅 Kalender Akademik</h2><div class="sub">Tahun Pelajaran ${e(u.tahunAjaran)}</div>`;
+  if (!u.kaldik.length) return h + `<div class="kosong">Kalender belum diisi.</div></div>`;
+  let bl = "";
+  u.kaldik.forEach((k) => { const b = k.tanggal_mulai.slice(0, 7); if (b !== bl) { bl = b; h += `<div class="bln-judul">${BLN[+b.slice(5) - 1]} ${b.slice(0, 4)}</div>`; } h += agendaHtml(k); });
+  return h + `</div>`;
+}
+// ── JADWAL UJIAN ──
+function ujian() {
+  const u = W.umum; let h = "";
+  if (!u.ujian.length) return `<div class="kartu anim"><h2>📝 Jadwal Ujian</h2><div class="kosong">Belum ada jadwal ujian.</div></div>`;
+  const kelasNama = (id) => (u.kelas.find((k) => k.id === id) || {}).nama || "";
+  if (!W.anak) h += `<div class="kartu anim"><h2>📝 Jadwal Ujian</h2><div class="sub">Pilih kelas ananda:</div><div class="chip" style="margin:0">${u.kelas.map((k) => `<button class="${W.kelasUjian === k.id ? "on" : ""}" onclick="W.kelasUjian='${k.id}';gambar()">${e(k.nama)}</button>`).join("")}</div></div>`;
+  u.ujian.forEach((j) => {
+    const hari = j.hari.map((d) => ({ tgl: d.tgl, sesi: d.sesi.filter((s) => s.isi[W.kelasUjian]) })).filter((d) => d.sesi.length);
+    if (!hari.length) return;
+    const lewat = j.selesai < u.hariIni;
+    h += `<div class="kartu anim ${lewat ? "lewat" : ""}"><h2>📝 ${e(j.judul)}</h2><div class="sub">${e(kelasNama(W.kelasUjian))} · ${tglPanjang(j.mulai)} – ${tglPanjang(j.selesai)}${lewat ? " · sudah selesai" : ""}</div>
+      ${hari.map((d) => `<div class="uj-hari ${d.tgl < u.hariIni ? "lewat" : ""}"><b>${tglPanjang(d.tgl)}</b>${d.sesi.map((s) => `<div class="uj-sesi"><span>${e(s.jam)}</span><span>${e(s.isi[W.kelasUjian])}</span></div>`).join("")}</div>`).join("")}</div>`;
+  });
+  return h || `<div class="kartu"><div class="kosong">Belum ada jadwal ujian untuk ${e(kelasNama(W.kelasUjian))}.</div></div>`;
+}
+// ── KEHADIRAN ──
+function hadir() {
+  if (!W.anak) return perluMasuk("Kehadiran ananda");
+  const bln = W.bulan || bulanIni(), d = W.hadir[bln];
+  const [y, m] = bln.split("-").map(Number);
+  let h = `<div class="kartu anim"><h2>✅ Kehadiran Ananda</h2><div class="nav-bln"><button onclick="geserBulan(-1)">‹</button><b>${BLN[m - 1]} ${y}</b><button onclick="geserBulan(1)" ${bln >= bulanIni() ? "disabled style='opacity:.4'" : ""}>›</button></div>`;
+  if (!d) return h + `<div class="muat">Memuat…</div></div>`;
+  if (d.galat) return h + `<div class="galat">${e(d.galat)}</div></div>`;
+  const kel = (s) => (s === "hadir" || s === "hadir_bersyarat" ? "hadir" : ["izin", "sakit", "alpha"].includes(s) ? s : "");
+  const n = { hadir: 0, izin: 0, sakit: 0, alpha: 0 }; const per = {};
+  d.forEach((x) => { const k = kel(x.s); if (k) n[k]++; per[x.t] = k; });
+  const total = n.hadir + n.izin + n.sakit + n.alpha;
+  h += `<div class="hadir-ring"><div class="s-hadir"><b>${n.hadir}</b>Hadir</div><div class="s-izin"><b>${n.izin}</b>Izin</div><div class="s-sakit"><b>${n.sakit}</b>Sakit</div><div class="s-alpha"><b>${n.alpha}</b>Alpha</div></div>`;
+  if (total) h += `<div class="sub" style="text-align:center">Persentase hadir bulan ini: <b style="color:var(--hijau)">${Math.round((n.hadir / total) * 100)}%</b> dari ${total} hari belajar</div>`;
+  const awal = new Date(y, m - 1, 1).getDay(), akhir = new Date(y, m, 0).getDate();
+  h += `<div class="kal">${HARI.map((x) => `<div class="h">${x.slice(0, 3)}</div>`).join("")}${"<div></div>".repeat(awal)}`;
+  for (let i = 1; i <= akhir; i++) { const t = `${bln}-${String(i).padStart(2, "0")}`, k = per[t]; h += `<div class="d ${k ? "s-" + k : ""}">${i}${k ? `<i>${{ hadir: "H", izin: "I", sakit: "S", alpha: "A" }[k]}</i>` : ""}</div>`; }
+  h += `</div><p class="sub" style="margin:10px 0 0">H = Hadir · I = Izin · S = Sakit · A = Alpha (tanpa keterangan). Hari tanpa warna: libur atau belum ada data.</p>`;
+  if (n.alpha) h += tombolWa(`Assalamu'alaikum, saya wali dari ananda ${W.anak.nama} (${W.anak.kelas}). Saya ingin menanyakan/mengonfirmasi kehadiran ananda bulan ${BLN[m - 1]} ${y}.`, "Konfirmasi Kehadiran ke Admin");
+  return h + `</div>`;
+}
+function geserBulan(n) { const [y, m] = (W.bulan || bulanIni()).split("-").map(Number); const d = new Date(y, m - 1 + n, 1); W.bulan = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; gambar(); }
+async function muatHadir() {
+  const bln = W.bulan || bulanIni();
+  const r = await ambil(`bagian=hadir&bulan=${bln}&w=${encodeURIComponent(W.w)}`);
+  W.hadir[bln] = r.ok ? r.hari : { galat: r.galat || "Gagal memuat" };
+  if (W.tab === "hadir") gambar();
+}
+// ── SURVEI ──
+function sesuaiSurvei() { return W.anak && String(W.anak.kelas).trim().toLowerCase() === String(W.umum.survei.kelas).trim().toLowerCase(); }
+function survei() {
+  if (!W.anak) return perluMasuk("Survei");
+  const s = W.umum.survei;
+  if (!sesuaiSurvei()) return `<div class="kartu anim"><h2>🗳️ Survei</h2><div class="kosong">Saat ini belum ada survei untuk ${e(W.anak.kelas)}.</div></div>`;
+  return `<div class="kartu anim"><h2>🗳️ ${e(s.judul)}</h2><div class="info"><span>📌</span><span><b>${e(s.tahap)}, belum final.</b> Pilihan Bapak/Ibu adalah pilihan sementara; keputusan akhir pada tahap berikutnya.</span></div>
+    ${s.buka ? `<a class="kirim" style="margin-top:12px" href="/survei?w=${encodeURIComponent(W.w)}">Buka Survei</a>` : `<div class="kosong">Survei sudah ditutup.</div>`}</div>`;
+}
+// ── MASUK (tanpa tautan pribadi): kelas → nama → tanggal lahir ──
+async function bukaMasuk() {
+  W.pilih = {};
+  $("lapis").innerHTML = `<div class="tutup"><div class="lembar"><div class="lembar-kepala"><h2 style="margin:0;font-size:17px">🔑 Masuk sebagai Wali</h2><button onclick="$('lapis').innerHTML=''" aria-label="Tutup">✕</button></div><div id="masuk-isi"><div class="muat">Memuat…</div></div></div></div>`;
+  if (!W.santri) { const r = await ambil("bagian=santri"); W.santri = r.ok ? r.santri : []; }
+  gambarMasuk();
+}
+function gambarMasuk(galat) {
+  const u = W.umum, p = W.pilih, el = $("masuk-isi"); if (!el) return;
+  let h = `<p class="sub" style="margin:0 0 6px">Paling mudah: buka <b>tautan pribadi</b> yang dikirim sekolah lewat WhatsApp. Atau masuk di sini:</p>
+    <div class="label">1. Kelas ananda</div><div class="chip">${u.kelas.map((k) => `<button class="${p.kelas === k.id ? "on" : ""}" onclick="W.pilih={kelas:'${k.id}'};gambarMasuk()">${e(k.nama)}</button>`).join("")}</div>`;
+  if (p.kelas) h += `<div class="label">2. Nama ananda</div><div class="daftar">${W.santri.filter((s) => s.kelas_id === p.kelas).map((s) => `<button class="santri ${p.siswa === s.id ? "on" : ""}" onclick="W.pilih.siswa='${s.id}';gambarMasuk()">${e(s.nama)}</button>`).join("") || '<div class="kosong">Belum ada santri.</div>'}</div>`;
+  if (p.siswa) h += `<div class="label">3. Tanggal lahir ananda (sesuai data sekolah)</div><div style="display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:6px">
+      <select id="m-h" class="isian"><option value="">Tgl</option>${Array.from({ length: 31 }, (_, i) => `<option>${i + 1}</option>`).join("")}</select>
+      <select id="m-b" class="isian"><option value="">Bulan</option>${BLN.map((b, i) => `<option value="${i + 1}">${b}</option>`).join("")}</select>
+      <select id="m-t" class="isian"><option value="">Tahun</option>${Array.from({ length: 16 }, (_, i) => new Date().getFullYear() - 5 - i).map((y) => `<option>${y}</option>`).join("")}</select></div>
+      <button class="kirim" style="margin-top:12px" onclick="masuk()">Masuk</button>`;
+  if (galat) h += `<div class="galat">${e(galat)}</div>`;
+  h += tombolWa("Assalamu'alaikum, saya wali santri. Mohon dikirimkan tautan pribadi Portal Wali Santri untuk ananda: ", "Minta Tautan Pribadi ke Admin");
+  el.innerHTML = h;
+}
+async function masuk() {
+  const h = $("m-h").value, b = $("m-b").value, t = $("m-t").value;
+  if (!h || !b || !t) { gambarMasuk("Lengkapi tanggal, bulan, dan tahun lahir ananda."); return; }
+  const r = await fetch("/api/wali", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aksi: "verifikasi", siswa: W.pilih.siswa, tgl: `${t}-${String(b).padStart(2, "0")}-${String(h).padStart(2, "0")}` }) }).then((x) => x.json()).catch(() => ({ ok: false, galat: "Tidak tersambung" }));
+  if (!r.ok) { gambarMasuk(r.galat); return; }
+  W.w = r.w; localStorage.setItem("wali_w", W.w);
+  const s = await ambil("bagian=saya&w=" + encodeURIComponent(W.w));
+  if (s.ok) { W.anak = s.santri; W.kelasUjian = W.anak.kelas_id; W.hadir = {}; }
+  $("lapis").innerHTML = ""; gambar();
+}
+mulai();
+</script>
+</body>
+</html>

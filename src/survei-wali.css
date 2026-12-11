@@ -31,3 +31,25 @@
 .svw-riw{font-size:12.5px;padding:4px 0}
 .svw-jenis{font-size:11px;background:#eef2f0;border-radius:99px;padding:6px 8px;white-space:nowrap;align-self:center}
 @media (max-width:640px){.svw-angka{grid-template-columns:repeat(2,1fr)}.svw-kepala h2{font-size:16px}}
+
+/* Portal Wali (admin) */
+.pwl-tab{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.pwl-tab>button{border:1.5px solid var(--border-soft,#dfe7e3);background:var(--card,#fff);border-radius:99px;padding:7px 14px;font-weight:700;font-size:13px;cursor:pointer}
+.pwl-tab>button.on{background:#0b4a3c;color:#fff;border-color:#0b4a3c}
+.pwl-kunci{background:#fff8e6;border:1px solid #f1dca1}
+.pwl-kunci h3{margin-top:0}.pwl-kunci p,.pwl-kunci ol{font-size:13px;line-height:1.6}.pwl-kunci small{display:block;margin-top:6px;color:#7a5a00}
+.pwl-cara summary{cursor:pointer}.pwl-cara ol,.pwl-cara p{font-size:13px;line-height:1.65}
+.pwl-kepala{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.chip-baris{display:flex;gap:6px;flex-wrap:wrap}
+.chip-baris button{border:1.5px solid var(--border-soft,#dfe7e3);background:var(--card,#fff);border-radius:99px;padding:5px 12px;font-weight:700;font-size:12.5px;cursor:pointer}
+.chip-baris button.on{border-color:#1f9c7c;background:#e3f3ec;color:#0b4a3c}
+.pwl-hitung{font-size:12.5px;font-weight:700;color:#16a34a}
+.pwl-baris{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed var(--border-soft,#e3e9e6);flex-wrap:wrap}
+.pwl-baris b{display:block;font-size:13.5px}.pwl-baris small{font-size:11.5px;color:var(--text-soft,#6b7c76)}
+.pwl-aksi{display:flex;gap:6px;flex-wrap:wrap}
+.pwl-aksi .btn{padding:5px 10px;font-size:12px;text-decoration:none}
+.pwl-mati{opacity:.55;cursor:default}
+.pwl-peng{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-left:4px solid #1f9c7c;background:#f7faf8;border-radius:10px;margin-bottom:8px;flex-wrap:wrap}
+.pwl-peng.penting{border-color:#d4a72c;background:#fffaf0}.pwl-peng.sembunyi{opacity:.55}
+.pwl-peng p{margin:4px 0;font-size:13px;white-space:pre-line}.pwl-peng small{font-size:11px;color:var(--text-soft,#6b7c76)}
+.pwl-tag{font-size:10.5px;background:#e5e7eb;border-radius:99px;padding:1px 7px;font-style:normal}

@@ -43,6 +43,7 @@ function svwPesanPribadi(s, untuk) {
   return `Assalamu'alaikum warahmatullahi wabarakatuh.\n\nYth. ${untuk === "Ayah" ? "Bapak" : "Ibu"}${nama ? " " + nama : ""}, wali dari ananda ${s.nama} (kelas 9).\n\nBerikut tautan pribadi ${a.judul} (${a.tahap}, belum final) khusus untuk ananda ${s.nama}:\n${svwTautanPribadi(s.id)}\n\nMohon tautan ini tidak dibagikan kepada orang lain. Pilihan masih dapat diubah dengan mengajukan perubahan lewat tautan yang sama.\n\nJazakumullahu khairan.\nRumah Tahfizh Al Umm Putra Barabai`;
 }
 function svwKirimPribadi(id) {
+  if (typeof pwlKeTab === "function") { pwlKeTab("tautan"); toast("Kirim tautan pribadi lewat tab Tautan Pribadi (satu tautan untuk portal + survei)", "ok"); return; }
   const s = SVW.santri.find((x) => x.id === id); if (!s) return;
   const url = svwTautanPribadi(id);
   if (!url) { toast("Tautan pribadi belum bisa dibuat. Pastikan Anda masuk dengan akun admin.", "err"); return; }
