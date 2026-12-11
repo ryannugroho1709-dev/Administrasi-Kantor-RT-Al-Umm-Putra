@@ -1295,6 +1295,7 @@ async function apiGetCatatanSiswa(siswaId, semester, tahunAjaran) {
 // unik siswa+semester+tahun tidak ada). Ubah dulu; bila belum ada barisnya, tambah.
 // Antrean per siswa supaya catatan Indonesia & Arab yang tersimpan bersamaan tidak membuat baris ganda.
 const _antreCatatan = {};
+const _idBaru = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
 function apiSimpanCatatanSiswa(row) {
   const kunci = row.siswa_id + "|" + row.semester + "|" + row.tahun_ajaran;
   const jalan = (_antreCatatan[kunci] || Promise.resolve()).catch(() => {}).then(() => _simpanCatatanSiswa(row));
@@ -1306,7 +1307,7 @@ async function _simpanCatatanSiswa(row) {
     const { siswa_id, semester, tahun_ajaran, ...isi } = row;
     const ubah = unwrap(await supa.from("rapor_catatan_siswa").update(isi).eq("siswa_id", siswa_id).eq("semester", semester).eq("tahun_ajaran", tahun_ajaran).select());
     if (ubah && ubah.length) return ubah;
-    return unwrap(await supa.from("rapor_catatan_siswa").insert(row).select());
+    return unwrap(await supa.from("rapor_catatan_siswa").insert({ id: _idBaru(), ...row }).select());
   } catch (e) {
     throw new Error(_pesanErrorRamah(e) || e.message);
   }
