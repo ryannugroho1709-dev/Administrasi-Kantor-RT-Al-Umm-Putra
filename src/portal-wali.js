@@ -28,11 +28,12 @@ async function pwlMuat() {
   PWL.data = r; PWL.info = (info.data && info.data.nilai) || {};
   PWL.siswa = Object.fromEntries((sw.data || []).map((s) => [s.id, s]));
 }
-const pwlUrl = (s) => `${location.origin}/wali?w=${s.id}.${s.kode}`;
+const PWL_DOMAIN = "https://pkbm.al-umm.or.id"; // domain resmi untuk tautan yang dibagikan ke wali
+const pwlUrl = (s) => `${PWL_DOMAIN}/wali?w=${s.id}.${s.kode}`;
 function pwlPesan(s, untuk) {
   const x = PWL.siswa[s.id] || {}, nama = untuk === "Ayah" ? x.nama_ayah : x.nama_ibu;
   const survei = typeof svwAtur === "function" && String(s.kelas).toLowerCase() === String(svwAtur().kelas).toLowerCase();
-  return `Assalamu'alaikum warahmatullahi wabarakatuh.\n\nYth. ${untuk === "Ayah" ? "Bapak" : "Ibu"}${nama ? " " + nama : ""}, wali dari ananda ${s.nama} (${s.kelas}).\n\nBerikut tautan pribadi Portal Wali Santri Rumah Tahfizh Al Umm Putra Barabai khusus untuk ananda ${s.nama}:\n${pwlUrl(s)}\n\nDi portal ini ${untuk === "Ayah" ? "Bapak" : "Ibu"} dapat melihat pengumuman, kalender akademik, jadwal ujian, dan kehadiran ananda${survei ? ", serta mengisi Survei Kelanjutan ke Jenjang SMA (Tahap I)" : ""}.\n\nMohon tautan ini disimpan dan tidak dibagikan kepada orang lain, karena berisi data ananda.\n\nJazakumullahu khairan.\nRumah Tahfizh Al Umm Putra Barabai`;
+  return `Assalamu'alaikum warahmatullahi wabarakatuh.\n\nYth. ${untuk === "Ayah" ? "Bapak" : "Ibu"}${nama ? " " + nama : ""}, wali dari ananda ${s.nama} (${s.kelas}).\n\nBerikut tautan pribadi Portal Wali Santri PKBM Al Umm Barabai khusus untuk ananda ${s.nama}:\n${pwlUrl(s)}\n\nDi portal ini ${untuk === "Ayah" ? "Bapak" : "Ibu"} dapat melihat pengumuman, kalender akademik, jadwal ujian, dan kehadiran ananda${survei ? ", serta mengisi Survei Kelanjutan ke Jenjang SMA (Tahap I)" : ""}.\n\nMohon tautan ini disimpan dan tidak dibagikan kepada orang lain, karena berisi data ananda.\n\nJazakumullahu khairan.\nPKBM Al Umm Barabai (Paket B & C Putra)`;
 }
 function pwlGambarTautan() {
   const d = PWL.data, el = qs("pwl-isi");
@@ -51,7 +52,7 @@ function pwlGambarTautan() {
   h += `<div class="card pwl-cara"><details ${d.kunciSendiri ? "" : "open"}><summary><b>📖 Cara Membagikan Tautan Pribadi</b></summary><ol>
     <li>Pilih kelas di bawah.</li><li>Tekan <b>Kirim ke Ayah</b> atau <b>Kirim ke Ibu</b>. WhatsApp terbuka dengan nomor orang tua dan pesan yang sudah berisi tautan khusus ananda.</li><li>Di WhatsApp tekan <b>Kirim</b> ➤, lalu kembali ke aplikasi. Santri itu otomatis bertanda ✓ terkirim.</li><li>Ulangi untuk santri berikutnya. Kalau nomor WA belum ada, tekan <b>Salin</b> dan kirim manual, atau lengkapi nomornya di Data Siswa.</li>
     <li>Wali cukup membuka tautan itu sekali. Portal akan mengingat HP-nya.</li></ol>
-    <p style="margin:6px 0 0">⚠️ Setiap tautan berbeda untuk tiap santri. <b>Jangan kirim tautan pribadi ke grup.</b> Untuk grup, pakai tautan umum <b>${_pwE(location.origin)}/wali</b>; wali masuk dengan tanggal lahir ananda.</p></details></div>`;
+    <p style="margin:6px 0 0">⚠️ Setiap tautan berbeda untuk tiap santri. <b>Jangan kirim tautan pribadi ke grup.</b> Untuk grup, pakai tautan umum <b>${PWL_DOMAIN}/wali</b>; wali masuk dengan tanggal lahir ananda.</p></details></div>`;
   h += `<div class="card"><div class="pwl-kepala"><div class="chip-baris">${kelasList.map((k) => `<button class="${PWL.kelas === k ? "on" : ""}" onclick="PWL.kelas='${_pwE(k)}';pwlGambarTautan()">${_pwE(k)}</button>`).join("")}</div><span class="pwl-hitung">✓ ${nKirim}/${list.length} terkirim</span></div>
     <div class="pwl-daftar">${list.map((s) => { const x = PWL.siswa[s.id] || {}, tk = terkirim(s); const tb = (u, no) => { const n = _pwNoWa(no); return n && d.kunciSendiri ? `<a class="btn ${tk[u] ? "btn-outline" : "btn-accent"}" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(pwlPesan(s, u))}" onclick="pwlTandai('${s.id}','${u}')">${tk[u] ? "✓ " : ""}Kirim ke ${u}</a>` : `<span class="btn btn-outline pwl-mati" title="${n ? "Pasang kunci tautan dulu" : "Nomor WA " + u + " belum ada di Data Siswa"}">${u}: ${n ? "🔒" : "tanpa nomor"}</span>`; };
       return `<div class="pwl-baris"><div><b>${_pwE(s.nama)}</b><small>${x.nama_ayah ? "Ayah: " + _pwE(x.nama_ayah) : ""}${x.nama_ibu ? " · Ibu: " + _pwE(x.nama_ibu) : ""}</small></div><div class="pwl-aksi">${tb("Ayah", x.no_wa_ayah)}${tb("Ibu", x.no_wa_ibu)}${d.kunciSendiri ? `<button class="btn btn-outline" onclick="pwlSalinPesan('${s.id}')">📋 Salin</button>` : ""}</div></div>`; }).join("") || '<div class="empty-state">Belum ada santri.</div>'}</div></div>`;

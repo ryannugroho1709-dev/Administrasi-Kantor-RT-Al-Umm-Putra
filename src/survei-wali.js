@@ -17,7 +17,7 @@ function svwAtur() {
   const a = SVW.kv.atur || {};
   return { judul: a.judul || "Survei Kelanjutan Santri Kelas 9 ke Jenjang SMA", tahap: a.tahap || "Tahap I", buka: a.buka !== false, kelas: a.kelas || "Kelas 9", opsi: Array.isArray(a.opsi) && a.opsi.length ? a.opsi : SVW_OPSI_BAWAAN, acara: a.acara || "", wajibTautan: a.wajibTautan !== false, izinTglLahir: a.izinTglLahir !== false, waAdmin: a.waAdmin || "" };
 }
-const svwTautan = () => `${location.origin}/survei${SVW.kode === "sma9-t1" ? "" : "?s=" + SVW.kode}`;
+const svwTautan = () => `https://pkbm.al-umm.or.id/survei${SVW.kode === "sma9-t1" ? "" : "?s=" + SVW.kode}`;
 function svwBolehAkses() { return (STATE.ruang || "Pa") === "Pa" && typeof isAdmin === "function" && isAdmin(); }
 
 async function svwMuat() {
@@ -36,7 +36,7 @@ async function svwMuat() {
     const j = await r.json(); if (j.ok) SVW.kodeW = j.kode || {};
   } catch (e) { /* tautan pribadi belum bisa dibuat */ }
 }
-const svwTautanPribadi = (id) => SVW.kodeW[id] ? `${location.origin}/survei?w=${id}.${SVW.kodeW[id]}` : "";
+const svwTautanPribadi = (id) => SVW.kodeW[id] ? `https://pkbm.al-umm.or.id/survei?w=${id}.${SVW.kodeW[id]}` : "";
 function _svNoWa(n) { let d = String(n || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "62" + d.slice(1); if (d.startsWith("8")) d = "62" + d; return d.length >= 10 ? d : ""; }
 function svwPesanPribadi(s, untuk) {
   const a = svwAtur(), nama = untuk === "Ayah" ? s.nama_ayah : s.nama_ibu;
