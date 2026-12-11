@@ -15,7 +15,7 @@ const _svE = (s) => (typeof escapeHtml === "function" ? escapeHtml(String(s ?? "
 const _svWarna = (o, i) => SVW_WARNA[o.k] || ["#16a34a", "#d97706", "#2563eb", "#9333ea", "#dc2626", "#94a3b8"][i % 6];
 function svwAtur() {
   const a = SVW.kv.atur || {};
-  return { judul: a.judul || "Survei Kelanjutan Santri Kelas 9 ke Jenjang SMA", tahap: a.tahap || "Tahap I", buka: a.buka !== false, kelas: a.kelas || "Kelas 9", opsi: Array.isArray(a.opsi) && a.opsi.length ? a.opsi : SVW_OPSI_BAWAAN, acara: a.acara || "" };
+  return { judul: a.judul || "Survei Kelanjutan Santri Kelas 9 ke Jenjang SMA", tahap: a.tahap || "Tahap I", buka: a.buka !== false, kelas: a.kelas || "Kelas 9", opsi: Array.isArray(a.opsi) && a.opsi.length ? a.opsi : SVW_OPSI_BAWAAN, acara: a.acara || "", wajibTautan: a.wajibTautan !== false, izinTglLahir: a.izinTglLahir !== false, waAdmin: a.waAdmin || "" };
 }
 const svwTautan = () => `${location.origin}/survei${SVW.kode === "sma9-t1" ? "" : "?s=" + SVW.kode}`;
 function svwBolehAkses() { return (STATE.ruang || "Pa") === "Pa" && typeof isAdmin === "function" && isAdmin(); }
@@ -27,8 +27,31 @@ async function svwMuat() {
   ]);
   SVW.kv = (kv.data && kv.data.nilai) || {};
   const a = svwAtur(), ids = (kelas.data || []).filter((k) => String(k.nama_kelas).trim().toLowerCase() === a.kelas.toLowerCase()).map((k) => k.id);
-  const s = ids.length ? await supa.from("siswa").select("id,nama,status_aktif").in("kelas_id", ids).order("nama") : { data: [] };
+  const s = ids.length ? await supa.from("siswa").select("id,nama,status_aktif,nama_ayah,nama_ibu,no_wa_ayah,no_wa_ibu").in("kelas_id", ids).order("nama") : { data: [] };
   SVW.santri = (s.data || []).filter((x) => x.status_aktif !== false);
+  SVW.kodeW = {};
+  try {
+    const tok = typeof _arsipToken === "function" ? await _arsipToken() : null;
+    const r = await fetch(`/api/survei?s=${SVW.kode}&tautan=1`, { headers: tok ? { Authorization: "Bearer " + tok } : {} });
+    const j = await r.json(); if (j.ok) SVW.kodeW = j.kode || {};
+  } catch (e) { /* tautan pribadi belum bisa dibuat */ }
+}
+const svwTautanPribadi = (id) => SVW.kodeW[id] ? `${location.origin}/survei?w=${id}.${SVW.kodeW[id]}` : "";
+function _svNoWa(n) { let d = String(n || "").replace(/\D/g, ""); if (d.startsWith("0")) d = "62" + d.slice(1); if (d.startsWith("8")) d = "62" + d; return d.length >= 10 ? d : ""; }
+function svwPesanPribadi(s, untuk) {
+  const a = svwAtur(), nama = untuk === "Ayah" ? s.nama_ayah : s.nama_ibu;
+  return `Assalamu'alaikum warahmatullahi wabarakatuh.\n\nYth. ${untuk === "Ayah" ? "Bapak" : "Ibu"}${nama ? " " + nama : ""}, wali dari ananda ${s.nama} (kelas 9).\n\nBerikut tautan pribadi ${a.judul} (${a.tahap}, belum final) khusus untuk ananda ${s.nama}:\n${svwTautanPribadi(s.id)}\n\nMohon tautan ini tidak dibagikan kepada orang lain. Pilihan masih dapat diubah dengan mengajukan perubahan lewat tautan yang sama.\n\nJazakumullahu khairan.\nRumah Tahfizh Al Umm Putra Barabai`;
+}
+function svwKirimPribadi(id) {
+  const s = SVW.santri.find((x) => x.id === id); if (!s) return;
+  const url = svwTautanPribadi(id);
+  if (!url) { toast("Tautan pribadi belum bisa dibuat. Pastikan Anda masuk dengan akun admin.", "err"); return; }
+  const tombol = (untuk, no) => { const n = _svNoWa(no); return n ? `<a class="btn btn-accent" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(svwPesanPribadi(s, untuk))}">Kirim ke ${untuk} (${_svE(no)})</a>` : `<span class="btn btn-outline" style="opacity:.55;cursor:default">No. WA ${untuk} belum ada</span>`; };
+  openModal(`<h3>🔒 Tautan Pribadi — ${_svE(s.nama)}</h3>
+    <p style="font-size:13px;color:var(--text-soft);margin-top:0">Tautan ini hanya membuka survei untuk ananda ${_svE(s.nama)}. Kirim langsung ke nomor orang tuanya.</p>
+    <input class="input" readonly value="${_svE(url)}" onclick="this.select()" style="width:100%"/>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${tombol("Ayah", s.no_wa_ayah)}${tombol("Ibu", s.no_wa_ibu)}
+      <button class="btn btn-outline" onclick="navigator.clipboard.writeText(${JSON.stringify(svwPesanPribadi(s, "Ayah")).replace(/"/g, "&quot;")}).then(()=>toast('Pesan disalin','ok'))">📋 Salin Pesan</button></div>`);
 }
 async function svwGabung(isi) { await _kvGabung("survei:" + SVW.kode, isi); Object.entries(isi).forEach(([k, v]) => { if (v === null) delete SVW.kv[k]; else SVW.kv[k] = typeof v === "object" && SVW.kv[k] && typeof SVW.kv[k] === "object" && !Array.isArray(v) ? { ...SVW.kv[k], ...v } : v; }); }
 
@@ -63,6 +86,7 @@ function svwGambar() {
         <button class="btn btn-outline" onclick="renderSurveiWaliInit()">🔄 Muat Ulang</button>
       </div>
     </div>
+    ${a.waAdmin ? "" : '<div class="card" style="background:#fff7e6;border:1px solid #f1dca1;font-size:13px">⚠️ Nomor WA admin belum diisi — tombol <b>Laporkan ke Admin lewat WhatsApp</b> di halaman wali belum muncul. Isi di <b>⚙️ Atur Survei</b>.</div>'}
     <div class="svw-angka">
       <div><b>${r.isi}</b><span>Sudah Mengisi</span></div>
       <div><b>${r.belum.length}</b><span>Belum Mengisi</span></div>
@@ -74,8 +98,8 @@ function svwGambar() {
       <div class="svw-ket">Persentase dihitung dari ${r.isi} santri yang sudah mengisi.</div>
     </div>
     ${menunggu.length ? `<div class="card svw-ajuan"><h3>⏳ Ajuan Perubahan Pilihan</h3>${menunggu.map((x) => { const s = SVW.santri.find((y) => y.id === x.siswa); const t = (k) => (a.opsi.find((o) => o.k === k) || {}).teks || k; return `<div class="svw-aj"><div><b>${_svE(s ? s.nama : "?")}</b> · diajukan ${_svE(x.oleh)}${x.nama ? " (" + _svE(x.nama) + ")" : ""} · ${jam(x.t)}<div class="svw-aj-p"><s>${_svE(t(x.dari))}</s> → <b>${_svE(t(x.p))}</b></div><div class="svw-aj-a">Alasan: ${_svE(x.alasan)}</div></div><div class="svw-aj-t"><button class="btn btn-accent" onclick="svwPutus('${x.id}',true)">Setujui</button><button class="btn btn-outline" onclick="svwPutus('${x.id}',false)">Tolak</button></div></div>`; }).join("")}</div>` : ""}
-    <div class="card"><h3>Daftar Santri</h3><div class="table-wrap"><table class="simple-table svw-tabel"><thead><tr><th>No</th><th>Nama Santri</th><th>Pilihan</th><th>Diisi Oleh</th><th>Waktu</th><th></th></tr></thead><tbody>
-      ${SVW.santri.map((s, i) => { const p = SVW.kv["p:" + s.id]; const oi = p ? a.opsi.findIndex((o) => o.k === p.p) : -1; return `<tr class="${p ? "" : "svw-belum"}"><td>${i + 1}</td><td>${_svE(s.nama)}</td><td>${p ? `<span class="svw-tanda" style="background:${_svWarna(a.opsi[oi] || {}, oi)}"></span>${_svE((a.opsi[oi] || {}).teks || p.p)}` : "<i>Belum mengisi</i>"}</td><td>${p ? _svE(p.oleh) + (p.nama ? `<br><small>${_svE(p.nama)}</small>` : "") : ""}</td><td>${p ? jam(p.t) : ""}</td><td>${p ? `<button class="btn btn-outline" style="padding:2px 8px;font-size:11px" title="Hapus pilihan (wali bisa memilih ulang)" onclick="svwHapusPilihan('${s.id}')">Hapus</button>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty-state">Belum ada santri di ${_svE(a.kelas)}.</td></tr>`}
+    <div class="card"><h3>Daftar Santri</h3><div class="table-wrap"><table class="simple-table svw-tabel"><thead><tr><th>No</th><th>Nama Santri</th><th>Pilihan</th><th>Diisi Oleh</th><th>Waktu</th><th>Tautan</th><th></th></tr></thead><tbody>
+      ${SVW.santri.map((s, i) => { const p = SVW.kv["p:" + s.id]; const oi = p ? a.opsi.findIndex((o) => o.k === p.p) : -1; return `<tr class="${p ? "" : "svw-belum"}"><td>${i + 1}</td><td>${_svE(s.nama)}</td><td>${p ? `<span class="svw-tanda" style="background:${_svWarna(a.opsi[oi] || {}, oi)}"></span>${_svE((a.opsi[oi] || {}).teks || p.p)}` : "<i>Belum mengisi</i>"}</td><td>${p ? _svE(p.oleh) + (p.nama ? `<br><small>${_svE(p.nama)}</small>` : "") : ""}</td><td>${p ? jam(p.t) : ""}</td><td><button class="btn btn-outline" style="padding:2px 8px;font-size:11px" onclick="svwKirimPribadi('${s.id}')">🔒 Kirim</button></td><td>${p ? `<button class="btn btn-outline" style="padding:2px 8px;font-size:11px" title="Hapus pilihan (wali bisa memilih ulang)" onclick="svwHapusPilihan('${s.id}')">Hapus</button>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="7" class="empty-state">Belum ada santri di ${_svE(a.kelas)}.</td></tr>`}
     </tbody></table></div></div>
     ${r.ajuan.filter((x) => x.status !== "menunggu").length ? `<div class="card"><h3>Riwayat Ajuan</h3>${r.ajuan.filter((x) => x.status !== "menunggu").map((x) => { const s = SVW.santri.find((y) => y.id === x.siswa); return `<div class="svw-riw">${x.status === "disetujui" ? "✅" : "❌"} <b>${_svE(s ? s.nama : "?")}</b> · ${_svE(x.oleh)} · ${jam(x.t)} · ${x.status}</div>`; }).join("")}</div>` : ""}
   </div>`;
@@ -119,12 +143,15 @@ function svwBukaAtur() {
     <label class="label" style="margin-top:8px">Acara pertemuan (tampil di halaman wali, boleh kosong)</label><input id="svw-acara" class="input" placeholder="mis. pertemuan Zoom 31 Januari 2027" value="${_svE(a.acara)}"/>
     <label class="label" style="margin-top:8px">Pilihan jawaban</label>
     ${a.opsi.map((o, i) => `<div style="display:flex;gap:6px;margin-bottom:6px"><input class="input svw-opsi" data-k="${_svE(o.k)}" data-jenis="${_svE(o.jenis)}" value="${_svE(o.teks)}" style="flex:1"/><span class="svw-jenis">${o.jenis === "lanjut" ? "Lanjut" : o.jenis === "pindah" ? "Pindah" : "Belum"}</span></div>`).join("")}
+    <label class="label" style="margin-top:8px">Nomor WhatsApp admin (untuk tombol lapor dari wali)</label><input id="svw-wa" class="input" inputmode="tel" placeholder="mis. 0812xxxxxxx" value="${_svE(a.waAdmin)}"/>
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="svw-buka" ${a.buka ? "checked" : ""}/> Survei dibuka (wali bisa mengisi)</label>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="svw-wajib" ${a.wajibTautan ? "checked" : ""}/> Wajib tautan pribadi (wali tidak bisa membuka santri lain)</label>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:6px;padding-left:22px"><input type="checkbox" id="svw-tgl" ${a.izinTglLahir ? "checked" : ""}/> Wali tanpa tautan boleh masuk dengan tanggal lahir ananda</label>
     <button class="btn btn-accent" style="margin-top:12px;width:100%" onclick="svwSimpanAtur()">Simpan</button>`);
 }
 async function svwSimpanAtur() {
   const opsi = [...document.querySelectorAll(".svw-opsi")].map((el) => ({ k: el.dataset.k, jenis: el.dataset.jenis, teks: el.value.trim() || el.dataset.k }));
-  const atur = { judul: qs("svw-judul").value.trim(), tahap: qs("svw-tahap").value.trim() || "Tahap I", kelas: qs("svw-kelas").value.trim() || "Kelas 9", acara: qs("svw-acara").value.trim(), buka: qs("svw-buka").checked, opsi };
+  const atur = { judul: qs("svw-judul").value.trim(), tahap: qs("svw-tahap").value.trim() || "Tahap I", kelas: qs("svw-kelas").value.trim() || "Kelas 9", acara: qs("svw-acara").value.trim(), buka: qs("svw-buka").checked, opsi, waAdmin: _svNoWa(qs("svw-wa").value), wajibTautan: qs("svw-wajib").checked, izinTglLahir: qs("svw-tgl").checked };
   try { await svwGabung({ atur }); SVW.kv.atur = atur; closeModal(); toast("Pengaturan survei tersimpan", "ok"); await renderSurveiWaliInit(); }
   catch (e) { toast("Gagal menyimpan: " + e.message, "err"); }
 }

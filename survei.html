@@ -83,8 +83,11 @@
 <main id="isi"><div class="kartu muat">Memuat…</div></main>
 <div class="kaki">Rumah Tahfizh Al Umm Putra Barabai · Survei ini hanya untuk wali santri kelas 9</div>
 <script>
-const KODE = new URLSearchParams(location.search).get("s") || "sma9-t1";
-const S = { data: null, santri: null, oleh: "", p: "", status: null, mode: "pilih" };
+const PRM = new URLSearchParams(location.search);
+const KODE = PRM.get("s") || "sma9-t1";
+const [TAUTAN_ID, TAUTAN_W] = String(PRM.get("w") || "").split(".");
+const S = { data: null, santri: null, oleh: "", p: "", status: null, mode: "pilih", w: "", terkunci: false, perluVerif: false };
+const BLN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const $ = (id) => document.getElementById(id);
 const e = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const inisial = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
@@ -103,7 +106,7 @@ const PESAN = {
     "Insya Allah pertemuan bersama asatidzah nanti menjadi kesempatan yang baik untuk berdiskusi lebih lanjut." ] },
 };
 async function api(isi) {
-  const r = isi ? await fetch("/api/survei", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ s: KODE, ...isi }) })
+  const r = isi ? await fetch("/api/survei", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ s: KODE, w: S.w, ...isi }) })
     : await fetch("/api/survei?s=" + encodeURIComponent(KODE));
   return r.json().catch(() => ({ ok: false, galat: "Tidak tersambung. Periksa internet lalu coba lagi." }));
 }
@@ -111,6 +114,8 @@ async function mulai() {
   const d = await api();
   if (!d.ok) { $("isi").innerHTML = `<div class="kartu"><div class="galat">${e(d.galat || "Gagal memuat")}</div></div>`; return; }
   S.data = d; $("judul").textContent = d.judul; $("tahap").textContent = d.tahap;
+  const dariTautan = TAUTAN_ID && d.santri.find((x) => x.id === TAUTAN_ID);
+  if (dariTautan) { S.w = TAUTAN_W || ""; S.terkunci = true; await pilihSantri(dariTautan.id); return; }
   tampil();
 }
 function opsiTeks(k) { const o = S.data.opsi.find((x) => x.k === k); return o ? o.teks : k; }
@@ -125,10 +130,17 @@ function tampil(galat) {
   </div>`;
   // 1. Nama santri
   h += `<div class="kartu anim"><h2><span class="no">1</span> Pilih Nama Ananda</h2>`;
-  if (S.santri) h += `<div class="dipilih"><span class="santri" style="border:0;padding:0;background:none"><span class="av">${inisial(S.santri.nama)}</span>${e(S.santri.nama)}</span><button onclick="gantiSantri()">Ganti</button></div>`;
+  if (S.santri) h += `<div class="dipilih"><span class="santri" style="border:0;padding:0;background:none"><span class="av">${inisial(S.santri.nama)}</span>${e(S.santri.nama)}</span>${S.terkunci ? '<span style="margin-left:auto;font-size:12px;color:var(--hijau2)">🔒 Tautan pribadi</span>' : '<button onclick="gantiSantri()">Ganti</button>'}</div>`;
+  else if (d.wajibTautan && !d.izinTglLahir) h += `<div class="info"><span>🔒</span><span>Survei ini memakai <b>tautan pribadi</b> untuk setiap santri. Silakan buka tautan yang dikirim sekolah lewat WhatsApp.${d.waAdmin ? "" : ""}</span></div>${tombolWa("Assalamu'alaikum, saya wali santri kelas 9. Mohon dikirimkan tautan pribadi Survei Kelanjutan SMA untuk ananda: ", "Minta Tautan ke Admin")}`;
   else h += `<input id="cari" class="cari" placeholder="Ketik nama ananda…" value="${e(cariNilai)}" oninput="saring()" autocomplete="off"/><div class="daftar" id="daftar"></div>`;
   h += `</div>`;
-  if (S.santri && S.status === null) h += `<div class="kartu muat">Memeriksa…</div>`;
+  if (S.santri && S.perluVerif) {
+    h += `<div class="kartu anim"><h2>🔒 Pastikan Bapak/Ibu Wali dari Ananda</h2><p class="catat" style="margin-top:0">Demi menjaga data santri, masukkan <b>tanggal lahir ananda ${e(S.santri.nama)}</b> sesuai data di sekolah.</p>
+      <div style="display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:6px">${pilihTgl("v-hari", Array.from({ length: 31 }, (_, i) => [i + 1, i + 1]), "Tanggal")}${pilihTgl("v-bulan", BLN.map((b, i) => [i + 1, b]), "Bulan")}${pilihTgl("v-tahun", Array.from({ length: 12 }, (_, i) => [new Date().getFullYear() - 10 - i, new Date().getFullYear() - 10 - i]), "Tahun")}</div>
+      ${galat ? `<div class="galat">${e(galat)}</div>` : ""}
+      <button class="kirim" style="margin-top:12px" onclick="verifikasi()">Lanjutkan</button>
+      <p class="catat">Belum tahu atau tidak cocok? Minta tautan pribadi ke admin.</p>${tombolWa("Assalamu'alaikum, saya wali dari ananda " + S.santri.nama + " (kelas 9). Mohon dikirimkan tautan pribadi Survei Kelanjutan SMA.", "Minta Tautan ke Admin")}</div>`;
+  } else if (S.santri && S.status === null) h += `<div class="kartu muat">Memeriksa…</div>`;
   else if (S.santri && S.status.pilihan) {
     // sudah memilih → hanya bisa ajukan perubahan
     const p = S.status.pilihan;
@@ -162,15 +174,32 @@ function saring() {
   const list = S.data.santri.filter((s) => !q || s.nama.toLowerCase().includes(q));
   el.innerHTML = list.length ? list.map((s) => `<button class="santri" onclick="pilihSantri('${s.id}')"><span class="av">${inisial(s.nama)}</span>${e(s.nama)}</button>`).join("") : `<div class="catat">Nama tidak ditemukan. Coba ketik sebagian nama saja.</div>`;
 }
-async function pilihSantri(id) {
-  S.santri = S.data.santri.find((s) => s.id === id); S.status = null; S.mode = "pilih"; S.oleh = ""; S.p = ""; tampil();
-  const r = await fetch(`/api/survei?s=${encodeURIComponent(KODE)}&siswa=${encodeURIComponent(id)}`).then((x) => x.json()).catch(() => ({ ok: false }));
+function pilihTgl(id, isi, label) { return `<select id="${id}" class="isian" style="padding:11px 8px"><option value="">${label}</option>${isi.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select>`; }
+function tombolWa(teks, label) {
+  const no = S.data && S.data.waAdmin; if (!no) return "";
+  return `<a class="kedua" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" target="_blank" rel="noopener" href="https://wa.me/${no}?text=${encodeURIComponent(teks)}">💬 ${label}</a>`;
+}
+async function verifikasi() {
+  const h = $("v-hari").value, b = $("v-bulan").value, t = $("v-tahun").value;
+  if (!h || !b || !t) { tampil("Lengkapi tanggal, bulan, dan tahun lahir ananda."); return; }
+  const tgl = `${t}-${String(b).padStart(2, "0")}-${String(h).padStart(2, "0")}`;
+  const r = await api({ aksi: "verifikasi", siswa: S.santri.id, tgl });
+  if (!r.ok) { tampil(r.galat); return; }
+  S.w = r.w; S.perluVerif = false; await pilihSantri(S.santri.id, true);
+}
+async function pilihSantri(id, sudahVerif) {
+  S.santri = S.data.santri.find((s) => s.id === id); S.status = null; S.mode = "pilih"; S.oleh = ""; S.p = "";
+  if (S.data.wajibTautan && !S.w) { S.perluVerif = true; tampil(); return; }
+  tampil();
+  const r = await fetch(`/api/survei?s=${encodeURIComponent(KODE)}&siswa=${encodeURIComponent(id)}&w=${encodeURIComponent(S.w)}`).then((x) => x.json()).catch(() => ({ ok: false }));
+  if (!r.ok && S.data.wajibTautan) { S.w = ""; S.terkunci = false; S.perluVerif = !!S.data.izinTglLahir; S.status = null; tampil(r.galat || "Tautan tidak sah"); return; }
   S.status = r.ok ? r : { pilihan: null, ajuanMenunggu: 0 }; tampil();
 }
-function gantiSantri() { S.santri = null; S.status = null; tampil(); }
+function gantiSantri() { S.santri = null; S.status = null; S.perluVerif = false; S.w = ""; tampil(); }
 async function kirim() {
   const b = $("tbl-kirim"); b.disabled = true; b.textContent = "Mengirim…";
-  const r = await api({ aksi: "pilih", siswa: S.santri.id, oleh: S.oleh, nama: $("nama").value, p: S.p });
+  S.namaPengisi = $("nama").value.trim();
+  const r = await api({ aksi: "pilih", siswa: S.santri.id, oleh: S.oleh, nama: S.namaPengisi, p: S.p });
   if (!r.ok) { if (r.sudah) { await pilihSantri(S.santri.id); return; } tampil(r.galat); return; }
   hasil(r.jenis);
 }
@@ -179,7 +208,7 @@ async function kirimUbah() {
   if (alasan.length < 5) { tampil("Tuliskan alasan perubahan terlebih dahulu."); return; }
   const r = await api({ aksi: "ubah", siswa: S.santri.id, oleh: S.oleh, nama: $("nama").value, p: S.p, alasan });
   if (!r.ok) { tampil(r.galat); return; }
-  $("isi").innerHTML = `<div class="kartu hasil anim"><div class="ikon">📨</div><h2>Ajuan Perubahan Terkirim</h2><div class="pesan"><p>Terima kasih, Bapak dan Ibu. Ajuan perubahan pilihan untuk ananda <b>${e(S.santri.nama)}</b> menjadi <b>${e(opsiTeks(S.p))}</b> sudah kami terima.</p><p>Admin akan memeriksa dan menyetujuinya. Semoga Allah memudahkan urusan Bapak dan Ibu sekeluarga.</p></div><button class="kedua" onclick="location.reload()">Kembali ke Awal</button></div>`;
+  $("isi").innerHTML = `<div class="kartu hasil anim"><div class="ikon">📨</div><h2>Ajuan Perubahan Terkirim</h2><div class="pesan"><p>Terima kasih, Bapak dan Ibu. Ajuan perubahan pilihan untuk ananda <b>${e(S.santri.nama)}</b> menjadi <b>${e(opsiTeks(S.p))}</b> sudah kami terima.</p><p>Admin akan memeriksa dan menyetujuinya. Semoga Allah memudahkan urusan Bapak dan Ibu sekeluarga.</p></div>${tombolWa(`Assalamu'alaikum. Saya ${S.oleh}${$("nama") && $("nama").value ? " (" + $("nama").value + ")" : ""} dari ananda ${S.santri.nama} (kelas 9). Saya sudah mengajukan perubahan pilihan Survei ${S.data.tahap} menjadi: ${opsiTeks(S.p)}. Alasan: ${alasan}. Mohon diperiksa. Jazakumullahu khairan.`, "Laporkan ke Admin lewat WhatsApp")}</div>`;
   scrollTo(0, 0);
 }
 function hasil(jenis) {
@@ -187,6 +216,7 @@ function hasil(jenis) {
   $("isi").innerHTML = `<div class="kartu hasil anim"><div class="ikon">${m.ikon}</div><h2>${m.judul}</h2>
     <div class="pesan">${m.isi.map((p) => `<p>${p}</p>`).join("")}</div>
     <div class="info" style="margin-top:14px;text-align:left"><span>📌</span><span>Pilihan untuk ananda <b>${e(S.santri.nama)}</b> sudah tercatat sebagai pilihan <b>${e(S.data.tahap)}</b> (belum final). Bila nanti ingin mengganti, buka kembali tautan ini, pilih nama ananda, lalu tekan <b>Ajukan Perubahan Pilihan</b>.</span></div>
+    ${tombolWa(`Assalamu'alaikum. Saya ${S.oleh}${S.namaPengisi ? " (" + S.namaPengisi + ")" : ""} dari ananda ${S.santri.nama} (kelas 9). Alhamdulillah saya sudah mengisi Survei ${S.data.tahap} Kelanjutan SMA dengan pilihan: ${opsiTeks(S.p)}. Jazakumullahu khairan.`, "Laporkan ke Admin lewat WhatsApp")}
     <p class="catat">Wassalamu'alaikum warahmatullahi wabarakatuh.</p></div>`;
   scrollTo(0, 0);
 }
