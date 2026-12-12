@@ -96,7 +96,8 @@ async function _pkAmbilSemua(buatKueri) {
   return out;
 }
 const _pkLengkap = (it) => (it.jenis === "nilai" ? it.total > 0 && it.isi >= it.total && it.uas >= it.total : it.total > 0 && it.isi >= it.total && it.ar >= it.total);
-const _pkKelas = (k) => (typeof _rcKelasPanjang === "function" ? _rcKelasPanjang(k.nama_kelas) : k.nama_kelas);
+// Nama kelas dengan angka biasa (bukan romawi): "Kelas 8"
+const _pkKelas = (k) => { const nama = String(k?.nama_kelas || ""); if (/\d/.test(nama)) return /kelas/i.test(nama) ? formatKelasLabel(nama) : "Kelas " + formatKelasLabel(nama); const n = typeof _rcAngkaKelas === "function" ? _rcAngkaKelas(nama) : null; return n ? "Kelas " + n : formatKelasLabel(nama); };
 
 const _pkWarna = (p) => (p >= 100 ? "#16A34A" : p >= 60 ? "#D97706" : "#DC2626");
 const _pkAvatar = (nama) => { const h = [...String(nama)].reduce((a, c) => a + c.charCodeAt(0), 0) % 360; const i = String(nama).replace(/^(ustadz|ustadzah|ust\.?)\s+/i, "").trim().split(/\s+/).slice(0, 2).map((x) => x[0] || "").join("").toUpperCase(); return `<span class="pkx-avatar" style="--h:${h}">${escapeHtml(i || "?")}</span>`; };
@@ -121,7 +122,7 @@ function _pkGambar() {
       return `<div class="pkx-kartu"><div class="pkx-kepala" onclick="PK.buka['${g.id}']=!(PK.buka['${g.id}']??true);_pkGambar()">${_pkAvatar(g.nama)}
         <div class="pkx-nama"><b>${e(g.nama)}</b><span>${belum.length ? `<i class="pkx-titik"></i>${belum.length} belum lengkap dari ${items.length}` : "✅ Semua lengkap"}</span></div>
         <div class="pkx-mini" style="--p:${p};--w:${_pkWarna(p)}"><b>${p}%</b></div>
-        ${belum.length ? `<button class="pkx-wa" onclick="event.stopPropagation();_pkWa('${g.id}')" title="Ingatkan lewat WhatsApp">💬</button>` : ""}<span class="pkx-panah ${terbuka ? "on" : ""}">⌄</span></div>
+        ${belum.length ? `<button class="pkx-wa" onclick="event.stopPropagation();_pkWa('${g.id}')" title="Ingatkan lewat WhatsApp">${typeof ikonWa === "function" ? ikonWa(18) : "WA"}</button>` : ""}<span class="pkx-panah ${terbuka ? "on" : ""}">⌄</span></div>
         ${terbuka ? `<div class="pkx-isi">${(PK.hanyaBelum ? belum : items).map((it) => it.jenis === "nilai"
           ? `<div class="pkx-item ${_pkLengkap(it) ? "ok" : ""}"><div class="pkx-item-h"><span class="pkx-chip">${e(it.mapel.nama_mapel)}</span><small>${e(_pkKelas(it.kelas))}</small></div>${_pkBatang("Nilai", it.isi, it.total)}${_pkBatang("UAS", it.uas, it.total)}</div>`
           : `<div class="pkx-item ${_pkLengkap(it) ? "ok" : ""}"><div class="pkx-item-h"><span class="pkx-chip wali">🏠 Wali Kelas</span><small>${e(_pkKelas(it.kelas))}</small></div>${_pkBatang("Catatan", it.isi, it.total)}${_pkBatang("Arab", it.ar, it.total)}</div>`).join("")}</div>` : ""}</div>`; }).join("") || `<div class="pkx-kosong">🎉 Semua nilai sudah lengkap.</div>`}</div>
@@ -131,20 +132,76 @@ function _pkGambarKelas(el) {
   const d = PK.kelasData, e = escapeHtml; if (!d) return;
   const tot = d.mapel.length * d.siswa.length, ok = d.mapel.reduce((t, m) => t + m.lengkap, 0);
   _pkSetCincin(tot ? Math.round((ok * 100) / tot) : 0, "lengkap");
-  const L = PK.hanyaBelum ? d.mapel.filter((m) => m.lengkap < d.siswa.length) : d.mapel;
-  el.innerHTML = `<div class="pkx-statistik">
+  const nBawah = d.mapel.reduce((t, m) => t + m.bawah.length, 0);
+  const L = PK.hanyaBelum ? d.mapel.filter((m) => m.lengkap < d.siswa.length || m.bawah.length) : d.mapel;
+  const fmt = (v) => (v > 0 ? (Math.round(v * 10) / 10).toString().replace(".", ",") : "");
+  el.innerHTML = `<div class="pkx-statistik pkx-stat4">
       <div class="pkx-stat" style="--w:#2563EB"><b>${d.siswa.length}</b><span>Santri</span></div>
       <div class="pkx-stat" style="--w:#DC2626"><b>${d.mapel.filter((m) => m.lengkap < d.siswa.length).length}</b><span>Mapel Belum Lengkap</span></div>
+      <div class="pkx-stat" style="--w:#D97706"><b>${nBawah}</b><span>Nilai Di Bawah KKM</span></div>
       <div class="pkx-stat" style="--w:#16A34A"><b>${d.mapel.filter((m) => m.lengkap >= d.siswa.length).length}</b><span>Mapel Tuntas</span></div></div>
     <div class="pkx-daftar">${L.map((m) => { const p = d.siswa.length ? Math.round((m.lengkap * 100) / d.siswa.length) : 0, k = "m" + m.id, terbuka = PK.buka[k];
-      return `<div class="pkx-kartu"><div class="pkx-kepala" onclick="PK.buka['${k}']=!PK.buka['${k}'];_pkGambar()"><span class="pkx-avatar mapel" style="--h:${[...m.nama].reduce((a, c) => a + c.charCodeAt(0), 0) % 360}">📘</span>
-        <div class="pkx-nama"><b>${e(m.nama)}${m.din ? ' <span class="pkx-chip wali" style="font-size:10px;padding:1px 7px">Diniyyah</span>' : ""}</b><span>${e(_pnlNamaGuru(m.guru))}</span></div>
-        <div class="pkx-mini" style="--p:${p};--w:${_pkWarna(p)}"><b>${m.lengkap}/${d.siswa.length}</b></div><span class="pkx-panah ${terbuka ? "on" : ""}">⌄</span></div>
-        <div class="pkx-komp">${m.wajib.map((x) => `<span class="pkx-chip ${m.belum[x] ? "merah" : "hijau"}">${_pnlLabelK(x)} ${m.belum[x] ? `belum ${m.belum[x]}` : "✓"}</span>`).join("")}</div>
-        ${terbuka ? `<div class="pkx-isi">${m.per.filter((x) => x.kurang.length).map((x) => `<div class="pkx-santri"><span>${e(x.s.nama)}</span><small>belum ${x.kurang.map(_pnlLabelK).join(", ")}</small></div>`).join("") || '<div class="pkx-santri">Semua santri lengkap ✓</div>'}</div>` : ""}</div>`; }).join("") || `<div class="pkx-kosong">🎉 Semua nilai kelas ini sudah lengkap.</div>`}</div>
-    <div class="pkx-aksi-bawah"><button class="pkx-wa-grup" onclick="pnlSalinWaPk()">📋 Salin Pengingat WA</button></div>
-    <div class="pkx-ket">Bagian nilai yang wajib mengikuti Pola Penilaian tiap mapel di ⚖️ Bobot &amp; KKM (Standar = UH + Tugas + UAS · UAS + Kehadiran = UAS · Otomatis = UH + UAS, ditambah Tugas bila dipakai). Ketuk mapel untuk melihat nama santri.</div>`;
+      const pola = typeof polaNilai === "function" ? polaNilai(m.id) : null, lbl = pola ? (POLA_NILAI[pola.pola]?.label || "") : "";
+      const kol = ["uh", "tugas", "uts", "uas"].filter((x) => m.wajib.includes(x) || m.per.some((y) => y.r && hitungTotalKomponen(y.r[_PNL_K[x][0]]) > 0));
+      const adaGuru = m.guru.length && !m.tanpaGuru;
+      const tabel = `<div class="pkx-tabel"><table><thead><tr><th>Santri</th>${kol.map((x) => `<th>${_pnlLabelK(x)}</th>`).join("")}<th>Akhir</th></tr></thead><tbody>${m.per.map((x) => {
+          const bwh = x.na > 0 && x.na < m.kkm;
+          return `<tr class="${bwh ? "bawah" : ""}"><td>${e(x.s.nama)}</td>${kol.map((c) => { const v = x.r ? hitungTotalKomponen(x.r[_PNL_K[c][0]]) : 0; return `<td class="${!v && m.wajib.includes(c) ? "kosong" : ""}">${v ? fmt(v) : m.wajib.includes(c) ? "belum" : "–"}</td>`; }).join("")}<td class="akhir">${x.na ? fmt(x.na) : "–"}${bwh ? " ⚠" : ""}</td></tr>`; }).join("")}</tbody></table></div>`;
+      return `<div class="pkx-kartu ${m.bawah.length ? "ada-bawah" : ""}"><div class="pkx-kepala" onclick="PK.buka['${k}']=!PK.buka['${k}'];_pkGambar()"><span class="pkx-avatar mapel" style="--h:${[...m.nama].reduce((a, c) => a + c.charCodeAt(0), 0) % 360}">📘</span>
+        <div class="pkx-nama"><b>${e(m.nama)}${m.din ? ' <span class="pkx-chip wali" style="font-size:10px;padding:1px 7px">Diniyyah</span>' : ""}</b><span>${m.tanpaGuru ? "✍️ diisi wali kelas" : e(_pnlNamaGuru(m.guru))}</span></div>
+        <div class="pkx-mini" style="--p:${p};--w:${_pkWarna(p)}"><b>${m.lengkap}/${d.siswa.length}</b></div>
+        ${adaGuru ? `<button class="pkx-wa" onclick="event.stopPropagation();_pkWaMapel('${m.id}')" title="Hubungi guru lewat WhatsApp">${ikonWa(18)}</button>` : ""}<span class="pkx-panah ${terbuka ? "on" : ""}">⌄</span></div>
+        <div class="pkx-komp">${lbl ? `<span class="pkx-chip pola" title="Pola penilaian mapel ini">${e(lbl)}</span>` : ""}${m.wajib.map((x) => `<span class="pkx-chip ${m.belum[x] ? "merah" : "hijau"}">${_pnlLabelK(x)} ${m.belum[x] ? `belum ${m.belum[x]}` : "✓"}</span>`).join("")}<span class="pkx-chip ${m.bawah.length ? "oranye" : "abu"}">KKM ${m.kkm}${m.bawah.length ? ` · ${m.bawah.length} di bawah` : " · semua tuntas"}</span></div>
+        ${terbuka ? `<div class="pkx-isi">${tabel}
+          ${adaGuru ? `<div class="pkx-tombol-wa">${m.lengkap < d.siswa.length ? `<button onclick="_pkWaMapel('${m.id}','lengkapi')">${ikonWa(15)} Ingatkan Melengkapi Nilai</button>` : ""}${m.bawah.length ? `<button class="oranye" onclick="_pkWaMapel('${m.id}','remedial')">${ikonWa(15)} Tanyakan Remedial (${m.bawah.length} Santri)</button>` : ""}</div>` : ""}</div>` : ""}</div>`; }).join("") || `<div class="pkx-kosong">🎉 Semua nilai kelas ini sudah lengkap dan tuntas KKM.</div>`}</div>
+    <div class="pkx-aksi-bawah"><button class="pkx-wa-grup" onclick="pnlSalinWaPk()">${ikonWa(16)} Salin Pengingat Untuk Grup</button></div>
+    <div class="pkx-ket">Bagian nilai yang wajib mengikuti Pola Penilaian tiap mapel di ⚖️ Bobot &amp; KKM (Standar = UH + Tugas + UAS · Tugas + UTS/UAS = Tugas + UAS · UTS/UAS + Kehadiran = UAS · Otomatis menyesuaikan yang dipakai guru). Ketuk mapel untuk melihat nilai tiap santri dari guru tersebut; tombol hijau untuk menghubungi guru lewat WhatsApp.</div>`;
 }
+// WA wali kelas → guru mapel: jenis "lengkapi" (nilai belum lengkap) / "remedial" (di bawah KKM) / kosong = keduanya
+function _pkWaMapel(mapelId, jenis) {
+  const d = PK.kelasData, m = d?.mapel.find((x) => x.id === mapelId); if (!m) return;
+  const guru = m.guru.map((id) => (LOOKUP.guruAll || []).find((g) => g.id === id)).filter(Boolean);
+  if (!guru.length) { toast("Guru mapel ini belum diatur di jadwal", "err"); return; }
+  PK.waMapel = { mapelId, jenis, gi: 0 };
+  _pkWaMapelGambar();
+}
+function _pkWaMapelPesan(m, g, jenis) {
+  const d = PK.kelasData, kelas = _pkKelas(d.kelas), sapa = typeof _namaSingkatTopbar === "function" ? _namaSingkatTopbar(g.nama) : g.nama;
+  const wali = guruWaliKelasDari(d.kelas.id), saya = (LOOKUP.guruAll || []).find((x) => x.id === STATE.guruId);
+  const pengirim = saya?.nama || STATE.guruNama || "", peran = wali?.id === STATE.guruId ? `wali kelas ${kelas}` : "";
+  const bag = [];
+  const kurang = m.per.filter((x) => x.kurang.length);
+  if (jenis !== "remedial" && kurang.length) {
+    bag.push(`Nilai *${m.nama}* ${kelas} semester ${PK.semester} ${PK.tahun} yang belum terisi:`);
+    m.wajib.filter((k) => m.belum[k]).forEach((k) => {
+      const nm = m.per.filter((x) => x.kurang.includes(k)).map((x) => x.s.nama.split(" ").slice(0, 2).join(" "));
+      bag.push(`- ${_pnlLabelK(k)}: ${m.belum[k]} santri${nm.length <= 8 ? ` (${nm.join(", ")})` : ""}`);
+    });
+  }
+  if (jenis !== "lengkapi" && m.bawah.length) {
+    if (bag.length) bag.push("");
+    bag.push(`Ada ${m.bawah.length} santri dengan nilai akhir *${m.nama}* di bawah KKM (${m.kkm}):`);
+    m.bawah.forEach((x) => bag.push(`- ${x.s.nama}: ${String(Math.round(x.na * 10) / 10).replace(".", ",")}`));
+    bag.push("", "Apakah ada rencana remedial atau tugas perbaikan untuk santri tersebut, supaya nilainya bisa mencapai KKM sebelum rapor dicetak?");
+  }
+  if (!bag.length) bag.push(`Nilai *${m.nama}* ${kelas} sudah lengkap dan semua santri tuntas KKM. Jazakallahu khairan atas kerja kerasnya.`);
+  return `Assalamu'alaikum warahmatullahi wabarakatuh, ${sapa}.\n\n${pengirim ? `Saya ${pengirim}${peran ? ", " + peran : ""}. ` : ""}Izin menyampaikan perkembangan nilai rapor:\n\n${bag.join("\n")}\n\n${kurang.length && jenis !== "remedial" ? "Mohon dilengkapi di aplikasi menu Input Nilai. " : ""}Jazakallahu khairan.`;
+}
+function _pkWaMapelGambar() {
+  const d = PK.kelasData, w = PK.waMapel, m = d.mapel.find((x) => x.id === w.mapelId), e = escapeHtml;
+  const guru = m.guru.map((id) => (LOOKUP.guruAll || []).find((g) => g.id === id)).filter(Boolean), g = guru[w.gi] || guru[0];
+  const { nomor, valid } = normalisasiNomorWa(g.no_wa || "");
+  const jenisBtn = (j, l) => `<button class="${(w.jenis || "") === j ? "on" : ""}" onclick="PK.waMapel.jenis='${j}';_pkWaMapelGambar()">${l}</button>`;
+  openModal(`<div class="pkw"><div class="pkw-kepala">${ikonWa(30, "#fff")}<div><b>Hubungi Guru Mapel</b><small>${e(m.nama)} · ${e(_pkKelas(d.kelas))}</small></div></div>
+    ${guru.length > 1 ? `<div class="pkw-seg">${guru.map((x, i) => `<button class="${i === w.gi ? "on" : ""}" onclick="PK.waMapel.gi=${i};_pkWaMapelGambar()">${e(x.nama)}</button>`).join("")}</div>` : ""}
+    <div class="pkw-guru">${_pkAvatar(g.nama)}<div><b>${e(g.nama)}</b><small>${valid ? "+" + nomor : "Nomor WA belum diisi di Data Guru"}</small></div></div>
+    <div class="pkw-seg">${jenisBtn("", "Semua")}${jenisBtn("lengkapi", "Nilai Belum Lengkap")}${jenisBtn("remedial", "Di Bawah KKM")}</div>
+    <textarea id="pk-pesan" class="input" rows="11">${e(_pkWaMapelPesan(m, g, w.jenis))}</textarea>
+    ${valid ? `<a class="btn btn-wa pkw-kirim" target="_blank" rel="noopener" href="#" onclick="this.href='https://wa.me/${nomor}?text='+encodeURIComponent(typeof waAmanKomputer==='function'?waAmanKomputer(qs('pk-pesan').value):qs('pk-pesan').value)">${ikonWa(19)} Kirim Ke WhatsApp ${e(g.nama.split(" ").slice(0, 2).join(" "))}</a>`
+      : `<div class="rc-catatan" style="margin-top:10px">Nomor WA guru ini belum valid. Salin pesan lalu kirim manual, atau minta Admin mengisi nomor di Data Guru.</div>`}
+    <div class="pkw-bawah"><button class="btn btn-outline" onclick="navigator.clipboard.writeText(qs('pk-pesan').value).then(()=>toast('Pesan disalin','ok'))">📋 Salin Pesan</button><button class="btn btn-outline" onclick="_pkKerangka();_pkGambar()">‹ Kembali</button></div></div>`);
+}
+
 function pnlSalinWaPk() { if (!PK.kelasData) return; PNL.data = { [PK.kelasData.kelas.id]: PK.kelasData }; PNL.semester = PK.semester; PNL.tahun = PK.tahun; pnlSalinWa(PK.kelasData.kelas.id); }
 
 (function () {
@@ -196,7 +253,22 @@ function pnlSalinWaPk() { if (!PK.kelasData) return; PNL.data = { [PK.kelasData.
   .pkx-daftar{grid-template-columns:1fr}.pkx-stat b{font-size:17px}.pkx-stat span{font-size:10px}
   .pkx-kartu:hover{transform:none}
 }
-@keyframes pkxNaik{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}`;
+@keyframes pkxNaik{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.pkx-wa{display:grid;place-content:center}.pkx-wa-grup{display:inline-flex;align-items:center;gap:6px}
+.pkx-stat4{grid-template-columns:repeat(4,1fr)}
+.pkx-kartu.ada-bawah{border-left:4px solid #F59E0B}
+.pkx-chip.pola{background:#EDE9FE;color:#5B21B6}.pkx-chip.oranye{background:#FFEDD5;color:#C2410C}.pkx-chip.abu{background:#F1F5F9;color:#475569}
+.pkx-tabel{overflow:auto;border-radius:12px;border:1px solid #EEF2F7}.pkx-tabel table{width:100%;border-collapse:collapse;font-size:12px}
+.pkx-tabel th{background:#F1F5F9;color:#475569;font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;padding:6px 8px;text-align:center;position:sticky;top:0}.pkx-tabel th:first-child,.pkx-tabel td:first-child{text-align:left}
+.pkx-tabel td{padding:6px 8px;border-top:1px solid #EEF2F7;text-align:center;white-space:nowrap}.pkx-tabel td:first-child{white-space:normal;min-width:120px}
+.pkx-tabel td.kosong{background:#FEF9C3;color:#A16207;font-weight:700;font-size:11px}.pkx-tabel td.akhir{font-weight:800}.pkx-tabel tr.bawah td.akhir{color:#C2410C;background:#FFF7ED}
+.pkx-tombol-wa{display:flex;gap:6px;flex-wrap:wrap}.pkx-tombol-wa button{flex:1;min-width:180px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:9px 12px;font-weight:700;font-size:12.5px;color:#fff;background:linear-gradient(135deg,#22C55E,#15803D);cursor:pointer;box-shadow:0 6px 14px -8px rgba(21,128,61,.8)}.pkx-tombol-wa button.oranye{background:linear-gradient(135deg,#F59E0B,#C2410C);box-shadow:0 6px 14px -8px rgba(194,65,12,.8)}
+.pkw-kepala{display:flex;align-items:center;gap:12px;margin:-4px -4px 12px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#25D366,#128C7E);color:#fff}.pkw-kepala b{display:block;font-size:16px}.pkw-kepala small{opacity:.9}
+.pkw-guru{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:#F0FDF4;border:1px solid #BBF7D0;margin-bottom:10px}.pkw-guru b{display:block}.pkw-guru small{color:#64748B}
+.pkw-seg{display:flex;gap:4px;background:#F1F5F9;border-radius:12px;padding:3px;margin-bottom:10px;overflow-x:auto}.pkw-seg button{flex:1;border:0;background:none;border-radius:9px;padding:7px 10px;font-weight:700;font-size:12px;color:#475569;cursor:pointer;white-space:nowrap}.pkw-seg button.on{background:#fff;color:#15803D;box-shadow:0 2px 6px rgba(15,23,42,.12)}
+.pkw-kirim{width:100%;margin-top:10px;text-decoration:none;display:flex !important;align-items:center;justify-content:center;gap:8px;padding:12px !important;font-size:14px}
+.pkw-bawah{display:flex;gap:8px;margin-top:8px}.pkw-bawah .btn{flex:1}
+@media(max-width:640px){.pkx-stat4{grid-template-columns:repeat(2,1fr)}}`;
   const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
 })();
 
@@ -208,9 +280,9 @@ function _pkWa(guruId) {
     : `• Catatan wali kelas ${_pkKelas(it.kelas)}: ${it.isi}/${it.total}, catatan Arab ${it.ar}/${it.total}`);
   const pesan = `Assalamu'alaikum warahmatullahi wabarakatuh, ${typeof _namaSingkatTopbar === "function" ? _namaSingkatTopbar(g.nama) : g.nama}.\n\nMengingatkan, data rapor *Semester ${PK.data.semester} ${PK.data.tahun}* yang belum lengkap:\n${baris.join("\n")}\n\nMohon dilengkapi di aplikasi (menu Input Nilai / Rapor Wali Kelas). Jazakallahu khairan.`;
   const { nomor, valid } = normalisasiNomorWa(g.no_wa);
-  openModal(`<h3>💬 Ingatkan ${escapeHtml(g.nama)}</h3>
+  openModal(`<h3 style="display:flex;align-items:center;gap:8px">${ikonWa(22, "#16A34A")} Ingatkan ${escapeHtml(g.nama)}</h3>
     <textarea id="pk-pesan" class="input" rows="10">${escapeHtml(pesan)}</textarea>
-    ${valid ? `<a class="btn btn-wa" id="pk-kirim" style="width:100%;margin-top:10px;text-decoration:none" target="_blank" rel="noopener" href="#" onclick="this.href='https://wa.me/${nomor}?text='+encodeURIComponent(qs('pk-pesan').value)">💬 Kirim lewat WhatsApp</a>`
+    ${valid ? `<a class="btn btn-wa" id="pk-kirim" style="width:100%;margin-top:10px;text-decoration:none" target="_blank" rel="noopener" href="#" onclick="this.href='https://wa.me/${nomor}?text='+encodeURIComponent(qs('pk-pesan').value)">${ikonWa(18)} Kirim Lewat WhatsApp</a>`
       : `<div class="rc-catatan" style="margin-top:10px">No. WA guru ini belum valid. Salin pesan di atas lalu kirim manual.</div>`}
     <button class="btn btn-outline" style="width:100%;margin-top:8px" onclick="_pkKerangka();_pkGambar()">‹ Kembali ke daftar</button>`);
 }

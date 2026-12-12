@@ -18,7 +18,7 @@ function _rwxNilai(c, st, s) {
     const b = rsBaris(c.susunan, st.nilai, s.id), src = c.susunan.baris;
     const kk = (i) => { const id = String((src[i].src || [])[0] || "").split("::")[0]; return id ? kkmDari(id) : null; };
     const iu = src.map((x, i) => i).filter((i) => src[i].g !== "p"), ip = src.map((x, i) => i).filter((i) => src[i].g === "p");
-    const ubah = (L, idx, p) => L.map((x, j) => ({ nama: x.nama, v: x.manual ? (c.susunan.manual?.[s.id]?.[x.nama]?.n ?? null) : (x.na != null && x.na > 0 ? x.na : null), kkm: kk(idx[j]), cp: x.manual ? (c.susunan.manual?.[s.id]?.[x.nama]?.cp || "") : x.cp, manual: !!x.manual, i: idx[j], p }));
+    const ubah = (L, idx, p) => L.map((x, j) => ({ nama: x.nama, v: x.na != null && x.na > 0 ? x.na : x.manual ? (c.susunan.manual?.[s.id]?.[x.nama]?.n ?? null) : null, kkm: kk(idx[j]), cp: x.manual ? (c.susunan.manual?.[s.id]?.[x.nama]?.cp || x.cp || "") : x.cp, manual: !!x.manual, dari: x.dari || [], i: idx[j], p }));
     return [...ubah(b.u, iu, false), ...ubah(b.p, ip, true)];
   }
   return st.nilai.filter((n) => !n.mapel?.tanpa_guru).sort((a, b) => String(a.mapel?.nama_mapel).localeCompare(String(b.mapel?.nama_mapel), "id"))
@@ -114,7 +114,7 @@ _rwkGambar = function () {
   let sudahP = false;
   const kartuNilai = N.map((x) => {
     const pemisah = x.p && !sudahP ? ((sudahP = true), `<div class="rwx-pemisah">Muatan Pemberdayaan dan Keterampilan</div>`) : "";
-    if (x.manual) { const id = `rsm-${x.i}-${s.id}`; return `${pemisah}<div class="rwx-mapel manual"><div class="rwx-m-atas"><b>${e(x.nama)}<small>✍️ diisi wali kelas</small></b>
+    if (x.manual) { const id = `rsm-${x.i}-${s.id}`; return `${pemisah}<div class="rwx-mapel manual"><div class="rwx-m-atas"><b>${e(x.nama)}<small>${x.dari && x.dari.length ? "🔗 diambil dari " + e(x.dari.join(", ")) : "✍️ diisi wali kelas"}</small></b>
       <input type="text" inputmode="decimal" class="input rwx-m-input" id="${id}-n" value="${x.v ?? ""}" placeholder="Nilai"></div>
       <div class="rwx-m-cp"><input class="input" id="${id}-cp" value="${e(x.cp || "")}" placeholder="Capaian"><button class="btn btn-sm btn-accent" onclick="rwkSimpanManual('${s.id}',${x.i})">💾</button></div></div>`; }
     const kls = x.v == null ? "belum" : x.kkm != null && x.v < x.kkm ? "kurang" : "tuntas";
@@ -150,7 +150,7 @@ _rwkGambar = function () {
         <p>Semester ${e(semester)} ${e(tahun)} · Wali kelas: <b>${wali ? e(wali.nama) : `<span class="rwx-merah">${t("belumAdaWaliKelas")}</span>`}</b>${isAdmin() ? ` · <a href="#" onclick="bukaGantiWaliKelas('${kelasId}');return false;">ganti</a>` : ""}</p></div></div>
       <div class="rwx-ring" style="--p:${persen}"><div><b>${lengkap}<small>/${siswaList.length}</small></b><span>Rapor Lengkap</span></div></div>
       <div class="rwx-aksi">
-        <div class="rwx-grup"><em>Isi Data</em><button onclick="bukaEkskulMassal('rw')">👥 Ekskul Banyak Santri</button><button onclick="rwxCatatanMassal()">📝 Catatan Banyak Santri</button>${bolehPantau ? `<button onclick="bukaKelengkapanNilai('rw')">📋 Pantau Kelengkapan</button>` : ""}</div>
+        <div class="rwx-grup"><em>Isi Data</em><button class="utama-isi" onclick="bukaNilaiTambahan('rw')">✍️ Nilai Tambahan Rapor</button><button onclick="bukaEkskulMassal('rw')">👥 Ekskul Banyak Santri</button><button onclick="rwxCatatanMassal()">📝 Catatan Banyak Santri</button>${bolehPantau ? `<button onclick="bukaKelengkapanNilai('rw')">📋 Pantau Kelengkapan</button>` : ""}</div>
         <div class="rwx-grup"><em>Pengaturan</em>${_rwkBolehAtur() ? `<button onclick="bukaPengaturanPenilaian()">⚖️ Bobot &amp; KKM</button><button onclick="bukaSusunanRapor(_rsPaket('${e(kelasObj?.nama_kelas || "")}'))">🧾 Susunan Rapor</button>` : ""}<button onclick="openPengaturanRapor()">📍 Tempat &amp; Tanggal</button></div>
         <div class="rwx-grup"><em>Hasil</em><button onclick="bukaPeringkatKelas('rw')">🏆 Peringkat</button><button onclick="eksporRaporKelas()">📄 Ekspor Word</button><button class="utama" onclick="bukaCetakRapor('rw')">🖨️ Cetak Rapor</button></div>
       </div>
@@ -278,6 +278,7 @@ async function rwxOtomatisKosong() {
 .rwx-grup button{border:0;border-radius:11px;padding:7px 11px;font:inherit;font-size:12px;font-weight:700;color:#fff;background:rgba(255,255,255,.12);cursor:pointer;transition:.15s;white-space:nowrap}
 .rwx-grup button:hover{background:rgba(255,255,255,.24);transform:translateY(-1px)}
 .rwx-grup button.utama{background:linear-gradient(135deg,#22D3EE,#06B6D4);color:#083344;box-shadow:0 6px 16px -6px rgba(6,182,212,.9)}
+.rwx-grup button.utama-isi{background:linear-gradient(135deg,#FBBF24,#F59E0B);color:#451A03;box-shadow:0 6px 16px -6px rgba(245,158,11,.9)}
 .rwx-strip{display:flex;gap:6px;overflow-x:auto;padding:6px 4px 10px;margin-bottom:6px;scroll-snap-type:x proximity;scrollbar-width:thin}
 .rwx-s{flex:none;scroll-snap-align:center;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;width:62px;padding:4px 0;border-radius:14px;transition:.2s;font:inherit;color:inherit}
 .rwx-s small{font-size:10.5px;font-weight:700;color:var(--text-secondary);max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

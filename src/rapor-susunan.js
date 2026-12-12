@@ -153,9 +153,18 @@ function rsBaris(ctx, nilaiSiswa, siswaId) {
   const sid = siswaId || (nilaiSiswa || [])[0]?.siswa_id;
   const cari = (id) => (nilaiSiswa || []).find((n) => n.mapel_id === id);
   const isi = (b) => {
-    const nilai = [], cp = [];
+    const nilai = [], cp = [], dari = [];
     (b.src || []).forEach((src) => {
-      if (src === "manual") { const m = ctx.manual?.[sid]?.[b.nama]; if (m && Number(m.n) > 0) nilai.push(Number(m.n)); if (m && m.cp && !cp.includes(m.cp)) cp.push(m.cp); return; }
+      if (src === "manual") {
+        const m = ctx.manual?.[sid]?.[b.nama]; if (!m) return;
+        // "dari": wali kelas mengambil nilai santri ini dari mapel lain → nilai selalu ikut nilai terbaru mapel itu, capaian boleh diubah
+        let n = Number(m.n) || 0, cpDari = "";
+        if (m.dari) { const [id, sub] = String(m.dari).split("::"), row = cari(id); if (row) { const na = hitungNilaiAkhir(sub ? lensaSub(row, sub) : row)?.nilaiAkhir; if (na > 0) n = na; cpDari = sub ? cpSub(row.capaian_pembelajaran, sub) : cpTampil(row.capaian_pembelajaran); } }
+        if (n > 0) nilai.push(n);
+        const c = m.cp || cpDari; if (c && !cp.includes(c)) cp.push(c);
+        if (m.dari) dari.push(m.dariNama || _rsLabelSrc(m.dari));
+        return;
+      }
       const [id, sub] = String(src).split("::"), row = cari(id); if (!row) return;
       const na = hitungNilaiAkhir(sub ? lensaSub(row, sub) : row)?.nilaiAkhir;
       if (na > 0) nilai.push(na);
@@ -163,7 +172,7 @@ function rsBaris(ctx, nilaiSiswa, siswaId) {
       if (c && !cp.includes(c)) cp.push(c);
     });
     const na = nilai.length ? Math.round((nilai.reduce((a, v) => a + v, 0) / nilai.length) * 10) / 10 : null;
-    return { nama: b.nama, na, cp: _rsRingkasCp(cp), belum: !(b.src || []).length, tambahan: !!b.tambahan, manual: (b.src || []).includes("manual") };
+    return { nama: b.nama, na, cp: _rsRingkasCp(cp), belum: !(b.src || []).length, tambahan: !!b.tambahan, manual: (b.src || []).includes("manual"), dari };
   };
   const semua = ctx.baris.map(isi);
   return { u: semua.filter((_, i) => ctx.baris[i].g !== "p"), p: semua.filter((_, i) => ctx.baris[i].g === "p") };
@@ -195,32 +204,36 @@ function _rseGambar() {
   const kelasPaket = (LOOKUP.kelas || []).filter((k) => _rsPaket(k.nama_kelas) === RSE.paket).map((k) => k.nama_kelas).join(", ");
   const kand = _rsKandidatSemua(RSE.paket, RSE.dipakai);
   const belum = RSE.baris.filter((b) => !(b.src || []).length).length;
-  const grup = (g, judul) => {
+  const grup = (g, judul, ikon) => {
     const idx = RSE.baris.map((b, i) => [b, i]).filter(([b]) => (b.g === "p") === (g === "p"));
-    return `<div class="rse-grup"><div class="rse-grup-h">${judul}</div>${idx.map(([b, i], n) => `
+    return `<div class="rse-grup ${g === "p" ? "p" : "u"}"><div class="rse-grup-h"><span>${ikon}</span><b>${judul}</b><em>${idx.length} baris</em></div>${idx.map(([b, i], n) => `
       <div class="rse-baris ${(b.src || []).length ? "" : "kuning"}">
         <span class="rse-no">${n + 1}</span>
         <div class="rse-isi"><input class="input rse-nama" value="${e(b.nama)}" onchange="RSE.baris[${i}].nama=this.value.trim()" placeholder="Nama di rapor">
-          <div class="rse-src">${(b.src || []).map((s) => `<span class="rse-chip">${e(_rsLabelSrc(s))}<button onclick="_rseHapusSrc(${i},'${e(s)}')" title="Lepas">×</button></span>`).join("") || `<span class="rse-kosong">⚠️ Sumber nilai belum ditentukan — tercetak "-"</span>`}
+          <div class="rse-src">${(b.src || []).map((s) => `<span class="rse-chip ${s === "manual" ? "manual" : String(s).includes("::") ? "bagian" : ""}">${s === "manual" ? "✍️ Diisi Wali Kelas" : e(_rsLabelSrc(s))}<button onclick="_rseHapusSrc(${i},'${e(s)}')" title="Lepas">×</button></span>`).join("") || `<span class="rse-kosong">⚠️ Sumber nilai belum ditentukan — tercetak "-"</span>`}
             <select class="input rse-tambah" onchange="if(this.value){_rseTambahSrc(${i},this.value)}"><option value="">＋ Ambil Nilai Dari</option><option value="manual">✍️ Diisi Wali Kelas (tanpa mapel)</option>${kand.map((k) => `<option value="${e(k.src)}">${e(k.sub ? `   ↳ ${k.nama} (bagian ${k.m.nama_mapel})` : k.nama)}${k.dp ? "" : " — tidak ada di jadwal"}</option>`).join("")}</select></div>
           ${b.tambahan ? `<small class="rse-ket">Ditambahkan otomatis: mapel ini dipakai kelas tetapi belum masuk baris mana pun.</small>` : ""}</div>
         <div class="rse-aksi"><button onclick="_rseGeser(${i},-1)" title="Naik">▲</button><button onclick="_rseGeser(${i},1)" title="Turun">▼</button><button onclick="_rsePindahGrup(${i})" title="Pindah kelompok">⇄</button><button onclick="_rseHapus(${i})" title="Hapus baris">🗑</button></div>
       </div>`).join("")}
       <button class="btn btn-sm btn-ghost" onclick="_rseTambahBaris('${g}')">＋ Tambah Baris</button></div>`;
   };
+  const nManual = RSE.baris.filter((b) => (b.src || []).includes("manual")).length;
   openModal(`<div class="rse">
-    <h3>🧾 Susunan Rapor</h3>
-    <div class="rse-sub">Baris rapor umum (cetak Word & Rapor Umum) mengikuti format rapor sekolah. Satu baris bisa mengambil nilai dari satu mapel, satu bagian mapel gabungan, atau beberapa mapel (dirata-rata).</div>
+    <div class="rse-hero"><i class="rse-orb a"></i><i class="rse-orb b"></i>
+      <div class="rse-h-teks"><span class="rse-pil">🧾 Pengaturan Rapor</span><h2>Susunan Rapor</h2><p>Atur baris mapel yang tercetak di rapor umum (Word &amp; Rapor Umum). Satu baris bisa mengambil nilai dari satu mapel, satu bagian mapel gabungan, beberapa mapel (dirata-rata), atau <b>diisi wali kelas</b>.</p></div>
+      <div class="rse-angka"><div><b>${RSE.baris.length}</b><small>Baris</small></div><div class="${belum ? "kuning" : ""}"><b>${belum}</b><small>Belum Ada Sumber</small></div><div><b>${nManual}</b><small>Diisi Wali Kelas</small></div></div></div>
+    <div class="rse-badan">
     <div class="rse-tab">${paketAda.map((p) => `<button class="${p === RSE.paket ? "on" : ""}" onclick="RSE.paket='${p}';RSE.target='';_rseMuatPaket()">Paket ${p}</button>`).join("")}</div>
     <div class="rse-info"><b>Berlaku Untuk:</b> <select class="input" style="width:auto;display:inline-block;padding:4px 8px" onchange="RSE.target=this.value;_rseMuatPaket()"><option value="">Semua Kelas Paket ${RSE.paket}</option>${(LOOKUP.kelas || []).filter((k) => _rsPaket(k.nama_kelas) === RSE.paket).map((k) => `<option value="${k.id}" ${RSE.target === k.id ? "selected" : ""}>${e(k.nama_kelas)} saja${RS.data?.["k:" + k.id] ? " (susunan khusus)" : ""}</option>`).join("")}</select>
       ${RSE.target ? (RS.data?.["k:" + RSE.target] ? ` <button class="btn btn-sm btn-ghost" onclick="_rseHapusKhusus()">🗑️ Kembali Ikut Susunan Paket</button>` : ` <small>Belum ada susunan khusus, yang tampil susunan paket. Ubah lalu simpan untuk membuat susunan khusus kelas ini.</small>`) : ""}</div>
     <div class="rse-info">Kelas: <b>${e(kelasPaket || "-")}</b> · ${RSE.diatur ? "✓ Susunan tersimpan" : "Belum disimpan — yang tampil adalah usulan otomatis"}${belum ? ` · <b class="rse-kuning-teks">${belum} baris belum ada sumber nilainya</b>` : ""}</div>
+    <div class="rse-legenda"><span class="rse-chip">📘 Dari Mapel</span><span class="rse-chip bagian">🔗 Bagian Mapel Gabungan</span><span class="rse-chip manual">✍️ Diisi Wali Kelas — nilai &amp; capaiannya diisi di <b>Rapor Wali Kelas › ✍️ Nilai Tambahan Rapor</b></span></div>
     <div class="rse-alat"><button class="btn btn-sm btn-outline" onclick="RSE.baris=_rsTambahSisa(_rsFormatSekolah(RSE.paket,RSE.dipakai),RSE.paket,RSE.dipakai,new Set());_rseGambar()">📄 Pakai Format Rapor Sekolah</button>
       <button class="btn btn-sm btn-outline" onclick="RSE.baris=_rsOtomatis(RSE.paket,RSE.dipakai);_rseGambar()">🤖 Otomatis dari Daftar Mapel</button></div>
-    ${grup("u", "Kelompok Mata Pelajaran Umum")}
-    ${grup("p", "Muatan Pemberdayaan dan Keterampilan")}
+    ${grup("u", "Kelompok Mata Pelajaran Umum", "📚")}
+    ${grup("p", "Muatan Pemberdayaan dan Keterampilan", "🛠️")}
     <div class="rse-kaki"><button class="btn btn-outline" onclick="closeModal()">Tutup</button><button class="btn btn-accent" onclick="_rseSimpan()">💾 Simpan Susunan ${RSE.target ? e(LOOKUP.kelas.find((k) => k.id === RSE.target)?.nama_kelas || "Kelas") : "Paket " + RSE.paket}</button></div>
-  </div>`, { lebar: true });
+  </div></div>`, { lebar: true });
 }
 function _rseTambahSrc(i, src) { const b = RSE.baris[i]; b.src = [...new Set([...(b.src || []), src])]; delete b.tambahan; if (!b.nama) b.nama = _rsLabelSrc(src).replace(/ \(bagian.*$/, ""); _rseGambar(); }
 function _rseHapusSrc(i, src) { RSE.baris[i].src = (RSE.baris[i].src || []).filter((s) => s !== src); _rseGambar(); }
@@ -243,17 +256,41 @@ async function _rseSimpan() {
 }
 
 (function () {
-  const css = `.rse h3{margin:0 0 4px}.rse-sub{font-size:12px;color:var(--text-secondary);margin-bottom:10px}
-  .rse-tab{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.rse-tab button{border:1px solid var(--border,#ddd);background:var(--surface,#fff);border-radius:999px;padding:5px 14px;font-weight:600;cursor:pointer;color:inherit}.rse-tab button.on{background:var(--accent,#2f6b3f);color:#fff;border-color:transparent}
-  .rse-info{font-size:12px;margin-bottom:8px}.rse-kuning-teks{color:#a16207}.rse-alat{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-  .rse-grup{border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:8px;margin-bottom:10px}.rse-grup-h{font-weight:700;text-align:center;background:#dfe9e1;color:#1f3d27;border-radius:8px;padding:5px;margin-bottom:6px;font-size:12.5px}
-  .rse-baris{display:flex;gap:8px;align-items:flex-start;padding:7px;border-radius:10px;border:1px solid transparent;margin-bottom:4px}.rse-baris.kuning{background:#fef9c3;border-color:#facc15;color:#1f2937}
-  .rse-no{width:22px;text-align:center;font-weight:700;padding-top:8px}.rse-isi{flex:1;min-width:0}.rse-nama{font-weight:600;margin-bottom:4px}
-  .rse-src{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.rse-chip{background:#e0f2fe;color:#075985;border-radius:999px;padding:2px 4px 2px 10px;font-size:11.5px;display:inline-flex;align-items:center;gap:2px}.rse-chip button{border:0;background:none;cursor:pointer;color:inherit;font-size:14px;line-height:1}
-  .rse-kosong{font-size:11.5px;color:#a16207;font-weight:600}.rse-tambah{width:auto;max-width:100%;padding:3px 6px;font-size:11.5px}.rse-ket{display:block;color:var(--text-secondary);font-size:11px;margin-top:3px}
-  .rse-aksi{display:flex;flex-direction:column;gap:2px}.rse-aksi button{border:1px solid var(--border,#ddd);background:var(--surface,#fff);color:inherit;border-radius:6px;cursor:pointer;font-size:11px;padding:2px 6px}
-  .rse-kaki{display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:0;background:var(--surface,#fff);padding-top:8px}
-  @media (max-width:600px){.rse-baris{flex-wrap:wrap}.rse-aksi{flex-direction:row;width:100%;justify-content:flex-end}}`;
+  const css = `#modal-panel:has(.rse){max-width:900px;padding:0;overflow-x:hidden;background:#F4F6FB}
+  #modal-panel:has(.rse) #modal-close-btn{z-index:5;background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.35)}
+  .rse{font-size:13px;color:#0F172A}
+  .rse-hero{position:relative;overflow:hidden;display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:24px 64px 34px 22px;color:#fff;border-radius:1.4rem 1.4rem 0 0;background:radial-gradient(circle at 90% 0,rgba(253,230,138,.35),transparent 40%),linear-gradient(135deg,#064E3B 0%,#0F766E 50%,#1E3A8A 120%)}
+  .rse-hero::after{content:"";position:absolute;inset:0;opacity:.09;pointer-events:none;background-image:repeating-linear-gradient(45deg,#fff 0 1px,transparent 1px 14px),repeating-linear-gradient(-45deg,#fff 0 1px,transparent 1px 14px)}
+  .rse-orb{position:absolute;border-radius:50%;pointer-events:none;opacity:.35}.rse-orb.a{width:200px;height:200px;right:-60px;top:-90px;background:radial-gradient(circle,#A7F3D0,transparent 70%)}.rse-orb.b{width:150px;height:150px;left:40%;bottom:-90px;background:radial-gradient(circle,#93C5FD,transparent 70%)}
+  .rse-h-teks{flex:1;min-width:240px;position:relative;z-index:1}.rse-h-teks h2{margin:6px 0 4px;font-family:'Playfair Display',serif;font-size:24px;font-weight:800}.rse-h-teks p{margin:0;font-size:12px;opacity:.9;line-height:1.55;max-width:520px}
+  .rse-pil{display:inline-block;font-size:11px;font-weight:800;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:3px 10px}
+  .rse-angka{display:flex;gap:8px;position:relative;z-index:1}.rse-angka div{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:8px 12px;text-align:center;min-width:78px;backdrop-filter:blur(6px)}.rse-angka div.kuning{background:rgba(250,204,21,.28);border-color:rgba(250,204,21,.6)}.rse-angka b{display:block;font-size:19px}.rse-angka small{font-size:9.5px;opacity:.9;text-transform:uppercase;letter-spacing:.3px}
+  .rse-badan{padding:0 16px 0;margin-top:-18px;position:relative}
+  .rse-tab{display:flex;gap:4px;background:#fff;border-radius:14px;padding:4px;margin-bottom:10px;box-shadow:0 10px 24px -14px rgba(15,23,42,.45);flex-wrap:wrap}.rse-tab button{flex:1;min-width:90px;border:0;background:none;border-radius:11px;padding:9px 14px;font-weight:800;font-size:12.5px;color:#475569;cursor:pointer}.rse-tab button.on{background:linear-gradient(135deg,#0F766E,#064E3B);color:#fff}
+  .rse-info{font-size:12px;margin-bottom:8px;background:#fff;border-radius:12px;padding:8px 12px;border:1px solid rgba(15,23,42,.06)}.rse-kuning-teks{color:#a16207}
+  .rse-legenda{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px;font-size:11px}
+  .rse-alat{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.rse-alat .btn{border-radius:99px}
+  .rse-grup{background:#fff;border-radius:18px;padding:10px;margin-bottom:12px;border:1px solid rgba(15,23,42,.06);box-shadow:0 10px 26px -20px rgba(15,23,42,.5)}
+  .rse-grup-h{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;margin-bottom:8px;color:#fff;background:linear-gradient(135deg,#0F766E,#065F46)}.rse-grup.p .rse-grup-h{background:linear-gradient(135deg,#C2410C,#92400E)}
+  .rse-grup-h span{font-size:18px}.rse-grup-h b{flex:1;font-size:13px}.rse-grup-h em{font-style:normal;font-size:11px;background:rgba(255,255,255,.2);border-radius:99px;padding:2px 9px;font-weight:700}
+  .rse-baris{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:14px;border:1.5px solid #EEF2F7;margin-bottom:6px;background:#FBFCFE;transition:.15s}.rse-baris:hover{border-color:#CBD5E1;background:#fff}
+  .rse-baris.kuning{background:#FEF9C3;border-color:#FACC15;color:#1f2937}
+  .rse-no{width:28px;height:28px;flex-shrink:0;border-radius:9px;display:grid;place-content:center;font-weight:800;font-size:12px;background:#E0F2F1;color:#0F766E}.rse-grup.p .rse-no{background:#FFEDD5;color:#C2410C}
+  .rse-isi{flex:1;min-width:0}.rse-nama{font-weight:700;margin-bottom:6px;border-radius:10px !important}
+  .rse-src{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .rse-chip{background:#E0F2FE;color:#075985;border-radius:999px;padding:3px 5px 3px 10px;font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:3px;border:1px solid #BAE6FD}.rse-legenda .rse-chip{padding:3px 10px}
+  .rse-chip.bagian{background:#EDE9FE;color:#5B21B6;border-color:#DDD6FE}.rse-chip.manual{background:#FEF3C7;color:#92400E;border-color:#FDE68A}
+  .rse-chip button{border:0;background:rgba(15,23,42,.08);cursor:pointer;color:inherit;font-size:12px;line-height:1;width:17px;height:17px;border-radius:50%;display:grid;place-content:center}
+  .rse-kosong{font-size:11.5px;color:#a16207;font-weight:700}.rse-tambah{width:auto;max-width:100%;padding:4px 8px !important;font-size:11.5px !important;border-radius:99px !important;border-style:dashed !important}.rse-ket{display:block;color:var(--text-secondary);font-size:11px;margin-top:4px}
+  .rse-aksi{display:grid;grid-template-columns:1fr 1fr;gap:3px}.rse-aksi button{width:30px;height:28px;border:1px solid #E2E8F0;background:#fff;color:#475569;border-radius:8px;cursor:pointer;font-size:11px}.rse-aksi button:hover{background:#F1F5F9}
+  .rse-kaki{display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:0;background:linear-gradient(180deg,rgba(244,246,251,0),#F4F6FB 30%);padding:16px 0 14px;z-index:2}.rse-kaki .btn-accent{box-shadow:0 8px 20px -10px rgba(15,118,110,.9)}
+  @media (max-width:640px){
+    #modal-overlay:has(.rse){padding:0;align-items:flex-end}
+    #modal-panel:has(.rse){max-width:100%;width:100%;max-height:94dvh;border-radius:1.4rem 1.4rem 0 0}
+    .rse-hero{padding:22px 56px 32px 16px}.rse-h-teks h2{font-size:20px}.rse-angka{width:100%}.rse-angka div{flex:1;min-width:0}
+    .rse-badan{padding:0 10px}.rse-baris{flex-wrap:wrap}.rse-aksi{display:flex;width:100%;justify-content:flex-end}.rse-kaki .btn{flex:1}
+  }
+`;
   const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
 })();
 

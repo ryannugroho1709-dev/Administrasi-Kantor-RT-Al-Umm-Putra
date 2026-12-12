@@ -3,7 +3,7 @@
 //  Komponen WAJIB per mapel mengikuti Pola Penilaian di ⚖️ Bobot & KKM:
 //    • Standar      : UH + Tugas + UAS          • UAS + Kehadiran : UAS
 //    • Satu nilai   : salah satu nilai terisi    • Atur sendiri    : komponen yang berbobot (UH/Tugas/UTS/UAS)
-//    • Otomatis     : UH + UAS (Tugas dihitung bila guru sudah pernah mengisi tugas di mapel itu)
+//    • Otomatis     : mengikuti yang dipakai guru — ada UH: UH (+Tugas) + UAS · hanya Tugas: Tugas + UAS · hanya ujian: UAS
 //  Mapel yang dipantau = mapel di Susunan Rapor kelas itu. Guru = pengampu di jadwal pelajaran.
 // ============================================================
 const PNL = { kelas: "", data: {}, buka: "" };
@@ -14,9 +14,12 @@ function _pnlWajib(mapelId, rowsMapel) {
   const p = typeof polaNilai === "function" ? polaNilai(mapelId) : { pola: "otomatis", pakai: {} };
   if (p.pola === "satu") return ["satu"];
   if (p.pola === "ujian") return ["uas"];
+  if (p.pola === "tugas") return ["tugas", "uas"];
   if (p.pola === "standar") return ["uh", "tugas", "uas"];
   if (p.pola === "khusus") return ["uh", "tugas", "uts", "uas"].filter((k) => k === "uts" ? p.pakai.utsWajib : p.pakai[k]);
-  const pakaiTugas = rowsMapel.some((r) => hitungTotalKomponen(r.tugas) > 0);
+  const pakaiTugas = rowsMapel.some((r) => hitungTotalKomponen(r.tugas) > 0), pakaiUh = rowsMapel.some((r) => hitungTotalKomponen(r.ulangan_harian) > 0);
+  if (!pakaiUh && pakaiTugas) return ["tugas", "uas"]; // guru memakai tugas, bukan ulangan harian
+  if (!pakaiUh && !pakaiTugas && rowsMapel.some((r) => hitungTotalKomponen(r.uas) > 0)) return ["uas"]; // guru hanya mengadakan ujian
   return pakaiTugas ? ["uh", "tugas", "uas"] : ["uh", "uas"];
 }
 const _pnlAda = (r, k) => !!r && (k === "satu" ? ["ulangan_harian", "tugas", "uts", "uas"].some((x) => hitungTotalKomponen(r[x]) > 0) : hitungTotalKomponen(r[_PNL_K[k][0]]) > 0);
@@ -25,7 +28,7 @@ async function _pnlMuatKelas(kelasId, semester, tahun) {
   const kelas = LOOKUP.kelas.find((k) => k.id === kelasId); if (!kelas) return null;
   const [siswa, nilai, jadwal] = await Promise.all([
     apiGetSiswaByKelas(kelasId),
-    supa.from("nilai_rapor").select("siswa_id,mapel_id,ulangan_harian,tugas,uts,uas,ada_uts").eq("kelas_id", kelasId).eq("semester", semester).eq("tahun_ajaran", tahun).then(unwrap),
+    supa.from("nilai_rapor").select("*").eq("kelas_id", kelasId).eq("semester", semester).eq("tahun_ajaran", tahun).then(unwrap),
     supa.from("jadwal_pelajaran").select("mapel_id,guru_id").eq("kelas_id", kelasId).then((r) => r.data || []).catch(() => []),
   ]);
   const sus = typeof rsSiapkan === "function" ? await rsSiapkan(kelas, nilai).catch(() => null) : null;
@@ -41,9 +44,11 @@ async function _pnlMuatKelas(kelasId, semester, tahun) {
   const mapel = ids.map((id) => {
     const m = LOOKUP.mapel.find((x) => x.id === id), rows = nilai.filter((n) => n.mapel_id === id), wajib = _pnlWajib(id, rows);
     const guru = m.tanpa_guru ? (wali ? [wali.id] : []) : [...new Set(jadwal.filter((j) => j.mapel_id === id && j.guru_id).map((j) => j.guru_id))];
-    const per = siswa.map((s) => { const r = rows.find((n) => n.siswa_id === s.id); const kurang = wajib.filter((k) => !_pnlAda(r, k)); return { s, kurang }; });
+    const kkm = typeof kkmMapel === "function" ? kkmMapel(m, kelasId) : (m.kkm ?? 70);
+    const per = siswa.map((s) => { const r = rows.find((n) => n.siswa_id === s.id); const kurang = wajib.filter((k) => !_pnlAda(r, k)); const na = r ? (hitungNilaiAkhir(r)?.nilaiAkhir || null) : null; return { s, kurang, r, na }; });
     const belum = {}; wajib.forEach((k) => { belum[k] = per.filter((x) => x.kurang.includes(k)).length; });
-    return { id, nama: m.nama_mapel, din: dinIds.has(id), wajib, guru, per, belum, lengkap: per.filter((x) => !x.kurang.length).length };
+    const bawah = per.filter((x) => x.na > 0 && x.na < kkm);
+    return { id, nama: m.nama_mapel, din: dinIds.has(id), tanpaGuru: !!m.tanpa_guru, wajib, guru, per, belum, kkm, bawah, lengkap: per.filter((x) => !x.kurang.length).length };
   });
   return { kelas, siswa, mapel };
 }

@@ -83,6 +83,7 @@ function _rwkGambar() {
           <small>Wali kelas: <b>${wali ? escapeHtml(wali.nama) : `<span style="color:var(--bad)">${t("belumAdaWaliKelas")}</span>`}</b> · ${semuaLengkap}/${siswaList.length} rapor lengkap
           ${isAdmin() ? ` · <a href="#" onclick="bukaGantiWaliKelas('${kelasId}');return false;">ganti</a>` : ""}</small></div></div>
       <div class="rwk-aksi">
+        <button class="btn btn-sm rwk-b-emas" onclick="bukaNilaiTambahan('rw')">✍️ Nilai Tambahan Rapor</button>
         <button class="btn btn-sm rwk-b-ungu" onclick="bukaEkskulMassal('rw')">👥 Ekskul banyak santri</button>
         ${_rwkBolehAtur() ? `<button class="btn btn-sm rwk-b-emas" onclick="bukaPengaturanPenilaian()">⚖️ Bobot & KKM</button><button class="btn btn-sm rwk-b-emas" onclick="bukaSusunanRapor(_rsPaket(kelasObj?.nama_kelas))">🧾 Susunan Rapor</button>` : ""}
         <button class="btn btn-sm rwk-b-hijau" onclick="eksporRaporKelas()">📄 Ekspor Word</button>
@@ -209,7 +210,7 @@ async function bukaPengaturanPenilaian(tabAwal) {
   await ensureLookups();
   const cfg = STATE.pengaturan?.bobot_nilai || {};
   const tu = cfg.tanpa_uts || BOBOT_STANDAR_BAWAAN.tanpa_uts, du = cfg.dengan_uts || BOBOT_STANDAR_BAWAAN.dengan_uts;
-  const us = cfg.ujian_saja || BOBOT_UJIAN_BAWAAN;
+  const us = cfg.ujian_saja || BOBOT_UJIAN_BAWAAN, ts = cfg.tugas_saja || BOBOT_TUGAS_BAWAAN;
   const isian = (id, v, cls = "pp-bobot") => `<input id="${id}" type="number" min="0" max="100" class="input ${cls}" value="${v ?? 0}" oninput="_ppTotal()">`;
   const grup = (judul, ket, pre, o, kunci) => `<div class="pp-grup"><b>${judul}</b> <small class="pp-ket">${ket}</small><div class="pp-baris">${kunci.map(([k, l]) => `<label>${l}${isian(`pp-${pre}-${k}`, o[k])}</label>`).join("")}</div><div class="pp-total" id="pp-${pre}-total"></div></div>`;
   const kkmKelas = cfg.kkm_kelas || {}, model = cfg.model_mapel || {};
@@ -239,7 +240,16 @@ async function bukaPengaturanPenilaian(tabAwal) {
       ${grup("📚 Standar — dengan UTS", "bila guru mencentang UTS", "du", du, [["uh", "Ulangan Harian"], ["tugas", "Tugas"], ["uts", "UTS"], ["uas", "UAS"], ["kehadiran", "Kehadiran"]])}
       ${grup("📝 UAS + Kehadiran — tanpa UTS", "mapel tanpa ulangan harian & tugas", "us", us.tanpa_uts || {}, [["uas", "UAS"], ["kehadiran", "Kehadiran"]])}
       ${grup("📝 UAS + Kehadiran — dengan UTS", "mapel tanpa UH & tugas, ada UTS", "ud", us.dengan_uts || {}, [["uts", "UTS"], ["uas", "UAS"], ["kehadiran", "Kehadiran"]])}
-      <div class="pp2-catatan">🤖 <b>Otomatis</b> (bawaan): bila guru mengisi UH/Tugas → dipakai bobot <b>Standar</b>; bila hanya UAS/UTS (+ kehadiran) → bobot <b>UAS + Kehadiran</b>. Dideteksi per santri, jadi Antum cukup mengatur bobotnya di sini.<br>⭐ <b>Satu nilai</b> (ekskul, muhadhoroh) tidak memakai bobot — nilai akhir = nilai yang diisi guru. 🎛️ <b>Atur sendiri</b> diatur di tab <b>Pola tiap mapel</b>. Komponen yang belum diisi guru tidak ikut dihitung (bobotnya dibagi ke komponen lain).</div>
+      ${grup("📒 Tugas + UAS + Kehadiran — tanpa UTS", "tanpa ulangan harian, ada tugas", "ts", ts.tanpa_uts || {}, [["tugas", "Tugas"], ["uas", "UAS"], ["kehadiran", "Kehadiran"]])}
+      ${grup("📒 Tugas + UTS + UAS + Kehadiran", "tanpa ulangan harian, ada tugas & UTS", "td", ts.dengan_uts || {}, [["tugas", "Tugas"], ["uts", "UTS"], ["uas", "UAS"], ["kehadiran", "Kehadiran"]])}
+      <div class="pp2-saran">💡 <b>Saran bobot yang adil</b> (bawaan aplikasi, bisa diubah): ujian akhir (UAS) selalu paling besar karena mengukur seluruh materi semester; tugas/ulangan mengukur proses; kehadiran 10–20% supaya rajin hadir dihargai tetapi tidak menutupi nilai belajar.
+        <table><tr><th>Pola</th><th>UH</th><th>Tugas</th><th>UTS</th><th>UAS</th><th>Hadir</th></tr>
+        <tr><td>Standar + UTS</td><td>25</td><td>15</td><td>20</td><td>30</td><td>10</td></tr>
+        <tr><td>Tugas + UTS + UAS</td><td>–</td><td>25</td><td>25</td><td>35</td><td>15</td></tr>
+        <tr><td>Tugas + UAS</td><td>–</td><td>35</td><td>–</td><td>50</td><td>15</td></tr>
+        <tr><td>UTS + UAS</td><td>–</td><td>–</td><td>30</td><td>50</td><td>20</td></tr>
+        <tr><td>UAS saja</td><td>–</td><td>–</td><td>–</td><td>80</td><td>20</td></tr></table></div>
+      <div class="pp2-catatan">🤖 <b>Otomatis</b> (bawaan): bila guru mengisi UH → bobot <b>Standar</b>; bila tidak ada UH tapi ada Tugas → bobot <b>Tugas + UTS/UAS + Kehadiran</b>; bila hanya UAS/UTS (+ kehadiran) → bobot <b>UAS + Kehadiran</b>. Dideteksi per santri, jadi Antum cukup mengatur bobotnya di sini.<br>⭐ <b>Satu nilai</b> (ekskul, muhadhoroh) tidak memakai bobot — nilai akhir = nilai yang diisi guru. 🎛️ <b>Atur sendiri</b> diatur di tab <b>Pola tiap mapel</b>. Komponen yang belum diisi guru tidak ikut dihitung (bobotnya dibagi ke komponen lain).</div>
     </div>
     <div class="pp2-panel" data-p="pola">
       <div class="pp2-alat"><span>🤖 <b>Otomatis</b> = pola dipilih sendiri dari nilai yang diisi guru (cocok sementara pola belum diseragamkan). Pilih pola lain bila ingin dikunci.</span>
@@ -261,8 +271,9 @@ async function bukaPengaturanPenilaian(tabAwal) {
     const tuB = { uh: g("pp-tu-uh"), tugas: g("pp-tu-tugas"), uas: g("pp-tu-uas"), kehadiran: g("pp-tu-kehadiran") };
     const duB = { uh: g("pp-du-uh"), tugas: g("pp-du-tugas"), uts: g("pp-du-uts"), uas: g("pp-du-uas"), kehadiran: g("pp-du-kehadiran") };
     const usB = { tanpa_uts: { uas: g("pp-us-uas"), kehadiran: g("pp-us-kehadiran") }, dengan_uts: { uts: g("pp-ud-uts"), uas: g("pp-ud-uas"), kehadiran: g("pp-ud-kehadiran") } };
+    const tsB = { tanpa_uts: { tugas: g("pp-ts-tugas"), uas: g("pp-ts-uas"), kehadiran: g("pp-ts-kehadiran") }, dengan_uts: { tugas: g("pp-td-tugas"), uts: g("pp-td-uts"), uas: g("pp-td-uas"), kehadiran: g("pp-td-kehadiran") } };
     const jml = (o) => Object.values(o).reduce((a, x) => a + x, 0);
-    if ([tuB, duB, usB.tanpa_uts, usB.dengan_uts].some((o) => jml(o) !== 100)) { _ppTab("bobot"); toast("Tiap kelompok bobot harus berjumlah tepat 100%", "err"); return; }
+    if ([tuB, duB, usB.tanpa_uts, usB.dengan_uts, tsB.tanpa_uts, tsB.dengan_uts].some((o) => jml(o) !== 100)) { _ppTab("bobot"); toast("Tiap kelompok bobot harus berjumlah tepat 100%", "err"); return; }
     // pola per mapel
     const modelBaru = {}; let salahKhusus = null;
     qsa(".pp2-pola").forEach((el) => {
@@ -282,7 +293,7 @@ async function bukaPengaturanPenilaian(tabAwal) {
         if (v != null && v >= 0 && v <= 100 && v !== umum) (kkmBaru[i.dataset.mapel] = kkmBaru[i.dataset.mapel] || {})[i.dataset.kelas] = v; });
       const subBaru = { ...(cfg.sub_mapel || {}) };
       qsa(".pp-sub").forEach((i) => { subBaru[i.dataset.id] = i.value.split(/[,;]/).map((s) => s.trim()).filter(Boolean); if (subBaru[i.dataset.id].length < 2) subBaru[i.dataset.id] = []; });
-      const bobotBaru = { ...cfg, tanpa_uts: tuB, dengan_uts: duB, ujian_saja: usB, model_mapel: modelBaru, kkm_kelas: kkmBaru, sub_mapel: subBaru };
+      const bobotBaru = { ...cfg, tanpa_uts: tuB, dengan_uts: duB, ujian_saja: usB, tugas_saja: tsB, model_mapel: modelBaru, kkm_kelas: kkmBaru, sub_mapel: subBaru };
       const upd = await apiSimpanPengaturanSekolah({ bobot_nilai: bobotBaru });
       STATE.pengaturan = { ...STATE.pengaturan, bobot_nilai: upd?.bobot_nilai || bobotBaru };
       let n = 0;
@@ -314,7 +325,7 @@ function _ppTotalKhusus(i) {
   el.textContent = `Total ${t}%${t === 100 ? " ✓" : ""}`; el.style.color = t === 100 ? "#047857" : "#b91c1c";
 }
 function _ppTotal() {
-  [["tu", ["uh", "tugas", "uas", "kehadiran"]], ["du", ["uh", "tugas", "uts", "uas", "kehadiran"]], ["us", ["uas", "kehadiran"]], ["ud", ["uts", "uas", "kehadiran"]]].forEach(([p, k]) => {
+  [["tu", ["uh", "tugas", "uas", "kehadiran"]], ["du", ["uh", "tugas", "uts", "uas", "kehadiran"]], ["us", ["uas", "kehadiran"]], ["ud", ["uts", "uas", "kehadiran"]], ["ts", ["tugas", "uas", "kehadiran"]], ["td", ["tugas", "uts", "uas", "kehadiran"]]].forEach(([p, k]) => {
     const t = k.reduce((a, x) => a + (Number(qs(`pp-${p}-${x}`)?.value) || 0), 0), el = qs(`pp-${p}-total`);
     if (el) { el.textContent = `Total ${t}%${t === 100 ? " ✓" : " — harus 100%"}`; el.style.color = t === 100 ? "#047857" : "#b91c1c"; }
   });

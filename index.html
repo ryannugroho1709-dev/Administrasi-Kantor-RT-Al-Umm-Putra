@@ -51,7 +51,7 @@
 <link rel="stylesheet" href="src/hp.css?v=3">
 <link rel="stylesheet" href="src/kuliah.css?v=6">
 <link rel="stylesheet" href="src/modul-baca.css?v=11">
-<link rel="stylesheet" href="src/ujian.css?v=46">
+<link rel="stylesheet" href="src/ujian.css?v=47">
 
 <script>
 // Logo gagal dimuat → coba logo bawaan; kalau bawaan pun gagal, tampilkan ikon 🎓 (bukan huruf "G").
@@ -74,7 +74,7 @@ function _logoAwal(){try{return localStorage.getItem("logoSekolahUrl")||"assets/
 <!-- pdf.js — hanya dipakai fitur "Ambil sampul dari halaman pertama PDF" di Modul Ajar (render page 1 ke canvas) -->
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script>if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";</script>
-<script src="src/api.js?v=31"></script>
+<script src="src/api.js?v=32"></script>
 <script>
 // ── Override apiPerbaikanAbsenAdmin: pakai RPC SECURITY DEFINER (bypass RLS) ──
 // Blok ini di index.html mengoverride versi dari api.js agar pasti termuat,
@@ -1812,6 +1812,7 @@ table.bop-table tfoot td{font-weight:800;background:var(--surface2);}
             <div><label class="form-label" data-i18n="tahunAjaran">Tahun Ajaran</label><input id="ru-tahun" class="input" value="2025/2026" onchange="renderRaporUmum()"/></div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);">
+            <button class="btn btn-ghost" style="font-size:11px;font-weight:800;color:#C2410C" onclick="bukaNilaiTambahan('ru')">✍️ Nilai Tambahan Rapor (Keterampilan, Mulok, dll.)</button>
             <button class="btn btn-ghost" style="font-size:11px;" onclick="bukaEkskulMassal('ru')">🏃 Isi Ekskul Santri</button>
             <button class="btn btn-accent" style="font-size:11px;" onclick="bukaCetakRapor('ru')">🖨️ Cetak Rapor (format sekolah)</button>
             <button class="btn btn-ghost" style="font-size:11px;" onclick="bukaPeringkatKelas('ru')">🏆 Peringkat Kelas</button>
@@ -10613,7 +10614,7 @@ async function gambarTabelNilai() {
   if (subAktif === "rekap") { target.innerHTML = tabSub + _nlRekapSubHTML(mapelAktif, kelasAktif); return; }
   const nLama = subs.length ? _nlJumlahLama() : 0;
   const pitaLama = nLama ? `<div class="nl2-lama">⚠️ <b>${nLama} santri punya nilai lama</b> yang diisi sebelum mapel ini dipisah. Nilai lama itu <b>tidak ikut dihitung</b> lagi. Bila nilai itu milik <b>${escapeHtml(subAktif)}</b>, pindahkan ke sini: <button class="btn btn-sm btn-accent" onclick="nlPindahLama()">📥 Pindahkan ke ${escapeHtml(subAktif)}</button></div>` : "";
-  const bobotChip = P.pola === "otomatis" ? `<span class="nl2-chip" title="Dideteksi per santri">🤖 ada UH/Tugas → ${_chipB(P.bobot(adaUTS, "standar"))}</span><span class="nl2-chip" title="Dideteksi per santri">🤖 hanya ujian → ${_chipB(P.bobot(adaUTS, "ujian"))}</span>` : satu ? `<span class="nl2-chip">nilai akhir = nilai yang diisi</span>` : Object.entries(NAMA_K).filter(([k]) => bSet[k] > 0 && (k !== "uts" || adaUTS)).map(([k, l]) => `<span class="nl2-chip">${l} ${bSet[k]}%</span>`).join("");
+  const bobotChip = P.pola === "otomatis" ? `<span class="nl2-chip" title="Dideteksi per santri">🤖 ada UH/Tugas → ${_chipB(P.bobot(adaUTS, "standar"))}</span><span class="nl2-chip" title="Dideteksi per santri">🤖 tugas tanpa UH → ${_chipB(P.bobot(adaUTS, "tugas"))}</span><span class="nl2-chip" title="Dideteksi per santri">🤖 hanya ujian → ${_chipB(P.bobot(adaUTS, "ujian"))}</span>` : satu ? `<span class="nl2-chip">nilai akhir = nilai yang diisi</span>` : Object.entries(NAMA_K).filter(([k]) => bSet[k] > 0 && (k !== "uts" || adaUTS)).map(([k, l]) => `<span class="nl2-chip">${l} ${bSet[k]}%</span>`).join("");
   const sel = (cls, kolom, val, label) => `<td class="nl-sel" data-label="${escapeHtml(label)}"><input type="number" inputmode="decimal" min="0" max="100" step="any" class="input nl-in ${cls}"${kolom ? ` data-kolom="${escapeHtml(kolom)}"` : ""} value="${val}" aria-label="${escapeHtml(label)}"/></td>`;
   const jmlUjian = (adaUTS ? 1 : 0) + (pk.uas ? 1 : 0);
   const bolehAtur = isAdmin() || (typeof isKepsek === "function" && isKepsek());
@@ -10745,7 +10746,7 @@ function _hitungUlangBarisNilai(tr) {
     // otomatis: cukup UAS (+UTS) terisi bila guru tidak memakai UH/Tugas; kalau memakai, semua kolomnya terisi
     const harian = [...uh, ...tugas];
     lengkap = [...uts, ...uas].every((x) => !x.kosong) && (harian.every((x) => x.kosong) || harian.every((x) => !x.kosong));
-    if (akhir && n) akhir.insertAdjacentHTML("beforeend", `<small class="nl-det">${hasil.deteksi === "ujian" ? "UAS+Hadir" : "Standar"}</small>`);
+    if (akhir && n) akhir.insertAdjacentHTML("beforeend", `<small class="nl-det">${hasil.deteksi === "ujian" ? "UAS+Hadir" : hasil.deteksi === "tugas" ? "Tugas+UAS" : "Standar"}</small>`);
   }
   tr.classList.toggle("nl-lengkap", lengkap);
 }
@@ -16385,18 +16386,18 @@ async function handleImportSiswa(evt) {
 <script src="src/presentasi-absen.js?v=4"></script>
 <script src="src/modul-peta.js?v=1"></script>
 <script src="src/jurnal-ekspor.js?v=4"></script>
-<script src="src/rapor-wk.js?v=8"></script>
-<script src="src/pantau-nilai.js?v=2"></script>
-<script src="src/rapor-susunan.js?v=2"></script>
+<script src="src/rapor-wk.js?v=9"></script>
+<script src="src/pantau-nilai.js?v=3"></script>
+<script src="src/rapor-susunan.js?v=3"></script>
 <script src="src/ekskul-wk.js?v=3"></script>
 <script src="src/rapor-cetak.js?v=4"></script>
 <script src="src/rapor-diniyyah-ar.js?v=3"></script>
-<script src="src/peringkat-kelas.js?v=1"></script>
+<script src="src/peringkat-kelas.js?v=2"></script>
 <link rel="stylesheet" href="src/ppdb.css?v=3">
 <script src="src/ppdb.js?v=5"></script>
 <script src="src/nama-arab.js?v=2"></script>
 <script src="src/rekap-hadir-cetak.js?v=1"></script>
-<script src="src/kelengkapan-nilai.js?v=4"></script>
+<script src="src/kelengkapan-nilai.js?v=5"></script>
 <script src="src/pengumuman.js?v=5"></script>
 <script src="src/pengumuman-isi.js?v=1"></script>
 <script src="src/kesimpulan.js?v=4"></script>
@@ -16422,7 +16423,9 @@ async function handleImportSiswa(evt) {
 <script src="src/jurnal-mengawas.js?v=5"></script>
 <script src="src/absen-mengawas.js?v=9"></script>
 <script src="src/ilustrasi.js?v=4"></script>
-<script src="src/rapor-wkx.js?v=2"></script>
+<script src="src/rapor-wkx.js?v=3"></script>
+<script src="src/nilai-tambahan.js?v=1"></script>
+<script src="src/ikon-wa.js?v=1"></script>
 <script src="src/izin-mengawas.js?v=1"></script>
 <script src="src/pantau-mengawas.js?v=3"></script>
 <script src="src/jaga-gulir.js?v=2"></script>
@@ -16487,7 +16490,7 @@ async function handleImportSiswa(evt) {
 <script src="src/jadwal-susun.js?v=1"></script>
 <script src="src/impor-data.js?v=3"></script>
 <script src="src/nilai-cp.js?v=2"></script>
-<script src="src/cari-fitur.js?v=3"></script>
+<script src="src/cari-fitur.js?v=4"></script>
 <script src="src/sop-data.js?v=1"></script>
 <script src="src/sop.js?v=3"></script>
 <script src="src/kosp.js?v=3"></script>

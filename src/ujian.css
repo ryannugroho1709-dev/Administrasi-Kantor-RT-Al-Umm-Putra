@@ -391,6 +391,7 @@
 .pp2-tab button.on{background:var(--surface,#fff);color:var(--accent,#2563eb);box-shadow:0 4px 12px -6px rgba(15,23,42,.35)}
 .pp-ket{font-weight:500;font-size:11px;color:var(--text-secondary)}
 .pp2-catatan{font-size:11.5px;line-height:1.6;padding:9px 11px;border-radius:12px;background:rgba(37,99,235,.06);border:1px solid rgba(37,99,235,.15)}
+.pp2-saran{font-size:11.5px;line-height:1.55;padding:10px 12px;border-radius:12px;background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.25);margin-top:8px}.pp2-saran table{width:100%;border-collapse:collapse;margin-top:6px;font-size:11.5px}.pp2-saran th,.pp2-saran td{border:1px solid rgba(15,23,42,.1);padding:3px 6px;text-align:center}.pp2-saran td:first-child,.pp2-saran th:first-child{text-align:left}.pp2-saran th{background:rgba(16,185,129,.12)}
 .pp2-alat{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--text-secondary);margin-bottom:8px}
 .pp2-alat>span:first-child{flex:1;min-width:220px;line-height:1.5}
 .pp2-semua{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--text-primary)}.pp2-semua .input{width:64px;padding:4px 6px}

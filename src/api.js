@@ -1062,15 +1062,19 @@ function hitungTotalKomponen(arr) {
 //             hanya UAS/UTS (+ Kehadiran) → bobot "UAS + Kehadiran"
 //   standar : UH + Tugas (+UTS) + UAS + Kehadiran, bobot umum
 //   ujian   : hanya ujian (UTS/UAS) + Kehadiran — guru tidak mengadakan UH & tugas
+//   tugas   : Tugas + (UTS) + UAS + Kehadiran — guru tidak mengadakan ulangan harian, tapi memberi tugas
 //   satu    : satu nilai saja (ekskul, muhadhoroh, …) — nilai akhir = nilai itu
 //   khusus  : bobot sendiri per komponen (0 = komponen tidak dipakai)
 const POLA_NILAI = {
   otomatis: { label: "Otomatis", ket: "dideteksi dari nilai yang diisi guru", ikon: "🤖" },
   standar: { label: "Standar", ket: "UH + Tugas + UAS + Kehadiran", ikon: "📚" },
-  ujian: { label: "UAS + Kehadiran", ket: "tanpa ulangan harian & tugas", ikon: "📝" },
+  ujian: { label: "UTS/UAS + Kehadiran", ket: "tanpa ulangan harian & tugas", ikon: "📝" },
+  tugas: { label: "Tugas + UTS/UAS + Kehadiran", ket: "tanpa ulangan harian, ada tugas", ikon: "📒" },
   satu: { label: "Satu nilai", ket: "ekskul, muhadhoroh, dsb.", ikon: "⭐" },
   khusus: { label: "Atur sendiri", ket: "bobot khusus mapel ini", ikon: "🎛️" },
 };
+// Tanpa UH tapi ada tugas: ujian akhir tetap paling besar, tugas (proses) cukup besar, kehadiran 15%
+const BOBOT_TUGAS_BAWAAN = { tanpa_uts: { tugas: 35, uas: 50, kehadiran: 15 }, dengan_uts: { tugas: 25, uts: 25, uas: 35, kehadiran: 15 } };
 const BOBOT_UJIAN_BAWAAN = { tanpa_uts: { uas: 80, kehadiran: 20 }, dengan_uts: { uts: 30, uas: 50, kehadiran: 20 } };
 const BOBOT_STANDAR_BAWAAN = { tanpa_uts: { uh: 30, tugas: 20, uas: 40, kehadiran: 10 }, dengan_uts: { uh: 25, tugas: 15, uts: 20, uas: 30, kehadiran: 10 } };
 const _RE_SATU_NILAI = /ekskul|ekstra|muhad[hz]?[oa]r|pramuka|kultum|khitob|pidato/i;
@@ -1089,12 +1093,13 @@ function polaNilai(mapelId) {
     if (pola === "satu") return { uas: 100 };
     if (pola === "khusus") return m.bobot;
     const jenis = pola === "otomatis" ? (deteksi || "standar") : pola;
-    const sumber = jenis === "ujian" ? (cfg.ujian_saja || BOBOT_UJIAN_BAWAAN) : { tanpa_uts: cfg.tanpa_uts || BOBOT_STANDAR_BAWAAN.tanpa_uts, dengan_uts: cfg.dengan_uts || BOBOT_STANDAR_BAWAAN.dengan_uts };
+    const sumber = jenis === "ujian" ? (cfg.ujian_saja || BOBOT_UJIAN_BAWAAN) : jenis === "tugas" ? (cfg.tugas_saja || BOBOT_TUGAS_BAWAAN) : { tanpa_uts: cfg.tanpa_uts || BOBOT_STANDAR_BAWAAN.tanpa_uts, dengan_uts: cfg.dengan_uts || BOBOT_STANDAR_BAWAAN.dengan_uts };
     return adaUTS ? sumber.dengan_uts : sumber.tanpa_uts;
   };
   // komponen yang ditampilkan di Input Nilai
   const pakai = pola === "satu" ? { uh: false, tugas: false, uas: true, kehadiran: false, utsBisa: false }
     : pola === "ujian" ? { uh: false, tugas: false, uas: true, kehadiran: true, utsBisa: true }
+    : pola === "tugas" ? { uh: false, tugas: true, uas: true, kehadiran: true, utsBisa: true }
     : pola === "khusus" ? { uh: m.bobot.uh > 0, tugas: m.bobot.tugas > 0, uas: m.bobot.uas > 0, kehadiran: m.bobot.kehadiran > 0, utsBisa: m.bobot.uts > 0, utsWajib: m.bobot.uts > 0 }
     : { uh: true, tugas: true, uas: true, kehadiran: true, utsBisa: true };
   return { pola, bobot, pakai, info: POLA_NILAI[pola] };
@@ -1148,7 +1153,7 @@ function hitungNilaiAkhir(nilaiRow) {
   const _state = (typeof STATE !== "undefined" ? STATE : window.STATE);
   const bobotConfig = _state?.pengaturan?.bobot_nilai;
   const adaUTS = rataUTS !== null;
-  const deteksi = pola && pola.pola === "otomatis" ? (rataUH > 0 || rataTugas > 0 ? "standar" : "ujian") : null;
+  const deteksi = pola && pola.pola === "otomatis" ? (rataUH > 0 ? "standar" : rataTugas > 0 ? "tugas" : "ujian") : null;
   const b = pola ? pola.bobot(adaUTS, deteksi) : bobotConfig ? (adaUTS ? bobotConfig.dengan_uts : bobotConfig.tanpa_uts) : null;
   let nilaiAkhir;
   if (b) {
