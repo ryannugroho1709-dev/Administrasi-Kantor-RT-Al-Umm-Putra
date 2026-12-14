@@ -41,7 +41,10 @@ function bukaEksporJurnal() {
       <div class="field" style="flex:1;min-width:140px"><label class="form-label">📅 Sampai bulan</label><input type="month" id="je-sampai" class="input" value="${bulanIni}" oninput="_jePratinjau()"></div>
     </div>
     <div class="je-cepat">${[["Bulan ini", 0], ["2 bulan", 1], ["3 bulan", 2], ["1 semester", 5]].map(([l, n]) => `<button type="button" onclick="_jeRentang(${n})">${l}</button>`).join("")}</div>
-    <label class="je-opsi"><input type="checkbox" id="je-sampul" checked onchange="_jePratinjau()"> <span>📘 <b>Tambahkan sampul</b> di halaman pertama</span></label>
+    <div class="form-label" style="margin-top:4px">🖨️ Bentuk Laporan</div>
+    <div class="je-format">${[["hemat", "🌿 Hemat Kertas", "disarankan · ringkas, huruf 9 pt, 2–3× lebih sedikit halaman"], ["lengkap", "📄 Lengkap", "bentuk lama · kalimat kegiatan panjang"]].map(([k, l, ket]) => `<label class="${_jeFormat() === k ? "on" : ""}"><input type="radio" name="je-format" value="${k}" ${_jeFormat() === k ? "checked" : ""} onchange="localStorage.setItem('jeFormat',this.value);qsa('.je-format label').forEach(x=>x.classList.toggle('on',x.contains(this)));_jePratinjau()"><b>${l}</b><span>${ket}</span></label>`).join("")}</div>
+    <label class="je-opsi"><input type="checkbox" id="je-satuttd" ${localStorage.getItem("jeSatuTtd") === "1" ? "checked" : ""} onchange="localStorage.setItem('jeSatuTtd',this.checked?'1':'0');_jePratinjau()"> <span>✍️ <b>Satu tanda tangan</b> untuk semua bulan (bila lebih dari 1 bulan · lebih hemat)</span></label>
+    <label class="je-opsi"><input type="checkbox" id="je-sampul" ${localStorage.getItem("jeSampul") === "0" ? "" : "checked"} onchange="localStorage.setItem('jeSampul',this.checked?'1':'0');_jePratinjau()"> <span>📘 <b>Tambahkan sampul</b> di halaman pertama</span></label>
     <div id="je-pratinjau"></div>
     <details class="je-atur"><summary>⚙️ Atur teks sampul (lembaga, yayasan, alamat)</summary>
       ${["lembaga", "unit", "yayasan", "alamat", "provinsi"].map((k) => `<div class="field" style="margin:6px 0 0"><label class="form-label" style="text-transform:capitalize">${k}</label><input class="input je-teks" data-k="${k}" value="${escapeHtml(tk[k])}" oninput="_jePratinjau()"></div>`).join("")}
@@ -49,6 +52,7 @@ function bukaEksporJurnal() {
     <button class="btn btn-accent" style="width:100%;margin-top:12px" id="je-ok" onclick="eksporJurnalGabungan()">📤 Ekspor Word</button>`);
   _jePratinjau();
 }
+const _jeFormat = () => (localStorage.getItem("jeFormat") || "hemat");
 function _jeRentang(n) {
   const sampai = qs("je-sampai").value || bulanIniISO();
   let [y, m] = sampai.split("-").map(Number); m -= n; while (m < 1) { m += 12; y--; }
@@ -71,7 +75,8 @@ function _jePratinjau() {
   if (sampai < dari) [dari, sampai] = [sampai, dari];
   const daftar = _jeDaftarBulan(dari, sampai), st = _jeSemesterTA(daftar), tk = _jeIsianTeks();
   const sampul = qs("je-sampul").checked;
-  el.innerHTML = `<div class="je-ringkas"><b>${daftar.length} bulan</b> · ${daftar.length} halaman tanda tangan${sampul ? " · 1 sampul" : ""}${daftar.length >= 12 ? " (maksimal 12 bulan)" : ""}</div>
+  const satu = qs("je-satuttd")?.checked && daftar.length > 1;
+  el.innerHTML = `<div class="je-ringkas"><b>${daftar.length} bulan</b> · ${satu ? 1 : daftar.length} tanda tangan${sampul ? " · 1 sampul" : ""} · ${_jeFormat() === "hemat" ? "🌿 hemat kertas" : "📄 lengkap"}${daftar.length >= 12 ? " (maksimal 12 bulan)" : ""}</div>
     ${sampul ? `<div class="je-sampul-mini">
       <img src="${escapeHtml(urlLogoSekolah())}" alt="" onerror="this.style.display='none'">
       <b class="j1">JURNAL PEMBELAJARAN</b><b>${escapeHtml(tk.lembaga)}</b><span>${escapeHtml(tk.unit)}</span>
@@ -108,7 +113,8 @@ const JE_LEBAR = 14570; // lebar isi A4 mendatar dengan margin 2 cm (twip)
 // Semua paragraf & tabel ditegaskan kiri-ke-kanan: di Office yang bahasa defaultnya Arab, dokumen tanpa
 // penegasan ini dibaca kanan-ke-kiri sehingga teks "rata kiri" malah tampil rata kanan.
 
-function _jeDocxBagian(D, data, bulanVal) {
+function _jeDocxBagian(D, data, bulanVal, opsi = {}) {
+  if (opsi.hemat) return _jeDocxHemat(D, data, bulanVal, opsi);
   const { Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, ShadingType, VerticalAlign } = D;
   const semuaGuru = !qs("jg-guru")?.value && isAdmin();
   const guruNama = _jeNamaGuru();
@@ -167,6 +173,78 @@ function _jeDocxBagian(D, data, bulanVal) {
     ] })] });
   return [...atas, tabel, p("", { sesudah: 360 }), ttd];
 }
+// ── Bentuk HEMAT KERTAS: kolom digabung (Jumlah + Kehadiran → "Hadir 16/18"), kegiatan = metode + catatan singkat,
+//    jurnal mengawas diringkas, huruf 9 pt & jarak sel rapat. Isi laporan tetap lengkap.
+const _jeHariPendek = (tgl) => tgl.toLocaleDateString("id-ID", { weekday: "short" }).replace(/\.$/, "");
+function _jeKegiatanRingkas(j) {
+  if (j._ringkas) return j._ringkas.kegiatan;
+  const m = Array.isArray(j.metode_mengajar) ? j.metode_mengajar : String(j.metode_mengajar || "").split(/\s*,\s*/);
+  const met = [...new Set(m.map((x) => String(x).trim()).filter(Boolean))].join(", ");
+  const cat = String(j.catatan || "").trim();
+  if (met) return met + (cat ? `. ${cat}` : "");
+  return cat || String(j.deskripsi_otomatis || "").split(/(?<=\.)\s/)[0] || "";
+}
+function _jeHadirRingkas(j) {
+  const total = Number(j.jumlah_siswa) || 0, i = Number(j.jumlah_izin) || 0, sk = Number(j.jumlah_sakit) || 0, a = Number(j.jumlah_alpha) || 0;
+  const hadir = Math.max(0, total - i - sk - a), absen = [i && `I${i}`, sk && `S${sk}`, a && `A${a}`].filter(Boolean).join(" ");
+  return [`${hadir}/${total}${j._hadirPerkiraan ? "*" : ""}`, ...(absen ? [absen] : [])];
+}
+function _jeDocxHemat(D, data, bulanVal, opsi) {
+  const { Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, ShadingType, VerticalAlign } = D;
+  const semuaGuru = !qs("jg-guru")?.value && isAdmin();
+  const guruNama = _jeNamaGuru();
+  const ta = opsi.ta || (typeof _kbTahunAjaran === "function" ? _kbTahunAjaran(bulanVal) : { semester: "-", ta: "-" });
+  const namaSekolah = STATE.pengaturan?.nama_pkbm || "PKBM Al Umm Barabai";
+  const namaKepala = STATE.pengaturan?.kepala_pkbm || "Ahmad Rizqi Zaidi, S.Pd";
+  const [yy, mm] = (opsi.akhir || bulanVal).split("-").map(Number);
+  const tanggalTtd = new Date(yy, mm, 0).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  const program = data.find((j) => j.kelas?.program)?.kelas?.program || "-";
+  const tanpa = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+  const tanpaGaris = { top: tanpa, bottom: tanpa, left: tanpa, right: tanpa, insideHorizontal: tanpa, insideVertical: tanpa };
+  const garis = { style: BorderStyle.SINGLE, size: 4, color: "8C9792" };
+  const UK = 18; // 9 pt
+  const p = (teks, o = {}) => new Paragraph({ bidirectional: false, alignment: o.align || AlignmentType.LEFT, spacing: { before: o.sebelum || 0, after: o.sesudah || 0, line: 240 },
+    children: [].concat(teks).map((t) => new TextRun({ text: String(t ?? ""), bold: o.tebal, italics: o.miring, size: o.size || UK, font: "Times New Roman", color: o.warna })) });
+  const sel = (isi, lebar, o = {}) => new TableCell({ width: { size: lebar, type: WidthType.DXA }, verticalAlign: o.tengahV ? VerticalAlign.CENTER : VerticalAlign.TOP,
+    shading: o.isi ? { fill: o.isi, type: ShadingType.CLEAR, color: "auto" } : undefined, borders: o.tanpaGaris ? { top: tanpa, bottom: tanpa, left: tanpa, right: tanpa } : undefined,
+    margins: { top: 30, bottom: 30, left: 70, right: 70 },
+    children: [].concat(isi).map((x) => (typeof x === "string" ? p(x, { align: o.align, tebal: o.tebal, size: o.size, miring: o.miring }) : x)) });
+  const atas = [
+    p(`JURNAL KEGIATAN PEMBELAJARAN — ${opsi.judulBulan || "BULAN " + namaBulanIndo(bulanVal).toUpperCase()}`, { align: AlignmentType.CENTER, tebal: true, size: 24, sesudah: 80 }),
+    new Table({ visuallyRightToLeft: false, width: { size: JE_LEBAR, type: WidthType.DXA }, columnWidths: [1500, 200, 2943, 1500, 200, 2943, 1700, 200, 3384], borders: tanpaGaris,
+      rows: [new TableRow({ children: [["Lembaga", namaSekolah, 2943], ["Pengajar", guruNama, 2943], ["Program · Semester", `${program} · ${ta.semester} ${ta.ta}`, 3384]].flatMap(([k, v, w], i) => [sel(k, i === 2 ? 1700 : 1500, { tanpaGaris: true }), sel(":", 200, { tanpaGaris: true }), sel(v, w, { tanpaGaris: true, tebal: true })]) })] }),
+    p("", { sesudah: 60 }),
+  ];
+  const persen = semuaGuru ? [3, 11, 9, 7, 12, 6, 27, 18, 7] : [3, 9, 7, 13, 6, 35, 20, 7];
+  const lebar = persen.map((x) => Math.round((JE_LEBAR * x) / 100));
+  const judulKolom = ["No", ...(semuaGuru ? ["Guru"] : []), "Hari, Tgl", "Jam", "Mapel", "Kelas", "Materi Pokok", "Metode / Kegiatan", "Hadir"];
+  const kepala = new TableRow({ tableHeader: true, children: judulKolom.map((h, i) => sel(h, lebar[i], { isi: "E3EAE6", tebal: true, align: AlignmentType.CENTER, tengahV: true })) });
+  let adaPerkiraan = false;
+  const baris = data.map((j, i) => {
+    const tgl = new Date(j.tanggal + "T00:00:00");
+    const jam = `${(j.jadwal_pelajaran?.jam_mulai || "").slice(0, 5)}–${(j.jadwal_pelajaran?.jam_selesai || "").slice(0, 5)}`.replace(/:/g, ".");
+    const mapel = j._ringkas ? [j._ringkas.mapel, "(Mengawas)"] : [j.mapel?.nama_mapel || "-"];
+    const kelas = String(j.kelas?.nama_kelas || "-").replace(/^kelas\s*/i, "");
+    if (j._hadirPerkiraan) adaPerkiraan = true;
+    const isi = [
+      [String(i + 1), AlignmentType.CENTER], ...(semuaGuru ? [[j.guru?.nama || "-"]] : []),
+      [`${_jeHariPendek(tgl)}, ${tgl.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit" })}`, AlignmentType.CENTER],
+      [jam, AlignmentType.CENTER], [mapel], [kelas, AlignmentType.CENTER],
+      [j._ringkas ? j._ringkas.materi : j.materi_pokok || ""], [_jeKegiatanRingkas(j)], [_jeHadirRingkas(j), AlignmentType.CENTER],
+    ];
+    return new TableRow({ cantSplit: true, children: isi.map(([t, al], k) => sel([].concat(t).map((x, n) => p(x, { align: al, miring: k === 3 + (semuaGuru ? 1 : 0) && n === 1, warna: n === 1 ? "5B6470" : undefined })), lebar[k])) });
+  });
+  const tabel = new Table({ visuallyRightToLeft: false, width: { size: JE_LEBAR, type: WidthType.DXA }, columnWidths: lebar, rows: [kepala, ...baris],
+    borders: { top: garis, bottom: garis, left: garis, right: garis, insideHorizontal: garis, insideVertical: garis } });
+  const total = data.length, awas = data.filter((j) => j._mengawas).length;
+  const ket = p(`Jumlah: ${total} pertemuan${awas ? ` (${total - awas} mengajar, ${awas} mengawas ujian)` : ""}. Hadir = santri hadir/jumlah santri; I = izin, S = sakit, A = alpa.${adaPerkiraan ? " * Absensi santri tidak diisi saat mengawas: jumlah dari daftar kelas, ketidakhadiran dari absensi harian kelas." : ""}`, { size: 16, sebelum: 60, warna: "5B6470" });
+  const ttd = new Table({ visuallyRightToLeft: false, width: { size: JE_LEBAR, type: WidthType.DXA }, columnWidths: [JE_LEBAR / 2, JE_LEBAR / 2], borders: tanpaGaris,
+    rows: [new TableRow({ cantSplit: true, children: [
+      sel([p("Mengetahui, Kepala PKBM", { size: 20, sesudah: 760 }), p(namaKepala, { size: 20, tebal: true })], JE_LEBAR / 2, { tanpaGaris: true, align: AlignmentType.CENTER }),
+      sel([p(`Barabai, ${tanggalTtd} · Tutor`, { size: 20, sesudah: 760 }), p(guruNama, { size: 20, tebal: true })], JE_LEBAR / 2, { tanpaGaris: true }),
+    ] })] });
+  return [...atas, tabel, ket, p("", { sesudah: 160 }), ttd];
+}
 function _jeDocxSampul(D, dari, sampai, daftar, tk, logo) {
   const { Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle } = D;
   const st = _jeSemesterTA(daftar);
@@ -216,7 +294,11 @@ async function eksporJurnalGabungan() {
     const halaman = { page: { size: { width: 11906, height: 16838, orientation: D.PageOrientation.LANDSCAPE }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } };
     const sections = [];
     if (sampul) sections.push({ properties: halaman, children: _jeDocxSampul(D, dari, sampai, daftar, tk, logo) });
-    bulanAda.forEach(([b, data]) => sections.push({ properties: halaman, children: _jeDocxBagian(D, data, b) }));
+    const hemat = _jeFormat() === "hemat", satuTtd = hemat && qs("je-satuttd")?.checked && bulanAda.length > 1;
+    if (satuTtd) {
+      const semua = bulanAda.flatMap(([, d]) => d), awal = bulanAda[0][0], akhir = bulanAda[bulanAda.length - 1][0];
+      sections.push({ properties: halaman, children: _jeDocxBagian(D, semua, awal, { hemat: true, akhir, judulBulan: _jeLabelBulan(awal, akhir), ta: _jeSemesterTA(bulanAda.map(([b]) => b)) }) });
+    } else bulanAda.forEach(([b, data]) => sections.push({ properties: halaman, children: _jeDocxBagian(D, data, b, { hemat }) }));
     const doc = new D.Document({ creator: STATE.guruNama || "", title: "Jurnal Kegiatan Pembelajaran",
       styles: { default: { document: { run: { font: "Times New Roman", size: 21 } } } }, sections });
     const blob = await D.Packer.toBlob(doc);

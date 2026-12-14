@@ -295,7 +295,7 @@ async function amJurnalOtomatis(jadwalId, kunci, guruId) {
   const [t, sid, kelasId] = kunci.split("|"), sesi = _juSesiPada(j, t, j.sesi.find((x) => x.id === sid)), ke = j.sesi.findIndex((x) => x.id === sid) + 1;
   const mapel = _juLabelSlot(j.slot?.[kunci] || {}), kelas = _juAngkaKelas(kelasId), nama = String(j.judul || "Ujian").split(" — ")[0];
   const isi = {
-    materi: `Mengawas pelaksanaan ${nama} mapel ${mapel} Kelas ${kelas}, Sesi ${ke} (${sesi?.mulai}–${sesi?.selesai}): memeriksa kehadiran santri, membacakan tata tertib, membagikan soal, mengawasi jalannya ujian, serta mengumpulkan jawaban santri.`,
+    materi: `Mengawas ${String(nama || "ujian").replace(/\s*\([^)]*\)\s*/g, " ").trim()} · ${mapel} Kelas ${kelas}, Sesi ${ke}`,
     catatan: "Ujian berjalan tertib dan lancar. (Jurnal diisi otomatis oleh sistem)",
     metode: [typeof _JM_METODE !== "undefined" ? _JM_METODE : "Ujian"], absensi: [], mapel, kelasId,
     guru: _juNamaGuru(g), otomatis: true, t: new Date().toISOString(),

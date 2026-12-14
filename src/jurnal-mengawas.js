@@ -209,6 +209,7 @@ async function _jmJurnalUntukEkspor(guruId, bulan) {
   if (!jadwal.length) return [];
   await _jmMuat(jadwal.map((j) => j.id));
   const out = [];
+  const judulPendek = (j) => String(j.judul || "Ujian").replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
   jadwal.forEach((j) => Object.entries(JU._jurnal[j.id] || {}).forEach(([k, d]) => {
     const [t, sid, kelasId, gId] = k.split("|");
     if (!t.startsWith(bulan) || (guruId && gId !== guruId)) return;
@@ -221,7 +222,28 @@ async function _jmJurnalUntukEkspor(guruId, bulan) {
       jadwal_pelajaran: { jam_mulai: (s.mulai || "") + ":00", jam_selesai: (s.selesai || "") + ":00" },
       materi_pokok: d.materi, deskripsi_otomatis: `Mengawas ${j.judul}: santri mengerjakan soal ujian ${d.mapel || ""} secara tertib (metode: Ujian).`, catatan: "",
       jumlah_siswa: total, jumlah_hadir: n.hadir || 0, jumlah_izin: n.izin || 0, jumlah_sakit: n.sakit || 0, jumlah_alpha: n.alpha || 0,
+      // versi ringkas untuk ekspor hemat kertas
+      _ringkas: { mapel: d.mapel || "-", materi: /^Mengawas\b/i.test(d.materi || "") || !d.materi ? `${judulPendek(j)}${(j.sesi || []).length > 1 ? `, Sesi ${(j.sesi.findIndex((x) => x.id === sid) + 1) || ""}` : ""}` : d.materi,
+        kegiatan: "Mengawas ujian: absensi, tata tertib, bagi & kumpulkan soal" + (d.catatan && !/diisi otomatis/i.test(d.catatan) ? `. ${d.catatan}` : "") },
+      _kelasId: kelasId,
     });
   }));
+  // jurnal mengawas yang terisi otomatis (tanpa absensi santri): jumlah santri dari daftar kelas,
+  // kehadiran dari absensi harian kelas pada tanggal itu (diisi guru lain di jurnal mengajar)
+  const kurang = out.filter((x) => !x.jumlah_siswa);
+  if (kurang.length) {
+    const perKelas = {};
+    await Promise.all([...new Set(kurang.map((x) => x._kelasId))].map(async (id) => { perKelas[id] = await apiGetSiswaByKelas(id).catch(() => []); }));
+    const ids = [...new Set(Object.values(perKelas).flat().map((s) => s.id))], tgl = [...new Set(kurang.map((x) => x.tanggal))];
+    let harian = [];
+    if (ids.length) harian = await supa.from("rekap_kehadiran_harian_siswa").select("siswa_id,tanggal,status_harian").in("siswa_id", ids).in("tanggal", tgl).then((r) => r.data || []).catch(() => []);
+    kurang.forEach((x) => {
+      const sw = perKelas[x._kelasId] || [], ada = new Set(sw.map((s) => s.id)), h = harian.filter((r) => r.tanggal === x.tanggal && ada.has(r.siswa_id));
+      const hit = (st) => h.filter((r) => st.includes(r.status_harian)).length;
+      x.jumlah_siswa = sw.length; x.jumlah_izin = hit(["izin"]); x.jumlah_sakit = hit(["sakit"]); x.jumlah_alpha = hit(["alpha"]);
+      x.jumlah_hadir = h.length ? hit(["hadir", "hadir_bersyarat"]) : sw.length - x.jumlah_izin - x.jumlah_sakit - x.jumlah_alpha;
+      x._hadirPerkiraan = !h.length;
+    });
+  }
   return out;
 }
