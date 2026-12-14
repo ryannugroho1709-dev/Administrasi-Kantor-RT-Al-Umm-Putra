@@ -224,7 +224,7 @@ async function _jmJurnalUntukEkspor(guruId, bulan) {
       jumlah_siswa: total, jumlah_hadir: n.hadir || 0, jumlah_izin: n.izin || 0, jumlah_sakit: n.sakit || 0, jumlah_alpha: n.alpha || 0,
       // versi ringkas untuk ekspor hemat kertas
       _ringkas: { mapel: d.mapel || "-", materi: /^Mengawas\b/i.test(d.materi || "") || !d.materi ? `${judulPendek(j)}${(j.sesi || []).length > 1 ? `, Sesi ${(j.sesi.findIndex((x) => x.id === sid) + 1) || ""}` : ""}` : d.materi,
-        kegiatan: "Mengawas ujian: absensi, tata tertib, bagi & kumpulkan soal" + (d.catatan && !/diisi otomatis/i.test(d.catatan) ? `. ${d.catatan}` : "") },
+        kegiatan: "Mengawas ujian: memeriksa kehadiran, membacakan tata tertib, membagikan dan mengumpulkan soal." + (d.catatan && !/diisi otomatis/i.test(d.catatan) ? ` ${d.catatan}` : "") },
       _kelasId: kelasId,
     });
   }));
