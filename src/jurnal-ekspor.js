@@ -173,7 +173,7 @@ function _jeKegiatanRingkas(j) {
   const m = Array.isArray(j.metode_mengajar) ? j.metode_mengajar : String(j.metode_mengajar || "").split(/\s*,\s*/);
   const met = [...new Set(m.map((x) => String(x).trim().toLowerCase()).filter(Boolean))];
   const daftar = met.length <= 1 ? met.join("") : `${met.slice(0, -1).join(", ")} dan ${met[met.length - 1]}`;
-  const cat = String(j.catatan || "").trim();
+  const cat = /^\[(Ajukan Hadir|Hadir Bersyarat|Admin)/i.test(String(j.catatan || "").trim()) ? "" : String(j.catatan || "").trim(); // alasan pengajuan bukan kegiatan belajar
   const kal = met.length ? `Pembelajaran melalui ${daftar}.` : String(j.deskripsi_otomatis || "").split(/(?<=\.)\s/)[0] || "";
   return [kal, cat].filter(Boolean).join(" ");
 }
