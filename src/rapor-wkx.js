@@ -29,14 +29,14 @@ function _rwxNilai(c, st, s) {
     return [...ubah(b.u, iu, false), ...ubah(b.p, ip, true)];
   }
   return st.nilai.filter((n) => !n.mapel?.tanpa_guru).sort((a, b) => String(a.mapel?.nama_mapel).localeCompare(String(b.mapel?.nama_mapel), "id"))
-    .map((n) => ({ nama: n.mapel?.nama_mapel, v: hitungNilaiAkhir(n)?.nilaiAkhir ?? null, kkm: kkmDari(n.mapel_id), cp: n.capaian_pembelajaran, manual: false, p: false }));
+    .map((n) => ({ nama: n.mapel?.nama_mapel, v: hitungNilaiAkhir(n)?.nilaiAkhir ?? null, kkm: kkmDari(n.mapel_id), cp: (typeof cpTampil === "function" ? cpTampil(n.capaian_pembelajaran) : n.capaian_pembelajaran), manual: false, p: false }));
 }
 
 // Mapel diniyyah santri (untuk tab Nilai → Rapor Diniyyah)
 function _rwxNilaiDiniyyah(c, st) {
   const kkm = (id) => (typeof kkmMapel === "function" ? kkmMapel(id, c.kelasId) : 70);
   return st.nilai.filter((n) => n.mapel?.masuk_diniyyah).sort((a, b) => String(a.mapel?.nama_mapel).localeCompare(String(b.mapel?.nama_mapel), "id"))
-    .map((n) => { const na = hitungNilaiAkhir(n)?.nilaiAkhir; return { nama: n.mapel?.nama_mapel, ar: typeof _rcMapelAr === "function" ? _rcMapelAr({ id: n.mapel_id, nama_mapel: n.mapel?.nama_mapel }) : "", v: na > 0 ? na : null, kkm: kkm(n.mapel_id), cp: n.capaian_pembelajaran, manual: false, p: false }; });
+    .map((n) => { const na = hitungNilaiAkhir(n)?.nilaiAkhir; return { nama: n.mapel?.nama_mapel, ar: typeof _rcMapelAr === "function" ? _rcMapelAr({ id: n.mapel_id, nama_mapel: n.mapel?.nama_mapel }) : "", v: na > 0 ? na : null, kkm: kkm(n.mapel_id), cp: (typeof cpTampil === "function" ? cpTampil(n.capaian_pembelajaran) : n.capaian_pembelajaran), manual: false, p: false }; });
 }
 
 // ── Catatan otomatis dari hasil belajar ──

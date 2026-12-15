@@ -345,7 +345,7 @@ function _rwkBarisNilai(c, st, s) {
     return tulis(b.u, iu) + (b.p.length ? `<tr><td colspan="4" style="background:var(--surface-2,#F1F5F9);font-weight:700;font-size:12px">Muatan Pemberdayaan dan Keterampilan</td></tr>` + tulis(b.p, ip) : "");
   }
   const L = st.nilai.filter((n) => !n.mapel?.tanpa_guru).sort((a, b) => String(a.mapel?.nama_mapel).localeCompare(String(b.mapel?.nama_mapel), "id"));
-  return L.map((n) => baris(n.mapel?.nama_mapel, hitungNilaiAkhir(n)?.nilaiAkhir ?? null, kkmDari(n.mapel_id), n.capaian_pembelajaran)).join("") || `<tr><td colspan="4" style="text-align:center;color:var(--text-secondary)">Belum ada nilai untuk semester ini.</td></tr>`;
+  return L.map((n) => baris(n.mapel?.nama_mapel, hitungNilaiAkhir(n)?.nilaiAkhir ?? null, kkmDari(n.mapel_id), (typeof cpTampil === "function" ? cpTampil(n.capaian_pembelajaran) : n.capaian_pembelajaran))).join("") || `<tr><td colspan="4" style="text-align:center;color:var(--text-secondary)">Belum ada nilai untuk semester ini.</td></tr>`;
 }
 
 // Baris rapor "✍️ Diisi Wali Kelas" (tanpa mapel; diatur di Susunan Rapor): wali kelas mengisi nilai & capaian di sini

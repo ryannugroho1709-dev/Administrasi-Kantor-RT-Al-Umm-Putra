@@ -10899,10 +10899,11 @@ function _nlRekapSubHTML(mapelAktif, kelasAktif) {
     const lama = nilai && !(hs && hs.gabungan) && hs && hs.nilaiAkhir > 0 ? hs.nilaiAkhir : null;
     const v = hs && hs.gabungan ? hs.nilaiAkhir : null;
     return `<tr><td class="nl-col-nama"><span class="nl-no">${i + 1}</span>${escapeHtml(siswa.nama)}</td>${subs.map((s) => `<td data-label="${escapeHtml(s)}">${per[s] && per[s].nilaiAkhir > 0 ? per[s].nilaiAkhir : '<span class="nl-kosong">-</span>'}</td>`).join("")}
-      <td data-label="Nilai rapor">${v ? `<span class="nl-akhir ${kkm ? (v >= kkm ? "nl-tuntas" : "nl-belum") : ""}">${v}</span>` : lama ? `<span class="nl-kosong" title="Nilai lama sebelum mapel ini dipisah">${lama} (lama)</span>` : '<span class="nl-kosong">-</span>'}</td></tr>`;
+      <td data-label="Nilai rapor">${v ? `<span class="nl-akhir ${kkm ? (v >= kkm ? "nl-tuntas" : "nl-belum") : ""}">${v}</span>` : lama ? `<span class="nl-kosong" title="Nilai lama sebelum mapel ini dipisah">${lama} (lama)</span>` : '<span class="nl-kosong">-</span>'}</td>
+      <td data-label="Capaian di rapor" class="nl2-cpg" style="text-align:left;font-size:11.5px;min-width:220px;max-width:420px;line-height:1.45">${(() => { const p = typeof _cpPecah === "function" ? _cpPecah(nilai?.capaian_pembelajaran) : { _: nilai?.capaian_pembelajaran || "" }; const L = [...(p._ ? [["Umum", p._]] : []), ...subs.map((sb) => [sb, p[sb] || ""])].filter((x) => x[1]); return L.length ? L.map(([sb, t]) => `<div><b>${escapeHtml(sb)}:</b> ${escapeHtml(t)}</div>`).join("") : '<span class="nl-kosong">belum diisi</span>'; })()}</td></tr>`;
   }).join("");
   return `<div class="card nl2-wadah"><div class="nl2-rekap-kepala"><b>📊 ${escapeHtml(mapelAktif?.nama_mapel || "")} · ${escapeHtml(kelasAktif?.nama_kelas || "")}</b><small>Nilai rapor = rata-rata nilai akhir ${subs.map(escapeHtml).join(", ")} (mapel yang belum diisi tidak ikut dihitung). Ubah nilai lewat tab tiap mapel.</small></div>
-    <div style="overflow:auto"><table class="simple-table nl-tabel"><thead><tr><th class="nl-col-nama">Nama Santri</th>${subs.map((s) => `<th>${escapeHtml(s)}</th>`).join("")}<th>Nilai rapor</th></tr></thead><tbody>${baris}</tbody></table></div></div>`;
+    <div style="overflow:auto"><table class="simple-table nl-tabel"><thead><tr><th class="nl-col-nama">Nama Santri</th>${subs.map((s) => `<th>${escapeHtml(s)}</th>`).join("")}<th>Nilai rapor</th><th>Capaian di Rapor</th></tr></thead><tbody>${baris}</tbody></table></div></div>`;
 }
 async function tambahKolomNilai(jenis) {
   const label = jenis === "uh" ? "Nama kolom Ulangan Harian baru:" : "Nama kolom Tugas baru:";
@@ -16386,11 +16387,11 @@ async function handleImportSiswa(evt) {
 <script src="src/presentasi-absen.js?v=4"></script>
 <script src="src/modul-peta.js?v=1"></script>
 <script src="src/jurnal-ekspor.js?v=7"></script>
-<script src="src/rapor-wk.js?v=9"></script>
+<script src="src/rapor-wk.js?v=10"></script>
 <script src="src/pantau-nilai.js?v=3"></script>
 <script src="src/rapor-susunan.js?v=3"></script>
-<script src="src/ekskul-wk.js?v=3"></script>
-<script src="src/rapor-cetak.js?v=4"></script>
+<script src="src/ekskul-wk.js?v=4"></script>
+<script src="src/rapor-cetak.js?v=5"></script>
 <script src="src/rapor-diniyyah-ar.js?v=4"></script>
 <script src="src/peringkat-kelas.js?v=2"></script>
 <link rel="stylesheet" href="src/ppdb.css?v=3">
@@ -16425,7 +16426,7 @@ async function handleImportSiswa(evt) {
 <script src="src/jurnal-mengawas.js?v=7"></script>
 <script src="src/absen-mengawas.js?v=10"></script>
 <script src="src/ilustrasi.js?v=4"></script>
-<script src="src/rapor-wkx.js?v=5"></script>
+<script src="src/rapor-wkx.js?v=6"></script>
 <script src="src/nilai-tambahan.js?v=1"></script>
 <script src="src/katrol-nilai.js?v=3"></script>
 <script src="src/ikon-wa.js?v=1"></script>

@@ -224,7 +224,7 @@ function _rcDataPkbm(k, s) {
   const urutM = (a, b) => (k.urut[a.id] ?? 999) - (k.urut[b.id] ?? 999) || a.nama_mapel.localeCompare(b.nama_mapel, "id");
   const umum = (LOOKUP.mapel || []).filter((m) => m.masuk_umum && m.kategori !== "pemberdayaan" && cocok(m) && !idAlias.has(m.id)).sort(urutM);
   const daya = (LOOKUP.mapel || []).filter((m) => m.masuk_umum && m.kategori === "pemberdayaan" && cocok(m) && !idAlias.has(m.id)).sort(urutM);
-  const baris = (arr, nama) => arr.map((m, i) => { const r = cari(m.id); return { no: i + 1, mapel: nama(m), nilai: _rcNA(r) ?? "-", cp: r?.capaian_pembelajaran || "-" }; });
+  const baris = (arr, nama) => arr.map((m, i) => { const r = cari(m.id); return { no: i + 1, mapel: nama(m), nilai: _rcNA(r) ?? "-", cp: (typeof cpTampil === "function" ? cpTampil(r?.capaian_pembelajaran) : r?.capaian_pembelajaran) || "-" }; });
   let u = [...baris(alias, (m) => m.alias_rapor_umum), ...baris(umum, (m) => m.nama_mapel)].map((x, i) => ({ ...x, no: i + 1 })), p = baris(daya, (m) => m.nama_mapel);
   if (k.susunan) {
     const b = rsBaris(k.susunan, nilaiS, s.id), ubah = (arr) => arr.map((x, i) => ({ no: i + 1, mapel: x.nama, nilai: x.na != null && x.na > 0 ? Math.round(x.na) : "-", cp: x.cp || "-" }));

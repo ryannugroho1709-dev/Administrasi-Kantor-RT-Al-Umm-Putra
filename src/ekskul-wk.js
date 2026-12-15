@@ -37,7 +37,7 @@ bukaEkskulMassal = async function (prefix) {
   const [siswa] = await Promise.all([apiGetSiswaByKelas(kelasId), _ekwMuatMaster()]);
   EKW.ctx = { mode: "massal", prefix, kelasId, semester, tahun, kelas: (LOOKUP.kelas || []).find((k) => k.id === kelasId)?.nama_kelas || "" };
   EKW.siswa = siswa; EKW.ada = await apiGetEkstrakurikulerKelas(siswa.map((s) => s.id), semester, tahun).catch(() => []);
-  EKW.pilih = ""; EKW.predikat = "Baik"; EKW.ketManual = false; EKW.cek = new Set(siswa.map((s) => s.id)); EKW.cari = "";
+  EKW.pilih = ""; EKW.predikat = "Baik"; EKW.ketManual = false; EKW.cek = new Set(siswa.map((s) => s.id)); EKW.cari = ""; EKW.predS = {};
   _ekwGambar();
 };
 // ── Satu santri (dari Rapor Wali Kelas) ──
@@ -74,8 +74,9 @@ function _ekwGambar() {
     <small class="ekw-kecil">Keterangan terisi otomatis sesuai predikat dan boleh diubah. Teks ini yang tercetak di rapor.</small>
     ${massal ? `<div class="ekw-langkah"><span>3</span><b>Santri</b><em>${nCek} dari ${EKW.siswa.length} dipilih</em></div>
     <div class="ekw-alat"><input class="input" placeholder="🔍 Cari nama" value="${e(EKW.cari)}" oninput="EKW.cari=this.value;_ekwGambarSantri()"><button class="btn btn-sm btn-outline" onclick="_ekwSemuaCek(true)">Pilih Semua</button><button class="btn btn-sm btn-outline" onclick="_ekwSemuaCek(false)">Kosongkan</button></div>
+    <small class="ekw-kecil">Predikat tiap santri bisa dibedakan: ketuk <b>SB</b> / <b>B</b> / <b>C</b> / <b>PB</b> di kartu santri. Yang tidak diubah ikut predikat di langkah 2. Santri dengan predikat berbeda memakai kalimat otomatis predikatnya.</small>
     <div class="ekw-santri" id="ekw-santri">${_ekwHtmlSantri(daftar, sudah)}</div>` : ""}
-    <div class="ekw-kaki"><button class="btn btn-outline" onclick="closeModal()">Batal</button>
+    <div class="ekw-kaki">${massal && EKW.pilih && EKW.ada.some((a) => a.nama_ekstrakurikuler === EKW.pilih) ? `<button class="btn btn-outline ekw-hapus-m" onclick="_ekwHapusMassal()">🗑️ Hapus dari Santri Terpilih</button>` : ""}<button class="btn btn-outline" onclick="closeModal()">Batal</button>
       <button class="btn btn-accent ekw-simpan" onclick="_ekwSimpan()" ${EKW.pilih ? "" : "disabled"}>💾 ${massal ? `Simpan untuk ${nCek} Santri` : "Simpan"}</button></div>
   </div>`;
   const lama = document.querySelector(".ekw");
@@ -84,7 +85,7 @@ function _ekwGambar() {
 }
 function _ekwHtmlSantri(daftar, sudah) {
   return daftar.map((s) => { const on = EKW.cek.has(s.id), ad = EKW.pilih && sudah(s.id);
-    return `<label class="ekw-s ${on ? "on" : ""}"><input type="checkbox" ${on ? "checked" : ""} onchange="_ekwCek('${s.id}',this.checked)"><span class="ekw-av">${_ekwE(String(s.nama).trim()[0] || "?")}</span><span class="ekw-nm">${_ekwE(s.nama)}</span>${ad ? `<em title="Sudah tercatat ikut — akan diperbarui">✓ sudah</em>` : ""}</label>`; }).join("") || `<div class="ekw-kecil">Tidak ada nama yang cocok.</div>`;
+    return `<label class="ekw-s ${on ? "on" : ""}"><input type="checkbox" ${on ? "checked" : ""} onchange="_ekwCek('${s.id}',this.checked)"><span class="ekw-av">${_ekwE(String(s.nama).trim()[0] || "?")}</span><span class="ekw-nm">${_ekwE(s.nama)}</span>${ad ? `<em title="Sudah tercatat ikut — akan diperbarui">✓ sudah</em>` : ""}${on && EKW.pilih ? _ekwPredSantriHtml(s.id) : ""}</label>`; }).join("") || `<div class="ekw-kecil">Tidak ada nama yang cocok.</div>`;
 }
 function _ekwGambarSantri() {
   const w = qs("ekw-santri"); if (!w) return;
@@ -96,8 +97,37 @@ function _ekwGambarSantri() {
 }
 function _ekwCek(id, v) { v ? EKW.cek.add(id) : EKW.cek.delete(id); _ekwGambarSantri(); }
 function _ekwSemuaCek(v) { EKW.siswa.filter((s) => !EKW.cari || s.nama.toLowerCase().includes(EKW.cari.toLowerCase())).forEach((s) => (v ? EKW.cek.add(s.id) : EKW.cek.delete(s.id))); _ekwGambarSantri(); }
-function _ekwPilih(n) { EKW.pilih = n; if (!EKW.ketManual) EKW.ketAwal = ""; _ekwGambar(); }
-function _ekwPredikat(p) { EKW.predikat = p; EKW.ketManual = false; _ekwGambar(); }
+function _ekwPilih(n) { EKW.pilih = n; if (!EKW.ketManual) EKW.ketAwal = ""; _ekwBacaPredLama(); _ekwGambar(); }
+// Predikat per santri (massal): kosong = ikut predikat umum di langkah 2
+const _EKW_SINGKAT = { "Sangat Baik": "SB", "Baik": "B", "Cukup": "C", "Perlu Bimbingan": "PB" };
+function _ekwPredSantri(id) { return (EKW.predS || {})[id] || EKW.predikat; }
+function _ekwPredSantriHtml(id) {
+  const p = _ekwPredSantri(id), khusus = !!(EKW.predS || {})[id] && EKW.predS[id] !== EKW.predikat;
+  return `<span class="ekw-sp ${khusus ? "khusus" : ""}">${Object.entries(EKW_PREDIKAT).map(([k, v]) => `<button type="button" title="${k}" class="${k === p ? "on" : ""}" style="--w:${v.w}" onclick="event.preventDefault();event.stopPropagation();_ekwSetPredS('${id}','${k}')">${_EKW_SINGKAT[k]}</button>`).join("")}</span>`;
+}
+function _ekwSetPredS(id, p) { EKW.predS = EKW.predS || {}; if (p === EKW.predikat) delete EKW.predS[id]; else EKW.predS[id] = p; _ekwGambarSantri(); }
+function _ekwBacaPredLama() {
+  EKW.predS = {}; if (!EKW.pilih || EKW.ctx?.mode !== "massal") return;
+  EKW.ada.filter((a) => a.nama_ekstrakurikuler === EKW.pilih).forEach((a) => { const p = Object.keys(EKW_PREDIKAT).find((k) => (a.keterangan || "") === EKW_PREDIKAT[k].t(EKW.pilih)); if (p && p !== EKW.predikat) EKW.predS[a.siswa_id] = p; });
+}
+// Hapus satu ekskul dari santri yang dicentang (yang sudah tercatat saja)
+async function _ekwHapusMassal() {
+  const c = EKW.ctx, nama = EKW.pilih; if (!nama) return;
+  const kena = EKW.ada.filter((a) => a.nama_ekstrakurikuler === nama && EKW.cek.has(a.siswa_id));
+  if (!kena.length) { toast("Belum ada santri terpilih yang tercatat ikut " + nama, "err"); return; }
+  if (!(await konfirmasiTema(`Hapus ekskul <b>${_ekwE(nama)}</b> dari <b>${kena.length} santri</b> yang dicentang?
+
+Ekskul lain milik santri tidak ikut terhapus. Nama ekskul tetap ada di katalog.`, { ikon: "🗑️", judul: "Hapus Ekskul dari Santri", teksYa: "Hapus" }))) return;
+  try {
+    setGlobalLoading?.(true, "Menghapus…");
+    for (const a of kena) await apiHapusEkstrakurikuler(a.id);
+    EKW.ada = EKW.ada.filter((a) => !kena.includes(a));
+    toast(`🗑️ ${nama} dihapus dari ${kena.length} santri`, "ok"); _ekwGambar();
+    if (c.prefix === "rw") renderRaporWaliKelas(); else if (typeof onGantiKelasRapor === "function") onGantiKelasRapor(c.prefix);
+  } catch (e) { toast("Gagal menghapus: " + e.message, "err"); }
+  finally { setGlobalLoading?.(false); }
+}
+function _ekwPredikat(p) { EKW.predikat = p; EKW.ketManual = false; if (EKW.predS) Object.keys(EKW.predS).forEach((k) => { if (EKW.predS[k] === p) delete EKW.predS[k]; }); _ekwGambar(); }
 async function _ekwTambah() {
   const n = (qs("ekw-baru")?.value || "").trim().replace(/\s+/g, " ");
   if (n.length < 3) { toast("Tulis nama ekskulnya dulu", "err"); return; }
@@ -127,7 +157,8 @@ async function _ekwSimpan() {
     let n = 0;
     for (const id of ids) {
       const lama = EKW.ada.find((a) => a.siswa_id === id && a.nama_ekstrakurikuler === nama);
-      await apiSimpanEkstrakurikuler({ id: lama?.id || undefined, siswa_id: id, semester: c.semester, tahun_ajaran: c.tahun, nama_ekstrakurikuler: nama, keterangan: ket }); n++;
+      const pk = (EKW.predS || {})[id], ketS = pk && pk !== EKW.predikat ? EKW_PREDIKAT[pk].t(nama) : ket;
+      await apiSimpanEkstrakurikuler({ id: lama?.id || undefined, siswa_id: id, semester: c.semester, tahun_ajaran: c.tahun, nama_ekstrakurikuler: nama, keterangan: ketS }); n++;
     }
     closeModal(); toast(`${_ekwIkon(nama)} ${nama} diisikan ke ${n} santri`, "ok");
     if (c.prefix === "rw") renderRaporWaliKelas(); else if (typeof onGantiKelasRapor === "function") onGantiKelasRapor(c.prefix);
@@ -213,6 +244,8 @@ async function _ekkTambah() {
   .ekw-kartu{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 8px;border-radius:16px;border:1.5px solid var(--border-soft,#e2e8f0);background:var(--card-bg,#fff);color:inherit;cursor:pointer;transition:.15s;text-align:center}
   .ekw-kartu:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(15,23,42,.08)}.ekw-kartu.on{border-color:#7c3aed;background:#f5f3ff;box-shadow:0 0 0 3px rgba(124,58,237,.18)}
   .ekw-ik{font-size:26px;line-height:1}.ekw-kartu b{font-size:12.5px;line-height:1.25}.ekw-kartu small{font-size:10px;color:var(--text-secondary)}
+  .ekw-s{flex-wrap:wrap}.ekw-sp{display:flex;gap:3px;flex-basis:100%;margin:4px 0 0 30px}.ekw-sp button{border:1px solid var(--w);background:transparent;color:var(--w);border-radius:999px;font:inherit;font-size:10.5px;font-weight:800;padding:1px 8px;cursor:pointer;opacity:.55}.ekw-sp button.on{background:var(--w);color:#fff;opacity:1}.ekw-sp.khusus{outline:2px dashed #f59e0b;outline-offset:2px;border-radius:999px}
+  .ekw-hapus-m{color:#dc2626!important;border-color:#fecaca!important;margin-right:auto}
   .ekw-hapus{position:absolute;top:4px;right:8px;font-style:normal;color:#94a3b8;font-size:15px;opacity:0;transition:.15s}.ekw-kartu:hover .ekw-hapus{opacity:1}.ekw-hapus:hover{color:#dc2626}
   .ekw-tambah{display:flex;gap:6px;margin-top:8px}.ekw-tambah input{flex:1}
   .ekw-pred{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.ekw-pred button{border:1.5px solid color-mix(in srgb,var(--w) 40%,transparent);background:transparent;color:var(--w);border-radius:999px;padding:6px 14px;font-weight:800;font-size:12.5px;cursor:pointer}
