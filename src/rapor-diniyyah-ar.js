@@ -103,14 +103,10 @@ renderRaporDiniyyah = async function () {
       <div class="rda-tgl">سلم الكشف في: ${e(p.tempat_ar)} — التاريخ: ${e(p.tanggal_ar)}</div>
       <div class="rda-ttd"><div><i>ولي الفصل</i><b>${u(p.wali_ar, d.usul.wali)}</b></div><div><i>مدير المدرسة</i><b>${u(p.mudir_ar, d.usul.mudir)}</b></div><div><i>ولي الطالب</i><b>(............................)</b></div></div>
     </div>
-    <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-accent" onclick="bukaCetakRapor('rd')">🖨️ Cetak Word (F4)</button><button class="btn btn-outline" onclick="eksporRaporDiniyyah()">Ekspor PDF</button><button class="btn btn-outline" onclick="bukaNamaArab('${s.kelas_id || siswa.kelas_id}')">🔤 Nama Arab</button><button class="btn btn-outline" onclick="bukaDaftarNamaArab()">📜 Daftar Nama Arab</button></div>`;
+    <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-accent" onclick="bukaCetakRapor('rd')">🖨️ Cetak Word (F4)</button><button class="btn btn-outline" onclick="bukaNamaArab('${s.kelas_id || siswa.kelas_id}')">🔤 Nama Arab</button><button class="btn btn-outline" onclick="bukaDaftarNamaArab()">📜 Daftar Nama Arab</button></div>`;
   } catch (e) { console.error(e); target.innerHTML = `<div class="card empty-state">Gagal memuat rapor.</div>`; }
 };
-eksporRaporDiniyyah = function () {
-  const el = qs("rapor-diniyyah-content"); if (!el) return;
-  const c = el.cloneNode(true); c.querySelectorAll(".no-print,button").forEach((x) => x.remove()); c.querySelectorAll(".rda-usul").forEach((x) => x.classList.remove("rda-usul"));
-  eksporHtmlSebagaiPDF("كشف الدرجات", `<style>${RDA_CSS}</style>` + c.innerHTML);
-};
+eksporRaporDiniyyah = function () { return _rcEksporSatu("rd", "diniyyah"); }; // sama dengan Cetak Rapor (format sekolah)
 
 // 🔤 Nama Arab: usulan wali kelas & mudir lengkap dengan الأستاذ + gelar Arab; mudir diambil dari pejabat rapor
 (function () {

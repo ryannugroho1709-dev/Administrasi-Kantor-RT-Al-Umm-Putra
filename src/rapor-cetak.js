@@ -320,17 +320,8 @@ async function bukaCetakRapor(prefix) {
     const jenis = document.querySelector('input[name="rc-jenis"]:checked').value, satu = qs("rc-siswa").value;
     const tb = qs("rc-ok"); tb.disabled = true; tb.textContent = "⏳ Menyusun rapor…";
     try {
-      const k = await _rcKonteks(kelasId, semester, tahun);
-      const daftar = satu ? k.siswa.filter((s) => s.id === satu) : k.siswa;
-      let blob;
-      if (jenis === "pkbm") blob = await _rcBuatDocx("assets/rapor/cetakan-pkbm.docx", daftar.map((s) => _rcDataPkbm(k, s)), _rcIsiPkbm(semester), { footerNama: true });
-      else {
-        const pr = _rcPeringkat(k);
-        blob = await _rcBuatDocx("assets/rapor/cetakan-diniyyah.docx", daftar.map((s) => _rcDataDiniyyah(k, s, pr)), (w, d) => { _rcBarisUlang(w, "d", d.d.map(({ v, ...x }) => x)); _rcIsi(w, d.peta); });
-      }
-      const nama = `Rapor_${jenis === "pkbm" ? "PKBM" : "Diniyyah"}_${(satu ? daftar[0].nama : _rcKelasRomawi(k.kelas.nama_kelas) + "_semua").replace(/\s+/g, "_")}_${semester}_${tahun.replace("/", "-")}.docx`;
-      _rcUnduh(blob, nama);
-      toast(`🖨️ Rapor ${daftar.length > 1 ? daftar.length + " santri " : ""}siap dicetak`, "ok"); closeModal();
+      const n = await _rcEkspor(jenis, kelasId, semester, tahun, satu);
+      toast(`🖨️ Rapor ${n > 1 ? n + " santri " : ""}siap dicetak`, "ok"); closeModal();
     } catch (e) { console.error(e); toast("Gagal membuat rapor: " + e.message, "err"); tb.disabled = false; tb.textContent = "🖨️ Buat file Word"; }
   };
 }
@@ -364,3 +355,32 @@ async function bukaNamaArab(kelasId) {
     catch (e) { toast("Gagal menyimpan: " + e.message, "err"); }
   };
 }
+
+// ── SATU pembuat file rapor untuk semua tombol ekspor (wali kelas, Rapor Umum, Rapor Diniyyah, admin) ──
+async function _rcEkspor(jenis, kelasId, semester, tahun, satu) {
+  const k = await _rcKonteks(kelasId, semester, tahun);
+  const daftar = satu ? k.siswa.filter((s) => s.id === satu) : k.siswa;
+  let blob;
+  if (jenis === "pkbm") blob = await _rcBuatDocx("assets/rapor/cetakan-pkbm.docx", daftar.map((s) => _rcDataPkbm(k, s)), _rcIsiPkbm(semester), { footerNama: true });
+  else {
+    const pr = _rcPeringkat(k);
+    blob = await _rcBuatDocx("assets/rapor/cetakan-diniyyah.docx", daftar.map((s) => _rcDataDiniyyah(k, s, pr)), (w, d) => { _rcBarisUlang(w, "d", d.d.map(({ v, ...x }) => x)); _rcIsi(w, d.peta); });
+  }
+  const nama = `Rapor_${jenis === "pkbm" ? "PKBM" : "Diniyyah"}_${(satu ? daftar[0].nama : _rcKelasRomawi(k.kelas.nama_kelas) + "_semua").replace(/\s+/g, "_")}_${semester}_${tahun.replace("/", "-")}.docx`;
+  _rcUnduh(blob, nama);
+  return daftar.length;
+}
+// Tombol lama diarahkan ke format sekolah yang sama
+eksporRaporKelas = async function () {
+  const c = RAPOR_WK_CACHE; if (!c) { toast("Pilih kelas dulu", "err"); return; }
+  setGlobalLoading(true, "Menyusun rapor satu kelas…");
+  try { const n = await _rcEkspor("pkbm", c.kelasId, c.semester, c.tahun, ""); toast(`📄 Rapor ${n} santri siap (format sekolah)`, "ok"); }
+  catch (e) { console.error(e); toast("Gagal membuat rapor: " + e.message, "err"); } finally { setGlobalLoading(false); }
+};
+async function _rcEksporSatu(prefix, jenis) {
+  const kelasId = qs(prefix + "-kelas")?.value, sid = qs(prefix + "-siswa")?.value; if (!kelasId || !sid) { toast("Pilih kelas dan santri dulu", "err"); return; }
+  setGlobalLoading(true, "Menyusun rapor…");
+  try { await _rcEkspor(jenis, kelasId, qs(prefix + "-semester").value, qs(prefix + "-tahun").value, sid); toast("📄 Rapor siap (format sekolah)", "ok"); }
+  catch (e) { console.error(e); toast("Gagal membuat rapor: " + e.message, "err"); } finally { setGlobalLoading(false); }
+}
+eksporRaporUmum = function () { return _rcEksporSatu("ru", "pkbm"); };

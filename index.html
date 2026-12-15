@@ -11304,7 +11304,7 @@ async function renderRaporUmum() {
         </table>
       </div>
       <div class="no-print" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-accent" onclick="eksporRaporUmum()" data-i18n="eksporPDF">Ekspor PDF</button>
+        <button class="btn btn-accent" onclick="eksporRaporUmum()">📄 Ekspor Rapor (Format Sekolah)</button>
         <button class="btn btn-outline" onclick="eksporRaporUmumExcel()" data-i18n="eksporExcel">Ekspor Excel</button>
       </div>`;
     target.innerHTML = html;
@@ -11410,7 +11410,7 @@ async function renderRaporDiniyyah() {
         ${_jabatanPejabat(pengaturan)}<br/><br/><br/>
         <b>${_namaPejabat(pengaturan)}</b>
       </div>
-      <button class="btn btn-accent no-print" style="margin-top:14px;" onclick="eksporRaporDiniyyah()" data-i18n="eksporPDF">Ekspor PDF</button>`;
+      <button class="btn btn-accent no-print" style="margin-top:14px;" onclick="eksporRaporDiniyyah()">📄 Ekspor Rapor (Format Sekolah)</button>`;
     target.innerHTML = html;
   } catch (e) { console.error(e); target.innerHTML = `<div class="card empty-state">Gagal memuat rapor.</div>`; }
 }
@@ -11458,7 +11458,7 @@ async function renderRaporWaliKelas() {
             ${htmlLogoSekolahEditable(36)}
             <b>${siswaList.length} siswa · Semester ${semester} ${tahun}</b>
           </div>
-          <button class="btn btn-outline" onclick="eksporRaporKelas()" data-i18n="eksporWord">Ekspor Word</button>
+          <button class="btn btn-outline" onclick="eksporRaporKelas()">📄 Ekspor Rapor Sekelas</button>
         </div>
         <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div style="font-size:12.5px;"><span data-i18n="waliKelasLabel">Wali Kelas</span>: <b>${guruWaliKelas ? guruWaliKelas.nama : `<span style="color:var(--bad);">${t("belumAdaWaliKelas")}</span>`}</b></div>
@@ -16391,8 +16391,8 @@ async function handleImportSiswa(evt) {
 <script src="src/pantau-nilai.js?v=3"></script>
 <script src="src/rapor-susunan.js?v=3"></script>
 <script src="src/ekskul-wk.js?v=4"></script>
-<script src="src/rapor-cetak.js?v=5"></script>
-<script src="src/rapor-diniyyah-ar.js?v=4"></script>
+<script src="src/rapor-cetak.js?v=6"></script>
+<script src="src/rapor-diniyyah-ar.js?v=5"></script>
 <script src="src/peringkat-kelas.js?v=2"></script>
 <link rel="stylesheet" href="src/ppdb.css?v=3">
 <script src="src/ppdb.js?v=5"></script>
