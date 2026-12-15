@@ -32,6 +32,13 @@ function _rwxNilai(c, st, s) {
     .map((n) => ({ nama: n.mapel?.nama_mapel, v: hitungNilaiAkhir(n)?.nilaiAkhir ?? null, kkm: kkmDari(n.mapel_id), cp: n.capaian_pembelajaran, manual: false, p: false }));
 }
 
+// Mapel diniyyah santri (untuk tab Nilai → Rapor Diniyyah)
+function _rwxNilaiDiniyyah(c, st) {
+  const kkm = (id) => (typeof kkmMapel === "function" ? kkmMapel(id, c.kelasId) : 70);
+  return st.nilai.filter((n) => n.mapel?.masuk_diniyyah).sort((a, b) => String(a.mapel?.nama_mapel).localeCompare(String(b.mapel?.nama_mapel), "id"))
+    .map((n) => { const na = hitungNilaiAkhir(n)?.nilaiAkhir; return { nama: n.mapel?.nama_mapel, ar: typeof _rcMapelAr === "function" ? _rcMapelAr({ id: n.mapel_id, nama_mapel: n.mapel?.nama_mapel }) : "", v: na > 0 ? na : null, kkm: kkm(n.mapel_id), cp: n.capaian_pembelajaran, manual: false, p: false }; });
+}
+
 // ── Catatan otomatis dari hasil belajar ──
 function rwxCatatanOtomatis(s, jenis) {
   const c = RAPOR_WK_CACHE, st = _rwkStatus(s), L = _rwxNilai(c, st, s).filter((x) => x.v != null);
@@ -57,6 +64,40 @@ function rwxCatatanOtomatis(s, jenis) {
 }
 const RWX_CEPAT_ID = ["Ananda rajin dan aktif bertanya di kelas.", "Ananda disiplin dan tepat waktu mengikuti pelajaran.", "Adab Ananda kepada guru dan teman sangat baik.", "Hafalan Al-Qur'an Ananda terus meningkat, pertahankan.", "Ananda bertanggung jawab dan dapat dipercaya.", "Ananda mampu bekerja sama dengan baik bersama teman.", "Ananda menunjukkan kemajuan belajar yang baik semester ini.", "Perlu meningkatkan ketelitian dalam mengerjakan tugas.", "Perlu meningkatkan kehadiran dan kedisiplinan.", "Perlu lebih fokus dan tidak mudah terganggu saat belajar.", "Tingkatkan semangat murajaah hafalan setiap hari.", "Teruslah semangat belajar dan menjaga adab."];
 const RWX_CEPAT_AR = (pi) => [pi ? "أنتِ مجتهدة ونشيطة في الفصل." : "أنت مجتهد ونشيط في الفصل.", "أخلاقك وأدبك مع المعلمين والزملاء حسنة.", pi ? "حفظكِ للقرآن في تحسن مستمر، حافظي عليه." : "حفظك للقرآن في تحسن مستمر، حافظ عليه.", pi ? "عليكِ أن تهتمي بالدقة في أداء الواجبات." : "عليك أن تهتم بالدقة في أداء الواجبات.", pi ? "عليكِ أن تحافظي على الحضور والانضباط." : "عليك أن تحافظ على الحضور والانضباط.", pi ? "واصلي مراجعة حفظكِ كل يوم." : "واصل مراجعة حفظك كل يوم.", pi ? "بارك الله فيكِ وزادكِ علما." : "بارك الله فيك وزادك علما."];
+// ── Kata Mutiara, Nasihat & Hadits (dua bahasa) — Indonesia untuk catatan rapor umum, Arab untuk rapor diniyyah ──
+const RWX_MUTIARA = [
+  { k: "Hadits", ar: "خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ", id: "Sebaik-baik kalian adalah orang yang mempelajari Al-Qur'an dan mengajarkannya.", sa: "رواه البخاري", si: "HR. Bukhari" },
+  { k: "Hadits", ar: "مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ", id: "Barang siapa menempuh jalan untuk mencari ilmu, Allah mudahkan baginya jalan menuju surga.", sa: "رواه مسلم", si: "HR. Muslim" },
+  { k: "Hadits", ar: "أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ", id: "Amalan yang paling dicintai Allah adalah yang paling terus-menerus walaupun sedikit.", sa: "متفق عليه", si: "HR. Bukhari dan Muslim" },
+  { k: "Hadits", ar: "الْمُؤْمِنُ الْقَوِيُّ خَيْرٌ وَأَحَبُّ إِلَى اللَّهِ مِنَ الْمُؤْمِنِ الضَّعِيفِ، وَفِي كُلٍّ خَيْرٌ", id: "Mukmin yang kuat lebih baik dan lebih dicintai Allah daripada mukmin yang lemah, dan pada keduanya ada kebaikan.", sa: "رواه مسلم", si: "HR. Muslim" },
+  { k: "Hadits", ar: "احْرِصْ عَلَى مَا يَنْفَعُكَ، وَاسْتَعِنْ بِاللَّهِ وَلَا تَعْجِزْ", id: "Bersemangatlah terhadap apa yang bermanfaat bagimu, mintalah pertolongan kepada Allah, dan jangan lemah.", sa: "رواه مسلم", si: "HR. Muslim" },
+  { k: "Hadits", ar: "مَنْ يُرِدِ اللَّهُ بِهِ خَيْرًا يُفَقِّهْهُ فِي الدِّينِ", id: "Barang siapa dikehendaki kebaikan oleh Allah, Dia akan memahamkannya dalam urusan agama.", sa: "متفق عليه", si: "HR. Bukhari dan Muslim" },
+  { k: "Hadits", ar: "إِنَّمَا بُعِثْتُ لِأُتَمِّمَ صَالِحَ الْأَخْلَاقِ", id: "Sesungguhnya aku diutus untuk menyempurnakan akhlak yang baik.", sa: "رواه أحمد", si: "HR. Ahmad" },
+  { k: "Al-Qur'an", ar: "يَرْفَعِ اللَّهُ الَّذِينَ آمَنُوا مِنْكُمْ وَالَّذِينَ أُوتُوا الْعِلْمَ دَرَجَاتٍ", id: "Allah akan mengangkat orang-orang yang beriman di antara kalian dan orang-orang yang diberi ilmu beberapa derajat.", sa: "المجادلة: ١١", si: "QS. Al-Mujadilah: 11" },
+  { k: "Al-Qur'an", ar: "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا", id: "Maka sesungguhnya bersama kesulitan ada kemudahan.", sa: "الشرح: ٥", si: "QS. Al-Insyirah: 5" },
+  { k: "Al-Qur'an", ar: "وَقُلْ رَبِّ زِدْنِي عِلْمًا", id: "Dan katakanlah: Ya Tuhanku, tambahkanlah kepadaku ilmu.", sa: "طه: ١١٤", si: "QS. Thaha: 114" },
+  { k: "Pepatah Arab", ar: "مَنْ جَدَّ وَجَدَ", id: "Barang siapa bersungguh-sungguh, ia akan berhasil.", sa: "محفوظات", si: "Pepatah Arab" },
+  { k: "Pepatah Arab", ar: "مَنْ صَبَرَ ظَفِرَ", id: "Barang siapa bersabar, ia akan beruntung.", sa: "محفوظات", si: "Pepatah Arab" },
+  { k: "Pepatah Arab", ar: "مَنْ سَارَ عَلَى الدَّرْبِ وَصَلَ", id: "Barang siapa berjalan di jalannya, ia akan sampai di tujuan.", sa: "محفوظات", si: "Pepatah Arab" },
+  { k: "Pepatah Arab", ar: "الْعِلْمُ بِلَا عَمَلٍ كَالشَّجَرِ بِلَا ثَمَرٍ", id: "Ilmu tanpa amal bagaikan pohon tanpa buah.", sa: "محفوظات", si: "Pepatah Arab" },
+  { k: "Pepatah Arab", ar: "الْأَدَبُ فَوْقَ الْعِلْمِ", id: "Adab lebih tinggi daripada ilmu.", sa: "محفوظات", si: "Pepatah Arab" },
+  { k: "Pepatah Arab", ar: "الْوَقْتُ أَثْمَنُ مِنَ الذَّهَبِ", id: "Waktu lebih berharga daripada emas.", sa: "محفوظات", si: "Pepatah Arab" },
+  { k: "Pepatah Arab", ar: "لَا تُؤَخِّرْ عَمَلَ الْيَوْمِ إِلَى الْغَدِ", id: "Jangan menunda pekerjaan hari ini sampai besok.", sa: "محفوظات", si: "Pepatah Arab" },
+  { k: "Pepatah Arab", ar: "خَيْرُ جَلِيسٍ فِي الزَّمَانِ كِتَابٌ", id: "Sebaik-baik teman duduk sepanjang masa adalah buku.", sa: "المتنبي", si: "Syair Al-Mutanabbi" },
+  { k: "Pepatah Arab", ar: "جَرِّبْ وَلَاحِظْ تَكُنْ عَارِفًا", id: "Cobalah dan perhatikanlah, niscaya engkau menjadi orang yang mengerti.", sa: "محفوظات", si: "Pepatah Arab" },
+  { k: "Nasihat", ar: "اسْتَمِرَّ فِي الْجِدِّ وَالِاجْتِهَادِ، فَإِنَّ النَّجَاحَ لِمَنْ صَبَرَ", id: "Teruslah bersungguh-sungguh dan bekerja keras, karena keberhasilan milik orang yang sabar.", sa: "", si: "" },
+  { k: "Nasihat", ar: "حَافِظْ عَلَى صَلَاتِكَ وَأَدَبِكَ، فَهُمَا زِينَةُ طَالِبِ الْعِلْمِ", id: "Jagalah shalat dan adabmu, karena keduanya adalah perhiasan penuntut ilmu.", sa: "", si: "" },
+  { k: "Nasihat", ar: "رَاجِعْ دُرُوسَكَ كُلَّ يَوْمٍ وَلَوْ قَلِيلًا", id: "Ulangilah pelajaranmu setiap hari walaupun sedikit.", sa: "", si: "" },
+];
+const _rwxTeksMutiara = (x, ar) => (ar ? `«${x.ar}»${x.sa ? ` (${x.sa})` : ""}` : `"${x.id}"${x.si ? ` (${x.si})` : ""}`);
+function rwxSisipMutiara(id, i, jenis) { const x = RWX_MUTIARA[i]; if (x) rwxSisip(id, _rwxTeksMutiara(x, jenis === "ar")); }
+function _rwxMutiaraHtml(id, jenis) {
+  const ar = jenis === "ar", kel = [...new Set(RWX_MUTIARA.map((x) => x.k))];
+  const label = { Hadits: ar ? "الحديث" : "Hadits", "Al-Qur'an": ar ? "القرآن" : "Al-Qur'an", "Pepatah Arab": ar ? "المحفوظات" : "Pepatah Arab", Nasihat: ar ? "نصيحة" : "Nasihat" };
+  return `<details class="rwx-mutiara"><summary>💎 ${ar ? "حكمة ونصيحة وحديث" : "Kata Mutiara, Nasihat & Hadits"}</summary>
+    ${kel.map((k) => `<div class="rwx-mu-kel">${label[k] || k}</div>${RWX_MUTIARA.map((x, i) => (x.k !== k ? "" : `<button type="button" class="rwx-mu" onclick="rwxSisipMutiara('${id}',${i},'${jenis}')"><span class="ar" dir="rtl">${_rwxE(x.ar)}</span><span class="id" dir="ltr">${_rwxE(x.id)}${x.si ? ` <i>${_rwxE(x.si)}</i>` : ""}</span></button>`)).join("")}`).join("")}
+    <small class="rwx-mu-ket">${ar ? "اضغط لإضافتها إلى الملاحظة." : "Ketuk untuk menambahkan ke catatan. Catatan rapor umum memakai terjemahan Indonesia; catatan diniyyah memakai teks Arab."}</small></details>`;
+}
 const RWX_BATAS = 350; // perkiraan panjang yang muat rapi di kotak catatan rapor
 
 // ── Simpan otomatis catatan (jeda 900 ms setelah berhenti mengetik) ──
@@ -97,6 +138,7 @@ function _rwxEditor(s, jenis, nilai, idPrefix) {
     <textarea id="${id}" class="rwx-ta" ${ar ? 'dir="rtl"' : ""} placeholder="${ar ? "اكتب الملاحظة هنا…" : "Tulis catatan untuk Ananda, atau ketuk ✨ Isi Otomatis / kalimat cepat di bawah"}" oninput="rwxKetikCatatan(this,'${s.id}','${jenis}')">${_rwxE(nilai || "")}</textarea>
     <div class="rwx-ed-kaki"><span class="rwx-simpan-st">${nilai ? "✓ Tersimpan" : "Tersimpan otomatis"}</span><span class="rwx-hitung">${(nilai || "").length}/${RWX_BATAS}</span></div>
     <div class="rwx-cepat">${cepat.map((k) => `<button type="button" onclick="rwxSisip('${id}',this.textContent)">${_rwxE(k)}</button>`).join("")}</div>
+    ${_rwxMutiaraHtml(id, jenis)}
   </div>`;
 }
 
@@ -116,7 +158,7 @@ _rwkGambar = function () {
   RWX.tab = Math.min(RWX.tab, tabs.length - 1);
 
   // Nilai
-  const N = _rwxNilai(c, st, s), terisi = N.filter((x) => x.v != null), rata = terisi.length ? (terisi.reduce((t, x) => t + Number(x.v), 0) / terisi.length) : null;
+  const dini = RWX.jn === "d", N = dini ? _rwxNilaiDiniyyah(c, st) : _rwxNilai(c, st, s), terisi = N.filter((x) => x.v != null), rata = terisi.length ? (terisi.reduce((t, x) => t + Number(x.v), 0) / terisi.length) : null;
   const tuntas = terisi.filter((x) => x.kkm == null || x.v >= x.kkm).length;
   let sudahP = false;
   const kartuNilai = N.map((x) => {
@@ -125,7 +167,7 @@ _rwkGambar = function () {
       <input type="text" inputmode="decimal" class="input rwx-m-input" id="${id}-n" value="${x.v ?? ""}" placeholder="Nilai"></div>
       <div class="rwx-m-cp"><input class="input" id="${id}-cp" value="${e(x.cp || "")}" placeholder="Capaian"><button class="btn btn-sm btn-accent" onclick="rwkSimpanManual('${s.id}',${x.i})">💾</button></div></div>`; }
     const kls = x.v == null ? "belum" : x.kkm != null && x.v < x.kkm ? "kurang" : "tuntas";
-    return `${pemisah}<div class="rwx-mapel ${kls}"><div class="rwx-m-atas"><b>${e(x.nama)}</b><span class="rwx-m-nilai">${x.v == null ? "Belum" : e(x.v)}</span></div>
+    return `${pemisah}<div class="rwx-mapel ${kls}"><div class="rwx-m-atas"><b>${e(x.nama)}${x.ar && x.ar !== x.nama ? `<small class="rwx-m-ar" dir="rtl">${e(x.ar)}</small>` : ""}</b><span class="rwx-m-nilai">${x.v == null ? "Belum" : e(x.v)}</span></div>
       <div class="rwx-bar"><i style="width:${x.v == null ? 0 : Math.min(100, x.v)}%"></i>${x.kkm != null ? `<em style="left:${x.kkm}%" title="KKM ${x.kkm}"></em>` : ""}</div>
       <div class="rwx-m-bawah"><small>KKM ${x.kkm ?? "-"}</small>${x.cp ? `<details><summary>Capaian</summary><p>${e(x.cp)}</p></details>` : ""}</div></div>`;
   }).join("") || `<div class="rwx-kosong">Belum ada nilai untuk semester ini.</div>`;
@@ -134,8 +176,8 @@ _rwkGambar = function () {
     return `<div class="rwx-mapel manual"><div class="rwx-m-atas"><b>${e(m.nama_mapel)}</b><input type="number" class="input rwx-m-input" id="wk-nilai-${m.id}-${s.id}" value="${awal}" placeholder="Nilai"></div>
       <div class="rwx-m-cp"><input class="input" id="wk-cp-${m.id}-${s.id}" value="${e(ex?.capaian_pembelajaran || "")}" placeholder="Capaian"><button class="btn btn-sm btn-accent" onclick="simpanNilaiTanpaGuru('${s.id}','${m.id}')">💾</button></div></div>`; }).join("")}` : "";
 
-  const panelNilai = `<div class="rwx-statnilai"><div><b>${rata == null ? "–" : rata.toFixed(1)}</b><span>Rata-Rata</span></div><div><b>${tuntas}/${terisi.length}</b><span>Tuntas</span></div><div class="${N.length - terisi.length ? "ada" : ""}"><b>${N.length - terisi.length}</b><span>Belum Dinilai</span></div></div>
-    <div class="rwx-mapel-grid">${kartuNilai}${tanpaGuru}</div><p class="rwx-ket">Nilai diisi guru mapel di menu Input Nilai. Urutan mengikuti Susunan Rapor.</p>`;
+  const panelNilai = `<div class="rwx-jn"><button class="${dini ? "" : "on"}" onclick="RWX.jn='u';_rwkGambar()">📘 Rapor Umum</button><button class="${dini ? "on" : ""}" onclick="RWX.jn='d';_rwkGambar()">🕌 Rapor Diniyyah</button></div><div class="rwx-statnilai"><div><b>${rata == null ? "–" : rata.toFixed(1)}</b><span>Rata-Rata</span></div><div><b>${tuntas}/${terisi.length}</b><span>Tuntas</span></div><div class="${N.length - terisi.length ? "ada" : ""}"><b>${N.length - terisi.length}</b><span>Belum Dinilai</span></div></div>
+    <div class="rwx-mapel-grid">${kartuNilai}${dini ? "" : tanpaGuru}</div><p class="rwx-ket">${dini ? "Mapel diniyyah (masuk Rapor Diniyyah) beserta nama Arabnya. Nilai diisi guru mapel di menu Input Nilai." : "Nilai diisi guru mapel di menu Input Nilai. Urutan mengikuti Susunan Rapor."}</p>`;
   const panelEkskul = `<div class="rwx-ekskul">${st.ekskul.map((x) => `<div class="rwx-ek"><span class="rwx-ek-ik">${typeof _ekwIkon === "function" ? _ekwIkon(x.nama_ekstrakurikuler) : "🏅"}</span><div><b>${e(x.nama_ekstrakurikuler)}</b><small>${e(x.keterangan || "")}</small></div>
       <button title="Ubah" onclick='bukaFormEkstrakurikulerWK(${JSON.stringify(x).replace(/'/g, "&#39;")},"${s.id}")'>✏️</button><button title="Hapus" onclick="hapusEkstrakurikulerWK('${x.id}')">✕</button></div>`).join("") || `<div class="rwx-kosong">Belum ada ekskul untuk santri ini.</div>`}</div>
     <div class="rwx-baris-b"><button class="btn btn-accent" onclick="bukaFormEkstrakurikulerWK(null,'${s.id}')">＋ Tambah Ekskul</button><button class="btn btn-outline" onclick="bukaEkskulMassal('rw')">👥 Isi untuk Banyak Santri</button></div>`;
@@ -289,6 +331,12 @@ async function rwxOtomatisKosong() {
 .rwx-grup button.utama-isi{background:linear-gradient(135deg,#FBBF24,#F59E0B);color:#451A03;box-shadow:0 6px 16px -6px rgba(245,158,11,.9)}
 .rwx-strip{display:flex;gap:6px;overflow-x:auto;padding:6px 4px 10px;margin-bottom:6px;scroll-snap-type:x proximity;scrollbar-width:thin}
 .rwx-s{flex:none;scroll-snap-align:center;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;width:68px;padding:4px 0;border-radius:14px;transition:.2s;font:inherit;color:inherit}
+.rwx-jn{display:flex;gap:4px;background:var(--bg-soft,#f1f5f9);border-radius:12px;padding:4px;margin-bottom:10px}.rwx-jn button{flex:1;border:0;background:none;border-radius:9px;padding:8px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--text-secondary)}.rwx-jn button.on{background:var(--surface,#fff);color:inherit;box-shadow:0 4px 12px -6px rgba(15,23,42,.35)}
+.rwx-m-ar{display:block;font-family:Amiri,"Traditional Arabic",serif;font-size:14px;font-weight:600;color:var(--text-secondary);margin-top:2px}
+.rwx-mutiara{margin-top:8px;border:1px solid var(--border-soft,#e2e8f0);border-radius:12px;padding:0 10px}.rwx-mutiara summary{cursor:pointer;padding:9px 0;font-weight:700;font-size:13px}
+.rwx-mutiara[open]{max-height:360px;overflow:auto;padding-bottom:10px}.rwx-mu-kel{font-size:11px;font-weight:800;color:#059669;margin:8px 0 4px;letter-spacing:.3px}
+.rwx-mu{display:block;width:100%;text-align:start;border:1px solid var(--border-soft,#e2e8f0);background:var(--surface,#fff);border-radius:10px;padding:7px 10px;margin-bottom:5px;cursor:pointer;font:inherit;color:inherit}.rwx-mu:hover{border-color:#059669;background:rgba(5,150,105,.06)}
+.rwx-mu .ar{display:block;font-family:Amiri,"Traditional Arabic",serif;font-size:16px;line-height:1.7;text-align:right}.rwx-mu .id{display:block;font-size:12px;color:var(--text-secondary);text-align:left}.rwx-mu .id i{font-style:normal;font-weight:700;color:#059669}.rwx-mu-ket{display:block;font-size:11px;color:var(--text-secondary);margin-top:4px}
 .rwx-s small{font-size:10.5px;font-weight:700;color:var(--text-secondary);max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(min-width:900px){.rwx-strip{gap:14px;padding:8px 8px 12px}.rwx-s{width:80px}.rwx-s small{max-width:78px;font-size:11.5px}}
 .rwx-s-cin{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;transition:.2s}
