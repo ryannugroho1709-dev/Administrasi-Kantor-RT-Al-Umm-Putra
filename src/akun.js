@@ -22,13 +22,26 @@ const _akLS = {
   set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} },
   get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
 };
+// Sidik perangkat: ciri tetap HP/komputer (layar, zona waktu, bahasa, prosesor, memori, OS, peramban).
+// Dipakai supaya HP yang SAMA tetap dikenali sebagai satu perangkat walau memori peramban terhapus
+// (bersihkan data Chrome, memori penuh, dibuka dari aplikasi lain) — sebelumnya tiap kali terhapus = perangkat baru.
+function akSidik() {
+  const sc = window.screen || {}, wh = [sc.width || 0, sc.height || 0].sort((a, b) => a - b).join("x");
+  let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+  const u = navigator.userAgent, os = (u.match(/Android|iPhone|iPad|Windows|Mac OS X|CrOS|Linux/) || [""])[0], sentuh = navigator.maxTouchPoints || 0;
+  const teks = [wh, sentuh ? window.devicePixelRatio || 1 : "-", sc.colorDepth || 0, tz, navigator.language || "", navigator.hardwareConcurrency || 0, navigator.deviceMemory || 0, navigator.maxTouchPoints || 0, os, /Edg\//.test(u) ? "e" : /OPR\//.test(u) ? "o" : /Firefox\//.test(u) ? "f" : /Chrome\//.test(u) ? "c" : "s"].join("|");
+  let h1 = 0x811c9dc5, h2 = 5381;
+  for (let i = 0; i < teks.length; i++) { const c = teks.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = (Math.imul(h2, 33) + c) >>> 0; }
+  return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+}
+const _akNamaAlat = (n) => String(n || "Perangkat").replace(/\s*#[0-9a-f]{6,}$/i, "");
 function akPerangkat() {
   let id = _akLS.get("perangkatId");
-  if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); _akLS.set("perangkatId", id); }
+  if (!id) { id = "fp-" + akSidik(); _akLS.set("perangkatId", id); }
   const u = navigator.userAgent;
   const os = /Android/.test(u) ? "Android" : /iPhone|iPad/.test(u) ? "iPhone/iPad" : /Windows/.test(u) ? "Windows" : /Mac/.test(u) ? "Mac" : /Linux/.test(u) ? "Linux" : "Perangkat";
   const pb = /Edg\//.test(u) ? "Edge" : /OPR\//.test(u) ? "Opera" : /Chrome\//.test(u) ? "Chrome" : /Firefox\//.test(u) ? "Firefox" : /Safari\//.test(u) ? "Safari" : "Peramban";
-  return { id, nama: os + " · " + pb };
+  return { id, nama: os + " · " + pb + " #" + akSidik().slice(0, 8) };
 }
 async function akPanggil(aksi, isi = {}) {
   const { data, error } = await AK.klien.functions.invoke("akun", { body: { aksi, ...isi } });
@@ -88,6 +101,7 @@ async function akMasuk() {
     const r = await akPanggil("masuk", { login, sandi, perangkat: akPerangkat() });
     const { error } = await AK.klien.auth.setSession(r.sesi);
     if (error) throw error;
+    akBersihkanKembar();
     _akSimpanGuru(r.guru);
     _akLS.set("akunCek", String(Date.now()));
     qs("ak-masuk")?.remove();
@@ -97,6 +111,14 @@ async function akMasuk() {
     _akPesan(e.message || "Gagal masuk");
     b.disabled = false; b.textContent = "Masuk";
   }
+}
+// Hapus catatan perangkat lama dari HP yang SAMA (sidik sama, kode berbeda) — jadi satu HP = satu perangkat
+async function akBersihkanKembar() {
+  try {
+    const ini = akPerangkat(), tanda = ini.nama.match(/#([0-9a-f]+)$/)?.[1]; if (!tanda) return;
+    const d = (await akPanggil("perangkat_daftar")).perangkat || [];
+    for (const p of d) if (p.perangkat_id !== ini.id && (p.perangkat_id === "fp-" + akSidik() || String(p.nama || "").endsWith("#" + tanda))) await akPanggil("perangkat_hapus", { id: p.id }).catch(() => {});
+  } catch (e) {}
 }
 // Jadikan guru dari akun sebagai pengguna aktif aplikasi
 function _akMasukkanGuru(ga) {
@@ -276,7 +298,7 @@ async function akPerangkatSaya() {
     const r = await akPanggil("perangkat_daftar");
     const ini = akPerangkat().id, d = r.perangkat || [];
     qs("ak-alat").innerHTML = `<div style="font-size:12px;color:var(--text-secondary);margin:-4px 0 10px;">${d.length} dari ${AK.guru?.admin ? "tanpa batas" : AK.BATAS} perangkat. Keluarkan perangkat yang sudah tidak dipakai.</div>
-      ${d.map((p) => `<div class="ak-alat-baris"><div><b>${escapeHtml(p.nama || "Perangkat")}${p.perangkat_id === ini ? ' <em class="ak-ini">Perangkat Ini</em>' : ""}</b>
+      ${d.map((p) => `<div class="ak-alat-baris"><div><b>${escapeHtml(_akNamaAlat(p.nama))}${p.perangkat_id === ini ? ' <em class="ak-ini">Perangkat Ini</em>' : ""}</b>
         <small>Terakhir dipakai ${new Date(p.terakhir).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}</small></div>
         ${p.perangkat_id === ini ? "" : `<button class="btn btn-sm btn-outline" onclick="akHapusPerangkat('${p.id}')">Keluarkan</button>`}</div>`).join("") || "<p>Belum ada perangkat.</p>"}`;
   } catch (e) { qs("ak-alat").innerHTML = `<p>${escapeHtml(e.message)}</p>`; }
@@ -576,7 +598,7 @@ async function akPerangkatGuru(guruId) {
   try {
     AK_ATUR.alat = (await akPanggilAdmin("perangkat_daftar", { semua: true })).perangkat || [];
     const d = AK_ATUR.alat.filter((p) => p.guru_id === guruId);
-    qs("ak-alat").innerHTML = d.map((p) => `<div class="ak-alat-baris"><div><b>${escapeHtml(p.nama || "Perangkat")}</b><small>Terakhir dipakai ${new Date(p.terakhir).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}</small></div>
+    qs("ak-alat").innerHTML = d.map((p) => `<div class="ak-alat-baris"><div><b>${escapeHtml(_akNamaAlat(p.nama))}</b><small>Terakhir dipakai ${new Date(p.terakhir).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}</small></div>
       <button class="btn btn-sm btn-outline" onclick="akHapusPerangkat('${p.id}','${guruId}')">Keluarkan</button></div>`).join("") || "<p>Belum ada perangkat.</p>";
   } catch (e) { qs("ak-alat").innerHTML = `<p>${escapeHtml(e.message)}</p>`; }
 }
