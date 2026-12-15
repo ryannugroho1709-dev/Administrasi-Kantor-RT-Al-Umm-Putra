@@ -263,27 +263,85 @@ function _rcIsiPkbm(semester) {
       if (t === "{{K_TINGGAL}}") { _rcT(r)[0].textContent = "Tinggal"; _rcCoret(r, !d.tinggal); }
     });
     _rcIsi(wadah, d.peta);
-    _rcRapikanTtd(wadah);
+    _rcRapikanTtd(wadah, d.peta);
   };
 }
-// Blok tanda tangan: kolom wali kelas dilebarkan (tanggal tidak terpotong), tanpa garis tabel,
-// "Mengetahui" sejajar tanggal dan "Kepala PKBM" sejajar "Wali Kelas" — seperti rapor asli sekolah.
-function _rcRapikanTtd(wadah) {
+// ── Blok tanda tangan rapi (dipakai rapor PKBM & Diniyyah) ──
+// Tabel tanpa garis, lebar kolom tetap; tiap isi SATU baris: ukuran huruf otomatis dikecilkan bila nama/tanggal
+// terlalu panjang untuk kolomnya, sehingga jabatan & nama sejajar di tengah kolom masing-masing.
+function _rcTabelTtd(doc, { lebar, rPr, bidi, baris }) {
+  const el = (n, at) => { const x = doc.createElementNS(RC_W, "w:" + n); Object.entries(at || {}).forEach(([k, v]) => x.setAttributeNS(RC_W, "w:" + k, String(v))); return x; };
+  const tambah = (p, ...c) => { c.forEach((x) => p.appendChild(x)); return p; };
+  const szAsal = parseInt(rPr?.getElementsByTagNameNS(RC_W, "sz")[0]?.getAttributeNS(RC_W, "val") || "24", 10);
+  const lebarHuruf = bidi ? 0.42 : 0.47; // perkiraan lebar rata-rata 1 huruf (× ukuran huruf)
+  const tbl = el("tbl"), pr = el("tblPr");
+  if (bidi) pr.appendChild(el("bidiVisual", { val: 1 }));
+  tambah(pr, el("tblW", { w: lebar.reduce((x, y) => x + y, 0), type: "dxa" }), el("jc", { val: "center" }));
+  const bd = el("tblBorders"); ["top", "left", "bottom", "right", "insideH", "insideV"].forEach((k) => bd.appendChild(el(k, { val: "nil" })));
+  tambah(pr, bd, el("tblLayout", { type: "fixed" }));
+  const mar = el("tblCellMar"); tambah(mar, el("left", { w: 40, type: "dxa" }), el("right", { w: 40, type: "dxa" })); pr.appendChild(mar);
+  tbl.appendChild(pr);
+  const gr = el("tblGrid"); lebar.forEach((w) => gr.appendChild(el("gridCol", { w }))); tbl.appendChild(gr);
+  baris.forEach(({ sel, tinggi, tebal }) => {
+    const tr = el("tr"), trPr = el("trPr"); trPr.appendChild(el("cantSplit")); if (tinggi) trPr.appendChild(el("trHeight", { val: tinggi, hRule: "exact" })); tr.appendChild(trPr);
+    lebar.forEach((w, i) => {
+      const teks = String((sel || [])[i] || ""), tc = el("tc"), tcPr = el("tcPr");
+      tambah(tcPr, el("tcW", { w, type: "dxa" }), el("noWrap"), el("vAlign", { val: "top" })); tc.appendChild(tcPr);
+      const p = el("p"), pPr = el("pPr"); if (bidi) pPr.appendChild(el("bidi", { val: 1 }));
+      tambah(pPr, el("spacing", { before: 0, after: 0, line: 240, lineRule: "auto" }), el("jc", { val: "center" })); p.appendChild(pPr);
+      if (teks) {
+        const r = el("r"), rp = el("rPr"), ambil = (n) => rPr?.getElementsByTagNameNS(RC_W, n)[0]?.cloneNode(true);
+        const pjg = [...teks].reduce((n, c) => n + (/[.\s()]/.test(c) ? 0.55 : 1), 0); // titik/spasi/kurung lebih sempit
+        const muat = Math.floor(((w - 120) / 20) / (pjg * lebarHuruf) * 2); // ukuran (setengah poin) yang masih muat 1 baris
+        const sz = Math.max(16, Math.min(szAsal, muat));
+        // urutan unsur rPr harus sesuai aturan Word: rFonts, b, bCs, sz, szCs, rtl
+        const f0 = ambil("rFonts"); if (f0) rp.appendChild(f0);
+        if (tebal) tambah(rp, el("b"), el("bCs"));
+        tambah(rp, el("sz", { val: sz }), el("szCs", { val: sz }));
+        if (bidi) rp.appendChild(el("rtl", { val: 1 }));
+        const t = el("t"); t.setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:space", "preserve"); t.textContent = teks;
+        tambah(r, rp, t); p.appendChild(r);
+      }
+      tc.appendChild(p); tr.appendChild(tc);
+    });
+    tbl.appendChild(tr);
+  });
+  return tbl;
+}
+// PKBM: ganti tabel tanda tangan bawaan dengan susunan rapi —
+//            |  Mengetahui   | Hulu Sungai Tengah, 19 Desember 2026
+//  Orang Tua/Wali | Kepala PKBM | Wali Kelas XI
+//  (ruang tanda tangan)
+//  (..........)   | Nama Kepala | Nama Wali Kelas
+function _rcRapikanTtd(wadah, peta) {
   const tbl = _rcArr(wadah.getElementsByTagNameNS(RC_W, "tbl")).find((t) => /Mengetahui/.test(_rcTeks(t)) && /Wali Kelas/.test(_rcTeks(t))); if (!tbl) return;
-  const doc = tbl.ownerDocument, el = (n) => doc.createElementNS(RC_W, "w:" + n), lebar = [2200, 2934, 4500];
-  _rcArr(tbl.getElementsByTagNameNS(RC_W, "tblGrid")).forEach((gr) => _rcAnak(gr, "gridCol").forEach((c, i) => c.setAttributeNS(RC_W, "w:w", String(lebar[i] || 2000))));
-  const tblPr = _rcAnak(tbl, "tblPr")[0];
-  if (tblPr) { _rcAnak(tblPr, "tblBorders").forEach((b) => tblPr.removeChild(b)); const b = el("tblBorders"); ["top", "left", "bottom", "right", "insideH", "insideV"].forEach((k) => { const x = el(k); x.setAttributeNS(RC_W, "w:val", "nil"); b.appendChild(x); }); const sesudah = _rcArr(tblPr.childNodes).find((n) => n.nodeType === 1 && /^(shd|tblLayout|tblCellMar|tblLook|tblCaption|tblDescription)$/.test(n.localName)); tblPr.insertBefore(b, sesudah || null); }
-  _rcAnak(tbl, "tr").forEach((tr) => _rcAnak(tr, "tc").forEach((tc, i) => {
-    let pr = _rcAnak(tc, "tcPr")[0]; if (!pr) { pr = el("tcPr"); tc.insertBefore(pr, tc.firstChild); }
-    _rcAnak(pr, "tcW").forEach((w) => pr.removeChild(w)); _rcAnak(pr, "tcBorders").forEach((w) => pr.removeChild(w));
-    const w = el("tcW"); w.setAttributeNS(RC_W, "w:w", String(lebar[i] || 2000)); w.setAttributeNS(RC_W, "w:type", "dxa"); pr.insertBefore(w, pr.firstChild);
-  }));
-  const [tr1] = _rcAnak(tbl, "tr"); if (!tr1) return;
-  const c3 = _rcAnak(tr1, "tc")[2];
-  // kolom wali kelas: baris kosong dulu → tanggal sejajar "Mengetahui", "Wali Kelas" sejajar "Kepala PKBM"
-  const p3 = c3 && _rcAnak(c3, "p")[0], r3 = p3 && _rcAnak(p3, "r")[0], t3 = r3 && _rcAnak(r3, "t")[0];
-  if (t3) r3.insertBefore(el("br"), t3);
+  const rPr = _rcArr(tbl.getElementsByTagNameNS(RC_W, "r")).map((r) => _rcAnak(r, "rPr")[0]).find(Boolean);
+  const baru = _rcTabelTtd(tbl.ownerDocument, { lebar: [2700, 2734, 4200], rPr, baris: [
+    { sel: ["", "Mengetahui", `${peta.tempat || ""}, ${peta.tanggal || ""}`], tinggi: 300 },
+    { sel: ["Orang Tua/Wali", "Kepala PKBM", `Wali Kelas ${peta.kelas_romawi || ""}`], tinggi: 300 },
+    { sel: [], tinggi: 1250 },
+    { sel: ["(.................................)", peta.kepala || "", peta.wali || ""], tinggi: 300, tebal: true },
+  ] });
+  tbl.parentNode.replaceChild(baru, tbl);
+}
+// Diniyyah: label (ولي الفصل/مدير المدرسة/ولي الطالب) & nama dalam SATU tabel biasa (bukan tabel mengambang yang
+// dulu terdorong ke halaman 2) — sehingga rapor muat 1 halaman dan nama tidak terpotong 2 baris.
+function _rcRapikanTtdAr(wadah, peta) {
+  const semua = _rcArr(wadah.getElementsByTagNameNS(RC_W, "tbl"));
+  const lama = semua.find((t) => _rcAnak(_rcAnak(t, "tblPr")[0] || t, "tblpPr").length && (_rcTeks(t).includes(peta.mudir_ar || "\u0000") || _rcTeks(t).includes("(")));
+  const trLabel = _rcArr(wadah.getElementsByTagNameNS(RC_W, "tr")).find((tr) => /المدرسة/.test(_rcTeks(tr)) && /الطالب/.test(_rcTeks(tr)));
+  if (!lama || !trLabel) return;
+  const rPr = _rcArr(trLabel.getElementsByTagNameNS(RC_W, "r")).map((r) => _rcAnak(r, "rPr")[0]).find(Boolean);
+  trLabel.parentNode.removeChild(trLabel);
+  const baru = _rcTabelTtd(lama.ownerDocument, { lebar: [3400, 3400, 2222], rPr, bidi: true, baris: [
+    { sel: ["ولي الفصل", "مدير المدرسة", "ولي الطالب"], tinggi: 520 },
+    { sel: [], tinggi: 900 },
+    { sel: [peta.wali_ar || "", peta.mudir_ar || "", "(..................)"], tinggi: 520 },
+  ] });
+  // paragraf kosong sebelum tabel lama dibuat sangat kecil agar tidak menambah halaman
+  const sblm = lama.previousSibling; if (sblm && sblm.localName === "p" && !_rcTeks(sblm).trim()) sblm.parentNode.removeChild(sblm);
+  lama.parentNode.replaceChild(baru, lama);
+  const akhir = baru.nextSibling; if (akhir && akhir.localName === "p") { const rp = lama.ownerDocument.createElementNS(RC_W, "w:rPr"), sz = lama.ownerDocument.createElementNS(RC_W, "w:sz"); sz.setAttributeNS(RC_W, "w:val", "2"); rp.appendChild(sz); const pPr = _rcAnak(akhir, "pPr")[0]; if (pPr) { _rcAnak(pPr, "rPr").forEach((x) => pPr.removeChild(x)); pPr.appendChild(rp); } }
 }
 
 function _rcDataDiniyyah(k, s, peringkat) {
@@ -386,7 +444,7 @@ async function _rcEkspor(jenis, kelasId, semester, tahun, satu) {
   if (jenis === "pkbm") blob = await _rcBuatDocx("assets/rapor/cetakan-pkbm.docx", daftar.map((s) => _rcDataPkbm(k, s)), _rcIsiPkbm(semester), { footerNama: true });
   else {
     const pr = _rcPeringkat(k);
-    blob = await _rcBuatDocx("assets/rapor/cetakan-diniyyah.docx", daftar.map((s) => _rcDataDiniyyah(k, s, pr)), (w, d) => { _rcBarisUlang(w, "d", d.d.map(({ v, ...x }) => x)); _rcIsi(w, d.peta); });
+    blob = await _rcBuatDocx("assets/rapor/cetakan-diniyyah.docx", daftar.map((s) => _rcDataDiniyyah(k, s, pr)), (w, d) => { _rcBarisUlang(w, "d", d.d.map(({ v, ...x }) => x)); _rcIsi(w, d.peta); _rcRapikanTtdAr(w, d.peta); });
   }
   const nama = `Rapor_${jenis === "pkbm" ? "PKBM" : "Diniyyah"}_${(satu ? daftar[0].nama : _rcKelasRomawi(k.kelas.nama_kelas) + "_semua").replace(/\s+/g, "_")}_${semester}_${tahun.replace("/", "-")}.docx`;
   _rcUnduh(blob, nama);
