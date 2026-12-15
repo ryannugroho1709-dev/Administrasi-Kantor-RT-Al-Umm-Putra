@@ -25,16 +25,33 @@ const _rcPerempuan = (g) => { const jk = g && RC_ARAB?.jk?.[g.id]; if (jk) retur
 const RC_FORMAT_GURU = { ustadz: "الأستاذ + Nama (lazim di Arab)", gelar: "الأستاذ + Nama + Gelar", nama: "Nama Saja" };
 const _rcIntiGuruAr = (g, nama) => { const v = g && RC_ARAB?.guru?.[g.id]; return v ? String(v).replace(/^(الأستاذة|الأستاذ)\s+/, "").split("،")[0].trim() : _rcUsulArab(nama || g?.nama || ""); };
 const _rcGelarGuruAr = (g, nama) => { const v = g && RC_ARAB?.gelar?.[g.id]; return v != null && v !== "" ? String(v) : _rcGelarAr(nama || g?.nama || "").join("، "); };
-function _rcSusunGuruAr(g, nama) {
+var _rcSusunGuruAr = function (g, nama) {
   nama = nama || g?.nama || ""; if (!String(nama).trim()) return "";
   const f = RC_ARAB?.format_guru || "gelar", inti = _rcIntiGuruAr(g, nama), awal = _rcPerempuan(g) ? "الأستاذة" : "الأستاذ", gelar = _rcGelarGuruAr(g, nama);
   return f === "nama" ? inti : f === "ustadz" || !gelar ? `${awal} ${inti}` : `${awal} ${inti}، ${gelar}`;
 }
 function _rcGuruUsulAr(nama, g) { return _rcSusunGuruAr(g, nama); }
+// Keputusan sekolah (Des 2026): tanpa الأستاذ, gelar tanpa kekhususan — S1 = بكالوريوس, S2 = الماجستير (di akhir),
+// cukup gelar tertinggi. Contoh: "Ryan Nugroho, S.H., M.A" → "ريان نوغروهو، الماجستير".
+function _rcGelarRingkasAr(teks) {
+  const t = String(teks || "");
+  if (/دكتوراه|^dr/i.test(t)) return "الدكتور";
+  if (/ماجستير|الماجستير/.test(t)) return "الماجستير";
+  if (/بكالوريوس|ليسانس/.test(t)) return "بكالوريوس";
+  if (/دبلوم/.test(t)) return "دبلوم";
+  return "";
+}
+// teks Arab tersimpan (lama) dirapikan ke aturan yang sama
+function _rcRapikanAr(teks) { const p = String(teks || "").replace(/^(الأستاذة|الأستاذ)\s+/, "").split("،"), inti = p[0].trim(), g = _rcGelarRingkasAr(p.slice(1).join("،")); return g ? inti + "، " + g : inti; }
+_rcSusunGuruAr = function (g, nama) {
+  nama = nama || g?.nama || ""; if (!String(nama).trim()) return "";
+  const inti = _rcIntiGuruAr(g, nama), gelar = _rcGelarRingkasAr(_rcGelarGuruAr(g, nama));
+  return (RC_ARAB?.format_guru === "nama" || !gelar) ? inti : `${inti}، ${gelar}`;
+};
 const _rcSiswaAr = (s) => ({ teks: RC_ARAB.siswa[s.id] || _rcUsulArab(s.nama), usul: !RC_ARAB.siswa[s.id] });
 const _rcWaliAr = (w) => (w ? { teks: _rcSusunGuruAr(w), usul: !RC_ARAB.guru[w.id] } : { teks: "", usul: false });
 // nama Arab mudir lama diabaikan bila kepala sekolah sudah berganti
-function _rcMudirAr(p) { const n = typeof _namaPejabat === "function" ? _namaPejabat(p) : ""; if (RC_ARAB.mudir && (!RC_ARAB.mudirLatin ? !_guruDenganJabatan("kepala_sekolah") : RC_ARAB.mudirLatin === n)) return { teks: RC_ARAB.mudir, usul: false }; const g = (LOOKUP.guruAll || []).find((x) => x.nama === n); return { teks: _rcSusunGuruAr(g, n), usul: !!n && !(g && RC_ARAB.guru[g.id]) }; }
+function _rcMudirAr(p) { const n = typeof _namaPejabat === "function" ? _namaPejabat(p) : ""; if (RC_ARAB.mudir && (!RC_ARAB.mudirLatin ? !_guruDenganJabatan("kepala_sekolah") : RC_ARAB.mudirLatin === n)) return { teks: _rcRapikanAr(RC_ARAB.mudir), usul: false }; const g = (LOOKUP.guruAll || []).find((x) => x.nama === n); return { teks: _rcSusunGuruAr(g, n), usul: !!n && !(g && RC_ARAB.guru[g.id]) }; }
 function _rcMapelDiniyyah(kelas, dipakai, nilaiKelas) {
   const paket = paketDariNamaKelas(kelas?.nama_kelas);
   const cocok = (m) => !paket || (!m.paket_b && !m.paket_c) || (paket === "B" ? m.paket_b : m.paket_c);

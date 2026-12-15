@@ -408,3 +408,30 @@ async function rwxOtomatisKosong() {
  .rwx-tabs button{font-size:11.5px;padding:9px 2px}.rwx-catatan{grid-template-columns:minmax(0,1fr)}.rwx-mapel-grid{grid-template-columns:1fr}.rwx-statnilai b{font-size:17px}}`;
   const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
 })();
+
+// ── Akses: wali kelas hanya membuka kelas perwaliannya sendiri; Admin & Kepala Sekolah boleh semua kelas ──
+function _rwxBolehSemua() { return (typeof isAdmin === "function" && isAdmin()) || (typeof isKepsek === "function" && isKepsek()); }
+function _rwxKelasSaya() { return (LOOKUP.kelas || []).filter((k) => guruWaliKelasDari(k.id)?.id === STATE.guruId); }
+(function () {
+  const init = renderRaporWaliKelasInit, render = renderRaporWaliKelas;
+  renderRaporWaliKelasInit = async function () {
+    if (_rwxBolehSemua()) return init.apply(this, arguments);
+    await ensureLookups();
+    const saya = _rwxKelasSaya(), target = qs("rapor-walikelas-content");
+    populateSelect("rw-kelas", saya, "id", "nama_kelas");
+    if (!saya.length) {
+      if (target) target.innerHTML = `<div class="card empty-state" style="padding:28px;text-align:center;line-height:1.7">🔒 <b>Halaman ini khusus wali kelas.</b><br>Anda belum tercatat sebagai wali kelas di kelas mana pun. Bila seharusnya iya, minta Admin mengatur wali kelas di data kelas.</div>`;
+      return;
+    }
+    return init.apply(this, arguments);
+  };
+  renderRaporWaliKelas = async function () {
+    if (!_rwxBolehSemua()) {
+      const saya = _rwxKelasSaya(), sel = qs("rw-kelas");
+      if (sel && [...sel.options].some((o) => !saya.some((k) => k.id === o.value))) populateSelect("rw-kelas", saya, "id", "nama_kelas");
+      const id = sel?.value;
+      if (!id || !saya.some((k) => k.id === id)) { const t = qs("rapor-walikelas-content"); if (t) t.innerHTML = `<div class="card empty-state" style="padding:28px;text-align:center">🔒 Halaman ini khusus wali kelas — Anda hanya bisa membuka kelas perwalian sendiri.</div>`; return; }
+    }
+    return render.apply(this, arguments);
+  };
+})();
