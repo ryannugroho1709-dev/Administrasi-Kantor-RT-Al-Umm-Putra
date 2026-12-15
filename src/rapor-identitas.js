@@ -71,10 +71,11 @@ function _ridGambarData() {
   const menunggu = milikKelas.filter(([, u]) => u.status === "menunggu");
   const wajibKurang = siswa.filter((s) => _ridKurang(s, true).length);
   const baris = siswa.map((s) => {
+    const nisnCek = s.nisn && (!/^\d{10}$/.test(String(s.nisn)) || siswa.some((y) => y.id !== s.id && y.nisn === s.nisn));
     const w = _ridKurang(s, true), lain = _ridKurang(s).filter((x) => !x[4]), tunggu = menunggu.filter(([, u]) => u.siswa_id === s.id).length;
     return `<div class="rid-s ${w.length ? "kurang" : ""}">
       <div class="rid-s-nama"><b>${_ridE(s.nama)}</b><small>NIS ${_ridE(s.nis || "-")} · NISN ${_ridE(s.nisn || "belum ada")}</small></div>
-      <div class="rid-chip">${w.map((x) => `<span class="w">${_ridE(x[1])}</span>`).join("")}${lain.length ? `<span>${lain.length} data identitas kosong</span>` : ""}${!w.length && !lain.length ? `<span class="ok">Lengkap</span>` : ""}${tunggu ? `<span class="tg">${tunggu} usulan menunggu</span>` : ""}</div>
+      <div class="rid-chip">${w.map((x) => `<span class="w">${_ridE(x[1])}</span>`).join("")}${nisnCek ? `<span class="w">NISN Perlu Dicek</span>` : ""}${lain.length ? `<span>${lain.length} data identitas kosong</span>` : ""}${!w.length && !lain.length ? `<span class="ok">Lengkap</span>` : ""}${tunggu ? `<span class="tg">${tunggu} usulan menunggu</span>` : ""}</div>
       <div class="rid-s-aksi"><button class="btn btn-sm btn-outline" onclick="_ridFormUsul('${s.id}')">✏️ Ajukan Perbaikan</button>${w.length || lain.length ? `<button class="btn btn-sm rid-wa" onclick="_ridWaWali('${s.id}')">💬 Tanya Wali Santri</button>` : ""}</div></div>`;
   }).join("");
   const kartuUsul = (id, u) => {
@@ -169,19 +170,30 @@ async function bukaSampulIdentitas(kelasId) {
 function _ridGambarSampul() {
   const el = document.querySelector(".rid"); if (!el) return;
   const { kelas, siswa } = RID, p = RID.profil, hari = new Date().toISOString().slice(0, 10);
-  const kurang = siswa.map((s) => [s, _ridKurang(s)]).filter(([, k]) => k.length);
-  el.innerHTML = `<div class="rid-hero biru"><span>📘 Siap Cetak · F4 8,5 × 13 inci</span><h3>Sampul &amp; Identitas Santri</h3><p>${_ridE(kelas?.nama_kelas || "")} · ${siswa.length} santri · 3 halaman per santri</p></div>
-    <div class="rid-hal"><div><i>1</i><b>Sampul</b><small>Nama &amp; NIS/NISN tiap santri</small></div><div><i>2</i><b>Profil Sekolah</b><small>Sama untuk semua santri</small></div><div><i>3</i><b>Identitas Santri</b><small>Data tiap santri, kotak foto 3×4 &amp; tanda tangan diisi manual</small></div></div>
-    <div class="rid-form">
-      <label>Santri<select class="input" id="rid-c-siswa"><option value="">Semua santri (${siswa.length})</option>${siswa.map((s) => `<option value="${s.id}">${_ridE(s.nama)}</option>`).join("")}</select></label>
-      <label>Halaman<select class="input" id="rid-c-hal"><option value="123">Ketiganya (Sampul, Profil, Identitas)</option><option value="1">Sampul saja</option><option value="2">Profil Sekolah saja</option><option value="3">Identitas saja</option><option value="23">Profil + Identitas</option></select></label>
-      <label>Tempat Tanda Tangan<input class="input" id="rid-c-tempat" value="${_ridE(p.tempat)}"></label>
-      <label>Tanggal Tanda Tangan <i>kosongkan = isi tangan</i><input class="input" id="rid-c-tgl" type="date" value="${hari}"></label>
-      <label class="lebar">Penanda Tangan<input class="input" id="rid-c-ttd" value="${_ridE((typeof _namaPejabat === "function" && _namaPejabat({})) || "")}"></label>
-    </div>
-    ${kurang.length ? `<details class="rid-riw" open><summary>⚠️ ${kurang.length} santri datanya belum lengkap — bagian kosong akan tercetak kosong</summary><ul class="rid-kl">${kurang.map(([s, k]) => `<li><b>${_ridE(s.nama)}:</b> ${_ridE(k.map((x) => x[1]).join(", "))}</li>`).join("")}</ul>
-      <button class="btn btn-sm btn-outline" onclick="_ridGambarData()">🪪 Lengkapi Data Santri</button></details>` : `<p class="rid-ket">✅ Data identitas semua santri lengkap.</p>`}
-    <div class="rid-s-aksi" style="margin-top:12px"><button class="btn btn-accent" onclick="_ridCetak()">🖨️ Buka Halaman Cetak</button>${_ridBolehPutus() ? `<button class="btn btn-outline" onclick="_ridUbahProfil()">🏫 Ubah Profil Sekolah</button>` : ""}</div>`;
+  // ringkasan per isian (diterima_kelas otomatis dari kelas → tidak dihitung)
+  const isian = RID_ISIAN.filter(([k]) => !/^(diterima_kelas|nama_wali|alamat_wali|pekerjaan_wali|no_wa_ibu)$/.test(k));
+  const statIsi = isian.map(([k, l, , , w]) => ({ k, l: k === "no_wa_ayah" ? "No. Telepon" : l, w, kosong: siswa.filter((s) => _ridKurang(s).some((x) => x[0] === k)) })).filter((x) => x.kosong.length);
+  const lengkap = siswa.filter((s) => !_ridKurang(s).length).length, pWajib = siswa.filter((s) => !_ridKurang(s, true).length).length;
+  const persen = siswa.length ? Math.round((pWajib / siswa.length) * 100) : 100;
+  const chip = (x) => `<button class="rid-ci ${x.w ? "w" : ""}" onclick="this.classList.toggle('buka')"><b>${x.kosong.length}</b><span>${_ridE(x.l)}</span><em>${x.kosong.map((s) => _ridE(s.nama)).join(" · ")}</em></button>`;
+  el.innerHTML = `<div class="rid-hero biru"><div class="rid-hero-isi"><span>📘 Siap Cetak · F4 8,5 × 13 inci</span><h3>Sampul &amp; Identitas Santri</h3><p>${_ridE(kelas?.nama_kelas || "")} · ${siswa.length} santri · 3 halaman per santri</p></div>
+      <div class="rid-cincin" style="--p:${persen}"><b>${persen}%</b><small>NISN &amp; alamat</small></div></div>
+    <div class="rid-hal">
+      <div><div class="rid-mini sampul"><i></i><s></s><u></u></div><b>1 · Sampul</b><small>Nama &amp; NIS/NISN tiap santri</small></div>
+      <div><div class="rid-mini profil"><i></i><s></s><s></s><s></s></div><b>2 · Profil Sekolah</b><small>Sama untuk semua santri</small></div>
+      <div><div class="rid-mini ident"><s></s><s></s><s></s><u></u></div><b>3 · Identitas Santri</b><small>Foto 3×4 &amp; tanda tangan diisi manual</small></div></div>
+    <div class="rid-panel"><div class="rid-panel-j">⚙️ Pengaturan Cetak</div>
+      <div class="rid-form">
+        <label>Santri<select class="input" id="rid-c-siswa"><option value="">Semua santri (${siswa.length})</option>${siswa.map((s) => `<option value="${s.id}">${_ridE(s.nama)}</option>`).join("")}</select></label>
+        <label>Halaman<select class="input" id="rid-c-hal"><option value="123">Sampul, Profil &amp; Identitas</option><option value="1">Sampul saja</option><option value="2">Profil Sekolah saja</option><option value="3">Identitas saja</option><option value="23">Profil + Identitas</option></select></label>
+        <label>Tempat<input class="input" id="rid-c-tempat" value="${_ridE(p.tempat)}"></label>
+        <label>Tanggal <i>kosongkan = isi tangan</i><input class="input" id="rid-c-tgl" type="date" value="${hari}"></label>
+        <label class="lebar">Penanda Tangan<input class="input" id="rid-c-ttd" value="${_ridE((typeof _namaPejabat === "function" && _namaPejabat({})) || "")}"></label>
+      </div></div>
+    <div class="rid-panel"><div class="rid-panel-j">🧾 Kelengkapan Data <small>${pWajib}/${siswa.length} santri lengkap NISN &amp; Alamat · ${lengkap}/${siswa.length} lengkap semua</small></div>
+      ${statIsi.length ? `<p class="rid-ket">Ketuk kotak untuk melihat nama santrinya. Bagian yang kosong tercetak kosong (bisa ditulis tangan).</p><div class="rid-cigrid">${statIsi.map(chip).join("")}</div>
+        <button class="btn btn-sm btn-outline" style="margin-top:8px" onclick="_ridGambarData()">🪪 Lengkapi Data Santri</button>` : `<p class="rid-ket" style="margin:0">✅ Semua data identitas santri sudah lengkap.</p>`}</div>
+    <div class="rid-kaki"><button class="btn btn-accent" onclick="_ridCetak()">🖨️ Buka Halaman Cetak</button>${_ridBolehPutus() ? `<button class="btn btn-outline" onclick="_ridUbahProfil()">🏫 Ubah Profil Sekolah</button>` : ""}</div>`;
 }
 function _ridUbahProfil() {
   const el = document.querySelector(".rid"), p = RID.profil; if (!el) return;
@@ -208,54 +220,79 @@ function _ridTingkatan(teks, nk) {
   const tk = n <= 2 ? "I" : n <= 4 ? "II" : n <= 6 ? "III" : n <= 8 ? "III" : n === 9 ? "IV" : n <= 11 ? "V" : "VI";
   return `${n <= 6 ? "" : tk + "/"}${rom} (${kata})`;
 }
+const RID_IKON = {
+  ig: `<svg viewBox="0 0 24 24" width="15" height="15"><defs><linearGradient id="ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f58529"/><stop offset=".5" stop-color="#dd2a7b"/><stop offset="1" stop-color="#8134af"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#ig)"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="#fff"/></svg>`,
+  fb: `<svg viewBox="0 0 24 24" width="15" height="15"><circle cx="12" cy="12" r="11" fill="#1877f2"/><path d="M13.4 19v-6h2l.3-2.4h-2.3V9.2c0-.7.2-1.2 1.2-1.2h1.2V5.9c-.2 0-1-.1-1.8-.1-1.8 0-3 1.1-3 3.1v1.7h-2V13h2v6z" fill="#fff"/></svg>`,
+  web: `<svg viewBox="0 0 24 24" width="15" height="15"><circle cx="12" cy="12" r="10" fill="none" stroke="#1F5A3D" stroke-width="1.8"/><path d="M2 12h20M12 2c3 3.2 3 16.8 0 20M12 2c-3 3.2-3 16.8 0 20" fill="none" stroke="#1F5A3D" stroke-width="1.5"/></svg>`,
+  mail: `<svg viewBox="0 0 24 24" width="15" height="15"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="none" stroke="#1F5A3D" stroke-width="1.8"/><path d="M3 6.5l9 6.5 9-6.5" fill="none" stroke="#1F5A3D" stroke-width="1.8"/></svg>`,
+};
 function _ridCetak() {
   const p = RID.profil, sid = qs("rid-c-siswa").value, hal = qs("rid-c-hal").value, tempat = qs("rid-c-tempat").value.trim(), tgl = qs("rid-c-tgl").value, ttd = qs("rid-c-ttd").value.trim();
   const daftar = sid ? RID.siswa.filter((s) => s.id === sid) : RID.siswa, nk = RID.kelas?.nama_kelas || "";
-  const logo = new URL("assets/logo-pkbm-256.png", location.href).href, E = _ridE, B = (s) => E(String(s || "").toUpperCase());
-  const sampul = (s) => { const j = _ridLabelJenjang(s, nk); return `<section class="hal sampul"><div class="bingkai">
-      <div class="lap">LAPORAN</div><div class="sub">PENILAIAN HASIL BELAJAR PESERTA DIDIK</div><div class="sub">${B(p.nama)}</div>${j.rumah ? `<div class="sub">${E(j.rumah)} <span>(${E(j.paket)})</span></div>` : `<div class="sub"><span>(${E(j.paket)})</span></div>`}
+  const logo = new URL("assets/logo-pkbm-default.png", location.href).href, E = _ridE, B = (s) => E(String(s || "").toUpperCase());
+  const latar = `<img class="latar" src="${logo}" alt="">`;
+  const judul = (j, kecil) => `<header class="kop ${kecil ? "kecil" : ""}"><div class="lap">LAPORAN</div><div class="sub">PENILAIAN HASIL BELAJAR PESERTA DIDIK</div><div class="sub">${B(p.nama)}</div>${j.rumah ? `<div class="sub">${E(j.rumah)} <span>(${E(j.paket)})</span></div>` : `<div class="sub"><span>(${E(j.paket)})</span></div>`}</header>`;
+  const sampul = (s) => { const j = _ridLabelJenjang(s, nk); return `<section class="hal sampul"><div class="bingkai"><i class="sd a"></i><i class="sd b"></i><i class="sd c"></i><i class="sd d"></i>
+      ${judul(j)}
       <img class="logo" src="${logo}" alt="">
-      <div class="lbl">NAMA SANTRI</div><div class="kotak besar">${B(s.nama)}</div>
-      <div class="lbl">NIS / NISN</div><div class="kotak">${E(s.nis || "-")} / ${E(s.nisn || "-")}</div>
-      <div class="kaki"><b>${B(p.yayasan)}</b><p>${E(p.alamat_yayasan)}</p></div></div></section>`; };
-  const profil = (s) => { const j = _ridLabelJenjang(s, nk); const r = [["Nama Satuan Pendidikan", p.nama], ["NPSN", p.npsn], ["Status Akreditasi", p.akreditasi], ["Alamat Satuan Pendidikan", p.alamat], ["Telepon", p.telp], ["Desa/Kelurahan", p.desa], ["Kecamatan", p.kecamatan], ["Kabupaten/Kota", p.kabupaten], ["Provinsi", p.provinsi], ["Kode Pos", p.kodepos], ["Website", p.website], ["Email", p.email], ["Media Sosial", `Instagram: ${p.instagram || "-"}`], ["", `Facebook: ${p.facebook || "-"}`]];
-    return `<section class="hal profil"><div class="judul"><div class="lap kecil">LAPORAN</div><div class="sub">PENILAIAN HASIL BELAJAR</div><div class="sub">PESERTA DIDIK ${B(p.nama)}</div>${j.rumah ? `<div class="sub">${E(j.rumah)} (${E(j.paket.toUpperCase())})</div>` : ""}</div>
-      <img class="logo-kecil" src="${logo}" alt=""><table class="tb">${r.map(([a, b]) => `<tr><td class="a">${E(a)}</td><td class="t">${a ? ":" : ""}</td><td>${E(b)}</td></tr>`).join("")}</table></section>`; };
+      <div class="identitas"><div class="lbl">NAMA SANTRI</div><div class="kotak besar">${B(s.nama)}</div>
+      <div class="lbl">NIS / NISN</div><div class="kotak">${E(s.nis || "-")} / ${E(s.nisn || "-")}</div></div>
+      <footer class="kaki"><b>${B(p.yayasan)}</b><p>${E(p.alamat_yayasan)}</p></footer></div></section>`; };
+  const baris = (a, b, ikon) => `<tr><td class="a">${E(a)}</td><td class="t">${a ? ":" : ""}</td><td class="v">${ikon ? `<span class="ik">${ikon}</span>` : ""}${b}</td></tr>`;
+  const profil = (s) => { const j = _ridLabelJenjang(s, nk);
+    return `<section class="hal profil">${latar}<div class="isi">${judul(j, true)}<div class="garis"></div>
+      <table class="tb">${baris("Nama Satuan Pendidikan", `<b>${B(p.nama)}</b>`)}${baris("NPSN", E(p.npsn))}${baris("Status Akreditasi", E(p.akreditasi))}${baris("Alamat Satuan Pendidikan", E(p.alamat))}${baris("Telepon", E(p.telp || "-"))}
+      ${baris("Desa/Kelurahan", E(p.desa))}${baris("Kecamatan", E(p.kecamatan))}${baris("Kabupaten/Kota", E(p.kabupaten))}${baris("Provinsi", E(p.provinsi))}${baris("Kode Pos", E(p.kodepos))}
+      ${baris("Website", E(p.website || "-"), RID_IKON.web)}${baris("Email", E(p.email), RID_IKON.mail)}${baris("Media Sosial", E(p.instagram || "-"), RID_IKON.ig)}${baris("", E(p.facebook || "-"), RID_IKON.fb)}</table></div></section>`; };
   const identitas = (s) => {
     const v = (k) => _ridNilai(s, k), t = RID.tambah[s.id] || {};
     const ttl = [v("tempat_lahir"), _ridTgl(v("tanggal_lahir"))].filter(Boolean).join(", ");
     const anak = v("anak_ke") ? `${v("anak_ke")}${v("jml_saudara") ? ` dari ${v("jml_saudara")} bersaudara` : ""}` : "";
     const telp = [s.no_wa_ayah, s.no_wa_ibu].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" / ");
-    const R = [["1.", "Nama Peserta Didik", B(s.nama)], ["2.", "NIS / NISN", `${E(s.nis || "")} / ${E(s.nisn || "")}`], ["3.", "Tempat, Tanggal Lahir", E(ttl)], ["4.", "Jenis Kelamin", { L: "Laki-laki", P: "Perempuan" }[v("jk")] || ""], ["5.", "Agama", E(t.agama || "Islam")],
+    const R = [["1.", "Nama Peserta Didik", `<b>${B(s.nama)}</b>`], ["2.", "NIS / NISN", `${E(s.nis || "")} / ${E(s.nisn || "")}`], ["3.", "Tempat, Tanggal Lahir", E(ttl)], ["4.", "Jenis Kelamin", { L: "Laki-laki", P: "Perempuan" }[v("jk")] || ""], ["5.", "Agama", E(t.agama || "Islam")],
       ["6.", "Anak ke", E(anak)], ["7.", "Alamat Peserta Didik", E(v("alamat_asal"))], ["8.", "Sekolah Asal", E(v("sekolah_asal"))], ["9.", "Diterima di Lembaga Ini", null],
       ["", "a. Tingkatan/Kelas", E(_ridTingkatan(v("diterima_kelas"), nk))], ["", "b. Pada Tanggal", E(_ridTgl(v("tgl_diterima")))], ["10.", "Nama Orang Tua", null],
       ["", "a. Nama Ayah", E(v("nama_ayah"))], ["", "b. Nama Ibu", E(v("nama_ibu"))], ["", "c. Alamat Orang Tua", E(v("alamat_ortu"))], ["", "d. No. Telepon", E(telp)], ["11.", "Pekerjaan Orang Tua", null],
       ["", "a. Ayah", E(v("pekerjaan_ayah"))], ["", "b. Ibu", E(v("pekerjaan_ibu"))], ["12.", "Wali Peserta Didik", null],
       ["", "a. Nama Wali", E(v("nama_wali") || "-")], ["", "b. Alamat Wali", E(v("alamat_wali") || "-")], ["", "c. Pekerjaan Wali", E(v("pekerjaan_wali") || "-")]];
-    return `<section class="hal ident"><h2>IDENTITAS SANTRI</h2><table class="tb id">${R.map(([n, l, x]) => `<tr class="${x === null ? "grup" : ""}"><td class="n">${n}</td><td class="a ${n ? "" : "anak"}">${E(l)}</td><td class="t">${x === null ? "" : ":"}</td><td>${x ?? ""}</td></tr>`).join("")}</table>
-      <div class="ttd"><div class="foto">Pas Foto<br>3 × 4</div><div class="tt"><div>${E(tempat)}, ${tgl ? E(_ridTgl(tgl)) : "...................................."}</div><div>${E(p.jabatan_ttd)}</div><div class="ruang"></div><div class="nm">${E(ttd || "..........................................")}</div></div></div></section>`;
+    return `<section class="hal ident">${latar}<div class="isi"><h2>IDENTITAS SANTRI</h2><div class="garis"></div>
+      <table class="tb id">${R.map(([n, l, x]) => `<tr class="${x === null ? "grup" : ""} ${n ? "" : "sub"}"><td class="n">${n}</td><td class="a">${E(l)}</td><td class="t">${x === null ? "" : ":"}</td><td class="v">${x ?? ""}</td></tr>`).join("")}</table>
+      <div class="ttd"><div class="foto"><span>Pas Foto<br><b>3 × 4</b></span></div><div class="tt"><div>${E(tempat)}, ${tgl ? E(_ridTgl(tgl)) : "...................................."}</div><div>${E(p.jabatan_ttd)}</div><div class="ruang"></div><div class="nm">${E(ttd || "..........................................")}</div></div></div></div></section>`;
   };
   const halaman = daftar.map((s) => [hal.includes("1") ? sampul(s) : "", hal.includes("2") ? profil(s) : "", hal.includes("3") ? identitas(s) : ""].join("")).join("");
   const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Sampul & Identitas ${E(nk)}</title><style>
-@page{size:8.5in 13in;margin:0}*{box-sizing:border-box}html,body{margin:0;background:#e5e7eb;font-family:"Times New Roman",Times,serif;color:#1f2328;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.hal{width:8.5in;height:13in;margin:16px auto;background:#fff;position:relative;overflow:hidden;page-break-after:always;break-after:page;padding:.9in .95in .8in}
-.sampul .bingkai{position:absolute;inset:.45in;border:1.5pt solid #1F5A3D;outline:.6pt solid #1F5A3D;outline-offset:-6pt;padding:.75in .6in .55in;text-align:center;display:flex;flex-direction:column;align-items:center}
-.lap{font-size:44pt;font-weight:700;letter-spacing:6pt;color:#1B2A41}.lap.kecil{font-size:24pt;letter-spacing:4pt}
-.sub{font-size:16pt;font-weight:700;line-height:1.35;color:#1B2A41}.sub span{font-weight:700}
-.logo{width:2.55in;height:auto;margin:.7in 0 .75in}.lbl{font-size:13pt;font-weight:700;margin-top:6pt;letter-spacing:1pt}
-.kotak{margin:6pt 0 18pt;min-width:3.2in;padding:9pt 22pt;background:#E3EAE6;border:1pt solid #1F5A3D;font-size:16pt;font-weight:700;letter-spacing:.5pt}.kotak.besar{min-width:5in;font-size:19pt}
-.kaki{margin-top:auto;font-size:10.5pt;line-height:1.4}.kaki b{display:block;font-size:15pt;color:#1F5A3D;letter-spacing:.5pt;margin-bottom:3pt}.kaki p{margin:0;padding:0 .2in}
-.profil .judul{text-align:center;margin-top:.1in}.logo-kecil{display:block;width:1.15in;margin:.35in auto .4in}
-.tb{width:100%;border-collapse:collapse;font-size:12.5pt}.tb td{padding:6pt 4pt;vertical-align:top;line-height:1.35}.tb td.a{width:2.35in}.tb td.t{width:.22in;text-align:center}
-.profil .tb td{padding:8pt 4pt}
-.ident h2{text-align:center;font-size:15pt;letter-spacing:1.5pt;margin:0 0 .25in;color:#1B2A41}.ident h2::after{content:"";display:block;width:1.3in;height:2pt;background:#1F5A3D;margin:6pt auto 0}
-.hal.ident{padding-top:.7in;padding-bottom:.6in}.tb.id{font-size:12pt}.tb.id td{padding:4pt 4pt}.tb.id td.n{width:.42in}.tb.id td.a{width:2.45in}.tb.id td.anak{padding-left:.25in}.tb.id tr.grup td{padding-top:5pt}
-.ttd{display:flex;justify-content:space-between;align-items:flex-end;margin-top:.3in;padding:0 .15in}
-.foto{width:3cm;height:4cm;border:1pt dashed #5B6470;display:flex;align-items:center;justify-content:center;text-align:center;color:#8C9792;font-size:10pt;font-family:"Segoe UI",Arial,sans-serif}
-.tt{font-size:12.5pt;line-height:1.5;min-width:3in}.tt .ruang{height:.85in}.tt .nm{font-weight:700;text-decoration:underline}
+@page{size:8.5in 13in;margin:0}*{box-sizing:border-box}html,body{margin:0;background:#d9dfdc;color:#1F2328;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:Cambria,"Times New Roman",Georgia,serif}
+.hal{width:8.5in;height:13in;margin:18px auto;background:#fff;position:relative;overflow:hidden;page-break-after:always;break-after:page;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.latar{position:absolute;left:50%;top:54%;width:5.6in;transform:translate(-50%,-50%);opacity:.11;z-index:0;pointer-events:none}
+.isi{position:relative;z-index:1;padding:.85in .95in .7in;height:100%}
+.kop{text-align:center;color:#1B2A41}.lap{font-size:46pt;font-weight:700;letter-spacing:9pt;line-height:1.05;margin-left:9pt}
+.kop .sub{font-size:15.5pt;font-weight:700;line-height:1.4;letter-spacing:.3pt}.kop .sub span{font-weight:700}
+.kop.kecil .lap{font-size:26pt;letter-spacing:6pt;margin-left:6pt}.kop.kecil .sub{font-size:13.5pt;line-height:1.35}
+.garis{height:4.5pt;border-top:1.6pt solid #1F5A3D;border-bottom:.6pt solid #1F5A3D;margin:.22in 0 .3in}
+/* SAMPUL */
+.sampul .bingkai{position:absolute;inset:.5in;border:1.6pt solid #1F5A3D;padding:.85in .55in .5in;display:flex;flex-direction:column;align-items:center;text-align:center}
+.sampul .bingkai::before{content:"";position:absolute;inset:5pt;border:.6pt solid #1F5A3D;pointer-events:none}
+.sd{position:absolute;width:14pt;height:14pt;background:#1F5A3D;transform:rotate(45deg)}.sd.a{top:-7.5pt;left:-7.5pt}.sd.b{top:-7.5pt;right:-7.5pt}.sd.c{bottom:-7.5pt;left:-7.5pt}.sd.d{bottom:-7.5pt;right:-7.5pt}
+.sampul .logo{width:2.7in;height:auto;margin:.75in 0 .7in}
+.identitas{display:flex;flex-direction:column;align-items:center;width:100%}
+.lbl{font-size:12.5pt;font-weight:700;letter-spacing:2.5pt;color:#1B2A41;margin-bottom:6pt}
+.kotak{min-width:3.3in;padding:10pt 26pt;background:#E3EAE6;border:1pt solid #1F5A3D;border-left:5pt solid #1F5A3D;font-size:16pt;font-weight:700;letter-spacing:1pt;color:#1B2A41;margin-bottom:20pt}
+.kotak.besar{min-width:5.1in;font-size:19pt}
+.kaki{margin-top:auto;width:100%;border-top:1.2pt solid #1F5A3D;padding-top:9pt}.kaki b{display:block;font-size:15.5pt;color:#1F5A3D;letter-spacing:1pt;margin-bottom:4pt}.kaki p{margin:0 auto;font-size:10.5pt;line-height:1.45;color:#3a434d;max-width:6in}
+/* TABEL */
+.tb{width:100%;border-collapse:collapse;font-size:12.5pt}.tb td{padding:7.5pt 4pt;vertical-align:top;line-height:1.38;border-bottom:.6pt dotted #b7c2bc}
+.profil .tb{font-size:13pt}.profil .tb td{padding:10.5pt 4pt}.tb td.a{width:2.45in;color:#1B2A41}.tb td.t{width:.24in;text-align:center}.tb td.v .ik{display:inline-block;vertical-align:-2pt;margin-right:6pt}.tb td.v .ik svg{display:block}
+.ident h2{text-align:center;font-size:19pt;letter-spacing:4pt;margin:0;color:#1B2A41}
+.ident .isi{padding-top:.7in}.ident .garis{margin:.16in auto .22in;width:2.2in}
+.tb.id{font-size:12pt}.tb.id td{padding:3.5pt 4pt}.tb.id td.n{width:.42in;font-weight:700;color:#1F5A3D}.tb.id td.a{width:2.4in}
+.tb.id tr.sub td.a{padding-left:.22in}.tb.id tr.grup td{font-weight:700;color:#1B2A41;border-bottom:none;padding-top:7pt}.tb.id tr.grup td.a{color:#1F5A3D}
+.ttd{display:flex;justify-content:space-between;align-items:flex-end;margin-top:.28in;padding:0 .2in}
+.foto{width:3cm;height:4cm;border:1.2pt dashed #5B6470;display:flex;align-items:center;justify-content:center;text-align:center;color:#8C9792;font-size:10pt;background:rgba(255,255,255,.7)}.foto b{font-size:13pt}
+.tt{font-size:12.5pt;line-height:1.55;min-width:3.1in}.tt .ruang{height:.9in}.tt .nm{font-weight:700;text-decoration:underline}
 .alat{position:sticky;top:0;z-index:9;background:#1F5A3D;color:#fff;padding:10px 16px;font:600 14px "Segoe UI",Arial,sans-serif;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.alat button{font:700 14px "Segoe UI",Arial;padding:8px 16px;border-radius:8px;border:0;cursor:pointer;background:#fff;color:#1F5A3D}.alat small{opacity:.85;font-weight:400}
-@media print{html,body{background:#fff}.alat{display:none}.hal{margin:0}}
-</style></head><body><div class="alat"><button onclick="print()">🖨️ Cetak / Simpan PDF</button><span>${E(nk)} · ${daftar.length} santri</span><small>Di jendela cetak pilih ukuran kertas <b>F4 / Folio (8,5 × 13 in)</b>, skala 100%, margin "Tidak ada".</small></div>${halaman}</body></html>`;
+@media print{html,body{background:#fff}.alat{display:none}.hal{margin:0;box-shadow:none}}
+</style></head><body><div class="alat"><button onclick="print()">🖨️ Cetak / Simpan PDF</button><span>${E(nk)} · ${daftar.length} santri</span><small>Di jendela cetak pilih kertas <b>F4 / Folio (8,5 × 13 in)</b>, skala 100%, margin "Tidak ada", centang "Grafis latar belakang".</small></div>${halaman}</body></html>`;
   const w = window.open("", "_blank"); if (!w) { toast("Jendela baru diblokir browser — izinkan pop-up", "err"); return; }
   w.document.open(); w.document.write(html); w.document.close();
 }
@@ -305,8 +342,8 @@ async function _ridSegarkanPita() {
 .rid-riw{margin-top:12px}.rid-riw summary{cursor:pointer;font-weight:700;font-size:13px}.rid-kl{font-size:12px;line-height:1.6;max-height:180px;overflow:auto}
 .rid-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 12px}.rid-form label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700}.rid-form label i{font-style:normal;font-weight:600;color:#b45309;font-size:10.5px}
 .rid-form label.kosong .input{background:#fef9c3;border-color:#facc15}.rid-form .lebar{grid-column:1/-1}
-.rid-hal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.rid-hal div{border:1.5px solid var(--border-soft,#e2e8f0);border-radius:14px;padding:10px}.rid-hal i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1F5A3D;color:#fff;font-size:12px;font-weight:800;margin-right:6px}.rid-hal small{display:block;font-size:11px;color:var(--text-secondary);margin-top:4px}
+.rid-hal{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.rid-hal>div{border:1.5px solid var(--border-soft,#e2e8f0);border-radius:16px;padding:10px;text-align:center;background:var(--card-bg,#fff)}.rid-hal b{display:block;font-size:13px;margin-top:8px}.rid-hal small{display:block;font-size:11px;color:var(--text-secondary);margin-top:2px}
 .rid-pita{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0 0;padding:9px 12px;border-radius:12px;background:#fffbeb;border:1.5px solid #fcd34d;font-size:12.5px;color:#78350f}.rid-pita button{border:0;border-radius:99px;padding:6px 12px;font-weight:800;background:#b45309;color:#fff;cursor:pointer}
-@media(max-width:640px){.rid-s{grid-template-columns:1fr}.rid-hal{grid-template-columns:1fr}}`;
+.rid-hero.biru{display:flex;align-items:center;justify-content:space-between;gap:12px}.rid-cincin{width:78px;height:78px;border-radius:50%;flex:none;display:grid;place-content:center;text-align:center;background:conic-gradient(#a7f3d0 calc(var(--p)*1%),rgba(255,255,255,.2) 0);position:relative}.rid-cincin::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#174a6b}.rid-cincin b,.rid-cincin small{position:relative;color:#fff}.rid-cincin b{font-size:17px}.rid-cincin small{font-size:9.5px;opacity:.85}.rid-mini{width:56px;height:78px;margin:0 auto;border-radius:4px;background:#fff;border:1px solid #cbd5e1;box-shadow:0 3px 8px rgba(15,23,42,.1);position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px}.rid-mini.sampul{outline:1.5px solid #1F5A3D;outline-offset:-5px}.rid-mini i{width:22px;height:22px;border-radius:50%;background:radial-gradient(#facc15 45%,#dc2626 47%,#dc2626 60%,transparent 62%);margin:6px 0 4px}.rid-mini s{display:block;height:3px;width:100%;background:#cbd5e1;border-radius:2px}.rid-mini u{display:block;height:7px;width:80%;background:#E3EAE6;border:1px solid #1F5A3D}.rid-mini.profil::after,.rid-mini.ident::after{content:"";position:absolute;left:50%;top:55%;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#facc15 45%,#dc2626 47%,#dc2626 60%,transparent 62%);opacity:.18}.rid-mini.ident u{margin-top:auto;width:12px;height:16px;border:1px dashed #64748b;background:none;align-self:flex-start}.rid-panel{border:1.5px solid var(--border-soft,#e2e8f0);border-radius:16px;padding:12px 14px;margin-bottom:10px;background:var(--card-bg,#fff)}.rid-panel-j{font-weight:800;font-size:13.5px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.rid-panel-j small{font-weight:600;font-size:11.5px;color:var(--text-secondary)}.rid-cigrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.rid-ci{display:flex;flex-wrap:wrap;align-items:center;gap:6px;text-align:left;border:1.5px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:7px 10px;cursor:pointer;font:inherit}.rid-ci b{font-size:15px;color:#b45309;min-width:20px}.rid-ci span{font-size:12px;font-weight:700;flex:1}.rid-ci.w{border-color:#fca5a5;background:#fef2f2}.rid-ci.w b{color:#b91c1c}.rid-ci em{display:none;flex-basis:100%;font-style:normal;font-size:11px;line-height:1.5;color:var(--text-secondary)}.rid-ci.buka{grid-column:1/-1}.rid-ci.buka em{display:block}.rid-kaki{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:-1px;background:var(--card-bg,#fff);padding:10px 0 2px}@media(max-width:640px){.rid-hero.biru{flex-direction:column;align-items:flex-start}.rid-s{grid-template-columns:1fr}.rid-hal{grid-template-columns:1fr}}`;
   document.head.appendChild(st);
 })();
