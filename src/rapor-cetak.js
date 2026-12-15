@@ -201,6 +201,8 @@ async function _rcKonteks(kelasId, semester, tahun) {
   await ensureLookups(); await _rcAmbilArab(true);
   const kelas = LOOKUP.kelas.find((k) => k.id === kelasId) || {};
   const siswa = await apiGetSiswaByKelas(kelasId), ids = siswa.map((s) => s.id);
+  // NISN & alamat ikut diambil (apiGetSiswaByKelas hanya id, nama, nis)
+  if (ids.length) { const r = await supaSemua.from("siswa").select("id,nisn,alamat_asal,tempat_lahir,tanggal_lahir").in("id", ids); (r.data || []).forEach((x) => Object.assign(siswa.find((y) => y.id === x.id) || {}, x)); }
   const { dari, sampai } = _rentangSemesterTahunAjaran(semester, tahun);
   const [pengaturan, nilai, ekskul, catatan, hadir] = await Promise.all([
     apiGetPengaturanRapor(),
@@ -261,7 +263,27 @@ function _rcIsiPkbm(semester) {
       if (t === "{{K_TINGGAL}}") { _rcT(r)[0].textContent = "Tinggal"; _rcCoret(r, !d.tinggal); }
     });
     _rcIsi(wadah, d.peta);
+    _rcRapikanTtd(wadah);
   };
+}
+// Blok tanda tangan: kolom wali kelas dilebarkan (tanggal tidak terpotong), tanpa garis tabel,
+// "Mengetahui" sejajar tanggal dan "Kepala PKBM" sejajar "Wali Kelas" — seperti rapor asli sekolah.
+function _rcRapikanTtd(wadah) {
+  const tbl = _rcArr(wadah.getElementsByTagNameNS(RC_W, "tbl")).find((t) => /Mengetahui/.test(_rcTeks(t)) && /Wali Kelas/.test(_rcTeks(t))); if (!tbl) return;
+  const doc = tbl.ownerDocument, el = (n) => doc.createElementNS(RC_W, "w:" + n), lebar = [2200, 2934, 4500];
+  _rcArr(tbl.getElementsByTagNameNS(RC_W, "tblGrid")).forEach((gr) => _rcAnak(gr, "gridCol").forEach((c, i) => c.setAttributeNS(RC_W, "w:w", String(lebar[i] || 2000))));
+  const tblPr = _rcAnak(tbl, "tblPr")[0];
+  if (tblPr) { _rcAnak(tblPr, "tblBorders").forEach((b) => tblPr.removeChild(b)); const b = el("tblBorders"); ["top", "left", "bottom", "right", "insideH", "insideV"].forEach((k) => { const x = el(k); x.setAttributeNS(RC_W, "w:val", "nil"); b.appendChild(x); }); const sesudah = _rcArr(tblPr.childNodes).find((n) => n.nodeType === 1 && /^(shd|tblLayout|tblCellMar|tblLook|tblCaption|tblDescription)$/.test(n.localName)); tblPr.insertBefore(b, sesudah || null); }
+  _rcAnak(tbl, "tr").forEach((tr) => _rcAnak(tr, "tc").forEach((tc, i) => {
+    let pr = _rcAnak(tc, "tcPr")[0]; if (!pr) { pr = el("tcPr"); tc.insertBefore(pr, tc.firstChild); }
+    _rcAnak(pr, "tcW").forEach((w) => pr.removeChild(w)); _rcAnak(pr, "tcBorders").forEach((w) => pr.removeChild(w));
+    const w = el("tcW"); w.setAttributeNS(RC_W, "w:w", String(lebar[i] || 2000)); w.setAttributeNS(RC_W, "w:type", "dxa"); pr.insertBefore(w, pr.firstChild);
+  }));
+  const [tr1] = _rcAnak(tbl, "tr"); if (!tr1) return;
+  const c3 = _rcAnak(tr1, "tc")[2];
+  // kolom wali kelas: baris kosong dulu → tanggal sejajar "Mengetahui", "Wali Kelas" sejajar "Kepala PKBM"
+  const p3 = c3 && _rcAnak(c3, "p")[0], r3 = p3 && _rcAnak(p3, "r")[0], t3 = r3 && _rcAnak(r3, "t")[0];
+  if (t3) r3.insertBefore(el("br"), t3);
 }
 
 function _rcDataDiniyyah(k, s, peringkat) {
