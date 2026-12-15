@@ -11166,7 +11166,7 @@ async function renderRaporUmum() {
     // (B = Kelas 7-9, C = Kelas 10-12) yang dicentang di Kurikulum, supaya rapor Paket B dan Paket C
     // tidak tercampur mata pelajarannya.
     const paketSiswa = paketDariNamaKelas(siswa.kelas?.nama_kelas); // "B" | "C" | null
-    const cocokPaket = (m) => !paketSiswa || (paketSiswa === "B" ? m.paket_b : m.paket_c);
+    const cocokPaket = (m) => (!paketSiswa || (paketSiswa === "B" ? m.paket_b : m.paket_c)) && (typeof mapelBerlakuDiKelas !== "function" || mapelBerlakuDiKelas(m, siswa.kelas?.nama_kelas));
     const cariNilai = (mapelId) => nilai.find((n) => n.mapel_id === mapelId) || null;
     // Mapel Diniyyah yang punya "Alias di Rapor Umum" terisi (diatur lewat menu Kurikulum) ikut
     // tampil di Rapor Umum, TAPI pakai nama alias-nya dan nilai yang SAMA dengan nilai Diniyyah-nya
@@ -16504,5 +16504,6 @@ async function handleImportSiswa(evt) {
 <script src="src/bosp-rkas-real.js?v=2"></script>
 <script src="src/akun-data.js?v=1"></script>
 <script src="src/mapel-gabungan.js?v=1"></script>
+<script src="src/kurikulum-tingkat.js?v=3"></script>
 </body>
 </html>
