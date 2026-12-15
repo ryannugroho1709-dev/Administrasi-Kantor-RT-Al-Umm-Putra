@@ -9,6 +9,13 @@
 const RWX = { tab: 0, arah: 0, simpanT: {} };
 const _rwxE = (s) => escapeHtml(String(s ?? ""));
 const _rwxPutri = (s) => /^p/i.test(String(s?.jenis_kelamin || s?.jk || "")) || (typeof RUANG_AKTIF !== "undefined" && /putri/i.test(String(RUANG_AKTIF?.nama || RUANG_AKTIF || "")));
+// Nama panggilan di strip santri: lewati nama depan umum (Muhammad, Ahmad, Abdul, M., …);
+// bila masih kembar di kelas, tambah huruf awal kata berikutnya ("Fadhil N.")
+const _RWX_DEPAN = /^(muhammad|muhamad|mohammad|mohamad|mohammed|muhammed|moh|mohd|muh|mhd|md|m|ahmad|achmad|ahmed|abdul|abd|al|nur|siti|sitti)\.?$/i;
+function _rwxPanggilan(daftar) {
+  const dasar = daftar.map((x) => { const k = String(x.nama || "").trim().split(/\s+/).filter(Boolean); let i = 0; while (i < k.length - 1 && _RWX_DEPAN.test(k[i])) i++; return { inti: k[i] || "", sisa: k.slice(i + 1) }; });
+  return dasar.map((x) => { const kembar = dasar.filter((y) => y.inti.toLowerCase() === x.inti.toLowerCase()).length > 1; return kembar && x.sisa[0] ? `${x.inti} ${x.sisa[0][0].toUpperCase()}.` : x.inti; });
+}
 const _rwxAv = (n) => { const h = [...String(n)].reduce((q, c) => q + c.charCodeAt(0), 0) % 360, i = String(n).trim().split(/\s+/).slice(0, 2).map((x) => x[0] || "").join("").toUpperCase(); return { h, i }; };
 
 // ── Nilai santri sesuai Susunan Rapor (dipakai tab Nilai & catatan otomatis) ──
@@ -140,8 +147,9 @@ _rwkGambar = function () {
   const panels = [panelNilai, panelEkskul, panelCatatan, ...(genap ? [panelKeputusan] : [])];
 
   const cincin = (l) => `conic-gradient(${l === 4 ? "#10B981" : l >= 2 ? "#F59E0B" : "#EF4444"} ${l * 25}%,rgba(148,163,184,.25) 0)`;
+  const panggil = _rwxPanggilan(siswaList);
   const strip = siswaList.map((x, i) => { const a = _rwxAv(x.nama), l = stSemua[i].lengkap;
-    return `<button type="button" class="rwx-s ${i === RWK.idx ? "on" : ""}" onclick="rwxKeSantri(${i})" title="${e(x.nama)} — ${l}/4"><span class="rwx-s-cin" style="background:${cincin(l)}"><span class="rwx-s-av" style="--h:${a.h}">${e(a.i)}</span></span><small>${e(String(x.nama).trim().split(/\s+/)[0])}</small></button>`; }).join("");
+    return `<button type="button" class="rwx-s ${i === RWK.idx ? "on" : ""}" onclick="rwxKeSantri(${i})" title="${e(x.nama)} — ${l}/4"><span class="rwx-s-cin" style="background:${cincin(l)}"><span class="rwx-s-av" style="--h:${a.h}">${e(a.i)}</span></span><small>${e(panggil[i])}</small></button>`; }).join("");
   const a = _rwxAv(s.nama), cek = (ok, l) => `<span class="rwx-cek ${ok ? "ok" : ""}">${ok ? "✓" : "○"} ${l}</span>`;
 
   target.innerHTML = `<div class="rwk rwx">
@@ -280,8 +288,9 @@ async function rwxOtomatisKosong() {
 .rwx-grup button.utama{background:linear-gradient(135deg,#22D3EE,#06B6D4);color:#083344;box-shadow:0 6px 16px -6px rgba(6,182,212,.9)}
 .rwx-grup button.utama-isi{background:linear-gradient(135deg,#FBBF24,#F59E0B);color:#451A03;box-shadow:0 6px 16px -6px rgba(245,158,11,.9)}
 .rwx-strip{display:flex;gap:6px;overflow-x:auto;padding:6px 4px 10px;margin-bottom:6px;scroll-snap-type:x proximity;scrollbar-width:thin}
-.rwx-s{flex:none;scroll-snap-align:center;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;width:62px;padding:4px 0;border-radius:14px;transition:.2s;font:inherit;color:inherit}
-.rwx-s small{font-size:10.5px;font-weight:700;color:var(--text-secondary);max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rwx-s{flex:none;scroll-snap-align:center;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;width:68px;padding:4px 0;border-radius:14px;transition:.2s;font:inherit;color:inherit}
+.rwx-s small{font-size:10.5px;font-weight:700;color:var(--text-secondary);max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(min-width:900px){.rwx-strip{gap:14px;padding:8px 8px 12px}.rwx-s{width:80px}.rwx-s small{max-width:78px;font-size:11.5px}}
 .rwx-s-cin{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;transition:.2s}
 .rwx-s-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12.5px;background:linear-gradient(135deg,hsl(var(--h),65%,55%),hsl(calc(var(--h) + 40),70%,38%));border:2px solid var(--surface,#fff)}
 .rwx-s:hover .rwx-s-cin{transform:translateY(-2px)}.rwx-s.on{background:color-mix(in srgb,var(--u) 10%,transparent)}.rwx-s.on .rwx-s-cin{transform:scale(1.12);box-shadow:0 8px 18px -8px var(--u)}.rwx-s.on small{color:var(--u)}

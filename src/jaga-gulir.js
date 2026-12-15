@@ -28,8 +28,10 @@
   }, true);
   // ubah isian (centang, pilihan, saklar) yang langsung menyimpan juga dijaga
   document.addEventListener("change", (e) => { if (!e.target.matches || !e.target.matches("input,select,textarea")) return; const d = catat(); if (!d.length) return; jaga = { d, sampai: Date.now() + 5000, hal: document.querySelector(".page.show")?.id || "" }; awasi(); }, true);
-  ["wheel", "touchmove", "keydown"].forEach((ev) => document.addEventListener(ev, (e) => { if (ev === "keydown" && !/^(Arrow|Page|Home|End| )/.test(e.key)) return; if (!(e.target.closest && e.target.closest("#modal-overlay"))) { jaga = null; } }, { passive: true, capture: true }));
-  document.addEventListener("pointerdown", (e) => { if (jaga && !(e.target.closest && e.target.closest("button,a,.btn,[onclick],#modal-overlay,input,select,textarea,label"))) jaga = null; }, true); // tarik batang gulir = pengguna menggulir sendiri
+  // pengguna menggulir sendiri (roda tetikus, sentuh, tombol panah) → berhenti menjaga, TERMASUK di dalam kartu/jendela
+  // (dulu di dalam jendela tidak dibatalkan sehingga jendela terkunci 5 detik setelah mengubah pilihan)
+  ["wheel", "touchmove", "keydown"].forEach((ev) => document.addEventListener(ev, (e) => { if (ev === "keydown" && (!/^(Arrow|Page|Home|End| )/.test(e.key) || (e.target.matches && e.target.matches("input,textarea,select")))) return; jaga = null; }, { passive: true, capture: true }));
+  document.addEventListener("pointerdown", (e) => { if (jaga && !(e.target.closest && e.target.closest("button,a,.btn,[onclick],input,select,textarea,label"))) jaga = null; }, true); // tarik batang gulir = pengguna menggulir sendiri
   let jalan = false;
   function awasi() {
     if (jalan) return; jalan = true;

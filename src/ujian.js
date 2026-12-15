@@ -228,13 +228,13 @@ async function ujMuat() {
     if (STATE.guruId && !isAdmin() && !UJ.ajarSaya) UJ.ajarSaya = await supa.from("jadwal_pelajaran").select("mapel_id,kelas_id").eq("guru_id", STATE.guruId).eq("aktif", true).then(unwrap).catch(() => []);
     const [bank, sesi] = await Promise.all([
       supa.from("ujian_bank").select("id,kode,mapel_id,tingkat,bab,judul,soal,skor_maksimal,updated_at,dibuat_oleh").order("tingkat").order("bab"),
-      supa.from("ujian_sesi").select("*").order("created_at", { ascending: false }).limit(_ujLihatSemua() ? 60 : 400),
+      supa.from("ujian_sesi").select("*").order("created_at", { ascending: false }).limit(600),
     ]);
     if (bank.error) throw bank.error;
     if (sesi.error) throw sesi.error;
     UJ.bankSemua = bank.data || [];
     UJ.bank = UJ.bankSemua.filter(_ujLihatBank);
-    UJ.sesi = (sesi.data || []).filter(_ujLihatSesi).slice(0, 60);
+    UJ.sesi = (sesi.data || []).filter(_ujLihatSesi);
     ujMuatUbah();
   } catch (e) {
     const m = `<div style="padding:14px;color:var(--danger,#c0392b);font-size:13px">⚠️ ${escapeHtml(_ujPesan(e))}</div>`;
