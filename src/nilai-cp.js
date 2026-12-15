@@ -435,31 +435,3 @@ async function _ncPitaSemester() {
   const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
 })();
 
-// ── CP RINGKAS (Des 2026): maks. 3 materi, tiap materi dipendekkan, kalimat singkat — supaya rapor tidak terlalu panjang ──
-function _ncPendek(s) {
-  let t = String(s || "").replace(/\s*\(.*?\)\s*/g, " ").split(/\s*[,;:]\s*|\s+[-–]\s+/)[0].replace(/\s+/g, " ").trim();
-  const k = t.split(" "); if (k.length > 6) t = k.slice(0, 6).join(" ");
-  return t;
-}
-function _ncPilih3(tema) {
-  const unik = [...new Map(tema.map(_ncPendek).filter((x) => x.length >= 3).map((x) => [x.toLowerCase(), x])).values()];
-  if (unik.length <= 3) return unik;
-  const step = (unik.length - 1) / 2; return [0, 1, 2].map((i) => unik[Math.round(i * step)]);
-}
-const _ncDaftar2 = (a) => (a.length <= 1 ? a[0] || "" : a.length === 2 ? a[0] + " dan " + a[1] : a.slice(0, -1).join(", ") + ", dan " + a[a.length - 1]);
-const _ncKecil = (s) => (/^[A-Z][a-z]/.test(s) && !/^(Al|Bab|Dars|Surah|Surat|Pancasila|Indonesia|Allah|Nabi|Rasul)/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
-_ncSusun = function (tema) { return _ncSusunJenis(tema, "paham"); };
-_ncSusunJenis = function (tema, jenis) {
-  const t = _ncPilih3(tema).map(_ncKecil);
-  if (!t.length) return { sb: "", b: "", c: "" };
-  const kerja = jenis === "praktik" ? ["Sangat terampil mempraktikkan", "Terampil mempraktikkan", "Mulai mampu mempraktikkan"]
-    : jenis === "campuran" ? ["Sangat baik memahami dan mempraktikkan", "Baik memahami dan mempraktikkan", "Cukup memahami"]
-    : ["Sangat baik memahami", "Baik memahami", "Cukup memahami"];
-  const sisa = jenis === "praktik" ? "perlu lebih banyak berlatih" : "perlu penguatan";
-  if (t.length === 1) return { sb: `${kerja[0]} ${t[0]}.`, b: `${kerja[1]} ${t[0]}; ${sisa} agar lebih mahir.`, c: `${kerja[2]} ${t[0]}; perlu bimbingan lebih lanjut.` };
-  return {
-    sb: `${kerja[0]} ${_ncDaftar2(t)}.`,
-    b: `${kerja[1]} ${_ncDaftar2(t.slice(0, -1))}; ${sisa} pada ${t[t.length - 1]}.`,
-    c: `${kerja[2]} ${t[0]}; perlu bimbingan pada ${_ncDaftar2(t.slice(1))}.`,
-  };
-};

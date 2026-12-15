@@ -7980,7 +7980,9 @@ function _guruDenganJabatan(kode) {
 function _namaBendahara(p) { return (p.nama_bendahara || "").trim() || _guruDenganJabatan("bendahara")?.nama || "( _______________________ )"; }
 function _jabatanBendahara(p) { return (p.jabatan_bendahara || "").trim() || "Bendahara"; }
 // Kepala sekolah DARI JABATAN (data terbaru) didahulukan; isian manual "Nama Pejabat" hanya cadangan bila jabatan kosong
-function _namaPejabat(p) { return _guruDenganJabatan("kepala_sekolah")?.nama || (p?.nama_pejabat || "").trim() || ""; }
+// Nama Kepala PKBM: SATU sumber = Pengaturan "Nama Kepala PKBM" (dipakai jurnal, rapor, jadwal ujian, rekap);
+// cadangan: "Nama Pejabat" Pengaturan Rapor, lalu guru berjabatan kepala sekolah
+function _namaPejabat(p) { return (STATE?.pengaturan?.kepala_pkbm || "").trim() || (p?.nama_pejabat || "").trim() || _guruDenganJabatan("kepala_sekolah")?.nama || ""; }
 function _jabatanPejabat(p) { return (p?.jabatan_pejabat || "").trim() || (_guruDenganJabatan("kepala_sekolah") ? "Kepala Sekolah" : ""); }
 
 // KKM: bisa dibedakan per KELAS (Pengaturan Penilaian). Disimpan di pengaturan_sekolah.bobot_nilai.kkm_kelas
@@ -16493,7 +16495,7 @@ async function handleImportSiswa(evt) {
 <script src="src/kop-amplop.js?v=2"></script>
 <script src="src/jadwal-susun.js?v=1"></script>
 <script src="src/impor-data.js?v=3"></script>
-<script src="src/nilai-cp.js?v=4"></script>
+<script src="src/nilai-cp.js?v=5"></script>
 <script src="src/cari-fitur.js?v=4"></script>
 <script src="src/sop-data.js?v=1"></script>
 <script src="src/sop.js?v=3"></script>
