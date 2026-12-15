@@ -1545,8 +1545,8 @@ async function apiAutoTutupPengajuanKadaluarsa() {
 async function apiTanggalTanpaKbm(dari, sampai) {
   const hasil = new Set(); if (!dari || !sampai) return hasil;
   try {
-    const rows = unwrap(await supa.from("kaldik_item").select("judul,jenis,keterangan,tanggal_mulai,tanggal_selesai").lte("tanggal_mulai", sampai)
-      .or(`tanggal_selesai.gte.${dari},and(tanggal_selesai.is.null,tanggal_mulai.gte.${dari})`));
+    // semua item (bukan hanya yang beririsan) — masa setelah UAS dihitung dari tanggal UAS & awal KBM berikutnya
+    const rows = unwrap(await supa.from("kaldik_item").select("judul,jenis,keterangan,tanggal_mulai,tanggal_selesai"));
     const daftar = typeof _kaldikTanpaKbm === "function" ? _kaldikTanpaKbm(rows) : rows.filter((k) => k.jenis === "libur");
     daftar.forEach((k) => { const d = new Date(k.tanggal_mulai + "T00:00:00"), akhir = new Date((k.tanggal_selesai || k.tanggal_mulai) + "T00:00:00"); for (; d <= akhir; d.setDate(d.getDate() + 1)) hasil.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`); });
   } catch (e) { console.warn("Kaldik tanpa KBM:", e); }
@@ -1863,6 +1863,12 @@ async function apiCekTanggalLiburKaldik(tanggal) {
     );
     const libur = rows.find((k) => k.jenis === "libur");
     if (libur) return { libur: true, judul: libur.judul };
+    // masa setelah UAS (semester selesai) — butuh seluruh Kaldik untuk tahu tanggal UAS & awal KBM berikutnya
+    if (typeof _kaldikPascaUas === "function") {
+      const semua = unwrap(await supa.from("kaldik_item").select("judul,jenis,keterangan,tanggal_mulai,tanggal_selesai"));
+      const pasca = _kaldikPascaUas(semua).find((k) => tanggal >= k.tanggal_mulai && tanggal <= k.tanggal_selesai);
+      if (pasca && !_kaldikTanpaKbm(rows).length) return { libur: true, judul: pasca.judul };
+    }
     const ujian = typeof _kaldikTanpaKbm === "function" ? _kaldikTanpaKbm(rows)[0] : null;
     return ujian ? { libur: true, ujian: true, judul: `${ujian.judul} — KBM libur; bila mengawas, gunakan Absen Mengawas` } : { libur: false };
   } catch (e) {

@@ -16,12 +16,34 @@ const _JU_JENIS = { uas: "Ujian Akhir Semester", uts: "Ujian Tengah Semester", t
 // ── KBM libur di hari ujian (dipakai modul absensi di index.html) ──
 // Item kaldik yang menghentikan KBM: libur + UJIAN (UAS/UTS/ujian/ujian tahfizh). Rapat, rihlah, dsb. tidak.
 function _kaldikTanpaKbm(items) {
-  return (items || []).filter((k) => {
+  const dasar = (items || []).filter((k) => {
     if (k.jenis === "libur") return true;
     const kat = typeof _pgKategori === "function" ? _pgKategori(k) : (k.jenis === "ujian" ? "ujian" : "");
     return ["uas", "uts", "ujian", "tahfizh"].includes(kat);
   });
+  return [...dasar, ..._kaldikPascaUas(items)];
 }
+// Setelah UAS selesai, semester sudah berakhir: tidak ada KBM lagi (pembagian rapor, persiapan pulang, libur)
+// sampai KBM semester berikutnya dimulai. Rentang = sehari setelah UAS terakhir s/d sehari sebelum agenda
+// "Awal KBM ..." berikutnya di Kaldik; bila belum ada, s/d akhir libur semester; bila tidak ada juga, 3 pekan.
+const _KALDIK_AWAL_KBM = /awal kbm|mulai kbm|kbm (semester|perdana)|awal (pembelajaran|semester)|hari pertama (masuk|sekolah|belajar|kbm)|masuk sekolah|mulai (belajar|pembelajaran)/i;
+function _kaldikPascaUas(items) {
+  const geser = (iso, n) => { const d = new Date(iso + "T00:00:00"); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const semua = (items || []).filter((k) => k && k.tanggal_mulai), akhir = (k) => k.tanggal_selesai || k.tanggal_mulai;
+  const uas = semua.filter((k) => k.jenis !== "libur" && typeof _pgKategori === "function" && _pgKategori(k) === "uas");
+  const hasil = [];
+  uas.forEach((u) => {
+    const sel = akhir(u);
+    if (uas.some((v) => v !== u && v.tanggal_mulai <= geser(sel, 1) && akhir(v) > sel)) return; // UAS masih berlanjut (dipecah)
+    const awal = semua.filter((k) => k.tanggal_mulai > sel && _KALDIK_AWAL_KBM.test(k.judul || "")).sort((a, b) => a.tanggal_mulai.localeCompare(b.tanggal_mulai))[0];
+    let s2;
+    if (awal && awal.tanggal_mulai <= geser(sel, 75)) s2 = geser(awal.tanggal_mulai, -1);
+    else { const lb = semua.filter((k) => k.jenis === "libur" && k.tanggal_mulai > sel && k.tanggal_mulai <= geser(sel, 30)).sort((a, b) => a.tanggal_mulai.localeCompare(b.tanggal_mulai))[0]; s2 = lb ? akhir(lb) : geser(sel, 21); }
+    if (s2 > sel) hasil.push({ jenis: "libur", _pascaUas: true, judul: "Semester selesai (setelah UAS) — tidak ada KBM", tanggal_mulai: geser(sel, 1), tanggal_selesai: s2 });
+  });
+  return hasil;
+}
+window._kaldikPascaUas = _kaldikPascaUas;
 window._kaldikTanpaKbm = _kaldikTanpaKbm;
 
 // ── Jam sesi per hari: hari biasa = jam di Pengaturan sesi; Jumat & Sabtu boleh punya jam sendiri (j.jamHari) ──
