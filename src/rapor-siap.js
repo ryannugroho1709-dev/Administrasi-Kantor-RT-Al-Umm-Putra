@@ -20,18 +20,20 @@ async function bukaKesiapanCetak() {
 async function _rspKelas(k) {
   const d = await _pnlMuatKelas(k.id, RSP.semester, RSP.tahun); if (!d) return null;
   const ids = d.siswa.map((s) => s.id);
-  const [cat, eks] = ids.length ? await Promise.all([apiGetCatatanKelas(ids, RSP.semester, RSP.tahun).catch(() => []), apiGetEkstrakurikulerKelas(ids, RSP.semester, RSP.tahun).catch(() => [])]) : [[], []];
+  const [cat, eks, dat] = ids.length ? await Promise.all([apiGetCatatanKelas(ids, RSP.semester, RSP.tahun).catch(() => []), apiGetEkstrakurikulerKelas(ids, RSP.semester, RSP.tahun).catch(() => []), supaSemua.from("siswa").select("id,nisn,alamat_asal").in("id", ids).then((r) => r.data || [], () => [])]) : [[], [], []];
   const n = d.siswa.length;
   const kurang = (f) => d.siswa.filter((s) => !f(s));
   const catBelum = kurang((s) => (cat.find((c) => c.siswa_id === s.id)?.catatan_wali_kelas || "").trim());
   const arBelum = kurang((s) => (cat.find((c) => c.siswa_id === s.id)?.catatan_wali_kelas_ar || "").trim());
   const eksBelum = kurang((s) => eks.some((x) => x.siswa_id === s.id));
+  const datKurang = d.siswa.map((s) => { const x = dat.find((y) => y.id === s.id) || {}; const k = [!String(x.nisn || "").trim() && "NISN", !String(x.alamat_asal || "").trim() && "Alamat"].filter(Boolean); return k.length ? `${s.nama} (${k.join(", ")})` : null; }).filter(Boolean);
   const totNilai = d.mapel.length * n, okNilai = d.mapel.reduce((t, m) => t + m.lengkap, 0);
   const bagian = [
     { k: "Nilai", ok: okNilai, tot: totNilai, ket: d.mapel.filter((m) => m.lengkap < n).map((m) => `${m.nama} (${n - m.lengkap} santri)`) },
     { k: "Catatan", ok: n - catBelum.length, tot: n, ket: catBelum.map((s) => s.nama) },
     { k: "Catatan Arab", ok: n - arBelum.length, tot: n, ket: arBelum.map((s) => s.nama) },
     { k: "Ekskul", ok: n - eksBelum.length, tot: n, ket: eksBelum.map((s) => s.nama) },
+    { k: "Data Santri", ok: n - datKurang.length, tot: n, ket: datKurang },
   ];
   const persen = (b) => (b.tot ? Math.floor((b.ok / b.tot) * 100) : 100);
   bagian.forEach((b) => (b.p = persen(b)));
@@ -56,13 +58,13 @@ function _rspGambar() {
   };
   el.innerHTML = `<div class="rsp-hero"><span>🖨️ Khusus Admin &amp; Kepala</span><h3>Kesiapan Cetak Rapor</h3><p>Semester ${e(RSP.semester)} ${e(RSP.tahun)} · <b>${siap} dari ${D.length} kelas</b> siap dicetak</p>
       <div class="rsp-ring-besar"><i style="width:${D.length ? (siap / D.length) * 100 : 0}%"></i></div></div>
-    <p class="rsp-ket">Siap cetak = <b>100%</b> pada keempat bagian: Nilai semua mapel di Susunan Rapor (sesuai Pola Penilaian), Catatan Wali Kelas, Catatan Arab, dan Ekskul untuk setiap santri.</p>
+    <p class="rsp-ket">Siap cetak = <b>100%</b> pada kelima bagian: Nilai semua mapel di Susunan Rapor (sesuai Pola Penilaian), Catatan Wali Kelas, Catatan Arab, Ekskul, dan Data Santri (NISN &amp; Alamat) untuk setiap santri.</p>
     <div class="rsp-grid">${D.map(kartu).join("") || `<p>Tidak ada kelas.</p>`}</div>
     <div class="rsp-kaki"><button class="btn btn-outline btn-sm" onclick="bukaKesiapanCetak()">🔄 Periksa Ulang</button>${D.some((x) => !x.siap && !x.galat) ? `<button class="btn btn-outline btn-sm" onclick="_rspSalinSemua()">📋 Salin Ringkasan Semua Kelas</button>` : ""}</div>`;
 }
 function _rspPesan(x) {
   const L = x.bagian.filter((b) => b.p < 100).map((b) => `- ${b.k} (${b.p}%): ${b.ket.slice(0, 10).join(", ")}${b.ket.length > 10 ? ` dan ${b.ket.length - 10} lainnya` : ""}`).join("\n");
-  const teks = `Assalamu'alaikum ${x.wali?.nama || "Ustadz/Ustadzah"},\n\nRapor *${x.kelas.nama_kelas}* semester ${RSP.semester} ${RSP.tahun} baru *${x.total}%* lengkap. Yang belum:\n${L}\n\nMohon dilengkapi di menu Fitur Rapor (Wali Kelas). Untuk nilai mapel, mohon diingatkan juga guru mapelnya. Jazakumullahu khairan.`;
+  const teks = `Assalamu'alaikum ${x.wali?.nama || "Ustadz/Ustadzah"},\n\nRapor *${x.kelas.nama_kelas}* semester ${RSP.semester} ${RSP.tahun} baru *${x.total}%* lengkap. Yang belum:\n${L}\n\nMohon dilengkapi di menu Fitur Rapor (Wali Kelas). Untuk nilai mapel, mohon diingatkan juga guru mapelnya. Untuk NISN/Alamat, ajukan lewat tombol Data Santri atau tanyakan ke wali santri. Jazakumullahu khairan.`;
   return typeof waAmanKomputer === "function" ? waAmanKomputer(teks) : teks;
 }
 function _rspWa(i) {

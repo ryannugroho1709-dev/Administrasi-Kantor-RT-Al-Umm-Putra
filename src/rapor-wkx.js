@@ -202,7 +202,7 @@ _rwkGambar = function () {
       <div class="rwx-aksi">
         <div class="rwx-grup"><em>Isi Data</em><button class="utama-isi" onclick="bukaNilaiTambahan('rw')">✍️ Nilai Tambahan Rapor</button><button onclick="bukaEkskulMassal('rw')">👥 Ekskul Banyak Santri</button><button onclick="rwxCatatanMassal()">📝 Catatan Banyak Santri</button>${bolehPantau ? `<button onclick="bukaKelengkapanNilai('rw')">📋 Pantau Kelengkapan</button>` : ""}</div>
         <div class="rwx-grup"><em>Pengaturan</em>${_rwkBolehAtur() ? `<button onclick="bukaPengaturanPenilaian()">⚖️ Bobot &amp; KKM</button><button onclick="bukaSusunanRapor(_rsPaket('${e(kelasObj?.nama_kelas || "")}'))">🧾 Susunan Rapor</button>` : ""}<button onclick="openPengaturanRapor()">📍 Tempat &amp; Tanggal</button></div>
-        <div class="rwx-grup"><em>Hasil</em><button onclick="bukaPeringkatKelas('rw')">🏆 Peringkat</button><button onclick="eksporRaporKelas()">📄 Ekspor Word</button><button class="utama" onclick="bukaCetakRapor('rw')">🖨️ Cetak Rapor</button></div>
+        <div class="rwx-grup"><em>Hasil</em><button onclick="bukaPeringkatKelas('rw')">🏆 Peringkat</button><button class="utama" onclick="bukaCetakRapor('rw')">🖨️ Cetak Rapor</button></div>
       </div>
     </div>
     <div class="rwx-strip" id="rwx-strip">${strip}</div>

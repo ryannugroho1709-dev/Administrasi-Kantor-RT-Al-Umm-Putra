@@ -11306,7 +11306,7 @@ async function renderRaporUmum() {
         </table>
       </div>
       <div class="no-print" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-accent" onclick="eksporRaporUmum()">📄 Ekspor Rapor (Format Sekolah)</button>
+        <button class="btn btn-accent" onclick="bukaCetakRapor('ru')">🖨️ Cetak Rapor</button>
         <button class="btn btn-outline" onclick="eksporRaporUmumExcel()" data-i18n="eksporExcel">Ekspor Excel</button>
       </div>`;
     target.innerHTML = html;
@@ -11412,7 +11412,7 @@ async function renderRaporDiniyyah() {
         ${_jabatanPejabat(pengaturan)}<br/><br/><br/>
         <b>${_namaPejabat(pengaturan)}</b>
       </div>
-      <button class="btn btn-accent no-print" style="margin-top:14px;" onclick="eksporRaporDiniyyah()">📄 Ekspor Rapor (Format Sekolah)</button>`;
+      <button class="btn btn-accent no-print" style="margin-top:14px;" onclick="bukaCetakRapor('rd')">🖨️ Cetak Rapor</button>`;
     target.innerHTML = html;
   } catch (e) { console.error(e); target.innerHTML = `<div class="card empty-state">Gagal memuat rapor.</div>`; }
 }
@@ -11460,7 +11460,7 @@ async function renderRaporWaliKelas() {
             ${htmlLogoSekolahEditable(36)}
             <b>${siswaList.length} siswa · Semester ${semester} ${tahun}</b>
           </div>
-          <button class="btn btn-outline" onclick="eksporRaporKelas()">📄 Ekspor Rapor Sekelas</button>
+          <button class="btn btn-outline" onclick="bukaCetakRapor('rw')">🖨️ Cetak Rapor</button>
         </div>
         <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div style="font-size:12.5px;"><span data-i18n="waliKelasLabel">Wali Kelas</span>: <b>${guruWaliKelas ? guruWaliKelas.nama : `<span style="color:var(--bad);">${t("belumAdaWaliKelas")}</span>`}</b></div>
@@ -16389,7 +16389,7 @@ async function handleImportSiswa(evt) {
 <script src="src/presentasi-absen.js?v=4"></script>
 <script src="src/modul-peta.js?v=1"></script>
 <script src="src/jurnal-ekspor.js?v=7"></script>
-<script src="src/rapor-wk.js?v=10"></script>
+<script src="src/rapor-wk.js?v=11"></script>
 <script src="src/pantau-nilai.js?v=3"></script>
 <script src="src/rapor-susunan.js?v=3"></script>
 <script src="src/ekskul-wk.js?v=4"></script>
@@ -16428,7 +16428,7 @@ async function handleImportSiswa(evt) {
 <script src="src/jurnal-mengawas.js?v=7"></script>
 <script src="src/absen-mengawas.js?v=10"></script>
 <script src="src/ilustrasi.js?v=4"></script>
-<script src="src/rapor-wkx.js?v=7"></script>
+<script src="src/rapor-wkx.js?v=8"></script>
 <script src="src/nilai-tambahan.js?v=2"></script>
 <script src="src/katrol-nilai.js?v=4"></script>
 <script src="src/ikon-wa.js?v=1"></script>
@@ -16506,7 +16506,8 @@ async function handleImportSiswa(evt) {
 <script src="src/bosp-rkas-real.js?v=2"></script>
 <script src="src/akun-data.js?v=1"></script>
 <script src="src/mapel-gabungan.js?v=1"></script>
-<script src="src/kurikulum-tingkat.js?v=3"></script>
-<script src="src/rapor-siap.js?v=2"></script>
+<script src="src/kurikulum-tingkat.js?v=4"></script>
+<script src="src/rapor-siap.js?v=3"></script>
+<script src="src/rapor-identitas.js?v=3"></script>
 </body>
 </html>

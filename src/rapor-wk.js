@@ -86,7 +86,7 @@ function _rwkGambar() {
         <button class="btn btn-sm rwk-b-emas" onclick="bukaNilaiTambahan('rw')">✍️ Nilai Tambahan Rapor</button>
         <button class="btn btn-sm rwk-b-ungu" onclick="bukaEkskulMassal('rw')">👥 Ekskul banyak santri</button>
         ${_rwkBolehAtur() ? `<button class="btn btn-sm rwk-b-emas" onclick="bukaPengaturanPenilaian()">⚖️ Bobot & KKM</button><button class="btn btn-sm rwk-b-emas" onclick="bukaSusunanRapor(_rsPaket(kelasObj?.nama_kelas))">🧾 Susunan Rapor</button>` : ""}
-        <button class="btn btn-sm rwk-b-hijau" onclick="eksporRaporKelas()">📄 Ekspor Word</button>
+        <button class="btn btn-sm rwk-b-hijau" onclick="bukaCetakRapor('rw')">🖨️ Cetak Rapor</button>
       </div>
     </div>
 

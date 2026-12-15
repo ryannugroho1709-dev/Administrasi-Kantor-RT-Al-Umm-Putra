@@ -6,6 +6,15 @@
 const KURT = { data: null };
 // Bawaan sekolah bila belum pernah diatur: sains (Biologi/Kimia/Fisika, IPA) TIDAK ada di Kelas 11–12 (Kelas 7–10 tetap)
 const KURT_BAWAAN = [[/^(biologi|kimia|fisika)$|biologi\s*\/\s*kimia|kimia\s*\/\s*fisika|biologi.*fisika|^ipa$|ilmu pengetahuan alam/i, ["11", "12"]]];
+// label baris rapor bertema sains (IPA, Biologi, Kimia, Fisika) — dibuang di tingkat yang tidak punya mapel sains
+const KURT_SAINS_LABEL = /^(ipa|ilmu pengetahuan alam|biologi|kimia|fisika)\b/i;
+function ktSainsDilarang(namaKelas) {
+  // tidak ada satu pun mapel sains yang berlaku di tingkat ini (aturan Kurikulum / bawaan 11–12)
+  const t = ktTingkat(namaKelas); if (!t) return false;
+  const sains = (LOOKUP.mapel || []).filter((m) => KURT_BAWAAN[0][0].test(String(m.nama_mapel || "").trim()));
+  if (!sains.length) return KURT_BAWAAN[0][1].includes(t);
+  return !sains.some((m) => { const a = ktAturan(m); return a ? a.includes(t) : !KURT_BAWAAN[0][1].includes(t); });
+}
 async function ktMuat(paksa) {
   if (KURT.data && !paksa) return KURT.data;
   try { KURT.data = (await _kvAmbil("kurikulum:tingkat", {})) || {}; } catch (e) { KURT.data = KURT.data || {}; }
@@ -35,8 +44,10 @@ function mapelBerlakuDiKelas(mapel, namaKelas) {
     const ctx = await asli.apply(this, arguments);
     const nk = kelas?.nama_kelas; if (!ctx || !nk) return ctx;
     ctx.baris = ctx.baris.flatMap((b) => {
-      const awal = b.src || []; if (!awal.length) return [b];
+      const awal = b.src || [];
+      if (!awal.filter((x) => x !== "manual").length) return KURT_SAINS_LABEL.test(String(b.nama || "")) && ktSainsDilarang(nk) ? [] : [b];
       const src = awal.filter((x) => x === "manual" || mapelBerlakuDiKelas(String(x).split("::")[0], nk));
+      if (!src.some((x) => x !== "manual") && KURT_SAINS_LABEL.test(String(b.nama || "")) && ktSainsDilarang(nk)) return [];
       return src.length ? [src.length === awal.length ? b : { ...b, src }] : [];
     });
     return ctx;
