@@ -10894,7 +10894,7 @@ Nilai mapel lain tidak berubah.`, { ikon: "📥", judul: "Pindahkan nilai lama",
 function _nlRekapSubHTML(mapelAktif, kelasAktif) {
   const subs = NILAI_STATE.subs || [], kkm = NILAI_STATE.kkm || 0;
   const baris = (NILAI_STATE.asli || []).map(({ siswa, nilai }, i) => {
-    const hs = nilai ? hitungNilaiAkhir({ ...nilai, mapel_id: mapelAktif?.id }) : null;
+    const hs = nilai ? hitungNilaiAkhir({ ...nilai, mapel_id: mapelAktif?.id, _asli: true }) : null;
     const per = (hs && hs.perSub) || {};
     const lama = nilai && !(hs && hs.gabungan) && hs && hs.nilaiAkhir > 0 ? hs.nilaiAkhir : null;
     const v = hs && hs.gabungan ? hs.nilaiAkhir : null;
@@ -16426,6 +16426,7 @@ async function handleImportSiswa(evt) {
 <script src="src/ilustrasi.js?v=4"></script>
 <script src="src/rapor-wkx.js?v=3"></script>
 <script src="src/nilai-tambahan.js?v=1"></script>
+<script src="src/katrol-nilai.js?v=2"></script>
 <script src="src/ikon-wa.js?v=1"></script>
 <script src="src/izin-mengawas.js?v=1"></script>
 <script src="src/pantau-mengawas.js?v=3"></script>
