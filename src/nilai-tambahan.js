@@ -124,7 +124,7 @@ function _ntrGambar() {
     <div class="ntx-badan">
       <div class="ntx-chips">${chips}</div>
       <div class="ntx-cepat">
-        <div class="ntx-cepat-h"><b>⚡ Isi Cepat — ${e(it.nama)}</b><small>${it.jenis === "manual" ? "Baris rapor diisi wali kelas" : "Mapel tanpa guru"} · nilai &amp; capaian bisa sama untuk semua, lalu ubah santri yang berbeda</small></div>
+        <div class="ntx-cepat-h"><button class="btn btn-sm btn-accent ntx-tempel" onclick="ntrTempel()" title="Salin nama & nilai dari Excel / WA lalu tempel">📋 Tempel dari Excel / WA</button><b>⚡ Isi Cepat — ${e(it.nama)}</b><small>${it.jenis === "manual" ? "Baris rapor diisi wali kelas" : "Mapel tanpa guru"} · nilai &amp; capaian bisa sama untuk semua, lalu ubah santri yang berbeda</small></div>
         <div class="ntx-cepat-isi">
           <label class="ntx-f"><span>Nilai</span><input id="ntx-c-n" type="text" inputmode="decimal" placeholder="mis. 85"></label>
           <label class="ntx-f lebar"><span>Capaian Pembelajaran (CP)</span><textarea id="ntx-c-cp" rows="2" placeholder="mis. Mampu mempraktikkan pembuatan kerajinan dari bahan alam dengan rapi."></textarea></label>
@@ -287,7 +287,7 @@ async function _ntrCpOtomatis() {
 .ntx-chip span{font-size:18px}.ntx-chip b{font-size:13px}.ntx-chip em{font-style:normal;font-size:11px;font-weight:800;background:#FEE2E2;color:#B91C1C;border-radius:99px;padding:2px 8px}.ntx-chip em.ok{background:#DCFCE7;color:#15803D}
 .ntx-chip.on{border-color:var(--w);background:color-mix(in srgb,var(--w) 8%,#fff)}
 .ntx-cepat{background:#fff;border-radius:18px;padding:14px;box-shadow:0 10px 26px -18px rgba(15,23,42,.45);border:1px solid rgba(15,23,42,.06);margin-bottom:12px}
-.ntx-cepat-h b{font-size:14.5px}.ntx-cepat-h small{display:block;color:#64748B;font-size:11.5px;margin-top:2px}
+.ntx-tempel{float:right;margin-left:8px}.ntx-cepat-h b{font-size:14.5px}.ntx-cepat-h small{display:block;color:#64748B;font-size:11.5px;margin-top:2px}
 .ntx-cepat-isi{display:grid;grid-template-columns:120px 1fr;gap:10px;margin-top:10px}
 .ntx-f span{display:block;font-size:11px;font-weight:800;color:#64748B;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
 .ntx-f input,.ntx-f textarea,.ntx-n,.ntx-cp,.ntx-dari,.ntx-terap2 select{width:100%;border:1.5px solid #E2E8F0;border-radius:12px;padding:9px 11px;font:inherit;background:#F8FAFC;color:inherit;outline:none;box-sizing:border-box}
@@ -322,3 +322,87 @@ async function _ntrCpOtomatis() {
 }`;
   const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
 })();
+
+// ============================================================
+//  📋 TEMPEL NILAI (salin dari Excel / WA / catatan) — untuk baris Nilai Tambahan Rapor.
+//  Pakai pencocok nama yang sama dengan Input Nilai (nilai-tempel.js). Boleh ada kolom capaian.
+// ============================================================
+const NTT = { teks: "", baris: [], santri: [] };
+function _nttUrai(teks) {
+  const out = [];
+  String(teks || "").replace(/\r/g, "").split("\n").forEach((baris, i) => {
+    if (!baris.trim()) return;
+    const sel = baris.split("\t").map((x) => x.trim());
+    if (!/[0-9]/.test(baris) && /nama/i.test(baris)) return; // baris judul kolom Excel
+    let cp = "", inti = baris;
+    if (sel.length >= 3) { // Excel: No | Nama | Nilai | Capaian
+      const k = sel.findIndex((x, j) => j > 0 && /^[0-9]{1,3}([.,][0-9]{1,3})?$/.test(x));
+      if (k > 0) { cp = sel.slice(k + 1).filter(Boolean).join(" "); inti = sel.slice(0, k + 1).join("\t"); }
+    } else if (sel.length === 1) { // WA: "Fadhil 85 - Mampu …"
+      const m = baris.match(/^(.*?[^0-9][\s:=]*[0-9]{1,3}(?:[.,][0-9]{1,3})?)\s*[-–|:]\s+([A-Za-z].{3,})$/);
+      if (m) { inti = m[1]; cp = m[2].trim(); }
+    }
+    const r = (typeof _ntUrai === "function" ? _ntUrai(inti) : [])[0];
+    if (r) out.push({ ...r, no: i + 1, cp });
+  });
+  return out;
+}
+function ntrTempel() {
+  const it = _ntrItem()[NTR.idx]; if (!it) return;
+  if (typeof _ntUrai !== "function") { toast("Fitur tempel belum termuat, muat ulang halaman", "err"); return; }
+  const e = _ntrE, c = _ntrC();
+  openModal(`<div class="nt-modal"><h3>📋 Tempel Nilai — ${e(it.nama)}</h3>
+    <div class="nt-ket">${e(c.kelasObj?.nama_kelas || "")} · Semester ${e(c.semester)} ${e(c.tahun)}</div>
+    <label class="field"><span class="form-label">Tempel nama &amp; nilai (satu santri per baris). Kolom capaian boleh ikut.</span>
+      <textarea id="ntt-teks" class="input nt-teks" rows="11" placeholder="Dari Excel (salin kolom Nama, Nilai, Capaian):&#10;Abdillah Unais	88	Mampu membuat kaligrafi dengan rapi&#10;&#10;Dari WA:&#10;1. Abdillah 88&#10;2. M Arganta 80 - Terampil menggunakan alat">${e(NTT.teks)}</textarea></label>
+    <label class="nt-timpa"><input type="checkbox" id="ntt-bulat" ${_ntPakaiBulat() ? "checked" : ""}> Bulatkan ke angka bulat (70,5 → 71)</label>
+    <div class="nt-kaki">Nomor urut di depan diabaikan · "M" dibaca Muhammad · salah ketik nama dikenali. Dari Excel: blok kolom <b>Nama</b>, <b>Nilai</b>, dan (boleh) <b>Capaian</b>, lalu salin dan tempel di sini. Dari WA: tulis capaian sesudah tanda "-".</div>
+    <div class="nt-aksi"><button class="btn btn-outline" onclick="_ntrGambar()">← Kembali</button><button class="btn btn-accent" onclick="_nttLanjut()">🔎 Cocokkan Nama →</button></div></div>`);
+  setTimeout(() => qs("ntt-teks")?.focus(), 60);
+}
+function _nttLanjut() {
+  NTT.teks = qs("ntt-teks").value; _ntSetBulat(qs("ntt-bulat")?.checked !== false);
+  const b = _nttUrai(NTT.teks); if (!b.length) { toast("Tempel daftar nama & nilainya dulu", "err"); return; }
+  NTT.santri = _ntrC().siswaList || [];
+  NTT.baris = _ntCocokkan(b, NTT.santri);
+  _nttGambar();
+}
+function _nttPilih(i, id) { const b = NTT.baris[i]; if (!b) return; b.siswaId = id; b.status = id ? "pasti" : "tidak"; const d = document.querySelector(".nt-daftar"), g = d?.scrollTop || 0; _nttGambar(); const d2 = document.querySelector(".nt-daftar"); if (d2) d2.scrollTop = g; }
+function _nttGambar() {
+  const e = _ntrE, B = NTT.baris, it = _ntrItem()[NTR.idx];
+  const pakai = new Map(); B.forEach((b, i) => { if (b.siswaId && b.nilai !== null && !b.galat) pakai.set(b.siswaId, (pakai.get(b.siswaId) || []).concat(i)); });
+  const ganda = new Set([...pakai.values()].filter((x) => x.length > 1).flat());
+  const n = { pasti: 0, periksa: 0, tidak: 0 }; B.forEach((b) => { if (b.nilai !== null && !b.galat) n[b.siswaId ? (b.status === "pasti" ? "pasti" : "periksa") : "tidak"]++; });
+  const urut = NTT.santri.slice().sort((a, b) => a.nama.localeCompare(b.nama, "id")), belum = NTT.santri.filter((s) => !pakai.has(s.id));
+  const adaCp = B.some((b) => b.cp);
+  openModal(`<div class="nt-modal nt-lebar"><h3>🔎 Cocokkan Nama — ${e(it.nama)}</h3>
+    <div class="nt-ringkas"><span class="ok">✅ ${n.pasti} Cocok</span><span class="awas">⚠️ ${n.periksa} Periksa</span><span class="bahaya">❓ ${n.tidak} Belum Ketemu</span>${ganda.size ? `<span class="bahaya">⛔ ${ganda.size} baris memilih santri yang sama</span>` : ""}</div>
+    <div class="nt-daftar">${B.map((b, i) => {
+      const st = b.galat ? "galat" : ganda.has(i) ? "ganda" : !b.siswaId ? "tidak" : b.status, saranId = new Set((b.saran || []).map(([, si]) => NTT.santri[si].id));
+      return `<div class="nt-b ${st}"><div class="nt-asal"><small>${b.no}.</small><b>${e(b.nama || "(tanpa nama)")}</b><em>${b.nilai === null ? "–" : String(b.nilai).replace(".", ",")}</em></div>
+        ${b.galat ? `<div class="nt-pesan">⛔ ${e(b.galat)} — baris ini dilewati</div>` : `<select class="input nt-pilih" onchange="_nttPilih(${i},this.value)"><option value="">— Lewati Baris Ini —</option>
+          ${(b.saran || []).length ? `<optgroup label="Paling Mirip">${b.saran.map(([v, si]) => `<option value="${NTT.santri[si].id}" ${NTT.santri[si].id === b.siswaId ? "selected" : ""}>${e(NTT.santri[si].nama)} · ${Math.round(v * 100)}%</option>`).join("")}</optgroup>` : ""}
+          <optgroup label="Semua Santri">${urut.filter((s) => !saranId.has(s.id)).map((s) => `<option value="${s.id}" ${s.id === b.siswaId ? "selected" : ""}>${e(s.nama)}</option>`).join("")}</optgroup></select>
+        <div class="nt-pesan">${st === "pasti" ? "✅ cocok" : st === "ganda" ? "⛔ santri ini dipilih di baris lain" : st === "periksa" ? "⚠️ nama mirip — pastikan santrinya benar" : "❓ nama tidak ditemukan — pilih santri atau lewati"}${b.cp ? ` · 📝 ${e(b.cp.slice(0, 70))}${b.cp.length > 70 ? "…" : ""}` : ""}</div>`}</div>`; }).join("")}</div>
+    ${belum.length ? `<details class="nt-belum"><summary>👥 ${belum.length} Santri Tidak Ada di Tempelan</summary><div>${belum.map((s) => e(s.nama)).join(" · ")}</div></details>` : ""}
+    ${adaCp ? `<label class="nt-timpa"><input type="checkbox" id="ntt-cp" checked> Isi juga capaian dari tempelan (menimpa capaian lama)</label>` : ""}
+    <div class="nt-aksi"><button class="btn btn-outline" onclick="ntrTempel()">← Ubah Tempelan</button>
+      <button class="btn btn-accent" ${ganda.size ? "disabled" : ""} onclick="_nttSimpan()">💾 Simpan ${n.pasti + n.periksa} Nilai</button></div></div>`, { lebar: true });
+}
+async function _nttSimpan() {
+  const it = _ntrItem()[NTR.idx], B = NTT.baris.filter((b) => b.siswaId && b.nilai !== null && !b.galat);
+  if (!B.length) { toast("Belum ada nilai yang cocok dengan santri", "err"); return; }
+  if (new Set(B.map((b) => b.siswaId)).size !== B.length) { toast("Masih ada santri yang dipilih dua kali", "err"); return; }
+  const pakaiCp = qs("ntt-cp") ? qs("ntt-cp").checked : false;
+  try {
+    setGlobalLoading(true, `Menyimpan ${it.nama} untuk ${B.length} santri…`);
+    if (it.jenis === "manual") {
+      const pot = {}; B.forEach((b) => { const v = { n: b.nilai, dari: "", dariNama: "" }; if (pakaiCp && b.cp) v.cp = b.cp; pot[b.siswaId] = { [it.kunci]: v }; });
+      await _ntrSimpanManual(pot);
+    } else {
+      for (const b of B) { const lama = _ntrBaca(it, { id: b.siswaId }); await _ntrSimpanMapel(b.siswaId, it.id, b.nilai, pakaiCp && b.cp ? b.cp : lama.cp); }
+    }
+    NTT.teks = ""; toast(`📋 ${B.length} nilai ${it.nama} tersimpan`, "ok");
+  } catch (e) { toast("Gagal menyimpan: " + (e.message || e), "err"); }
+  finally { setGlobalLoading(false); _ntrGambar(); }
+}
