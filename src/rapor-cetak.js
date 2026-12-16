@@ -376,34 +376,75 @@ function _rcPeringkat(k) {
   return out;
 }
 
-// ── Jendela cetak ──
+// ── Jendela cetak: pilih santri dari semua kelas yang boleh dibuka ──
+const RCP = { pilih: new Set(), kelas: [], siswa: {}, saring: "" };
 async function bukaCetakRapor(prefix) {
   const kelasId = qs(prefix + "-kelas")?.value; if (!kelasId) { toast("Pilih kelas dulu", "err"); return; }
   const semester = qs(prefix + "-semester").value, tahun = qs(prefix + "-tahun").value;
   const siswaPilih = qs(prefix + "-siswa")?.value || (prefix === "rw" && RAPOR_WK_CACHE ? RAPOR_WK_CACHE.siswaList[RWK.idx]?.id : "");
-  const siswa = await apiGetSiswaByKelas(kelasId);
-  await _rcAmbilArab(true);
-  const tanpaArab = siswa.filter((s) => !RC_ARAB.siswa[s.id]).length;
+  await ensureLookups(); await _rcAmbilArab(true);
+  // Kelas yang boleh = pilihan kelas di halaman ini (wali kelas tetap hanya kelasnya)
+  const idBoleh = [...(qs(prefix + "-kelas")?.options || [])].map((o) => o.value).filter(Boolean);
+  RCP.kelas = (LOOKUP.kelas || []).filter((k) => idBoleh.includes(k.id)).sort((a, b) => (_rcAngkaKelas(a.nama_kelas) || 99) - (_rcAngkaKelas(b.nama_kelas) || 99) || String(a.nama_kelas).localeCompare(String(b.nama_kelas)));
+  if (!RCP.kelas.some((k) => k.id === kelasId)) RCP.kelas.unshift((LOOKUP.kelas || []).find((k) => k.id === kelasId) || { id: kelasId, nama_kelas: "" });
+  const daftar = await Promise.all(RCP.kelas.map((k) => apiGetSiswaByKelas(k.id).catch(() => [])));
+  RCP.siswa = {}; RCP.kelas.forEach((k, i) => { RCP.siswa[k.id] = daftar[i] || []; });
+  RCP.pilih = new Set(siswaPilih ? [siswaPilih] : (RCP.siswa[kelasId] || []).map((s) => s.id));
+  RCP.saring = kelasId;
   openModal(`<h3>🖨️ Cetak Rapor — format sekolah</h3>
-    <div style="font-size:12px;color:var(--text-secondary);margin:-4px 0 12px">${escapeHtml(_rcKelasPanjang(LOOKUP.kelas.find((k) => k.id === kelasId)?.nama_kelas))} · Semester ${escapeHtml(semester)} ${escapeHtml(tahun)} · kertas F4, siap cetak tanpa mengatur ulang.</div>
+    <div style="font-size:12px;color:var(--text-secondary);margin:-4px 0 12px">Semester ${escapeHtml(semester)} ${escapeHtml(tahun)} · kertas F4, siap cetak tanpa mengatur ulang.</div>
     <div class="rc-pilih">
       <label><input type="radio" name="rc-jenis" value="pkbm" ${prefix !== "rd" ? "checked" : ""}> 📘 <b>Rapor PKBM</b><span>Laporan Hasil Belajar</span></label>
       <label><input type="radio" name="rc-jenis" value="diniyyah" ${prefix === "rd" ? "checked" : ""}> 📗 <b>Rapor Diniyyah</b><span>كشف الدرجات — full Arab</span></label>
     </div>
-    <div class="field" style="margin-top:10px"><label class="form-label">Santri</label>
-      <select id="rc-siswa" class="input"><option value="">👥 Semua santri (${siswa.length}) — satu file</option>${siswa.map((s) => `<option value="${s.id}" ${s.id === siswaPilih ? "selected" : ""}>${escapeHtml(s.nama)}</option>`).join("")}</select></div>
-    ${tanpaArab ? `<div class="rc-catatan">🔤 ${tanpaArab} santri belum punya <b>nama Arab</b> — di rapor Diniyyah akan tertulis huruf Latin. <a href="#" onclick="bukaNamaArab('${kelasId}');return false;">Lengkapi nama Arab</a></div>` : ""}
+    <div class="field" style="margin-top:10px"><label class="form-label">Pilih Santri</label>
+      <div class="rcp-alat"><select id="rcp-kelas" class="input" onchange="RCP.saring=this.value;_rcpGambar()"><option value="">Semua Kelas</option>${RCP.kelas.map((k) => `<option value="${k.id}" ${k.id === kelasId ? "selected" : ""}>${escapeHtml(k.nama_kelas)}</option>`).join("")}</select>
+        <button class="btn btn-sm btn-outline" onclick="_rcpSemua(true)">Pilih Semua</button><button class="btn btn-sm btn-outline" onclick="_rcpSemua(false)">Kosongkan</button></div>
+      <div id="rcp-daftar" class="rcp-daftar"></div></div>
+    <div id="rcp-arab"></div>
     <div style="display:flex;gap:8px;margin-top:12px">
-      <button class="btn btn-outline" style="flex:1" onclick="bukaNamaArab('${kelasId}')">🔤 Nama Arab</button>
-      <button class="btn btn-accent" style="flex:2" id="rc-ok">🖨️ Buat file Word</button></div>`);
+      <button class="btn btn-outline" style="flex:1" onclick="bukaDaftarNamaArab('santri')">🔤 Nama Arab</button>
+      <button class="btn btn-accent" style="flex:2" id="rc-ok">🖨️ Buat File Word</button></div>`);
+  _rcpGambar();
   qs("rc-ok").onclick = async () => {
-    const jenis = document.querySelector('input[name="rc-jenis"]:checked').value, satu = qs("rc-siswa").value;
+    const jenis = document.querySelector('input[name="rc-jenis"]:checked').value;
+    if (!RCP.pilih.size) { toast("Pilih minimal satu santri", "err"); return; }
     const tb = qs("rc-ok"); tb.disabled = true; tb.textContent = "⏳ Menyusun rapor…";
     try {
-      const n = await _rcEkspor(jenis, kelasId, semester, tahun, satu);
+      const n = await _rcEksporPilihan(jenis, semester, tahun);
       toast(`🖨️ Rapor ${n > 1 ? n + " santri " : ""}siap dicetak`, "ok"); closeModal();
-    } catch (e) { console.error(e); toast("Gagal membuat rapor: " + e.message, "err"); tb.disabled = false; tb.textContent = "🖨️ Buat file Word"; }
+    } catch (e) { console.error(e); toast("Gagal membuat rapor: " + e.message, "err"); tb.disabled = false; tb.textContent = "🖨️ Buat File Word"; }
   };
+}
+function _rcpGambar() {
+  const e = escapeHtml, kls = RCP.kelas.filter((k) => !RCP.saring || k.id === RCP.saring);
+  const el = qs("rcp-daftar"); if (!el) return;
+  el.innerHTML = kls.map((k) => { const sw = RCP.siswa[k.id] || [], n = sw.filter((s) => RCP.pilih.has(s.id)).length;
+    return `<div class="rcp-kelas"><label class="rcp-judul"><input type="checkbox" ${sw.length && n === sw.length ? "checked" : ""} onchange="_rcpKelas('${k.id}',this.checked)"> <b>${e(k.nama_kelas)}</b><small>${n}/${sw.length} dipilih</small></label>
+      ${sw.map((s) => `<label class="rcp-santri"><input type="checkbox" ${RCP.pilih.has(s.id) ? "checked" : ""} onchange="_rcpSatu('${s.id}',this.checked)"> ${e(s.nama)}</label>`).join("") || `<div class="rcp-kosong">Belum ada santri.</div>`}</div>`; }).join("");
+  const semua = Object.values(RCP.siswa).flat().filter((s) => RCP.pilih.has(s.id)), tanpa = semua.filter((s) => !RC_ARAB.siswa[s.id]).length;
+  const tb = qs("rc-ok"); if (tb && !tb.disabled) tb.textContent = `🖨️ Buat File Word (${semua.length} santri)`;
+  const a = qs("rcp-arab"); if (a) a.innerHTML = tanpa ? `<div class="rc-catatan">🔤 ${tanpa} santri terpilih belum punya <b>nama Arab</b> — di rapor Diniyyah akan tertulis usulan otomatis. <a href="#" onclick="bukaDaftarNamaArab('santri');return false;">Lengkapi nama Arab</a></div>` : "";
+}
+function _rcpSatu(id, on) { on ? RCP.pilih.add(id) : RCP.pilih.delete(id); _rcpGambar(); }
+function _rcpKelas(kid, on) { (RCP.siswa[kid] || []).forEach((s) => (on ? RCP.pilih.add(s.id) : RCP.pilih.delete(s.id))); _rcpGambar(); }
+function _rcpSemua(on) { RCP.kelas.filter((k) => !RCP.saring || k.id === RCP.saring).forEach((k) => _rcpKelas(k.id, on)); }
+// Satu file Word berisi santri terpilih dari beberapa kelas (urut kelas, lalu urutan di kelas). Peringkat tetap dihitung per kelas.
+async function _rcEksporPilihan(jenis, semester, tahun) {
+  const kls = RCP.kelas.filter((k) => (RCP.siswa[k.id] || []).some((s) => RCP.pilih.has(s.id)));
+  if (kls.length === 1) { const ids = RCP.siswa[kls[0].id].filter((s) => RCP.pilih.has(s.id)).map((s) => s.id); if (ids.length === 1 || ids.length === RCP.siswa[kls[0].id].length) return _rcEkspor(jenis, kls[0].id, semester, tahun, ids.length === 1 ? ids[0] : ""); }
+  const data = [];
+  for (const kl of kls) {
+    const k = await _rcKonteks(kl.id, semester, tahun), daftar = k.siswa.filter((s) => RCP.pilih.has(s.id));
+    if (jenis === "pkbm") daftar.forEach((s) => data.push(_rcDataPkbm(k, s)));
+    else { const pr = _rcPeringkat(k); daftar.forEach((s) => data.push(_rcDataDiniyyah(k, s, pr))); }
+  }
+  const blob = jenis === "pkbm"
+    ? await _rcBuatDocx("assets/rapor/cetakan-pkbm.docx", data, _rcIsiPkbm(semester), { footerNama: true })
+    : await _rcBuatDocx("assets/rapor/cetakan-diniyyah.docx", data, (w, d) => { _rcBarisUlang(w, "d", d.d.map(({ v, ...x }) => x)); _rcIsi(w, d.peta); _rcRapikanTtdAr(w, d.peta); });
+  const label = kls.length === 1 ? _rcKelasRomawi(kls[0].nama_kelas) : kls.map((k) => _rcKelasRomawi(k.nama_kelas)).join("-");
+  _rcUnduh(blob, `Rapor_${jenis === "pkbm" ? "PKBM" : "Diniyyah"}_${label}_${data.length}_santri_${semester}_${tahun.replace("/", "-")}.docx`);
+  return data.length;
 }
 
 // ── Penyunting nama Arab (santri sekelas + wali kelas + mudir + mapel diniyyah) ──
