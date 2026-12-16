@@ -14,7 +14,7 @@ const RID_PROFIL_BAWAAN = {
   kabupaten: "Hulu Sungai Tengah", provinsi: "Kalimantan Selatan", kodepos: "71315", website: "-", email: "pkbm.alumm@gmail.com",
   instagram: "@pkbmalumm", facebook: "@Pkbm Al Umm Barabai", yayasan: "YAYASAN AL UMM HULU SUNGAI TENGAH",
   alamat_yayasan: "Jl. Masjid Al Umm Barabai, Komp. Bulau Indah Baru, Desa Banua Binjai, RT. 009 / RW. 005, Kec. Barabai, Kab. Hulu Sungai Tengah, Prov. Kalimantan Selatan, Kode Pos 71315, email pkbm: pkbm.alumm@gmail.com",
-  jabatan_ttd: "Ketua PKBM Al Umm Barabai", tempat: "Barabai",
+  jabatan_ttd: "Kepala PKBM Al Umm Barabai", tempat: "Barabai",
 };
 const RID_PROFIL_LABEL = [["nama", "Nama Satuan Pendidikan"], ["npsn", "NPSN"], ["akreditasi", "Status Akreditasi"], ["alamat", "Alamat Satuan Pendidikan"], ["telp", "Telepon"], ["desa", "Desa/Kelurahan"], ["kecamatan", "Kecamatan"], ["kabupaten", "Kabupaten/Kota"], ["provinsi", "Provinsi"], ["kodepos", "Kode Pos"], ["website", "Website"], ["email", "Email"], ["instagram", "Instagram"], ["facebook", "Facebook"], ["yayasan", "Nama Yayasan (sampul)"], ["alamat_yayasan", "Alamat Yayasan (sampul)"], ["jabatan_ttd", "Jabatan Penanda Tangan"], ["tempat", "Tempat Tanda Tangan"]];
 // Isian data santri: [kunci, label, sumber s=tabel siswa / t=Buku Induk, tipe, wajib?]
@@ -55,6 +55,7 @@ async function _ridMuat(kelasId) {
 }
 async function _ridProfil() {
   if (!RID.profil) RID.profil = { ...RID_PROFIL_BAWAAN, ...((await _kvAmbil("profil:sekolah-rapor", {})) || {}) };
+  RID.profil.jabatan_ttd = String(RID.profil.jabatan_ttd || "").replace(/^Ketua\b/i, "Kepala"); // sebutan resmi: Kepala PKBM
   return RID.profil;
 }
 
@@ -205,7 +206,7 @@ async function _ridSimpanProfil(btn) {
   if (!_ridBolehPutus()) return;
   const v = {}; RID_PROFIL_LABEL.forEach(([k]) => { v[k] = (qs("rid-p-" + k)?.value || "").trim(); });
   btn.disabled = true;
-  try { await _kvGabung("profil:sekolah-rapor", v); RID.profil = { ...RID_PROFIL_BAWAAN, ...v }; toast("Profil sekolah tersimpan", "ok"); _ridGambarSampul(); }
+  try { await _kvGabung("profil:sekolah-rapor", v); RID.profil = { ...RID_PROFIL_BAWAAN, ...v }; RID.profil.jabatan_ttd = String(RID.profil.jabatan_ttd || "").replace(/^Ketua\b/i, "Kepala"); toast("Profil sekolah tersimpan", "ok"); _ridGambarSampul(); }
   catch (e) { toast("Gagal menyimpan: " + (e.message || e), "err"); btn.disabled = false; }
 }
 function _ridLabelJenjang(s, nk) {
@@ -213,11 +214,18 @@ function _ridLabelJenjang(s, nk) {
   const rumah = s.ruang_id === "Pa" ? "RUMAH TAHFIZH PUTRA" : s.ruang_id === "Pi" ? "RUMAH TAHFIZH PUTRI" : "";
   return { paket, rumah };
 }
+// Diterima di lembaga ini = kelas AWAL di program (paket) rapor ini, bukan kelas sekarang:
+// Paket B → Kelas VII, Paket C → Kelas X (santri lanjutan dari Paket B juga diterima di Paket C pada Kelas X),
+// kecuali Buku Induk mencatat kelas diterima lain yang masih dalam paket yang sama (mis. pindahan di Kelas VIII / XI).
+function _ridKelasDiterima(teks, nk) {
+  const skrg = _ridTingkat(nk), awal = skrg >= 10 ? 10 : skrg >= 7 ? 7 : 1, tercatat = _ridTingkat(teks);
+  return tercatat && tercatat >= awal && tercatat <= skrg ? tercatat : awal;
+}
 function _ridTingkatan(teks, nk) {
-  const n = _ridTingkat(teks) || _ridTingkat(nk); if (!n) return teks || "";
+  const n = _ridTingkat(nk) ? _ridKelasDiterima(teks, nk) : _ridTingkat(teks); if (!n) return teks || "";
   const rom = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"][n] || n;
   const kata = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas", "Dua Belas"][n] || "";
-  const tk = n <= 2 ? "I" : n <= 4 ? "II" : n <= 6 ? "III" : n <= 8 ? "III" : n === 9 ? "IV" : n <= 11 ? "V" : "VI";
+  const tk = n <= 2 ? "I" : n <= 4 ? "II" : n <= 6 ? "III" : n <= 8 ? "III" : n === 9 ? "IV" : n <= 11 ? "V" : "VI"; // tingkatan resmi pendidikan kesetaraan
   return `${n <= 6 ? "" : tk + "/"}${rom} (${kata})`;
 }
 const RID_IKON = {
