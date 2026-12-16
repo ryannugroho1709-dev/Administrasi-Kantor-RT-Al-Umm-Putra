@@ -146,9 +146,40 @@ async function rsSiapkan(kelas, nilaiKelas, opsi = {}) {
   const semua = _rsTambahSisa(baris, paket, dipakai, nilaiIds);
   let manual = {};
   if (kelas?.id && opsi.semester && opsi.tahun && semua.some((b) => (b.src || []).includes("manual"))) manual = (await _kvAmbil(_rsKvManual(kelas.id, opsi.semester, opsi.tahun), {}).catch(() => ({}))) || {};
-  return { paket, dipakai, diatur: Array.isArray(atur) && atur.length > 0, baris: semua, manual, kelasId: kelas?.id, semester: opsi.semester, tahun: opsi.tahun };
+  // templat CP Otomatis (per kelas × mapel × bagian) — pengganti bila CP santri kosong / belum diisi sungguhan (mis. "Isi")
+  let cpTpl = {};
+  if (kelas?.id && opsi.semester && opsi.tahun) cpTpl = (await _kvAmbil(`cp:nilai:${opsi.tahun}:${opsi.semester}`, {}).catch(() => ({}))) || {};
+  return { paket, dipakai, diatur: Array.isArray(atur) && atur.length > 0, baris: semua, manual, cpTpl, kelasId: kelas?.id, semester: opsi.semester, tahun: opsi.tahun };
 }
 // Baris rapor satu santri → { u:[{nama, na, cp, belum}], p:[…] }   na = nilai akhir (angka) atau null
+// CP yang dianggap belum diisi sungguhan: kosong atau terlalu pendek (mis. "Isi", "-", "cp")
+const _rsCpKosong = (t) => String(t || "").replace(/\s+/g, " ").trim().length < 15;
+// CP satu bagian (atau mapel biasa bila sub = ""): CP santri bila sudah diisi, bila belum → templat CP Otomatis sesuai nilai
+function _rsCpBagian(ctx, row, sub) {
+  const sendiri = sub ? _cpPecah(row.capaian_pembelajaran)[sub] : _cpPecah(row.capaian_pembelajaran)._;
+  if (!_rsCpKosong(sendiri)) return String(sendiri).trim();
+  const tpl = ctx.cpTpl?.[`${row.kelas_id || ctx.kelasId}|${row.mapel_id}|${sub || ""}`];
+  const n = hitungNilaiAkhir(sub ? lensaSub(row, sub) : row)?.nilaiAkhir;
+  if (!tpl || !(n > 0)) return "";
+  const b = tpl.batas || [90, 80], k = n >= b[0] ? "sb" : n >= b[1] ? "b" : "c";
+  return String(tpl[k] || "").trim();
+}
+// Bagian mapel gabungan yang benar-benar punya nilai di baris ini, urut sesuai nama mapel (Geografi/Sosiologi/Ekonomi)
+function _rsBagianRow(row) {
+  const ada = []; (_KOMP_NILAI || []).forEach((k) => (row[k] || []).forEach((x) => { if (x && x.sub && !ada.includes(x.sub)) ada.push(x.sub); }));
+  Object.keys(_cpPecah(row.capaian_pembelajaran)).forEach((k) => { if (k !== "_" && !ada.includes(k)) ada.push(k); });
+  const nama = String((LOOKUP.mapel || []).find((m) => m.id === row.mapel_id)?.nama_mapel || "").toLowerCase();
+  const pos = (b) => { const i = nama.indexOf(b.toLowerCase().slice(0, 2)); return i < 0 ? 999 : i; };
+  return ada.sort((a, b) => pos(a) - pos(b));
+}
+// CP utuh satu mapel untuk rapor: mapel gabungan → "Geografi: …\nSosiologi: …\nEkonomi: …" (tiap bagian dari CP-nya sendiri)
+function _rsCpMapel(ctx, row) {
+  const bagian = _rsBagianRow(row);
+  if (!bagian.length) { const c = _rsCpBagian(ctx, row, ""); return c || (_rsCpKosong(row.capaian_pembelajaran) ? "" : cpTampil(row.capaian_pembelajaran)); }
+  const isi = bagian.map((b) => [b, _rsCpBagian(ctx, row, b)]).filter(([, t]) => t);
+  const umum = _cpPecah(row.capaian_pembelajaran)._;
+  return [_rsCpKosong(umum) ? "" : umum, ...isi.map(([b, t]) => `${b}: ${t}`)].filter(Boolean).join("\n");
+}
 function rsBaris(ctx, nilaiSiswa, siswaId) {
   const sid = siswaId || (nilaiSiswa || [])[0]?.siswa_id;
   const cari = (id) => (nilaiSiswa || []).find((n) => n.mapel_id === id);
@@ -168,7 +199,7 @@ function rsBaris(ctx, nilaiSiswa, siswaId) {
       const [id, sub] = String(src).split("::"), row = cari(id); if (!row) return;
       const na = hitungNilaiAkhir(sub ? lensaSub(row, sub) : row)?.nilaiAkhir;
       if (na > 0) nilai.push(na);
-      const c = sub ? cpSub(row.capaian_pembelajaran, sub) : cpTampil(row.capaian_pembelajaran);
+      const c = sub ? _rsCpBagian(ctx, row, sub) || (_rsCpKosong(cpSub(row.capaian_pembelajaran, sub)) ? "" : cpSub(row.capaian_pembelajaran, sub)) : _rsCpMapel(ctx, row);
       if (c && !cp.includes(c)) cp.push(c);
     });
     const na = nilai.length ? Math.round((nilai.reduce((a, v) => a + v, 0) / nilai.length) * 10) / 10 : null;
