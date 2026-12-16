@@ -151,7 +151,7 @@ _rwkGambar = function () {
   RWK.idx = Math.max(0, Math.min(siswaList.length - 1, RWK.idx));
   const s = siswaList[RWK.idx], st = _rwkStatus(s), e = _rwxE;
   const stSemua = siswaList.map((x) => _rwkStatus(x)), lengkap = stSemua.filter((x) => x.lengkap === 4).length, persen = Math.round((lengkap / siswaList.length) * 100);
-  const bolehPantau = isAdmin() || (typeof isKepsek === "function" && isKepsek()) || (typeof _pkKelasWali === "function" && _pkKelasWali().length);
+  const bolehPantau = isAdmin() || (typeof isKepsek === "function" && isKepsek()) || (typeof isAdminKedua === "function" && isAdminKedua()) || (typeof _pkKelasWali === "function" && _pkKelasWali().length);
   const catatan = st.cat.catatan_wali_kelas !== undefined ? st.cat : { catatan_wali_kelas: "", catatan_wali_kelas_ar: "", keputusan: "Naik", kelas_tujuan: "" };
   const genap = semester === "Genap";
   const tabs = ["📚 Nilai", "🏃 Ekskul", "📝 Catatan", ...(genap ? ["🎓 Keputusan"] : [])];
@@ -410,7 +410,7 @@ async function rwxOtomatisKosong() {
 })();
 
 // ── Akses: wali kelas hanya membuka kelas perwaliannya sendiri; Admin & Kepala Sekolah boleh semua kelas ──
-function _rwxBolehSemua() { return (typeof isAdmin === "function" && isAdmin()) || (typeof isKepsek === "function" && isKepsek()); }
+function _rwxBolehSemua() { return (typeof isAdmin === "function" && isAdmin()) || (typeof isKepsek === "function" && isKepsek()) || (typeof isAdminKedua === "function" && isAdminKedua()); }
 function _rwxKelasSaya() { return (LOOKUP.kelas || []).filter((k) => guruWaliKelasDari(k.id)?.id === STATE.guruId); }
 (function () {
   const init = renderRaporWaliKelasInit, render = renderRaporWaliKelas;

@@ -575,6 +575,7 @@ const _rgAdminKeduaAsli = isAdminKedua;
 isAdminKedua = function () { if (RG.siap && rgPendamping() && !isAdmin()) return true; return _rgAdminKeduaAsli(); };
 const _rgIzinAsli = _menuDiizinkanAdminKedua;
 _menuDiizinkanAdminKedua = function (k) {
+  if (k === "rapor") return true; // Rapor Wali Kelas: Admin Pendamping / Admin Kedua boleh membuka semua kelas
   const baru = typeof _izinFiturBaru === "function" ? _izinFiturBaru(STATE.guruId, k) : null;
   if (baru !== null) return baru;
   if (RG.siap && rgPendamping()) {

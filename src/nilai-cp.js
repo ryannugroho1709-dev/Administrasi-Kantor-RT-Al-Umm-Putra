@@ -174,7 +174,7 @@ async function _ncSetelahGambar() {
   const otomatis = _ncTeksOtomatis(); let diisi = 0;
   qsa("#input-nilai-table tbody tr").forEach((tr) => {
     const isi = (tr.querySelector(".nilai-cp")?.value || "").trim();
-    tr.dataset.cpAuto = !isi || otomatis.has(isi) ? "1" : "0";
+    tr.dataset.cpAuto = !isi || isi.replace(/\s+/g, " ").length < 15 || otomatis.has(isi) ? "1" : "0"; // "Isi", "-" dsb. dianggap belum diisi
     if (_ncTerapkanBaris(tr)) diisi++;
     _perbaruiTombolCP(tr);
   });
