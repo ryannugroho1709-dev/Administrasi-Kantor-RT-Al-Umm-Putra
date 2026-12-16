@@ -228,6 +228,70 @@ function _ridTingkatan(teks, nk) {
   const tk = n <= 2 ? "I" : n <= 4 ? "II" : n <= 6 ? "III" : n <= 8 ? "III" : n === 9 ? "IV" : n <= 11 ? "V" : "VI"; // tingkatan resmi pendidikan kesetaraan
   return `${n <= 6 ? "" : tk + "/"}${rom} (${kata})`;
 }
+// ══ LABEL NAMA SAMPUL RAPOR ══════════════════════════════════════════════════════════════════════
+// Kartu nama untuk jendela sampul rapor (map kulit). Ukuran persis file Word sekolah "Nama Rapor.docx":
+// kotak nama 89,5 × 18,2 mm (nama, Times New Roman 18 tebal) + kotak NIS/NISN 89,5 × 7,9 mm (14), A4 tegak,
+// 2 kolom × 7 baris = 14 label per halaman, jarak antar label 40 mm. Warna kotak nama = warna ANGKATAN
+// (pastel, bisa diubah Admin; disimpan global "profil:warna-angkatan").
+const RID_WARNA_ANGKATAN = { 1: "#C9E4C5", 2: "#C6DEF5", 3: "#FFF0B3", 4: "#F7CAD7", 5: "#DCCEF2", 6: "#FFD9B8", 7: "#BDEBE6", 8: "#E6E0D2", 9: "#D4E9F7", 10: "#F2D7EE" };
+const RLB = { warna: null, kelas: "", siswa: [] };
+async function bukaLabelSampul(kelasId) {
+  kelasId = kelasId || (typeof RAPOR_WK_CACHE !== "undefined" ? RAPOR_WK_CACHE?.kelasId : "") || "";
+  openModal(`<div class="rid"><div class="rid-muat">⏳ Menyiapkan…</div></div>`, { lebar: true });
+  if (!RLB.warna) RLB.warna = { ...RID_WARNA_ANGKATAN, ...((await _kvAmbil("profil:warna-angkatan", {}).catch(() => ({}))) || {}) };
+  RLB.kelas = kelasId; await _rlbMuat(); _rlbGambar();
+}
+async function _rlbMuat() {
+  let q = supaSemua.from("siswa").select("id,nama,nis,nisn,angkatan,kelas_id,ruang_id").eq("status_aktif", true);
+  q = RLB.kelas ? q.eq("kelas_id", RLB.kelas) : q.eq("ruang_id", STATE.ruang || "Pa");
+  const urutK = (id) => parseInt(String((LOOKUP.kelas || []).find((k) => k.id === id)?.nama_kelas || "").match(/\d+/)?.[0] || "99", 10);
+  RLB.siswa = ((await q).data || []).sort((a, b) => urutK(a.kelas_id) - urutK(b.kelas_id) || String(a.nis || "~").localeCompare(String(b.nis || "~"), "id", { numeric: true }) || a.nama.localeCompare(b.nama, "id"));
+  RLB.pilih = new Set(RLB.siswa.map((s) => s.id));
+}
+const _rlbRom = (n) => ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"][n] || String(n);
+function _rlbUkuran(nama) { const n = String(nama || "").length; return n > 26 ? Math.max(12, Math.floor((18 * 26) / n * 10) / 10) : 18; }
+function _rlbKartu(s, E) {
+  const w = RLB.warna[s.angkatan] || "#E5E7EB";
+  return `<div class="lb"><div class="nm" style="background:${w};font-size:${_rlbUkuran(s.nama)}pt">${E(s.nama)}</div><div class="no">${E(s.nis || "-")} / ${E(s.nisn || "-")}</div></div>`;
+}
+function _rlbGambar() {
+  const el = document.querySelector(".rid"); if (!el) return;
+  const E = _ridE, boleh = _ridBolehPutus();
+  const kelasOpsi = `<option value="">Semua Kelas</option>` + (LOOKUP.kelas || []).filter((k) => !STATE.ruang || !k.ruang_id || k.ruang_id === STATE.ruang).map((k) => `<option value="${k.id}" ${k.id === RLB.kelas ? "selected" : ""}>${E(k.nama_kelas)}</option>`).join("");
+  const angk = [...new Set(RLB.siswa.map((s) => s.angkatan).filter((x) => x != null))].sort((a, b) => a - b);
+  const kosong = RLB.siswa.filter((s) => !String(s.nisn || "").trim()).length;
+  el.innerHTML = `<div class="rid-hero biru"><div class="rid-hero-isi"><span>🏷️ Siap Cetak · A4 · 14 label per halaman</span><h3>Label Nama Sampul Rapor</h3><p>Ukuran sama dengan file Word sekolah: kotak nama 89,5 × 18,2 mm + kotak NIS/NISN 89,5 × 7,9 mm. Warna kotak nama menandai angkatan.</p></div></div>
+    <div class="rlb-atur">
+      <label>Kelas <select id="rlb-kelas" onchange="RLB.kelas=this.value;_rlbMuat().then(_rlbGambar)">${kelasOpsi}</select></label>
+      <div class="rlb-warna">${angk.map((a) => `<label title="Angkatan ${a}"><input type="color" value="${RLB.warna[a] || "#E5E7EB"}" ${boleh ? "" : "disabled"} onchange="RLB.warna[${a}]=this.value;_rlbSimpanWarna(${a})"><span>Angkatan ${_rlbRom(a)}<small>${RLB.siswa.filter((s) => s.angkatan === a).length} santri</small></span></label>`).join("") || "<em>Angkatan belum tercatat</em>"}</div>
+    </div>
+    ${kosong ? `<div class="rid-pita-k">⚠️ ${kosong} santri belum punya NISN — tercetak "-". Lengkapi lewat 🪪 Data Santri.</div>` : ""}
+    <div class="rlb-pilih"><b>${RLB.pilih.size}/${RLB.siswa.length} dipilih</b> <button class="btn btn-sm btn-outline" onclick="RLB.pilih=new Set(RLB.siswa.map(s=>s.id));_rlbGambar()">Pilih Semua</button> <button class="btn btn-sm btn-outline" onclick="RLB.pilih=new Set();_rlbGambar()">Kosongkan</button></div>
+    <div class="rlb-grid">${RLB.siswa.map((s) => `<label class="rlb-item ${RLB.pilih.has(s.id) ? "on" : ""}"><input type="checkbox" ${RLB.pilih.has(s.id) ? "checked" : ""} onchange="this.checked?RLB.pilih.add('${s.id}'):RLB.pilih.delete('${s.id}');this.parentNode.classList.toggle('on',this.checked);document.querySelector('.rlb-pilih b').textContent=RLB.pilih.size+'/'+RLB.siswa.length+' dipilih'">${_rlbKartu(s, E)}</label>`).join("")}</div>
+    <button class="btn btn-accent" style="width:100%;margin-top:12px" onclick="_rlbCetak()">🖨️ Cetak Label (${Math.ceil(RLB.pilih.size / 14) || 0} halaman A4)</button>`;
+}
+async function _rlbSimpanWarna(a) {
+  try { await _kvGabung("profil:warna-angkatan", { [a]: RLB.warna[a] }); toast(`Warna Angkatan ${_rlbRom(a)} tersimpan`, "ok"); _rlbGambar(); } catch (e) { toast("Gagal menyimpan warna: " + e.message, "err"); }
+}
+function _rlbCetak() {
+  const daftar = RLB.siswa.filter((s) => RLB.pilih.has(s.id)); if (!daftar.length) { toast("Pilih santri dulu", "err"); return; }
+  const E = _ridE, hal = [];
+  for (let i = 0; i < daftar.length; i += 14) hal.push(daftar.slice(i, i + 14));
+  const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Label Sampul Rapor</title><style>
+@page{size:210mm 297mm;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font-family:"Times New Roman",Times,serif;background:#e5e7eb}
+.hal{width:210mm;height:297mm;position:relative;background:#fff;margin:0 auto 8mm;page-break-after:always;overflow:hidden}
+.hal:last-child{page-break-after:auto}
+.lb{position:absolute;width:89.5mm}
+.nm{height:18.2mm;border:.5pt solid #000;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;line-height:1.1;padding:0 2.5mm;white-space:nowrap;overflow:hidden}
+.no{height:7.9mm;border:.5pt solid #000;border-top:0;background:#fff;display:flex;align-items:center;justify-content:center;font-size:14pt;letter-spacing:.2pt}
+@media print{body{background:#fff}.hal{margin:0}}
+</style></head><body>${hal.map((h) => `<div class="hal">${h.map((s, i) => { const kol = i < 7 ? 0 : 1, br = i % 7; return _rlbKartu(s, E).replace('class="lb"', `class="lb" style="left:${kol ? 108.65 : 13.6}mm;top:${(5.2 + br * 40).toFixed(1)}mm"`); }).join("")}</div>`).join("")}
+<script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
+  const w = window.open("", "_blank"); if (!w) { toast("Izinkan jendela pop-up untuk mencetak", "err"); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
 const RID_IKON = {
   ig: `<svg viewBox="0 0 24 24" width="15" height="15"><defs><linearGradient id="ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f58529"/><stop offset=".5" stop-color="#dd2a7b"/><stop offset="1" stop-color="#8134af"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#ig)"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="#fff"/></svg>`,
   fb: `<svg viewBox="0 0 24 24" width="15" height="15"><circle cx="12" cy="12" r="11" fill="#1877f2"/><path d="M13.4 19v-6h2l.3-2.4h-2.3V9.2c0-.7.2-1.2 1.2-1.2h1.2V5.9c-.2 0-1-.1-1.8-.1-1.8 0-3 1.1-3 3.1v1.7h-2V13h2v6z" fill="#fff"/></svg>`,
@@ -322,6 +386,7 @@ async function _ridSegarkanPita() {
     const isi = grup.find((g) => /Isi Data/.test(g.querySelector("em")?.textContent || "")), hasil = grup.find((g) => /Hasil/.test(g.querySelector("em")?.textContent || ""));
     if (isi && !isi.querySelector(".rid-btn")) { const b = document.createElement("button"); b.className = "rid-btn"; b.textContent = "🪪 Data Santri"; b.onclick = () => bukaDataSantri(); isi.appendChild(b); }
     if (hasil && !hasil.querySelector(".rid-btn2") && _ridBolehSampul(c.kelasObj?.nama_kelas)) { const b = document.createElement("button"); b.className = "rid-btn2"; b.textContent = "📘 Sampul & Identitas"; b.onclick = () => bukaSampulIdentitas(); const u = hasil.querySelector(".utama"); if (u) u.before(b); else hasil.appendChild(b); }
+    if (hasil && !hasil.querySelector(".rlb-btn")) { const b = document.createElement("button"); b.className = "rlb-btn"; b.textContent = "🏷️ Label Sampul"; b.onclick = () => bukaLabelSampul(); const u = hasil.querySelector(".utama"); if (u) u.before(b); else hasil.appendChild(b); }
     if (isi && !document.querySelector(".rid-pita") && !sibuk) {
       const r = RID.ringkas[c.kelasId];
       if (r && Date.now() - r.t < 120000) { if (r.kurang) _ridSegarkanPita(); return; }
@@ -337,6 +402,13 @@ async function _ridSegarkanPita() {
   if (document.readyState !== "loading") mulai(); else document.addEventListener("DOMContentLoaded", mulai);
   const st = document.createElement("style");
   st.textContent = `#modal-panel:has(.rid){max-width:min(1020px,96vw)}
+.rlb-atur{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0}.rlb-atur select{margin-left:6px;padding:6px 10px;border-radius:10px;border:1px solid #cbd5e1}
+.rlb-warna{display:flex;flex-wrap:wrap;gap:8px}.rlb-warna label{display:flex;align-items:center;gap:6px;border:1px solid #e2e8f0;border-radius:12px;padding:4px 10px 4px 4px;background:#fff;font-size:12px}.rlb-warna input{width:34px;height:28px;border:0;padding:0;background:none;cursor:pointer}.rlb-warna span{display:flex;flex-direction:column;font-weight:700}.rlb-warna small{font-weight:400;color:#64748b}
+.rlb-pilih{display:flex;gap:8px;align-items:center;margin:6px 0 10px;font-size:13px}
+.rlb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;max-height:52vh;overflow:auto;padding:2px}
+.rlb-item{display:flex;gap:8px;align-items:center;cursor:pointer;opacity:.45}.rlb-item.on{opacity:1}.rlb-item .lb{flex:1;font-family:"Times New Roman",serif}
+.rlb-item .nm{min-height:54px;border:1px solid #000;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;padding:0 8px;transform-origin:center}.rlb-item .nm{font-size:16px!important}
+.rlb-item .no{height:26px;border:1px solid #000;border-top:0;display:flex;align-items:center;justify-content:center;font-size:14px;background:#fff}
 .rid-hero{background:linear-gradient(135deg,#7c2d12,#b45309);color:#fff;border-radius:18px;padding:16px 20px;margin-bottom:12px}.rid-hero.biru{background:linear-gradient(135deg,#1e3a8a,#0f766e)}
 .rid-hero span{font-size:11px;font-weight:800;background:rgba(255,255,255,.2);border-radius:99px;padding:3px 10px}.rid-hero h3{margin:8px 0 2px;color:#fff;font-size:20px}.rid-hero p{margin:0;font-size:12.5px;opacity:.95}
 .rid-muat{padding:30px;text-align:center;color:var(--text-secondary)}.rid-ket{font-size:12px;color:var(--text-secondary);margin:0 0 10px;line-height:1.55}
