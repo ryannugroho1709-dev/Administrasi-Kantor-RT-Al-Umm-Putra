@@ -338,20 +338,20 @@ function _ridCetak() {
   };
   const halaman = daftar.map((s) => [hal.includes("1") ? sampul(s) : "", hal.includes("2") ? profil(s) : "", hal.includes("3") ? identitas(s) : ""].join("")).join("");
   const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Sampul & Identitas ${E(nk)}</title><style>
-@page{size:8.5in 13in;margin:0}*{box-sizing:border-box}html,body{margin:0;background:#d9dfdc;color:#1F2328;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+*{box-sizing:border-box}html,body{margin:0;background:#d9dfdc;color:#1F2328;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{font-family:Cambria,"Times New Roman",Georgia,serif}
-.hal{width:8.5in;height:13in;margin:18px auto;background:#fff;position:relative;overflow:hidden;page-break-after:always;break-after:page;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.hal{width:var(--pw,8.5in);height:var(--ph,13in);margin:18px auto;background:#fff;position:relative;overflow:hidden;page-break-after:always;break-after:page;box-shadow:0 6px 24px rgba(0,0,0,.12)}
 .latar{position:absolute;left:50%;top:54%;width:5.6in;transform:translate(-50%,-50%);opacity:.11;z-index:0;pointer-events:none}
-.isi{position:relative;z-index:1;padding:.85in .95in .7in;height:100%}
+.isi{position:relative;z-index:1;padding:calc(.85in*var(--f,1)) .95in .7in;height:100%;overflow:hidden}.tb td.v{overflow-wrap:anywhere}
 .kop{text-align:center;color:#1B2A41}.lap{font-size:46pt;font-weight:700;letter-spacing:9pt;line-height:1.05;margin-left:9pt}
 .kop .sub{font-size:15.5pt;font-weight:700;line-height:1.4;letter-spacing:.3pt}.kop .sub span{font-weight:700}
 .kop.kecil .lap{font-size:26pt;letter-spacing:6pt;margin-left:6pt}.kop.kecil .sub{font-size:13.5pt;line-height:1.35}
 .garis{height:4.5pt;border-top:1.6pt solid #1F5A3D;border-bottom:.6pt solid #1F5A3D;margin:.22in 0 .3in}
 /* SAMPUL */
-.sampul .bingkai{position:absolute;inset:.5in;border:1.6pt solid #1F5A3D;padding:.85in .55in .5in;display:flex;flex-direction:column;align-items:center;text-align:center}
+.sampul .bingkai{position:absolute;inset:.5in;border:1.6pt solid #1F5A3D;padding:calc(.85in*var(--f,1)) .55in .5in;display:flex;flex-direction:column;align-items:center;text-align:center}
 .sampul .bingkai::before{content:"";position:absolute;inset:5pt;border:.6pt solid #1F5A3D;pointer-events:none}
 .sd{position:absolute;width:14pt;height:14pt;background:#1F5A3D;transform:rotate(45deg)}.sd.a{top:-7.5pt;left:-7.5pt}.sd.b{top:-7.5pt;right:-7.5pt}.sd.c{bottom:-7.5pt;left:-7.5pt}.sd.d{bottom:-7.5pt;right:-7.5pt}
-.sampul .logo{width:2.7in;height:auto;margin:.75in 0 .7in}
+.sampul .logo{width:calc(2.7in*var(--f,1));height:auto;margin:calc(.75in*var(--f,1)) 0 calc(.7in*var(--f,1))}
 .identitas{display:flex;flex-direction:column;align-items:center;width:100%}
 .lbl{font-size:12.5pt;font-weight:700;letter-spacing:2.5pt;color:#1B2A41;margin-bottom:6pt}
 .kotak{min-width:3.3in;padding:10pt 26pt;background:#E3EAE6;border:1pt solid #1F5A3D;border-left:5pt solid #1F5A3D;font-size:16pt;font-weight:700;letter-spacing:1pt;color:#1B2A41;margin-bottom:20pt}
@@ -359,17 +359,30 @@ body{font-family:Cambria,"Times New Roman",Georgia,serif}
 .kaki{margin-top:auto;width:100%;border-top:1.2pt solid #1F5A3D;padding-top:9pt}.kaki b{display:block;font-size:15.5pt;color:#1F5A3D;letter-spacing:1pt;margin-bottom:4pt}.kaki p{margin:0 auto;font-size:10.5pt;line-height:1.45;color:#3a434d;max-width:6in}
 /* TABEL */
 .tb{width:100%;border-collapse:collapse;font-size:12.5pt}.tb td{padding:7.5pt 4pt;vertical-align:top;line-height:1.38;border-bottom:.6pt dotted #b7c2bc}
-.profil .tb{font-size:13pt}.profil .tb td{padding:10.5pt 4pt}.tb td.a{width:2.45in;color:#1B2A41}.tb td.t{width:.24in;text-align:center}.tb td.v .ik{display:inline-block;vertical-align:-2pt;margin-right:6pt}.tb td.v .ik svg{display:block}
+.profil .tb{font-size:calc(13pt*var(--f,1))}.profil .tb td{padding:calc(10.5pt*var(--f,1)) 4pt}.tb td.a{width:2.45in;color:#1B2A41}.tb td.t{width:.24in;text-align:center}.tb td.v .ik{display:inline-block;vertical-align:-2pt;margin-right:6pt}.tb td.v .ik svg{display:block}
 .ident h2{text-align:center;font-size:19pt;letter-spacing:4pt;margin:0;color:#1B2A41}
-.ident .isi{padding-top:.7in}.ident .garis{margin:.16in auto .22in;width:2.2in}
-.tb.id{font-size:12pt}.tb.id td{padding:3.5pt 4pt}.tb.id td.n{width:.42in;font-weight:700;color:#1F5A3D}.tb.id td.a{width:2.4in}
+.ident .isi{padding-top:calc(.7in*var(--f,1))}.ident .garis{margin:calc(.16in*var(--f,1)) auto calc(.22in*var(--f,1));width:2.2in}
+.tb.id{font-size:calc(12pt*var(--f,1))}.tb.id td{padding:calc(3.5pt*var(--f,1)) 4pt}.tb.id td.n{width:.42in;font-weight:700;color:#1F5A3D}.tb.id td.a{width:2.4in}
 .tb.id tr.sub td.a{padding-left:.22in}.tb.id tr.grup td{font-weight:700;color:#1B2A41;border-bottom:none;padding-top:7pt}.tb.id tr.grup td.a{color:#1F5A3D}
-.ttd{display:flex;justify-content:space-between;align-items:flex-end;margin-top:.28in;padding:0 .2in}
+.ttd{display:flex;justify-content:space-between;align-items:flex-end;margin-top:calc(.28in*var(--f,1));padding:0 .2in}
 .foto{width:3cm;height:4cm;border:1.2pt dashed #5B6470;display:flex;align-items:center;justify-content:center;text-align:center;color:#8C9792;font-size:10pt;background:rgba(255,255,255,.7)}.foto b{font-size:13pt}
-.tt{font-size:12.5pt;line-height:1.55;min-width:3.1in}.tt .ruang{height:.9in}.tt .nm{font-weight:700;text-decoration:underline}
+.tt{font-size:calc(12.5pt*var(--f,1));line-height:1.55;min-width:3.1in}.tt .ruang{height:calc(.9in*var(--f,1))}.tt .nm{font-weight:700;text-decoration:underline}
 .alat{position:sticky;top:0;z-index:9;background:#1F5A3D;color:#fff;padding:10px 16px;font:600 14px "Segoe UI",Arial,sans-serif;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.alat button{font:700 14px "Segoe UI",Arial;padding:8px 16px;border-radius:8px;border:0;cursor:pointer;background:#fff;color:#1F5A3D}.alat small{opacity:.85;font-weight:400}
-@media print{html,body{background:#fff}.alat{display:none}.hal{margin:0;box-shadow:none}}
-</style></head><body><div class="alat"><button onclick="print()">🖨️ Cetak / Simpan PDF</button><span>${E(nk)} · ${daftar.length} santri</span><small>Di jendela cetak pilih kertas <b>F4 / Folio (8,5 × 13 in)</b>, skala 100%, margin "Tidak ada", centang "Grafis latar belakang".</small></div>${halaman}</body></html>`;
+.alat select{font:700 14px "Segoe UI",Arial;padding:7px 10px;border-radius:8px;border:0}.hal.lewat{outline:4px solid #dc2626}.hal.lewat::before{content:"Isi halaman ini terlalu panjang. Singkat alamat/isian santri ini.";position:absolute;top:6px;left:6px;right:6px;z-index:5;background:#dc2626;color:#fff;font:700 13px "Segoe UI",Arial;padding:6px 10px;border-radius:6px}
+@media print{html,body{background:#fff}.alat{display:none}.hal{margin:0;box-shadow:none}.hal.lewat{outline:0}.hal.lewat::before{display:none}}
+</style></head><body><div class="alat"><button onclick="print()">🖨️ Cetak / Simpan PDF</button><span>${E(nk)} · ${daftar.length} santri</span><label>Kertas <select id="kertas" onchange="pakaiKertas(this.value)"><option value="f4">F4 / Folio (8,5 × 13 in)</option><option value="a4">A4 (21 × 29,7 cm)</option></select></label><small id="saran"></small></div>${halaman}<style id="gaya-kertas"></style><script>
+const UK={f4:["8.5in","13in","F4 / Folio (8,5 × 13 in)"],a4:["210mm","297mm","A4"]};
+function lebih(el){const t=el.getBoundingClientRect().top,b=el.clientTop+el.clientHeight-parseFloat(getComputedStyle(el).paddingBottom);return [...el.children].filter(c=>!c.classList.contains("sd")).some(c=>c.getBoundingClientRect().bottom-t>b-4);}
+function pas(){let lewat=0;document.querySelectorAll(".hal").forEach(h=>{const el=h.querySelector(".bingkai")||h.querySelector(".isi");if(!el)return;h.classList.remove("lewat");let f=1;h.style.setProperty("--f",1);
+while(lebih(el)&&f>0.7){f=Math.round((f-0.02)*100)/100;h.style.setProperty("--f",f);}
+if(lebih(el)){h.classList.add("lewat");lewat++;}});
+document.getElementById("saran").innerHTML=(lewat?'<b style="color:#fecaca">⚠️ '+lewat+' halaman masih terlalu panjang (kotak merah) — singkat isiannya di Data Santri.</b> ':'✓ Semua halaman pas satu lembar. ')+'Di jendela cetak pilih kertas <b>'+UK[document.getElementById("kertas").value][2]+'</b>, skala 100%, margin &quot;Tidak ada&quot;, centang &quot;Grafis latar belakang&quot;.';}
+function pakaiKertas(k){try{localStorage.setItem("rid-kertas",k)}catch(e){}const u=UK[k]||UK.f4;document.getElementById("kertas").value=k;
+document.getElementById("gaya-kertas").textContent="@page{size:"+u[0]+" "+u[1]+";margin:0}:root{--pw:"+u[0]+";--ph:"+u[1]+"}";pas();}
+let k0="f4";try{k0=localStorage.getItem("rid-kertas")||"f4"}catch(e){}
+const mulai=()=>pakaiKertas(k0);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>setTimeout(mulai,50));else setTimeout(mulai,300);
+window.addEventListener("load",()=>pas());
+</script></body></html>`;
   const w = window.open("", "_blank"); if (!w) { toast("Jendela baru diblokir browser — izinkan pop-up", "err"); return; }
   w.document.open(); w.document.write(html); w.document.close();
 }
