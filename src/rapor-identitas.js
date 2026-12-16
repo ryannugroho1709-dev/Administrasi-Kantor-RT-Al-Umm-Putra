@@ -247,23 +247,28 @@ async function _rlbMuat() {
   const urutK = (id) => parseInt(String((LOOKUP.kelas || []).find((k) => k.id === id)?.nama_kelas || "").match(/\d+/)?.[0] || "99", 10);
   RLB.siswa = ((await q).data || []).sort((a, b) => urutK(a.kelas_id) - urutK(b.kelas_id) || String(a.nis || "~").localeCompare(String(b.nis || "~"), "id", { numeric: true }) || a.nama.localeCompare(b.nama, "id"));
   RLB.pilih = new Set(RLB.siswa.map((s) => s.id));
+  // Warna ikut ANGKATAN KELAS (angkatan terbanyak di kelas itu): santri yang langsung masuk Paket C / pindahan
+  // ikut warna teman sekelasnya sekarang, walau di data tercatat angkatan lain.
+  const hit = {}; RLB.siswa.forEach((x) => { if (x.angkatan == null) return; const h = (hit[x.kelas_id] ||= {}); h[x.angkatan] = (h[x.angkatan] || 0) + 1; });
+  RLB.angkKelas = Object.fromEntries(Object.entries(hit).map(([k, h]) => [k, Number(Object.entries(h).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0])]));
+  RLB.siswa.forEach((x) => { x._angk = RLB.angkKelas[x.kelas_id] ?? x.angkatan; });
 }
 const _rlbRom = (n) => ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"][n] || String(n);
 function _rlbUkuran(nama) { const n = String(nama || "").length; return n > 26 ? Math.max(12, Math.floor((18 * 26) / n * 10) / 10) : 18; }
 function _rlbKartu(s, E) {
-  const w = RLB.warna[s.angkatan] || "#E5E7EB";
+  const w = RLB.warna[s._angk ?? s.angkatan] || "#E5E7EB";
   return `<div class="lb"><div class="nm" style="background:${w};font-size:${_rlbUkuran(s.nama)}pt">${E(s.nama)}</div><div class="no">${E(s.nis || "-")} / ${E(s.nisn || "-")}</div></div>`;
 }
 function _rlbGambar() {
   const el = document.querySelector(".rid"); if (!el) return;
   const E = _ridE, boleh = _ridBolehPutus();
   const kelasOpsi = `<option value="">Semua Kelas</option>` + (LOOKUP.kelas || []).filter((k) => !STATE.ruang || !k.ruang_id || k.ruang_id === STATE.ruang).map((k) => `<option value="${k.id}" ${k.id === RLB.kelas ? "selected" : ""}>${E(k.nama_kelas)}</option>`).join("");
-  const angk = [...new Set(RLB.siswa.map((s) => s.angkatan).filter((x) => x != null))].sort((a, b) => a - b);
+  const angk = [...new Set(RLB.siswa.map((s) => s._angk).filter((x) => x != null))].sort((a, b) => a - b);
   const kosong = RLB.siswa.filter((s) => !String(s.nisn || "").trim()).length;
   el.innerHTML = `<div class="rid-hero biru"><div class="rid-hero-isi"><span>🏷️ Siap Cetak · A4 · 14 label per halaman</span><h3>Label Nama Sampul Rapor</h3><p>Ukuran sama dengan file Word sekolah: kotak nama 89,5 × 18,2 mm + kotak NIS/NISN 89,5 × 7,9 mm. Warna kotak nama menandai angkatan.</p></div></div>
     <div class="rlb-atur">
       <label>Kelas <select id="rlb-kelas" onchange="RLB.kelas=this.value;_rlbMuat().then(_rlbGambar)">${kelasOpsi}</select></label>
-      <div class="rlb-warna">${angk.map((a) => `<label title="Angkatan ${a}"><input type="color" value="${RLB.warna[a] || "#E5E7EB"}" ${boleh ? "" : "disabled"} onchange="RLB.warna[${a}]=this.value;_rlbSimpanWarna(${a})"><span>Angkatan ${_rlbRom(a)}<small>${RLB.siswa.filter((s) => s.angkatan === a).length} santri</small></span></label>`).join("") || "<em>Angkatan belum tercatat</em>"}</div>
+      <div class="rlb-warna">${angk.map((a) => `<label title="Angkatan ${a}"><input type="color" value="${RLB.warna[a] || "#E5E7EB"}" ${boleh ? "" : "disabled"} onchange="RLB.warna[${a}]=this.value;_rlbSimpanWarna(${a})"><span>Angkatan ${_rlbRom(a)}<small>${[...new Set(RLB.siswa.filter((s) => s._angk === a).map((s) => (LOOKUP.kelas || []).find((k) => k.id === s.kelas_id)?.nama_kelas || ""))].join(", ")}</small></span></label>`).join("") || "<em>Angkatan belum tercatat</em>"}</div>
     </div>
     ${kosong ? `<div class="rid-pita-k">⚠️ ${kosong} santri belum punya NISN — tercetak "-". Lengkapi lewat 🪪 Data Santri.</div>` : ""}
     <div class="rlb-pilih"><b>${RLB.pilih.size}/${RLB.siswa.length} dipilih</b> <button class="btn btn-sm btn-outline" onclick="RLB.pilih=new Set(RLB.siswa.map(s=>s.id));_rlbGambar()">Pilih Semua</button> <button class="btn btn-sm btn-outline" onclick="RLB.pilih=new Set();_rlbGambar()">Kosongkan</button></div>
