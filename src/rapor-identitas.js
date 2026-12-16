@@ -303,6 +303,16 @@ const RID_IKON = {
   web: `<svg viewBox="0 0 24 24" width="15" height="15"><circle cx="12" cy="12" r="10" fill="none" stroke="#1F5A3D" stroke-width="1.8"/><path d="M2 12h20M12 2c3 3.2 3 16.8 0 20M12 2c-3 3.2-3 16.8 0 20" fill="none" stroke="#1F5A3D" stroke-width="1.5"/></svg>`,
   mail: `<svg viewBox="0 0 24 24" width="15" height="15"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="none" stroke="#1F5A3D" stroke-width="1.8"/><path d="M3 6.5l9 6.5 9-6.5" fill="none" stroke="#1F5A3D" stroke-width="1.8"/></svg>`,
 };
+// Singkatan baku alamat untuk cetak — isi inti (kampung/jalan, nomor, RT, desa, kecamatan, kabupaten, provinsi) tetap ada
+const RID_PROV = { "kalimantan selatan": "Kalsel", "kalimantan tengah": "Kalteng", "kalimantan timur": "Kaltim", "kalimantan barat": "Kalbar", "kalimantan utara": "Kaltara", "jawa timur": "Jatim", "jawa tengah": "Jateng", "jawa barat": "Jabar", "sulawesi selatan": "Sulsel" };
+function _ridRingkasAlamat(a) {
+  let t = String(a || "").replace(/\s+/g, " ").trim(); if (!t) return t;
+  const ganti = [[/\bkabupaten\b\.?/gi, "Kab."], [/\bkab\b\.?/gi, "Kab."], [/\bkecamatan\b\.?/gi, "Kec."], [/\bkec\b\.?/gi, "Kec."], [/\bkelurahan\b\.?/gi, "Kel."], [/\bdesa\b\.?/gi, "Ds."],
+    [/\bprovinsi\b\.?/gi, "Prov."], [/\bkompleks?\b\.?|\bkomplek\b\.?|\bkomp\b\.?/gi, "Komp. "], [/\bperumahan\b\.?/gi, "Perum."], [/\bjalan\b\.?/gi, "Jl."], [/\bjl\b\.?/gi, "Jl."], [/\bgang\b\.?/gi, "Gg."], [/\bnomor\b\.?/gi, "No."], [/\bRT\s*\.\s*/g, "RT "], [/\bRW\s*\.\s*/g, "RW "]];
+  ganti.forEach(([r, b]) => { t = t.replace(r, b); });
+  Object.entries(RID_PROV).forEach(([p, k]) => { t = t.replace(new RegExp("(Prov\\.\\s*)?" + p, "gi"), k); });
+  return t.replace(/\s+/g, " ").replace(/\s+,/g, ",").replace(/,(?=\S)/g, ", ").replace(/\.\s*\./g, ".").replace(/\b(Ds|Kel|Kec|Kab|Prov|Jl|Gg|Komp|Perum)\.(\s*\1\.)+/g, "$1.").trim();
+}
 function _ridCetak() {
   const p = RID.profil, sid = qs("rid-c-siswa").value, hal = qs("rid-c-hal").value, tempat = qs("rid-c-tempat").value.trim(), tgl = qs("rid-c-tgl").value, ttd = qs("rid-c-ttd").value.trim();
   const daftar = sid ? RID.siswa.filter((s) => s.id === sid) : RID.siswa, nk = RID.kelas?.nama_kelas || "";
@@ -326,12 +336,13 @@ function _ridCetak() {
     const ttl = [v("tempat_lahir"), _ridTgl(v("tanggal_lahir"))].filter(Boolean).join(", ");
     const anak = v("anak_ke") ? `${v("anak_ke")}${v("jml_saudara") ? ` dari ${v("jml_saudara")} bersaudara` : ""}` : "";
     const telp = [s.no_wa_ayah, s.no_wa_ibu].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" / ");
+    const A = (x) => { const p = String(x || ""), r = _ridRingkasAlamat(p); return r && r !== p ? `<span class="pj">${E(p)}</span><span class="pd">${E(r)}</span>` : E(p); };
     const R = [["1.", "Nama Peserta Didik", `<b>${B(s.nama)}</b>`], ["2.", "NIS / NISN", `${E(s.nis || "")} / ${E(s.nisn || "")}`], ["3.", "Tempat, Tanggal Lahir", E(ttl)], ["4.", "Jenis Kelamin", { L: "Laki-laki", P: "Perempuan" }[v("jk")] || ""], ["5.", "Agama", E(t.agama || "Islam")],
-      ["6.", "Anak ke", E(anak)], ["7.", "Alamat Peserta Didik", E(v("alamat_asal"))], ["8.", "Sekolah Asal", E(v("sekolah_asal"))], ["9.", "Diterima di Lembaga Ini", null],
+      ["6.", "Anak ke", E(anak)], ["7.", "Alamat Peserta Didik", A(v("alamat_asal"))], ["8.", "Sekolah Asal", A(v("sekolah_asal"))], ["9.", "Diterima di Lembaga Ini", null],
       ["", "a. Tingkatan/Kelas", E(_ridTingkatan(v("diterima_kelas"), nk))], ["", "b. Pada Tanggal", E(_ridTgl(v("tgl_diterima")))], ["10.", "Nama Orang Tua", null],
-      ["", "a. Nama Ayah", E(v("nama_ayah"))], ["", "b. Nama Ibu", E(v("nama_ibu"))], ["", "c. Alamat Orang Tua", E(v("alamat_ortu"))], ["", "d. No. Telepon", E(telp)], ["11.", "Pekerjaan Orang Tua", null],
+      ["", "a. Nama Ayah", E(v("nama_ayah"))], ["", "b. Nama Ibu", E(v("nama_ibu"))], ["", "c. Alamat Orang Tua", A(v("alamat_ortu"))], ["", "d. No. Telepon", E(telp)], ["11.", "Pekerjaan Orang Tua", null],
       ["", "a. Ayah", E(v("pekerjaan_ayah"))], ["", "b. Ibu", E(v("pekerjaan_ibu"))], ["12.", "Wali Peserta Didik", null],
-      ["", "a. Nama Wali", E(v("nama_wali") || "-")], ["", "b. Alamat Wali", E(v("alamat_wali") || "-")], ["", "c. Pekerjaan Wali", E(v("pekerjaan_wali") || "-")]];
+      ["", "a. Nama Wali", E(v("nama_wali") || "-")], ["", "b. Alamat Wali", A(v("alamat_wali")) || "-"], ["", "c. Pekerjaan Wali", E(v("pekerjaan_wali") || "-")]];
     return `<section class="hal ident">${latar}<div class="isi"><h2>IDENTITAS SANTRI</h2><div class="garis"></div>
       <table class="tb id">${R.map(([n, l, x]) => `<tr class="${x === null ? "grup" : ""} ${n ? "" : "sub"}"><td class="n">${n}</td><td class="a">${E(l)}</td><td class="t">${x === null ? "" : ":"}</td><td class="v">${x ?? ""}</td></tr>`).join("")}</table>
       <div class="ttd"><div class="foto"><span>Pas Foto<br><b>3 × 4</b></span></div><div class="tt"><div>${E(tempat)}, ${tgl ? E(_ridTgl(tgl)) : "...................................."}</div><div>${E(p.jabatan_ttd)}</div><div class="ruang"></div><div class="nm">${E(ttd || "..........................................")}</div></div></div></div></section>`;
@@ -342,7 +353,7 @@ function _ridCetak() {
 body{font-family:Cambria,"Times New Roman",Georgia,serif}
 .hal{width:var(--pw,8.5in);height:var(--ph,13in);margin:18px auto;background:#fff;position:relative;overflow:hidden;page-break-after:always;break-after:page;box-shadow:0 6px 24px rgba(0,0,0,.12)}
 .latar{position:absolute;left:50%;top:54%;width:5.6in;transform:translate(-50%,-50%);opacity:.11;z-index:0;pointer-events:none}
-.isi{position:relative;z-index:1;padding:calc(.85in*var(--f,1)) .95in .7in;height:100%;overflow:hidden}.tb td.v{overflow-wrap:anywhere}
+.isi{position:relative;z-index:1;padding:calc(.85in*var(--f,1)) .95in .7in;height:100%;overflow:hidden}.tb td.v{overflow-wrap:anywhere}.pd{display:none}.ringkas .pd{display:inline}.ringkas .pj{display:none}
 .kop{text-align:center;color:#1B2A41}.lap{font-size:46pt;font-weight:700;letter-spacing:9pt;line-height:1.05;margin-left:9pt}
 .kop .sub{font-size:15.5pt;font-weight:700;line-height:1.4;letter-spacing:.3pt}.kop .sub span{font-weight:700}
 .kop.kecil .lap{font-size:26pt;letter-spacing:6pt;margin-left:6pt}.kop.kecil .sub{font-size:13.5pt;line-height:1.35}
@@ -372,8 +383,8 @@ body{font-family:Cambria,"Times New Roman",Georgia,serif}
 @media print{html,body{background:#fff}.alat{display:none}.hal{margin:0;box-shadow:none}.hal.lewat{outline:0}.hal.lewat::before{display:none}}
 </style></head><body><div class="alat"><button onclick="print()">🖨️ Cetak / Simpan PDF</button><span>${E(nk)} · ${daftar.length} santri</span><label>Kertas <select id="kertas" onchange="pakaiKertas(this.value)"><option value="f4">F4 / Folio (8,5 × 13 in)</option><option value="a4">A4 (21 × 29,7 cm)</option></select></label><small id="saran"></small></div>${halaman}<style id="gaya-kertas"></style><script>
 const UK={f4:["8.5in","13in","F4 / Folio (8,5 × 13 in)"],a4:["210mm","297mm","A4"]};
-function lebih(el){const t=el.getBoundingClientRect().top,b=el.clientTop+el.clientHeight-parseFloat(getComputedStyle(el).paddingBottom);return [...el.children].filter(c=>!c.classList.contains("sd")).some(c=>c.getBoundingClientRect().bottom-t>b-4);}
-function pas(){let lewat=0;document.querySelectorAll(".hal").forEach(h=>{const el=h.querySelector(".bingkai")||h.querySelector(".isi");if(!el)return;h.classList.remove("lewat");let f=1;h.style.setProperty("--f",1);
+function lebih(el){const t=el.getBoundingClientRect().top,b=el.clientTop+el.clientHeight-parseFloat(getComputedStyle(el).paddingBottom);return [...el.children].filter(c=>!c.classList.contains("sd")).some(c=>c.getBoundingClientRect().bottom-t>b+(el.classList.contains("bingkai")?1:-4));}
+function pas(){let lewat=0;document.querySelectorAll(".hal").forEach(h=>{const el=h.querySelector(".bingkai")||h.querySelector(".isi");if(!el)return;h.classList.remove("lewat","ringkas");let f=1;h.style.setProperty("--f",1);if(lebih(el)&&h.querySelector(".pd"))h.classList.add("ringkas");
 while(lebih(el)&&f>0.7){f=Math.round((f-0.02)*100)/100;h.style.setProperty("--f",f);}
 if(lebih(el)){h.classList.add("lewat");lewat++;}});
 document.getElementById("saran").innerHTML=(lewat?'<b style="color:#fecaca">⚠️ '+lewat+' halaman masih terlalu panjang (kotak merah) — singkat isiannya di Data Santri.</b> ':'✓ Semua halaman pas satu lembar. ')+'Di jendela cetak pilih kertas <b>'+UK[document.getElementById("kertas").value][2]+'</b>, skala 100%, margin &quot;Tidak ada&quot;, centang &quot;Grafis latar belakang&quot;.';}
