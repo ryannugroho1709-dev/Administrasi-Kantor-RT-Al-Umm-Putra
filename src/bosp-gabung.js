@@ -283,6 +283,7 @@ function _rkGambarGabungan() {
     ${typeof kbKonsumsiTombol === "function" ? kbKonsumsiTombol(cek) : ""}
     ${typeof kbHtmlMirip === "function" ? kbHtmlMirip(semua) : ""}
     ${!m && typeof kbJuknisDraft === "function" ? kbJuknisDraft(semua, paguTot) : ""}
+    ${!m && typeof kbHtmlTahap === "function" ? kbHtmlTahap(semua, pagu) : ""}
     ${m ? "" : gbHtmlBandingArsip(semua)}
     <div class="gbx-alat">
       <label class="gbx-cari"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gbx-cari" placeholder="Cari uraian atau kelompok…" value="${_rkE(RK.gabCari || "")}" oninput="RK.gabCari=this.value;_rkGambarGabungan();const i=qs('gbx-cari');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}">${RK.gabCari ? `<button title="Hapus pencarian" onclick="RK.gabCari='';_rkGambarGabungan()">×</button>` : ""}</label>

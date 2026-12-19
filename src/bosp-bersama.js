@@ -25,7 +25,8 @@ function kbBagi(k) {
   const T = kbSekali(k);
   if (k.bagi === "atur" && kbAturPas(k)) return Object.fromEntries(KB_RUANG.map((r) => [r, Number(k.atur[r]) || 0]));
   const q = k.bagi === "rata" ? { A: 1 / 3, Pa: 1 / 3, Pi: 1 / 3 } : _bspRasioPagu({ ...(BSP.umum || {}), bagi_pengelola: "pagu" });
-  const A = Math.round(T * q.A), Pa = Math.round(T * q.Pa); return { A, Pa, Pi: T - A - Pa };
+  const bul = (v) => (T >= 3000 ? Math.round(v / 1000) * 1000 : Math.round(v)); // dibulatkan ribuan supaya laporan tiap jenjang tidak ada recehan
+  const A = bul(T * q.A), Pa = bul(T * q.Pa); return { A, Pa, Pi: T - A - Pa };
 }
 const kbBagianTahun = (r) => kbDaftar().reduce((a, k) => a + (kbBagi(k)[r] || 0) * (k.bulan || []).length, 0);
 const _kbNamaKeg = (kode) => (typeof BSP_KEG !== "undefined" && (BSP_KEG.find((x) => x.kode === kode) || {}).uraian) || "";
@@ -72,7 +73,7 @@ function kbKelola(editId) {
   if (!bspBendahara()) return;
   const d = kbDaftar(), k = editId ? d.find((x) => x.id === editId) : null;
   BSP.kbEdit = k ? JSON.parse(JSON.stringify({ ...k, rincian: (k.rincian || []).length ? k.rincian : [{}] }))
-    : { id: null, nama: "Kombel Bersama", kode: "", bulan: [], bagi: "pagu", atur: {}, rincian: [{ uraian: "Konsumsi Snack", sat: "Kotak", vol: "", harga: "" }, { uraian: "Honor Narasumber", sat: "OJ", vol: "", harga: "" }] };
+    : { id: null, nama: "Kombel Bersama", kode: "", bulan: [], bagi: "rata", atur: {}, rincian: [{ uraian: "Konsumsi Snack", sat: "Kotak", vol: "", harga: "" }, { uraian: "Honor Narasumber", sat: "OJ", vol: "", harga: "" }] };
   const kegOpsi = (typeof BSP_KEG !== "undefined" ? BSP_KEG : []).map((x) => `<option value="${_kbE(x.kode)}">${_kbE(x.kode)} — ${_kbE(x.uraian)}</option>`).join("");
   openModal(`<div class="bsp-modal kb"><h3>Kegiatan Bersama PKBM ${BSP.th}</h3>
     <p class="bsp-ket">Kegiatan yang dilaksanakan bersama semua jenjang (mis. Kombel Bersama), 1–2 kali setahun. Biayanya otomatis dibebankan ke Paket A, Putra, dan Putri, masuk ke Kertas Kerja dan Draft RKAS tiap jenjang — sama seperti Honor Pengelola.</p>
@@ -83,9 +84,9 @@ function kbKelola(editId) {
     <div class="bsp-baris2"><label class="bsp-f"><span>Nama Kegiatan</span><input id="kb-nama" class="input" value="${_kbE(BSP.kbEdit.nama)}" placeholder="mis. Kombel Bersama Semester 1"></label>
       <label class="bsp-f"><span>Kegiatan ARKAS (Kode Referensi)</span><input id="kb-kode" class="input" list="kb-keg" value="${_kbE(BSP.kbEdit.kode)}" placeholder="Ketik kode / nama kegiatan"><datalist id="kb-keg">${kegOpsi}</datalist></label></div>
     <div class="bsp-f"><span>Dilaksanakan pada Bulan (1–2 kali)</span><div id="kb-bulan" class="bsp-pg-bulan"></div></div>
-    <div class="bsp-f"><span>Rincian Biaya per Kali Pelaksanaan</span><div id="kb-rinci"></div></div>
+    <div class="bsp-f"><span>Rincian Biaya per Kali Pelaksanaan <button class="btn btn-sm btn-outline" style="margin-left:8px" onclick="kbPolaDinas()">⚡ Pola Perjalanan Dinas / Pelatihan</button></span><div id="kb-rinci"></div></div>
     <div class="bsp-baris2"><label class="bsp-f"><span>Pembagian ke Jenjang</span><select id="kb-bagi" class="input" onchange="BSP.kbEdit.bagi=this.value;_kbGambarRinci()">
-      <option value="pagu">Sebanding pagu tiap jenjang</option><option value="rata">Dibagi rata 3 jenjang</option><option value="atur">Diatur sendiri</option></select></label>
+      <option value="rata">Dibagi rata 3 jenjang (dibulatkan ribuan)</option><option value="pagu">Sebanding pagu tiap jenjang</option><option value="atur">Diatur sendiri</option></select></label>
       <div class="bsp-f"><span>Biaya per Kali / Setahun</span><b id="kb-total" class="bsp-pg-total">Rp 0</b></div></div>
     <div id="kb-bagian"></div>
     <div class="bsp-aksi-bawah">${k ? `<button class="btn btn-outline" onclick="kbKelola()">Batal Ubah</button>` : ""}<button class="btn btn-outline" onclick="closeModal()">Tutup</button><button class="btn bsp-hitam" onclick="kbSimpan()">${k ? "Perbarui" : "+ Masukkan ke Anggaran"}</button></div></div>`, { lebar: true });
@@ -108,7 +109,7 @@ function _kbGambarRinci() {
   const E = _kbBaca(), el = qs("kb-rinci"); if (!el) return;
   const rekOpsi = (pil) => (typeof BSP_REK !== "undefined" ? BSP_REK : []).map((x) => `<option ${x.nama === pil ? "selected" : ""}>${_kbE(x.nama)}</option>`).join("");
   el.innerHTML = `<div class="table-wrap"><table class="bsp-tabel kecil kb-tabel"><thead><tr><th>Uraian</th><th>Rekening Belanja</th><th>Volume</th><th>Satuan</th><th>Harga Satuan</th><th>Jumlah</th><th></th></tr></thead><tbody>
-    ${E.rincian.map((x, i) => `<tr class="kb-r"><td><input class="input u" value="${_kbE(x.uraian || "")}" placeholder="mis. Konsumsi Snack"></td><td><select class="input k"><option value="">— pilih —</option>${rekOpsi(x.rek)}</select></td>
+    ${E.rincian.map((x, i) => `<tr class="kb-r"><td><input class="input u" onchange="_kbAutoRek(this)" value="${_kbE(x.uraian || "")}" placeholder="mis. Konsumsi Snack"></td><td><select class="input k"><option value="">— pilih —</option>${rekOpsi(x.rek)}</select></td>
       <td><input class="input v" inputmode="numeric" value="${x.vol ? formatRibuan(x.vol) : ""}" oninput="this.value=formatRibuan(this.value);_kbHitung()"></td><td><input class="input s" value="${_kbE(x.sat || "")}" placeholder="Kotak/OJ/Orang"></td>
       <td><input class="input h" inputmode="numeric" value="${x.harga ? formatRibuan(x.harga) : ""}" placeholder="Rp" oninput="this.value=formatRibuan(this.value);_kbHitung()"></td><td class="kb-j">–</td>
       <td><button class="btn btn-sm btn-ghost" onclick="_kbBaca();BSP.kbEdit.rincian.splice(${i},1);if(!BSP.kbEdit.rincian.length)BSP.kbEdit.rincian.push({});_kbGambarRinci()">✕</button></td></tr>`).join("")}
@@ -534,4 +535,144 @@ async function kbSimpanTema() {
 .kbm-t{width:100%;border-collapse:collapse;font-size:12.5px}.kbm-t th,.kbm-t td{padding:5px 8px;border-bottom:1px solid #f1f5f9;text-align:left}.kbm-t th{font-size:11px;color:#64748b}.kbm-t td.beda{color:#b91c1c;font-weight:700;background:#fef2f2}.kbm-t td:first-child{white-space:nowrap}.kbm-t i{margin-right:6px}
 `;
   const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
+})();
+
+// ───────────── 4. ISIAN CERDAS KEGIATAN BERSAMA ─────────────
+// rekening otomatis dari nama uraian (kamus Isi Cepat yang sama dengan Kertas Kerja)
+function _kbAutoRek(inp) {
+  const tr = inp.closest("tr"), sel = tr && tr.querySelector(".k"); if (!sel || sel.value || typeof bspTebak !== "function") return;
+  const t = bspTebak(inp.value); if (!t) return;
+  if ([...sel.options].some((o) => o.value === t.rek || o.textContent === t.rek)) { sel.value = t.rek; sel.classList.add("kb-oto"); }
+  const s = tr.querySelector(".s"); if (s && !s.value && t.satuan) s.value = t.satuan;
+  if (qs("kb-kode") && !qs("kb-kode").value && t.kode) qs("kb-kode").value = t.kode;
+}
+// Pola cepat: perkiraan per orang per hari → dirinci ke komponen perjalanan dinas (angka contoh bisa diubah)
+function kbPolaDinas() {
+  openModal(`<h3>⚡ Pola Perjalanan Dinas / Pelatihan</h3>
+    <p class="bsp-ket">Isi perkiraan biaya per orang per hari. Total = orang × hari × patokan. Rincian komponen bisa diubah lagi nanti (menyesuaikan laporan).</p>
+    <div class="bsp-baris2"><label class="bsp-f"><span>Jumlah Orang</span><input id="kp-o" class="input" inputmode="numeric" value="1"></label><label class="bsp-f"><span>Jumlah Hari</span><input id="kp-h" class="input" inputmode="numeric" value="3"></label></div>
+    <label class="bsp-f"><span>Patokan per Orang per Hari (Rp)</span><input id="kp-p" class="input" inputmode="numeric" value="1.000.000" oninput="this.value=formatRibuan(this.value)"></label>
+    <label class="bsp-f"><span>Bentuk Rincian</span><select id="kp-b" class="input"><option value="rinci">Dirinci: Uang Harian, Penginapan, Transport, Kontribusi</option><option value="satu">Satu baris perkiraan (dirinci nanti)</option></select></label>
+    <div class="bsp-baris2"><label class="bsp-f"><span>Uang Harian / Hari</span><input id="kp-uh" class="input" value="130.000" oninput="this.value=formatRibuan(this.value)"></label><label class="bsp-f"><span>Penginapan / Malam</span><input id="kp-ht" class="input" value="550.000" oninput="this.value=formatRibuan(this.value)"></label></div>
+    <label class="bsp-f"><span>Transport PP / Orang</span><input id="kp-tr" class="input" value="400.000" oninput="this.value=formatRibuan(this.value)"></label>
+    <small class="bsp-ket">Angka komponen hanya contoh — sesuaikan dengan SSH/SBU Kabupaten HST. Sisanya otomatis menjadi Kontribusi Pelatihan agar total tetap pas.</small>
+    <div class="bsp-aksi-bawah"><button class="btn bsp-hitam" onclick="kbPakaiPola()">Pakai Pola</button></div>`);
+  RK._kbPolaKembali = JSON.parse(JSON.stringify(_kbBaca()));
+}
+function kbPakaiPola() {
+  const n = (id) => _bspAngka(qs(id).value), o = Math.max(1, n("kp-o")), h = Math.max(1, n("kp-h")), p = n("kp-p"), T = o * h * p;
+  const E = RK._kbPolaKembali || BSP.kbEdit; let R;
+  if (qs("kp-b").value === "satu") R = [{ uraian: `Paket Peningkatan Kompetensi (${o} orang × ${h} hari, perkiraan)`, rek: "Belanja Perjalanan Dinas", sat: "OH", vol: o * h, harga: p }];
+  else {
+    const uh = n("kp-uh"), ht = n("kp-ht"), tr = n("kp-tr"), mlm = Math.max(0, h - 1);
+    R = [{ uraian: "Uang Harian Perjalanan Dinas", rek: "Belanja Perjalanan Dinas", sat: "OH", vol: o * h, harga: uh },
+      { uraian: "Biaya Penginapan / Hotel", rek: "Belanja Perjalanan Dinas", sat: "Orang/Malam", vol: o * mlm, harga: ht },
+      { uraian: "Biaya Transportasi PP", rek: "Belanja Perjalanan Dinas", sat: "Orang", vol: o, harga: tr }].filter((x) => x.vol && x.harga);
+    const sisa = T - R.reduce((a, x) => a + x.vol * x.harga, 0);
+    if (sisa > 0) R.push({ uraian: "Kontribusi Pelatihan / Bimtek", rek: "Belanja Kursus Singkat / Pelatihan", sat: "Orang", vol: o, harga: Math.round(sisa / o) });
+    else if (sisa < 0) toast(`Komponen melebihi patokan Rp ${Math.abs(sisa).toLocaleString("id-ID")} — periksa angkanya`, "warn");
+  }
+  const baru = { ...E, rincian: R, kode: E.kode || "04.06.05", nama: E.nama || "Peningkatan Kompetensi Tutor" };
+  closeModal(); kbKelola(); // buka ulang jendela Kegiatan Bersama, lalu isi dengan hasil pola
+  BSP.kbEdit = baru;
+  qs("kb-nama").value = baru.nama; qs("kb-kode").value = baru.kode; qs("kb-bagi").value = baru.bagi || "rata";
+  document.querySelectorAll(".kb-r").forEach((e) => e.remove());
+  _kbGambarBulan(); _kbGambarRinci();
+}
+
+// ───────────── 5. PEMBAGIAN TAHAP 1 / TAHAP 2 PER JENJANG (Draft RKAS) ─────────────
+// Target tiap jenjang = Dana Anggaran Draft (atau pagu Bendahara) × bagian Tahap 1 (bawaan 50%).
+const KB_BULAN_ACARA = [
+  [/psb|ppdb|spmb|mpls|penerimaan (peserta|siswa|santri)|masa pengenalan/, [7]],
+  [/\btka\b|asat|anbk|asesmen akhir|ujian akhir|asesmen nasional/, [3]],
+  [/\bpas\b|ujian semester|penilaian akhir semester|semester ganjil/, [12]],
+  [/\bpat\b|kenaikan kelas|semester genap/, [6]],
+  [/kombel|kelompok belajar|\bkkg\b|mgmp/, [2, 8]],
+];
+const _kbBulanan = (u) => /\b(honor|honorarium|insentif|upah|gaji)\b/.test(u) && !/panitia|narasumber|pengawas|proktor|ketua|penanggung|teknisi|juri/.test(u);
+const _kbHabisPakai = (u) => /\b(atk|alat tulis|kertas|tinta|toner|spidol|pulpen|pensil|map|kebersihan|sapu|pel|sabun|pembersih|tisu|obat|p3k|fotokopi|penggandaan|bahan)\b/.test(u);
+function kbStatusTahap(r, semua, pagu) {
+  const d = (RK.gab || {})[r] || {}, dana = Number(d.dana) || Number((pagu || {})[r]) || 0, p1 = (Number(d.tahap1) || 50) / 100;
+  const it = semua.filter((x) => x.ruang === r), t1 = it.reduce((a, x) => a + [1, 2, 3, 4, 5, 6].reduce((s, m) => s + (Number((x.perBulan || {})[m]) || 0), 0), 0);
+  const terj = it.reduce((a, x) => a + Object.values(x.perBulan || {}).reduce((s, v) => s + (Number(v) || 0), 0), 0);
+  const belum = it.filter((x) => !x.otomatis && x.jumlah && !Object.keys(x.perBulan || {}).length);
+  return { r, dana, p1, jatah1: Math.round(dana * p1), jatah2: dana - Math.round(dana * p1), t1, t2: terj - t1, belum, belumRp: belum.reduce((a, x) => a + x.jumlah, 0) };
+}
+function kbHtmlTahap(semua, pagu) {
+  RK._kbTahapSemua = semua; RK._kbPagu = pagu;
+  const S = KB_RUANG.map((r) => kbStatusTahap(r, semua, pagu)), bisa = _kbBolehSamakan(), tol = (v) => Math.max(50000, v * 0.01);
+  const kartu = (s) => {
+    const lebih1 = s.t1 - s.jatah1, lebih2 = s.t2 - s.jatah2, pesan = [];
+    if (s.belum.length) pesan.push(`<span class="kt-no">${s.belum.length} rincian (${_kbRp(s.belumRp)}) belum ada bulannya</span>`);
+    if (s.dana && lebih1 > tol(s.jatah1)) pesan.push(`<span class="kt-no">Tahap 1 lebih ${_kbRp(lebih1)} dari jatah — pindahkan sebagian ke Tahap 2</span>`);
+    else if (s.dana && !s.belum.length && -lebih1 > tol(s.jatah1)) pesan.push(`<span class="kt-info">Tahap 1 masih sisa ${_kbRp(-lebih1)}</span>`);
+    if (s.dana && lebih2 > tol(s.jatah2)) pesan.push(`<span class="kt-no">Tahap 2 lebih ${_kbRp(lebih2)} dari jatah</span>`);
+    if (!pesan.length) pesan.push(`<span class="kt-ok">✓ Tahap 1 & 2 seimbang dengan dana</span>`);
+    const w = (v, j) => (j ? Math.min(100, (v / j) * 100) : 0);
+    return `<div class="kt-kartu"><div class="kt-h"><i style="background:${_kbWarna(s.r)}"></i><b>${_kbE(_kbNm(s.r))}</b><small>dana ${_kbRp(s.dana)} · Tahap 1 ${Math.round(s.p1 * 100)}%</small></div>
+      <div class="kt-bar"><span>Tahap 1</span><div><i style="width:${w(s.t1, s.jatah1)}%" class="${s.t1 > s.jatah1 + tol(s.jatah1) ? "lebih" : ""}"></i></div><b>${_kbRp(s.t1)}</b><small>/ ${_kbRp(s.jatah1)}</small></div>
+      <div class="kt-bar"><span>Tahap 2</span><div><i style="width:${w(s.t2, s.jatah2)}%" class="${s.t2 > s.jatah2 + tol(s.jatah2) ? "lebih" : ""}"></i></div><b>${_kbRp(s.t2)}</b><small>/ ${_kbRp(s.jatah2)}</small></div>
+      <div class="kt-pesan">${pesan.join("")}</div>
+      ${bisa && s.belum.length ? `<button class="btn btn-sm btn-accent" onclick="kbAturTahap('${s.r}')">⚡ Atur Bulan Otomatis</button>` : ""}</div>`;
+  };
+  return `<div class="card kt"><div class="kbj-kepala"><h4>Pembagian Tahap 1 / Tahap 2 per Jenjang</h4><span>Jatah = Dana Anggaran Draft × bagian Tahap 1</span></div><div class="kt-grid">${S.map(kartu).join("")}</div></div>`;
+}
+// usulan bulan untuk rincian yang belum dijadwalkan
+function _kbUsulTahap(s) {
+  let t1 = s.t1, t2 = s.t2; const out = [], sisa = [];
+  s.belum.forEach((x) => {
+    const u = _gbNorm(x.uraian + " " + (x.kelNama || "")), j = gbJenis(x.uraian);
+    const acara = KB_BULAN_ACARA.find(([p]) => p.test(u));
+    let bl = null, alasan = "";
+    if (j.jenis === "tagihan") { bl = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; alasan = "tagihan bulanan"; }
+    else if (acara) { bl = acara[1]; alasan = "bulan kegiatan"; }
+    else if (_kbBulanan(u) || /upah tutor|honorarium guru|jasa tenaga/i.test((kbTebakDraft(x) || {}).rek || "")) { bl = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; alasan = "dibayar tiap bulan"; }
+    else if (_kbHabisPakai(u)) { bl = [3, 8]; alasan = "habis pakai: separuh tiap tahap"; }
+    if (bl) { const v1 = x.jumlah * bl.filter((m) => m <= 6).length / bl.length; t1 += v1; t2 += x.jumlah - v1; out.push({ x, bl, alasan }); }
+    else sisa.push(x);
+  });
+  sisa.sort((a, b) => b.jumlah - a.jumlah).forEach((x) => { // barang sekali beli: masuk tahap yang jatahnya masih paling longgar
+    const ke1 = s.jatah1 - t1 >= s.jatah2 - t2;
+    if (ke1) t1 += x.jumlah; else t2 += x.jumlah;
+    out.push({ x, bl: [ke1 ? 4 : 9], alasan: "sekali beli: ke tahap yang jatahnya lebih longgar" });
+  });
+  return out;
+}
+const _KB_OPSI_BL = [["1,2,3,4,5,6,7,8,9,10,11,12", "Tiap bulan (12)"], ["3,8", "Separuh: Mar & Agu"], ...RK_BLN_PANJANG.map((n, i) => [String(i + 1), n])];
+function kbAturTahap(r) {
+  const s = kbStatusTahap(r, RK._kbTahapSemua || [], RK._kbPagu);
+  RK._kbUsul = { r, s, L: _kbUsulTahap(s) };
+  openModal(`<div class="kbs"><h3>⚡ Atur Bulan Otomatis — ${_kbE(_kbNm(r))}</h3>
+    <p class="bsp-ket">Usulan bulan untuk <b>${s.belum.length} rincian</b> yang belum dijadwalkan: tagihan & honor rutin tiap bulan, kegiatan di bulannya (PSB/MPLS Juli, TKA Maret, Kombel Feb & Agu), barang habis pakai separuh tiap tahap supaya jenjang tetap menerima barang di kedua tahap, dan barang sekali beli diisi ke tahap yang jatahnya masih longgar. Bulan bisa diubah sebelum diterapkan.</p>
+    <div id="kt-ringkas"></div>
+    <div class="table-wrap kbs-wrap"><table class="kbm-t kbs-t"><thead><tr><th>Uraian</th><th>Jumlah</th><th>Bulan</th><th>Alasan</th></tr></thead><tbody>
+      ${RK._kbUsul.L.map((o, i) => `<tr><td>${_kbE(o.x.uraian)}<small>${_kbE(o.x.kelNama || "")}</small></td><td>${_kbRp(o.x.jumlah)}</td><td><select class="input" onchange="RK._kbUsul.L[${i}].bl=this.value.split(',').map(Number);RK._kbUsul.L[${i}].alasan='diubah';_kbRingkasTahap()">${(_KB_OPSI_BL.some(([v]) => v === o.bl.join(",")) ? _KB_OPSI_BL : [[o.bl.join(","), o.bl.map((m) => RK_BLN[m - 1]).join(" & ")], ..._KB_OPSI_BL]).map(([v, n]) => `<option value="${v}" ${v === o.bl.join(",") ? "selected" : ""}>${n}</option>`).join("")}</select></td><td><small>${_kbE(o.alasan)}</small></td></tr>`).join("")}</tbody></table></div>
+    <div class="bsp-aksi-bawah"><button class="btn btn-outline" onclick="closeModal()">Batal</button><button class="btn bsp-hitam" onclick="kbTerapkanTahap()">Terapkan ke Draft ${_kbE(_kbNm(r))}</button></div></div>`, { lebar: true });
+  _kbRingkasTahap();
+}
+function _kbRingkasTahap() {
+  const { s, L } = RK._kbUsul; let t1 = s.t1, t2 = s.t2;
+  L.forEach((o) => { const v1 = o.x.jumlah * o.bl.filter((m) => m <= 6).length / o.bl.length; t1 += v1; t2 += o.x.jumlah - v1; });
+  const st = (v, j) => (!j ? "" : v > j ? `<b class="${v > j * 1.01 ? "kt-no" : "kt-info"}">lebih ${_kbRp(v - j)}</b>` : `<b class="kt-ok">sisa ${_kbRp(j - v)}</b>`);
+  const el = qs("kt-ringkas"); if (el) el.innerHTML = `<div class="kbs-ringkas"><div class="kbs-kartu" style="--w:#1d4ed8"><b>${_kbRp(t1)}</b><span>Tahap 1 setelah diatur</span><small>jatah ${_kbRp(s.jatah1)} · ${st(t1, s.jatah1)}</small></div><div class="kbs-kartu" style="--w:#be185d"><b>${_kbRp(t2)}</b><span>Tahap 2 setelah diatur</span><small>jatah ${_kbRp(s.jatah2)} · ${st(t2, s.jatah2)}</small></div></div>`;
+}
+async function kbTerapkanTahap() {
+  const { r, L } = RK._kbUsul, data = RK.gab[r] || {}, pot = { item: {} }, t = Date.now();
+  L.forEach((o) => { const it = (data.item || {})[o.x.id]; if (it) pot.item[o.x.id] = { ...it, jadwal: o.bl.slice().sort((a, b) => a - b), manual: false, bulanRp: null, t }; });
+  if (!Object.keys(pot.item).length) return;
+  if (!(await konfirmasiTema(`Isi bulan untuk ${Object.keys(pot.item).length} rincian di Draft RKAS ${_kbNm(r)}? Rincian yang sudah punya bulan tidak diubah.`, { judul: "Terapkan Jadwal", ikon: "📅", teksYa: "Ya, Terapkan" }))) return;
+  try {
+    const res = await _kbKlien(r).rpc("kv_gabung", { p_kunci: _rkKunci(RK.th), p_isi: pot }); if (res.error) throw res.error;
+    if (typeof _rgLog === "function") _rgLog("rkas-atur-tahap", { ruang: r, jumlah: Object.keys(pot.item).length });
+    toast("✓ Jadwal bulan diterapkan", "ok"); closeModal(); await rkBukaGabungan(RK.th);
+  } catch (e) { toast("Gagal: " + e.message, "err"); }
+}
+(function () {
+  const st = document.createElement("style");
+  st.textContent = `.kb-oto{background:#ecfdf5!important}
+.kt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:10px}.kt-kartu{border:1.5px solid #e2e8f0;border-radius:14px;padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.kt-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.kt-h i{width:10px;height:10px;border-radius:50%}.kt-h small{color:#64748b;width:100%;font-size:11.5px}
+.kt-bar{display:grid;grid-template-columns:52px 1fr auto;gap:2px 6px;align-items:center;font-size:12px}.kt-bar div{height:8px;background:#e2e8f0;border-radius:9px;overflow:hidden}.kt-bar i{display:block;height:100%;background:#16a34a}.kt-bar i.lebih{background:#dc2626}.kt-bar small{grid-column:3;color:#64748b;font-size:11px;text-align:right}
+.kt-pesan{display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:700}.kt-no{color:#b91c1c}.kt-ok{color:#15803d}.kt-info{color:#1d4ed8}`;
+  document.head.appendChild(st);
 })();
