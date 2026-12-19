@@ -261,6 +261,8 @@ function kbTemaUraian(uraian) {
 // B. BARANG/JASA bernama mirip antarjenjang — mis. "Tinta Printer" vs "Tinta printer epson 003", "Sapu" Rp 30.000 vs Rp 25.000
 const _KB_STOP = new Set(["dan", "untuk", "yang", "di", "ke", "dari", "per", "pcs", "buah", "unit", "pak", "set", "the", "kegiatan", "belanja", "pembelian", "pengadaan"]);
 const _kbToken = (s) => _gbNorm(s).split(" ").filter((w) => w && !_KB_STOP.has(w) && (w.length > 2 || /\d/.test(w)));
+const _KB_SAT = { pcs: "buah", buah: "buah", bh: "buah", unit: "buah", biji: "buah", pc: "buah", eksemplar: "eks", eks: "eks", exp: "eks" };
+const _kbSat = (s) => { const n = _gbNorm(s); return n ? _KB_SAT[n] || n : ""; };
 function kbCariMirip(semua) {
   const isi = semua.filter((x) => !x.otomatis && x.jumlah);
   const baku = RK.kbBaku || {};
@@ -285,17 +287,18 @@ function kbCariMirip(semua) {
     const hit = {}; L.forEach((x) => { hit[x.uraian] = (hit[x.uraian] || 0) + 1; });
     const k = "brg:" + _gbNorm(L.map((x) => x.uraian).sort()[0]), b = baku[k] || {};
     const namaBaku = b.nama || Object.entries(hit).sort((a, c) => c[1] - a[1] || c[0].length - a[0].length)[0][0];
-    const satSama = new Set(L.map((x) => _gbNorm(x.sat))).size === 1, hh = {}; L.forEach((x) => { const h = Number(x.harga) || 0; hh[h] = (hh[h] || 0) + 1; });
+    const satSama = new Set(L.map((x) => _kbSat(x.sat)).filter(Boolean)).size <= 1, satBaku = (Object.entries(L.reduce((o, x) => { if (_kbSat(x.sat)) o[x.sat.trim()] = (o[x.sat.trim()] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1])[0] || [""])[0], hh = {}; L.forEach((x) => { const h = Number(x.harga) || 0; hh[h] = (hh[h] || 0) + 1; });
     const hargaBaku = b.harga ?? Number(Object.entries(hh).sort((a, c) => c[1] - a[1] || c[0] - a[0])[0][0]);
-    return { k, nama: namaBaku, isi: L, namaBaku, hargaBaku, satSama, bedaNama: new Set(L.map((x) => _gbNorm(x.uraian))).size > 1, bedaHarga: new Set(L.map((x) => Number(x.harga) || 0)).size > 1 };
+    return { k, nama: namaBaku, isi: L, namaBaku, hargaBaku, satSama, satBaku, bedaNama: new Set(L.map((x) => _gbNorm(x.uraian))).size > 1, bedaHarga: new Set(L.map((x) => Number(x.harga) || 0)).size > 1 };
   }).filter((G) => G.bedaNama || G.bedaHarga);
-  return { keg, barang };
+  const abai = (BSP.umum || {}).mirip_abaikan || {};
+  return { keg, barang: barang.filter((G) => !abai[G.k]), abai: barang.filter((G) => abai[G.k]) };
 }
 const _kbPerluKeg = (G, e) => _gbNorm(e.nama) !== _gbNorm(G.namaBaku);
 const _kbPerluBrg = (G, x) => _gbNorm(x.uraian) !== _gbNorm(G.namaBaku) || (G.satSama && Number(x.harga) !== Number(G.hargaBaku));
 const _kbBakuInput = (k, isi, harga) => `onchange="(RK.kbBaku||={})['${_kbE(k).replace(/'/g, "\\'")}']={...(RK.kbBaku||{})['${_kbE(k).replace(/'/g, "\\'")}'],${harga ? "harga:_bspAngka(this.value)" : "nama:this.value"}};_rkGambarGabungan()"`;
 function kbHtmlMirip(semua) {
-  const D = kbCariMirip(semua); RK._kbMirip = D;
+  const D = kbCariMirip(semua); RK._kbMirip = D; RK._kbSemua = semua;
   const n = D.keg.length + D.barang.length;
   if (!n) return `<div class="kbm kbm-ok">✓ Nama kegiatan (PSB, Honor, Kombel, dll.) dan barang sejenis antarjenjang sudah seragam.${_kbTombolTema()}</div>`;
   const per = {}; D.keg.forEach((G) => G.kel.forEach((e) => { if (_kbPerluKeg(G, e)) per[e.ruang] = (per[e.ruang] || 0) + 1; }));
@@ -308,11 +311,12 @@ function kbHtmlMirip(semua) {
       <div class="kbm-baku"><label>Usulan nama kegiatan baku<input class="input" value="${_kbE(G.namaBaku)}" ${_kbBakuInput(G.k)}></label></div>
       <table class="kbm-t"><thead><tr><th>Jenjang</th><th>Nama Kegiatan Tertulis</th><th>Rincian</th><th>Jumlah</th></tr></thead><tbody>
       ${G.kel.map((e) => `<tr><td>${titik(e.ruang)}</td><td class="${_kbPerluKeg(G, e) ? "beda" : ""}">${_kbE(e.nama)}</td><td>${e.n}</td><td>${_kbRp(e.jumlah)}</td></tr>`).join("")}</tbody></table></div>`).join("")}` : ""}
-    ${D.barang.length ? `<div class="kbm-sub">Barang / Jasa Bernama Mirip</div>${D.barang.map((G, i) => `<div class="kbm-kel"><div class="kbm-h"><b>${_kbE(G.namaBaku)}</b>${G.bedaNama ? `<em>nama beda</em>` : ""}${G.bedaHarga ? `<em class="merah">harga beda</em>` : ""}${_kbBolehSamakan() ? `<span class="kbm-aksi">${G.bedaNama ? `<button class="btn btn-sm btn-outline" onclick="kbSamakan('brg:${i}','nama')">Samakan Nama</button>` : ""}${G.satSama ? `<button class="btn btn-sm btn-outline" onclick="kbSamakan('brg:${i}','harga')">Samakan Nama & Harga</button>` : ""}</span>` : ""}</div>
+    ${D.barang.length ? `<div class="kbm-sub">Barang / Jasa Bernama Mirip</div>${D.barang.map((G, i) => `<div class="kbm-kel"><div class="kbm-h"><b>${_kbE(G.namaBaku)}</b>${G.bedaNama ? `<em>nama beda</em>` : ""}${G.bedaHarga ? `<em class="merah">harga beda</em>` : ""}${_kbBolehSamakan() ? `<span class="kbm-aksi">${G.bedaNama ? `<button class="btn btn-sm btn-outline" onclick="kbSamakan('brg:${i}','nama')">Samakan Nama</button>` : ""}${G.satSama ? `<button class="btn btn-sm btn-outline" onclick="kbSamakan('brg:${i}','harga')">Samakan Nama & Harga</button>` : ""}<button class="btn btn-sm btn-ghost" title="Barangnya memang beda spesifikasi/merek — tidak perlu disamakan" onclick="kbAbaikan('${_kbE(G.k).replace(/'/g, "\\'")}',true)">Beda Spesifikasi</button></span>` : ""}</div>
       <div class="kbm-baku"><label>Usulan nama baku<input class="input" value="${_kbE(G.namaBaku)}" ${_kbBakuInput(G.k)}></label>
-        ${G.satSama ? `<label>Usulan harga satuan<input class="input" inputmode="numeric" value="${formatRibuan(G.hargaBaku)}" oninput="this.value=formatRibuan(this.value)" ${_kbBakuInput(G.k, 0, 1)}></label>` : `<small>Satuan berbeda antarjenjang — samakan satuannya dulu.</small>`}</div>
+        ${G.satSama ? `<label>Usulan harga satuan<input class="input" inputmode="numeric" value="${formatRibuan(G.hargaBaku)}" oninput="this.value=formatRibuan(this.value)" ${_kbBakuInput(G.k, 0, 1)}></label>` : `<small>Satuan berbeda antarjenjang (${[...new Set(G.isi.map((x) => x.sat || "kosong"))].map(_kbE).join(" / ")}) — ubah satuannya di Draft jenjang dulu.</small>`}</div>
       <table class="kbm-t"><thead><tr><th>Jenjang</th><th>Uraian Tertulis</th><th>Volume</th><th>Harga Satuan</th><th>Jumlah</th></tr></thead><tbody>
       ${G.isi.map((x) => `<tr><td>${titik(x.ruang)}</td><td class="${_gbNorm(x.uraian) !== _gbNorm(G.namaBaku) ? "beda" : ""}">${_kbE(x.uraian)}<small>${_kbE(x.kelNama || "")}</small></td><td>${_rkTampil(Math.round((Number(x.vol) || 0) * rkKali(x) * 100) / 100)} ${_kbE(x.sat || "")}</td><td class="${G.satSama && Number(x.harga) !== Number(G.hargaBaku) ? "beda" : ""}">${_kbRp(x.harga)}</td><td>${_kbRp(x.jumlah)}</td></tr>`).join("")}</tbody></table></div>`).join("")}` : ""}
+    ${D.abai.length ? `<p class="kbm-abai">Ditandai beda spesifikasi (tidak disamakan): ${D.abai.map((G) => `<button class="btn btn-sm btn-ghost" title="Kembalikan ke daftar" onclick="kbAbaikan('${_kbE(G.k).replace(/'/g, "\\'")}',false)">${_kbE(G.namaBaku)} ↺</button>`).join("")}</p>` : ""}
     <p class="gbx-catatan">Nama kegiatan dikelompokkan dari kata kunci (PSB/PPDB, Kombel, Honor, Ujian, dll.); barang dipasangkan bila namanya sama atau sangat mirip. Merah = berbeda dari usulan baku (bisa diubah). Kabari WA menyusun pesan untuk Penerima Kabar RKAS tiap jenjang; Antum sendiri yang menekan kirim.</p></details>`;
 }
 const _kbTombolTema = () => (_kbBolehSamakan() ? ` <button class="btn btn-sm btn-ghost" onclick="kbAturTema()">⚙️ Kata Kunci</button><button class="btn btn-sm btn-ghost" onclick="kbAturPenerima()">👥 Penerima WA</button>` : "") + ` <button class="btn btn-sm btn-outline" onclick="kbCekKesiapan()">📋 Kesiapan ke Kertas Kerja</button>`;
@@ -353,8 +357,10 @@ function _kbRencana(sasaran, mode) {
   D.keg.forEach((G, i) => { if (pakai("keg", i)) G.kel.forEach((e) => { if (_kbPerluKeg(G, e)) e.ids.forEach((id) => out.push({ ruang: e.ruang, jenis: "kel", id, dari: e.nama, ke: G.namaBaku })); }); });
   D.barang.forEach((G, i) => { if (pakai("brg", i)) G.isi.forEach((x) => {
     const nama = _gbNorm(x.uraian) !== _gbNorm(G.namaBaku), harga = mode === "harga" && G.satSama && Number(x.harga) !== Number(G.hargaBaku);
-    if (nama || harga) out.push({ ruang: x.ruang, jenis: "item", id: x.id, dari: x.uraian, ke: G.namaBaku, hargaDari: Number(x.harga) || 0, hargaKe: harga ? Number(G.hargaBaku) : null });
+    const sat = mode === "harga" && G.satBaku && !_kbSat(x.sat) ? G.satBaku : null;
+    if (nama || harga || sat) out.push({ ruang: x.ruang, jenis: "item", id: x.id, dari: x.uraian, ke: G.namaBaku, hargaDari: Number(x.harga) || 0, hargaKe: harga ? Number(G.hargaBaku) : null, sat });
   }); });
+  if (/^kons:/.test(sasaran)) { const sub = sasaran.slice(5), a = gbHargaArsip(sub); if (a) (RK._kbSemua || []).forEach((x) => { if (!x.otomatis && x.harga && gbJenis(x.uraian).jenis === "konsumsi" && gbJenis(x.uraian).sub === sub && Number(x.harga) !== a.harga) out.push({ ruang: x.ruang, jenis: "item", id: x.id, dari: x.uraian, ke: x.uraian, hargaDari: Number(x.harga), hargaKe: a.harga }); }); }
   return out;
 }
 async function kbSamakan(sasaran, mode) {
@@ -370,7 +376,7 @@ async function kbSamakan(sasaran, mode) {
       R.filter((x) => x.ruang === r).forEach((x) => {
         if (x.jenis === "kel") { const k = (data.kel || {})[x.id]; if (k) (pot.kel ||= {})[x.id] = { ...k, nama: x.ke, t }; return; }
         const it = (data.item || {})[x.id]; if (!it) return;
-        const baru = { ...it, uraian: x.ke, t };
+        const baru = { ...it, uraian: x.ke, t }; if (x.sat) baru.sat = x.sat;
         if (x.hargaKe != null && Number(it.harga)) {
           const rasio = x.hargaKe / Number(it.harga); baru.harga = x.hargaKe;
           if (it.manual && it.bulanRp) { const bl = Object.keys(it.bulanRp).filter((m) => Number(it.bulanRp[m])), tot = Math.round(bl.reduce((a, m) => a + Number(it.bulanRp[m]), 0) * rasio); let sisa = tot; baru.bulanRp = { ...it.bulanRp }; bl.forEach((m, i) => { const v = i === bl.length - 1 ? sisa : Math.round(Number(it.bulanRp[m]) * rasio); baru.bulanRp[m] = v; sisa -= v; }); }
@@ -384,6 +390,47 @@ async function kbSamakan(sasaran, mode) {
     toast(`✓ ${R.length} isian sudah disamakan`, "ok");
     await rkBukaGabungan(RK.th);
   } catch (e) { toast("Gagal menyamakan: " + e.message, "err"); }
+}
+
+async function kbAbaikan(k, ya) {
+  try { BSP.umum = await _bspGabungUmum(_bspKunciUmum(RK.th), { mirip_abaikan: { ...((BSP.umum || {}).mirip_abaikan || {}), [k]: ya ? { oleh: STATE.guruNama || "", t: Date.now() } : null } }); _rkGambarGabungan(); }
+  catch (e) { toast("Gagal: " + e.message, "err"); }
+}
+// tombol menyamakan harga konsumsi ke patokan Arsip ARKAS (melengkapi peringatan konsumsi bawaan)
+function kbKonsumsiTombol(cek) {
+  if (!_kbBolehSamakan() || !cek || !cek.konsumsi) return "";
+  const t = cek.konsumsi.filter((x) => x.acuan);
+  return t.length ? `<div class="kbm-samakan kbm-kons"><b>Samakan Konsumsi:</b>${t.map((x) => `<button class="btn btn-sm btn-outline" onclick="kbSamakan('kons:${x.sub}','harga')">${_kbE(_GB_LABEL[x.sub] || x.sub)} → Rp ${x.acuan.harga.toLocaleString("id-ID")}</button>`).join("")}</div>` : "";
+}
+
+// ── UJI COBA: Draft RKAS ketiga jenjang → Kertas Kerja Gabungan (hanya tampilan, tidak disimpan) ──
+// Baris digabung persis seperti Kertas Kerja gabungan (bspGabungBaris): kode kegiatan + rekening + uraian + satuan + harga sama → satu baris,
+// volume dijumlahkan; bulan tetap dari jadwal tiap jenjang, jadi Tahap 1 (Jan–Jun) / Tahap 2 (Jul–Des) otomatis.
+function kbUjiKK() {
+  const B = RK._kbSiap || [], tanpaBulan = [], rows = [];
+  B.forEach((x) => {
+    const bl = Object.entries(x.perBulan || {}).filter(([, v]) => Number(v));
+    const h = Number(x.harga) || 0;
+    if (!bl.length) { tanpaBulan.push(x); bl.push(["13", x.jumlah]); } // 13 = belum dijadwalkan (tetap ikut digabung)
+    rows.push({ id: x.id, ruang: x.ruang, kode: x.kode || "~", kegiatan: x.kegiatan || "Belum ada kode kegiatan", rek: x.rek || "–", kodeRek: x.kodeRek || "", jenis: _bspJenisRek(x.rek || ""), uraian: x.uraian.trim(), harga: h || 1,
+      bulan: Object.fromEntries(bl.map(([m, v]) => [m, { jml: h ? Math.round((Number(v) / h) * 100) / 100 : Number(v), sat: h ? x.sat || "" : "Rupiah" }])) });
+  });
+  const G = bspGabungBaris(rows), tot = G.reduce((a, g) => a + g.total, 0), T1 = (g) => [1, 2, 3, 4, 5, 6].reduce((s, m) => s + (g.perBulan[m] || 0), 0), BL = (g) => g.perBulan[13] || 0;
+  const t1 = G.reduce((a, g) => a + T1(g), 0), tb = G.reduce((a, g) => a + BL(g), 0), t2 = tot - t1 - tb;
+  const gabung = G.filter((g) => Object.keys(g.ruang).length > 1).length;
+  const perKeg = new Map(); G.forEach((g) => { if (!perKeg.has(g.kode)) perKeg.set(g.kode, []); perKeg.get(g.kode).push(g); });
+  const ch = (g) => Object.keys(g.ruang).map((r) => `<i class="kbu-r" style="background:${_kbWarna(r)}" title="${_kbE(_kbNm(r))}: ${_kbRp(g.ruangRp[r])}">${_kbE(r)}</i>`).join("");
+  openModal(`<div class="kbs kbu"><h3>Uji Coba Kertas Kerja Gabungan ${RK.th}</h3>
+    <p class="bsp-ket"><b>Belum disimpan.</b> Beginilah Draft ketiga jenjang bila disalin ke Kertas Kerja: baris dengan kode, rekening, nama, satuan, dan harga yang sama digabung jadi satu baris ARKAS dan volumenya dijumlahkan. Bulan diambil dari jadwal tiap jenjang.</p>
+    <div class="kbs-ringkas"><div class="kbs-kartu" style="--w:#0f766e"><b>${G.length}</b><span>Baris ARKAS</span><small>dari ${rows.length} rincian Draft · ${gabung} baris gabungan antarjenjang</small></div>
+      <div class="kbs-kartu" style="--w:#1d4ed8"><b>${_kbRp(t1)}</b><span>Tahap 1 (Jan–Jun)</span><small>${t1 + t2 ? Math.round((t1 / (t1 + t2)) * 100) : 0}% dari yang sudah dijadwalkan</small></div>
+      <div class="kbs-kartu" style="--w:#be185d"><b>${_kbRp(t2)}</b><span>Tahap 2 (Jul–Des)</span><small>Total semua ${_kbRp(tot)}</small></div>
+      <div class="kbs-kartu" style="--w:#dc2626"><b>${_kbRp(tb)}</b><span>Belum Dijadwalkan</span><small>${tanpaBulan.length} rincian Draft belum diisi bulannya — belum masuk Tahap 1/2</small></div></div>
+    ${tanpaBulan.length ? `<details class="kbj-rinci"><summary>Rincian yang belum dijadwalkan bulannya — diisi tiap jenjang di Draft RKAS, tab Jadwal Bulanan (${KB_RUANG.map((r) => _kbNm(r) + " " + tanpaBulan.filter((x) => x.ruang === r).length).join(", ")})</summary><ul>${tanpaBulan.map((x) => `<li><span>${_kbE(_kbNm(x.ruang))} · ${_kbE(x.uraian)}</span><b>${_kbRp(x.jumlah)}</b></li>`).join("")}</ul></details>` : ""}
+    <div class="table-wrap kbs-wrap"><table class="kbm-t kbs-t kbu-t"><thead><tr><th>Rekening / Uraian</th><th>Jenjang</th><th>Volume</th><th>Harga</th><th>Tahap 1</th><th>Tahap 2</th><th>Belum Dijadwalkan</th><th>Jumlah</th></tr></thead>
+      ${[...perKeg.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([kode, L]) => `<tbody><tr class="kbu-keg"><th colspan="8">${kode === "~" ? "Belum ada kode kegiatan" : `${_kbE(kode)} — ${_kbE(L[0].kegiatan)}`}<span>${_kbRp(L.reduce((a, g) => a + g.total, 0))}</span></th></tr>
+        ${L.map((g) => { const a = T1(g), c = BL(g); return `<tr class="${Object.keys(g.ruang).length > 1 ? "kbu-gab" : ""}"><td>${_kbE(g.uraian)}<small>${_kbE(g.rek)}${g.kodeRek ? " · " + _kbE(g.kodeRek) : " · belum ada kode rekening"}</small></td><td>${ch(g)}</td><td>${g.tagihan ? (Object.keys(g.perBulan).filter((m) => m != 13).length ? Object.keys(g.perBulan).filter((m) => m != 13).length + " Bulan" : "") + (c ? " (sebagian belum dijadwalkan)" : "") : _rkTampil(Math.round(g.jml * 100) / 100) + " " + _kbE(g.sat)}</td><td>${g.tagihan ? "–" : _kbRp(g.harga)}</td><td>${a ? _kbRp(a) : "–"}</td><td>${g.total - a - c ? _kbRp(g.total - a - c) : "–"}</td><td>${c ? _kbRp(c) : "–"}</td><td><b>${_kbRp(g.total)}</b></td></tr>`; }).join("")}</tbody>`).join("")}</table></div>
+    <p class="gbx-catatan">Baris berlatar hijau = gabungan lebih dari satu jenjang. Arahkan kursor ke tanda jenjang untuk melihat bagian rupiahnya. Bila nama atau harga belum seragam, baris tidak tergabung — samakan dulu di panel Uraian Sejenis.</p></div>`, { lebar: true });
 }
 
 // ── Kesiapan ke Kertas Kerja: tiap butir Draft → Kode Kegiatan + Rekening + Kode Rekening (kamus Isi Cepat & daftar rekening Juknis) ──
@@ -408,7 +455,7 @@ async function kbCekKesiapan() {
   openModal(`<div class="kbs"><h3>Kesiapan Draft RKAS → Kertas Kerja ${RK.th}</h3>
     <p class="bsp-ket">Setiap uraian Draft ketiga jenjang dicocokkan ke <b>Kode Kegiatan ARKAS</b> dan <b>Rekening Belanja</b> memakai kamus yang sama dengan Isi Cepat Kertas Kerja, lalu kode rekeningnya diambil dari daftar Rekening (Juknis/ARKAS). Belum ada data yang dipindahkan.</p>
     <div class="kbs-ringkas">${Object.entries(LBL).map(([k, [nm, w, ket]]) => `<button class="kbs-kartu ${RK._kbSiapFilter === k ? "aktif" : ""}" style="--w:${w}" title="${_kbE(ket)}" onclick="RK._kbSiapFilter=RK._kbSiapFilter==='${k}'?'':'${k}';document.querySelectorAll('.kbs-kartu').forEach(b=>b.classList.toggle('aktif',b===this&&RK._kbSiapFilter));qs('kbs-isi').innerHTML=RK._kbSiapTabel()"><b>${n(k)}</b><span>${nm}</span><small>${_kbRp(jml(k))}</small></button>`).join("")}</div>
-    <div class="kbs-tombol"><button class="btn btn-sm btn-accent" onclick="kbSalinDinas()">Salin Daftar Pertanyaan untuk Dinas</button></div>
+    <div class="kbs-tombol"><button class="btn btn-sm btn-accent" onclick="kbSalinDinas()">Salin Daftar Pertanyaan untuk Dinas</button> <button class="btn btn-sm bsp-hitam" onclick="kbUjiKK()">🧪 Uji Coba Kertas Kerja Gabungan</button></div>
     <div id="kbs-isi">${tabel()}</div>
     <p class="gbx-catatan">Merah = rekening belum punya kode resmi (tanyakan ke Dinas, lalu isi di Data Rekening ARKAS). Kuning = kode dari cetakan ARKAS 2026, sebaiknya dipastikan. Ungu = nama uraian belum dikenali, nanti dipilih manual di Kertas Kerja.</p></div>`, { lebar: true });
 }
@@ -479,6 +526,9 @@ async function kbSimpanTema() {
 .kbj-mm{margin-top:8px;color:#475569}
 .kbs-ringkas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}.kbs-kartu{border:1.5px solid color-mix(in srgb,var(--w) 40%,#fff);background:color-mix(in srgb,var(--w) 7%,#fff);border-radius:12px;padding:8px 10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:1px}.kbs-kartu.aktif{outline:2.5px solid var(--w)}.kbs-kartu b{font-size:20px;color:var(--w)}.kbs-kartu span{font-weight:800;font-size:12px}.kbs-kartu small{color:#64748b}
 .kbs-tombol{margin-bottom:8px}.kbs-wrap{max-height:55vh;overflow:auto}.kbs-t td small{display:block;color:#94a3b8;font-size:11px}.kbs-no{color:#dc2626;font-weight:700;font-size:12px}.kbs-t code{font-size:11.5px;padding:1px 5px;border-radius:5px;background:#dcfce7}.kbs-t code.kbs-arsip{background:#fef9c3}
+.kbm-abai{font-size:12px;color:#64748b;margin:8px 0 0}.kbm-kons{margin:8px 0 12px}
+.kbu-r{display:inline-block;font-style:normal;color:#fff;font-size:10px;font-weight:800;border-radius:6px;padding:1px 5px;margin-right:2px}
+.kbu-keg th{background:#f1f5f9;text-align:left;font-size:12px;padding:6px 8px}.kbu-keg th span{float:right}.kbu-gab td{background:#f0fdf4}.kbu-t td small{display:block;color:#94a3b8;font-size:11px}
 .kbm-kel{background:#fff;border-radius:12px;padding:10px;margin-top:8px;border:1px solid #e9e5ff}.kbm-h{display:flex;gap:8px;align-items:center}.kbm-h em{font-style:normal;font-size:11px;font-weight:800;background:#ede9fe;color:#5b21b6;border-radius:99px;padding:1px 8px}.kbm-h em.merah{background:#fee2e2;color:#b91c1c}
 .kbm-baku{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.kbm-baku label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:700;flex:1;min-width:200px}.kbm-baku small{align-self:end;color:#b45309}
 .kbm-t{width:100%;border-collapse:collapse;font-size:12.5px}.kbm-t th,.kbm-t td{padding:5px 8px;border-bottom:1px solid #f1f5f9;text-align:left}.kbm-t th{font-size:11px;color:#64748b}.kbm-t td.beda{color:#b91c1c;font-weight:700;background:#fef2f2}.kbm-t td:first-child{white-space:nowrap}.kbm-t i{margin-right:6px}

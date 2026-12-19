@@ -279,7 +279,8 @@ function _rkGambarGabungan() {
     </section>
     <section class="gbx-bulanan" aria-label="Kebutuhan per bulan">${perBulan.map((v, i) => `<button class="${m === i + 1 ? "aktif" : ""}" onclick="RK.gabBulan=${m === i + 1 ? 0 : i + 1};_rkGambarGabungan()" title="${RK_BLN_PANJANG[i]}: Rp ${rp(v)}"><i style="height:${Math.max(3, (v / maksB) * 100)}%"></i><span>${RK_BLN[i]}</span></button>`).join("")}</section>
     <div class="bsp-bulan gbx-tab">${["Setahun", ...RK_BLN_PANJANG].map((n, i) => `<button class="${i === m ? "aktif" : ""} ${i && perBulan[i - 1] ? "ada" : ""}" onclick="RK.gabBulan=${i};_rkGambarGabungan()">${n}</button>`).join("")}</div>
-    ${gbHtmlPeringatan(cek, (h) => "Rp " + _rkRp(h))}
+    ${gbHtmlPeringatan(typeof kbHtmlMirip === "function" ? { ...cek, barang: [] } : cek, (h) => "Rp " + _rkRp(h))}
+    ${typeof kbKonsumsiTombol === "function" ? kbKonsumsiTombol(cek) : ""}
     ${typeof kbHtmlMirip === "function" ? kbHtmlMirip(semua) : ""}
     ${!m && typeof kbJuknisDraft === "function" ? kbJuknisDraft(semua, paguTot) : ""}
     ${m ? "" : gbHtmlBandingArsip(semua)}
