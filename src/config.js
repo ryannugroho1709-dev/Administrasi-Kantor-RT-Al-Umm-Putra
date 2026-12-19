@@ -73,6 +73,7 @@ window.I18N = {
     menuKas: "Kas Bendahara",
     menuPpdb: "PPDB & Belanja",
     menuSurveiWali: "Portal Wali Santri",
+    menuPortalSantri: "Portal Santri",
     menuKuliah: "Kuliah",
     menuPengaturan: "Pengaturan",
     pengaturanKeterangan: "Atur titik lokasi sekolah & radius yang diizinkan untuk absen masuk/pulang.",

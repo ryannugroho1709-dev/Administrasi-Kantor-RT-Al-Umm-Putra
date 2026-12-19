@@ -2,8 +2,8 @@
 export const SB = "https://izvsypocfpaerahfpgrk.supabase.co";
 export const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml6dnN5cG9jZnBhZXJhaGZwZ3JrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc0MjI2ODQsImV4cCI6MjEwMjk5ODY4NH0.bU2mSuh0S0rbcgp6xQ4A5ZZzb2o4T-p1ylbl9DlVqJ0";
 export const RUANG = "Pa";
-export async function sb(path, opt = {}) {
-  const r = await fetch(SB + "/rest/v1/" + path, { ...opt, headers: { apikey: ANON, Authorization: "Bearer " + ANON, "x-ruang": RUANG, "Content-Type": "application/json", ...(opt.headers || {}) } });
+export async function sb(path, opt = {}, ruang = RUANG) {
+  const r = await fetch(SB + "/rest/v1/" + path, { ...opt, headers: { apikey: ANON, Authorization: "Bearer " + ANON, "x-ruang": ruang, "Content-Type": "application/json", ...(opt.headers || {}) } });
   const t = await r.text();
   if (!r.ok) throw new Error(`Database ${r.status}: ${t.slice(0, 160)}`);
   return t ? JSON.parse(t) : null;
