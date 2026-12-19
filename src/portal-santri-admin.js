@@ -37,10 +37,10 @@ function psaGambar() {
     <div class="pwl-tab">${[["santri", "🎓 Santri"], ["atur", "⏰ Jam Buka"]].map(([k, l]) => `<button class="${PSA.tab === k ? "on" : ""}" onclick="PSA.tab='${k}';psaGambar()">${l}</button>`).join("")}</div>
     ${PSA.tab === "atur" ? psaHtmlAtur() : `<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><select class="form-control" style="max-width:200px" onchange="PSA.kelas=this.value;psaGambar()"><option value="">Semua Kelas</option>${kelasList.map((k) => `<option ${PSA.kelas === k ? "selected" : ""}>${_psaE(k)}</option>`).join("")}</select>
       <button class="btn btn-outline" onclick="psaSalinBelum()">📋 Salin Daftar Belum Murojaah Hari Ini</button></div>
-      <div style="overflow-x:auto"><table class="table"><thead><tr><th>Nama</th><th>Kelas</th><th>Status</th><th>Hari Ini</th><th style="text-align:right">Poin</th><th>Streak</th><th></th></tr></thead><tbody>
+      <div style="overflow-x:auto"><table class="table"><thead><tr><th>Nama</th><th>Kelas</th><th>Status</th><th>Hari Ini</th><th style="text-align:right">Poin</th><th>Streak</th><th>Juz Tuntas</th><th title="Berapa kali keluar aplikasi saat murojaah">Keluar Aplikasi</th><th></th></tr></thead><tbody>
       ${s.filter((x) => !PSA.kelas || x.kelas === PSA.kelas).map((x) => { const a = PSA.akun[x.id] || {}, r = PSA.rekap[x.id] || {}; return `<tr><td>${_psaE(x.nama)}</td><td>${_psaE(x.kelas)}</td>
         <td>${a.h ? `<span style="color:#16a34a;font-weight:700">Aktif</span>${(a.sj || []).length ? " · Sidik Jari" : ""}${a.kunci && a.kunci > Date.now() ? ' · <span style="color:#dc2626">Terkunci</span>' : ""}` : '<span style="color:var(--text-secondary)">Belum Masuk</span>'}</td>
-        <td>${hariIni.has(x.id) ? "✅" : "—"}</td><td style="text-align:right">${Number(r.p || 0).toLocaleString("id-ID")}</td><td>${r.s || 0}</td>
+        <td>${hariIni.has(x.id) ? "✅" : "—"}</td><td style="text-align:right">${Number(r.p || 0).toLocaleString("id-ID")}</td><td>${r.s || 0}</td><td>${(r.lj || []).length}/30</td><td>${r.kk ? `<span style="color:#dc2626;font-weight:700">${r.kk}x</span>` : "0"}</td>
         <td>${a.h || a.kunci ? `<button class="btn btn-sm btn-outline" onclick="psaReset('${x.id}')">Reset PIN</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div></div>`}`;
 }
 function psaHtmlAtur() {

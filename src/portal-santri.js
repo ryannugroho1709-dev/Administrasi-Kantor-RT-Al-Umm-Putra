@@ -93,8 +93,7 @@ function pasangTema(r) {
 }
 function kepalaFoto(isi, tinggi) {
   return `<div class="kepala" ${tinggi ? `style="height:${tinggi}px"` : ""}><img class="foto kenburns" src="${RUANG_P[P.r].foto}" alt=""><div class="aurora"></div><div class="lapis"></div>
-    <span class="titik kerlip" style="left:30%;top:46px;width:6px;height:6px"></span><span class="titik kerlip" style="left:64%;top:120px;width:4px;height:4px;animation-delay:-1.2s"></span><span class="titik kerlip" style="left:12%;top:160px;width:5px;height:5px;animation-delay:-2.1s"></span>
-    <div class="bola apung" style="width:72px;height:72px;right:-16px;top:110px;opacity:.9"></div>${isi}</div>`;
+    <span class="titik kerlip" style="left:30%;top:46px;width:6px;height:6px"></span><span class="titik kerlip" style="left:64%;top:120px;width:4px;height:4px;animation-delay:-1.2s"></span><span class="titik kerlip" style="left:12%;top:160px;width:5px;height:5px;animation-delay:-2.1s"></span>${isi}</div>`;
 }
 const lencanaSekolah = () => `<div class="lencana-sek"><img src="assets/logo-pkbm-256.png" alt="Logo PKBM Al Umm"><span style="font-size:11px;font-weight:800;line-height:1.15">PKBM Al Umm Barabai<br><span style="font-weight:600;opacity:.9">${RUANG_P[P.r].nama}</span></span></div>`;
 
@@ -229,7 +228,7 @@ async function masukBeranda() {
 }
 function layarTutup() {
   $p("nav").hidden = true;
-  $p("app").innerHTML = `<div class="tutup-portal"><div class="masuk"><div class="bola apung" style="position:relative;display:inline-block;width:110px;height:110px"></div><h2 style="margin:18px 0 6px;font-size:24px">Portal Sedang Istirahat</h2><p style="margin:0 0 6px;opacity:.95">Waktunya ${(P.data.jamTutup || []).map((x) => x[0] + "–" + x[1]).join(", ")} portal ditutup supaya kamu bisa belajar dan beristirahat.</p><p style="margin:0 0 18px;opacity:.95">Sampai jumpa nanti, ${escP(panggilan(P.data.santri.nama))}.</p><button class="tombol garis" onclick="bukaLayanan('lapor')">Lapor Kendala</button></div></div>`;
+  $p("app").innerHTML = `<div class="tutup-portal"><div class="masuk"><span class="ic ic1" style="width:96px;height:96px;border-radius:32px">${svgP(D.jam, 44)}</span><h2 style="margin:18px 0 6px;font-size:24px">Portal Sedang Istirahat</h2><p style="margin:0 0 6px;opacity:.95">Waktunya ${(P.data.jamTutup || []).map((x) => x[0] + "–" + x[1]).join(", ")} portal ditutup supaya kamu bisa belajar dan beristirahat.</p><p style="margin:0 0 18px;opacity:.95">Sampai jumpa nanti, ${escP(panggilan(P.data.santri.nama))}.</p><button class="tombol garis" onclick="bukaLayanan('lapor')">Lapor Kendala</button></div></div>`;
 }
 function gambarUtama(tab, mundur) {
   P.tab = tab; const d = P.data, rk = d.rekap;
@@ -253,10 +252,11 @@ function pindahTab(k) { if (k === P.tab) return; getar(10); gambarUtama(k, URUT_
 
 function htmlBeranda() {
   const d = P.data, juz = lsP.get("ps:juz", 30), sudah = (d.harianSelesai || []).includes(juz);
-  return `<button class="tantangan pegas masuk" onclick="bukaMurojaah(${juz}, true)"><div class="kilau" style="position:absolute;top:0;bottom:0;width:60px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)"></div><div class="bola apung" style="width:66px;height:66px;right:14px;top:12px"></div>
+  return `<button class="tantangan pegas masuk" onclick="bukaMurojaah(${juz}, true)"><div class="kilau" style="position:absolute;top:0;bottom:0;width:60px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)"></div>
       <span style="font-size:10.5px;font-weight:800;letter-spacing:.8px;opacity:.92">TANTANGAN HARI INI</span><span style="display:block;margin-top:3px;font-size:20px;font-weight:800">Juz ${juz} · 10 Soal</span>
       <span style="display:block;margin-top:4px;font-size:12px;opacity:.95">${sudah ? "Sudah selesai hari ini. Main lagi untuk latihan." : "Selesaikan untuk menjaga streak dan naik klasemen"}</span>
       <span class="chip" style="margin-top:10px">${sudah ? "Selesai" : "Mulai Sekarang"} ${svgP(D.putar, 12)}</span></button>
+    <button class="kartu kaca pegas masuk" onclick="G.bagian='pilihan';lsP.set('ps:bagian','pilihan');bukaMurojaah()" style="border:0;width:100%;text-align:left;display:flex;gap:12px;align-items:center;font-family:inherit">${icP(D.quran, 4, 46, 16, 22)}<span style="flex:1;min-width:0"><b style="display:block;font-size:14px;color:var(--tx)">Murojaah Pilihan</b><small style="display:block;color:#5a5474;font-size:11.5px">Perjalanan 30 Juz · ${(d.rekap.lj || []).length}/30 tuntas</small><span class="bar" style="display:block;background:rgba(0,0,0,.07);height:7px;margin-top:6px"><i style="width:${Math.round(((d.rekap.lj || []).length / 30) * 100)}%;background:linear-gradient(90deg,var(--c4a),var(--c4b))"></i></span></span>${svgP(D.kanan || D.putar, 18)}</button>
     <div class="grid2 urut">${[["Tahfizh", "Hafalan & Klasemen", D.quran, 1, "pindahTab('tahfizh')"], ["Klasemen", d.rekap.peringkat ? `Kamu di urutan ${d.rekap.peringkat}` : "Lihat peringkat", D.piala, 3, "bukaKlasemen()"], ["Akademik", "Ujian & Kehadiran", D.topi, 4, "pindahTab('akademik')"], ["Layanan", "BK, Lapor, Saran", D.chat, 2, "pindahTab('layanan')"]]
       .map(([n, s, ik, k, f]) => `<button class="bento kaca pegas" onclick="${f}">${icP(ik, k, 46, 16, 23)}<span><b style="display:block">${n}</b><small>${s}</small></span></button>`).join("")}</div>
     <p class="judul-bag">Berita Al Umm</p><div class="berita kaca" id="berita"><div style="padding:60px 0;text-align:center;color:#5a5474;font-size:13px">Memuat berita…</div></div>`;
@@ -272,7 +272,7 @@ function isiBerita() {
 }
 // ── kelompok fitur ──
 const GRUP = {
-  tahfizh: { judul: "Tahfizh", ket: "Hafalan, murojaah dan ibadah harian", isi: [["Murojaah", "30 Juz · 5 Mode", D.quran, 1, "bukaMurojaah()"], ["Klasemen", "Per Juz & Pekan", D.piala, 3, "bukaKlasemen()"], ["Hafalan Saya", "Dari Ustadz", D.ceklis, 2, null], ["Setor Suara", "Disimak Sistem", D.mik, 4, null], ["Mutaba'ah", "Ibadah Harian", D.jam, 2, null], ["Lencana", "Sertifikat Juz", D.medali, 1, null]] },
+  tahfizh: { judul: "Tahfizh", ket: "Hafalan, murojaah dan ibadah harian", isi: [["Murojaah", "30 Juz · 5 Mode", D.quran, 1, "bukaMurojaah()"], ["Klasemen", "Per Juz & Pekan", D.piala, 3, "bukaKlasemen()"], ["Hafalan Saya", "Dari Ustadz", D.ceklis, 2, null], ["Setor Suara", "Disimak Sistem", D.mik, 4, null], ["Mutaba'ah", "Ibadah Harian", D.jam, 2, null], ["Lencana", "Prestasi Murojaah", D.medali, 1, "bukaLencana()"]] },
   akademik: { judul: "Akademik", ket: "Pelajaran umum dan diniyyah", isi: [["Ujian", "Latihan & Ujian", D.ceklis, 1, "bukaUjian()"], ["Kehadiran", "Rekap Saya", D.kal, 2, "bukaHadir()"], ["Nilai", "Resmi dari Guru", D.grafik, 3, null], ["Tugas", "Dari Jurnal", D.topi, 4, null], ["Jadwal", "Hari Ini", D.jam, 1, null], ["Olimpiade", "Umum & Diniyyah", D.medali, 3, null]] },
   layanan: { judul: "Layanan", ket: "Terkirim lewat WhatsApp ke petugas jenjangmu", isi: [["Konsultasi BK", "Pribadi", D.hati, 2, "bukaLayanan('bk')"], ["Lapor Kendala", "Termasuk Lupa PIN", D.bug, 1, "bukaLayanan('lapor')"], ["Saran Fitur", "Ide & Tampilan", D.lampu, 3, "bukaLayanan('saran')"], ["Profil", "Avatar, PIN, Sidik Jari", D.orang, 4, "bukaProfil()"], ["Kalender", "Hijriah & Kaldik", D.kal, 1, null], ["Doa & Adab", "Dengan Audio", D.quran, 2, null]] },
 };
@@ -281,6 +281,31 @@ function htmlGrup(k) {
   return `<div class="kartu kaca masuk"><p style="margin:0;font-size:17px;font-weight:800;color:var(--tx)">${g.judul}</p><p style="margin:2px 0 14px;font-size:12px;color:#5a5474">${g.ket}</p>
     <div class="grid3 urut">${g.isi.map(([n, s, ik, w, f]) => `<button class="ubin pegas" onclick="${f || `segera('${n}')`}"><span style="position:relative">${icP(ik, f ? w : "g", 56, 19, 25)}${f ? "" : `<span style="position:absolute;top:-6px;right:-10px;font-size:9px;font-weight:800;padding:2px 6px;border-radius:99px;background:#fff;color:#5a5474;box-shadow:0 2px 6px rgba(0,0,0,.15)">Segera</span>`}</span><b>${n}</b><small>${s}</small></button>`).join("")}</div></div>
     ${k === "tahfizh" ? `<div class="kartu kaca masuk" style="display:flex;gap:12px;align-items:center;animation-delay:.12s">${icP(D.piala, 3, 46, 16, 22)}<div><b style="font-size:14px;color:var(--tx)">${P.data.rekap.peringkat ? `Peringkat ${P.data.rekap.peringkat} dari ${P.data.rekap.dari}` : "Belum masuk klasemen"}</b><p style="margin:2px 0 0;font-size:12px;color:#5a5474">${P.data.rekap.peringkat ? "Terus jaga streak harianmu" : "Selesaikan tantangan pertama untuk masuk klasemen"}</p></div></div>` : ""}`;
+}
+// ── Lencana: dihitung dari rekap murojaah (tanpa data tambahan) ──
+function daftarLencana() {
+  const r = P.data.rekap, lj = (r.lj || []).length, sm = Math.max(r.sm || 0, r.s || 0);
+  return [
+    ["Langkah Pertama", "Selesaikan 1 murojaah", r.m || 0, 1, D.bintang, 1],
+    ["Istiqamah 3 Hari", "Streak harian 3 hari", sm, 3, D.api, 3],
+    ["Istiqamah 7 Hari", "Streak harian 7 hari", sm, 7, D.api, 2],
+    ["Istiqamah 30 Hari", "Streak harian 30 hari", sm, 30, D.api, 1],
+    ["Nilai Sempurna", "Benar 10 dari 10", r.sp || 0, 1, D.ceklis, 4],
+    ["Sempurna 10 Kali", "10 kali nilai sempurna", r.sp || 0, 10, D.ceklis, 2],
+    ["Juz Amma Tuntas", "Tuntaskan Juz 30", (r.lj || []).includes(30) ? 1 : 0, 1, D.quran, 4],
+    ["5 Juz Tuntas", "Perjalanan 30 Juz", lj, 5, D.quran, 1],
+    ["10 Juz Tuntas", "Perjalanan 30 Juz", lj, 10, D.quran, 3],
+    ["20 Juz Tuntas", "Perjalanan 30 Juz", lj, 20, D.quran, 2],
+    ["Khatam Murojaah", "Tuntaskan 30 juz", lj, 30, D.medali, 3],
+    ["500 Poin", "Kumpulkan 500 poin", r.p || 0, 500, D.piala, 1],
+    ["2.000 Poin", "Kumpulkan 2.000 poin", r.p || 0, 2000, D.piala, 3],
+    ["10.000 Poin", "Kumpulkan 10.000 poin", r.p || 0, 10000, D.piala, 2],
+  ];
+}
+function bukaLencana() {
+  const L = daftarLencana(), dapat = L.filter((x) => x[2] >= x[3]).length;
+  lembar("Lencana Saya", `<p style="margin:0 0 12px;color:#5a5474;font-size:13px">${dapat} dari ${L.length} lencana sudah diraih. Terus murojaah dengan jujur.</p>
+    <div class="grid3">${L.map(([n, k, nilai, target, ik, w]) => { const ok = nilai >= target, pr = Math.min(100, Math.round((nilai / target) * 100)); return `<div style="text-align:center;padding:10px 4px;border-radius:18px;background:${ok ? "linear-gradient(150deg,#fff,var(--g3))" : "rgba(0,0,0,.03)"}"><span style="display:inline-block;${ok ? "" : "filter:grayscale(1);opacity:.45"}">${icP(ik, w, 52, 18, 24)}</span><b style="display:block;font-size:11.5px;color:var(--tx);margin-top:6px;line-height:1.2">${n}</b><small style="display:block;font-size:10px;color:#5a5474">${ok ? "Diraih" : k}</small>${ok ? "" : `<span class="bar" style="display:block;background:rgba(0,0,0,.08);height:5px;margin:5px 8px 0"><i style="width:${pr}%;background:var(--c2b)"></i></span>`}</div>`; }).join("")}</div>`);
 }
 function segera(n) { toastP(`${n} sedang disiapkan, insyaAllah segera hadir`); }
 function bukaUjian() { location.href = "santri.html?ruang=" + P.r; }

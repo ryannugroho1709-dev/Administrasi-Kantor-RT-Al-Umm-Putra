@@ -167,7 +167,7 @@ export async function onRequestGet(ctx) {
       const urut = Object.entries(rekap).sort((a, b) => (+b[1].p || 0) - (+a[1].p || 0)).map((x) => x[0]);
       const selesai = Object.keys(hariIniKv).filter((k) => k.startsWith(ses.id + "|")).map((k) => +k.split("|")[1]);
       return json({ ok: true, ruang: ses.r, hariIni: hariIni(), santri: { id: s.id, nama: s.nama, kelas: s.kelas, jk: ses.akun.jk || "" }, av: ses.akun.av || null, sidik: (ses.akun.sj || []).map((x) => x.id),
-        rekap: { p: rk.p || 0, m: rk.m || 0, s: rk.th === hariIni() || rk.th === tglMundur(1) ? rk.s || 0 : 0, jz: rk.jz || {}, peringkat: rk.p ? urut.indexOf(ses.id) + 1 : 0, dari: urut.length },
+        rekap: { p: rk.p || 0, m: rk.m || 0, s: rk.th === hariIni() || rk.th === tglMundur(1) ? rk.s || 0 : 0, jz: rk.jz || {}, lj: rk.lj || [], kk: rk.kk || 0, b: rk.b || 0, n: rk.n || 0, sp: rk.sp || 0, sm: rk.sm || 0, peringkat: rk.p ? urut.indexOf(ses.id) + 1 : 0, dari: urut.length },
         harianSelesai: selesai, tutup: sedangTutup(atur), jamTutup: atur.tutup || [["21:00", "04:00"]], kontak: await kontak(ses.r, ses.akun.jk || "") });
     }
     if (b === "klasemen") {
@@ -272,7 +272,9 @@ export async function onRequestPost(ctx) {
       const atur = await kv(ses.r, "portal:atur");
       if (sedangTutup(atur)) return json({ ok: false, galat: "Portal sedang tutup (jam istirahat / belajar). Hasil tidak disimpan." }, 403);
       const juz = Math.round(+q.juz), n = Math.round(+q.n), bnr = Math.round(+q.b), d = Math.round(+q.d), mode = String(q.mode || "").slice(0, 20);
-      if (!(juz >= 1 && juz <= 30) || !(n >= 5 && n <= 20) || !(bnr >= 0 && bnr <= n) || !(d >= n * 2)) return json({ ok: false, galat: "Data permainan tidak sah" }, 400);
+      // gugur = keluar aplikasi 2 kali saat murojaah → tidak dapat poin, tantangan harian juz itu dianggap terpakai
+      const gugur = !!q.gugur, keluar = Math.max(0, Math.min(5, Math.round(+q.k || 0)));
+      if (!(juz >= 1 && juz <= 30) || !(n >= 5 && n <= 20) || !(bnr >= 0 && bnr <= n) || (!gugur && !(d >= n * 2))) return json({ ok: false, galat: "Data permainan tidak sah" }, 400);
       const tgl = hariIni(), kunciH = "muroj:h:" + tgl, kh = ses.id + "|" + juz;
       const harian = !!q.harian, h = harian ? await kv(ses.r, kunciH) : {};
       const sudah = harian && h[kh];
@@ -280,14 +282,17 @@ export async function onRequestPost(ctx) {
       const cepat = Math.max(0, Math.min(5, Math.round((n * 15 - d) / n / 2)));
       let p = bnr * 10 + (bnr === n ? 20 : 0) + bnr * cepat;
       if (!harian || sudah) p = Math.min(50, Math.round(p / 2));
+      if (gugur) p = 0;
       const rekap = await kv(ses.r, "muroj:rekap"), rk = rekap[ses.id] || {};
       let s = rk.s || 0, th = rk.th || "";
-      if (harian && !sudah && th !== tgl) { s = th === tglMundur(1) ? s + 1 : 1; th = tgl; }
+      if (harian && !sudah && !gugur && th !== tgl) { s = th === tglMundur(1) ? s + 1 : 1; th = tgl; }
       const jz = { ...(rk.jz || {}) }; jz[juz] = (+jz[juz] || 0) + p;
-      const baru = { p: (rk.p || 0) + p, m: (rk.m || 0) + 1, b: (rk.b || 0) + bnr, n: (rk.n || 0) + n, s, th, jz, t: Date.now() };
+      // juz tuntas (Perjalanan 30 Juz): nilai ≥ 70% dari 10 soal, tanpa gugur
+      const lj = [...(rk.lj || [])]; const tuntasBaru = !gugur && n >= 10 && bnr / n >= 0.7 && !lj.includes(juz); if (tuntasBaru) lj.push(juz);
+      const baru = { ...rk, p: (rk.p || 0) + p, m: (rk.m || 0) + 1, b: (rk.b || 0) + bnr, n: (rk.n || 0) + n, s, th, jz, lj, kk: (rk.kk || 0) + keluar, sp: (rk.sp || 0) + (!gugur && bnr === n ? 1 : 0), sm: Math.max(rk.sm || 0, s), t: Date.now() };
       await kvGabung(ses.r, "muroj:rekap", { [ses.id]: baru });
-      if (harian && !sudah) await kvGabung(ses.r, kunciH, { [kh]: { p, b: bnr, n, d, mode, t: Date.now() } });
-      return json({ ok: true, poin: p, harianBaru: harian && !sudah, total: baru.p, streak: s });
+      if (harian && !sudah) await kvGabung(ses.r, kunciH, { [kh]: { p, b: bnr, n, d, mode, k: keluar, g: gugur ? 1 : 0, t: Date.now() } });
+      return json({ ok: true, poin: p, harianBaru: harian && !sudah, total: baru.p, streak: s, lj, tuntasBaru, gugur });
     }
     return json({ ok: false, galat: "Aksi tidak dikenal" }, 400);
   } catch (e) { return json({ ok: false, galat: String(e.message || e) }, 500); }
