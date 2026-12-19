@@ -178,7 +178,7 @@ function _bspBarisPengelolaRuang(r) {
   if (!Object.keys(bulan).length) return [];
   return [{ id: "pg-honor", otomatis: true, kode: "07.12.03", kegiatan: "Honor Pengelola PKBM (bagian ruang)", rek: "Honor Pengelola — rincian di ruang Pengelola", jenis: "pegawai", uraian: `Honor Pengelola PKBM, bagian ${_bspNamaRuang(r)} (${bspCaraBagi(BSP.umum)}) — otomatis dari Bendahara`, harga: 1, bulan, t: 0 }];
 }
-const _bspBarisRuang = (kk, r) => _bspPengelola().length ? _bspBarisPengelolaRuang(r).concat(_bspBaris(kk)) : _bspBaris(kk);
+const _bspBarisRuang = (kk, r) => (_bspPengelola().length ? _bspBarisPengelolaRuang(r) : []).concat(typeof kbBarisRuang === "function" ? kbBarisRuang(r) : [], _bspBaris(kk));
 
 // ── Kelompok angka juknis ──
 function bspHitung(baris, pagu) {
@@ -505,7 +505,7 @@ const _bspBarisPengelolaGab = () => _bspPengelola().map((p) => ({ id: p.id, ruan
   uraian: `Honor ${p.jabatan} — ${p.nama}`, harga: Number(p.honor) || 0, bulan: Object.fromEntries((p.bulan || []).map((m) => [m, { jml: 1, sat: "Orang/Bulan" }])), oleh: p.oleh,
   kodeRek: ((BSP.umum.rek || {})["Pg:" + p.id]) || (BSP_REK.find((x) => x.nama === p.rek) || {}).kode || "" }));
 function _bspBarisGab() {
-  return BSP_RUANG.flatMap((r) => _bspBaris(BSP.gab[r]).map((b) => ({ ...b, ruang: r, kodeRek: ((BSP.umum.rek || {})[r + ":" + b.id]) || (BSP_REK.find((x) => x.nama === b.rek) || {}).kode || "" }))).concat(_bspBarisPengelolaGab());
+  return BSP_RUANG.flatMap((r) => _bspBaris(BSP.gab[r]).map((b) => ({ ...b, ruang: r, kodeRek: ((BSP.umum.rek || {})[r + ":" + b.id]) || (BSP_REK.find((x) => x.nama === b.rek) || {}).kode || "" }))).concat(_bspBarisPengelolaGab(), typeof kbBarisGab === "function" ? kbBarisGab() : []);
 }
 function _bspGambarGab() {
   const sec = qs("page-rg"); if (!sec || STATE.currentPage !== "pg-bosp") return;
@@ -532,8 +532,8 @@ function _bspGambarGab() {
         ${BSP_RUANG.map((r) => `<label>${_bspE(_bspNamaRuang(r))}<input id="bsp-p-${r}" class="input" inputmode="numeric" oninput="this.value=formatRibuan(this.value);_bspCekPagu()" ${bend ? "" : "disabled"} value="${pagu[r] ? Number(pagu[r]).toLocaleString("id-ID") : ""}" placeholder="Rp"></label>`).join("")}</div>
       <small class="${total && bagi !== total ? "bsp-merah" : ""}"><span id="bsp-p-cek">Jumlah pagu ruang ${bspRp(bagi)}${total ? (bagi === total ? " — sama dengan total ✓" : ` — selisih ${bspRp(total - bagi)} dari total`) : ""}.</span> Total pagu = satuan biaya daerah × jumlah murid usia 7–<25 tahun ber-NISN (Dapodik 31 Agustus tahun sebelumnya).</small>
       ${bend ? `<div><button class="btn btn-accent btn-sm" onclick="bspSimpanPagu()">Simpan Pagu</button></div>` : ""}</div>
-    <div class="bsp-ruang-grid">${kartuRuang}${_bspKartuPengelola(bend)}</div>
-    <div class="card"><h4 style="margin-top:0">Pemeriksaan Juknis (dari Total Pagu PKBM)</h4><div class="bsp-cek-baris">${cek("Honor", h.honor, 40, "maks")}${cek("Buku", h.buku, 10, "min")}${cek("Sarpras", h.sarpras, 20, "maks")}<span class="bsp-cek">Sudah dianggarkan ${bspRp(h.tot)} dari ${bspRp(total)}</span></div></div>
+    <div class="bsp-ruang-grid">${kartuRuang}${_bspKartuPengelola(bend)}${typeof kbKartu === "function" ? kbKartu(bend) : ""}</div>
+    ${typeof kbJuknisKK === "function" ? kbJuknisKK(semua, total) : `<div class="card"><h4 style="margin-top:0">Pemeriksaan Juknis (dari Total Pagu PKBM)</h4><div class="bsp-cek-baris">${cek("Honor", h.honor, 40, "maks")}${cek("Buku", h.buku, 10, "min")}${cek("Sarpras", h.sarpras, 20, "maks")}<span class="bsp-cek">Sudah dianggarkan ${bspRp(h.tot)} dari ${bspRp(total)}</span></div></div>`}
     ${_bspHtmlTabelGab(semua, tampil, bend)}</div>`;
 }
 function _bspCekPagu() {

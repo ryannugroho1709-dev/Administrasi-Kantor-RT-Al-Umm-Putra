@@ -280,6 +280,8 @@ function _rkGambarGabungan() {
     <section class="gbx-bulanan" aria-label="Kebutuhan per bulan">${perBulan.map((v, i) => `<button class="${m === i + 1 ? "aktif" : ""}" onclick="RK.gabBulan=${m === i + 1 ? 0 : i + 1};_rkGambarGabungan()" title="${RK_BLN_PANJANG[i]}: Rp ${rp(v)}"><i style="height:${Math.max(3, (v / maksB) * 100)}%"></i><span>${RK_BLN[i]}</span></button>`).join("")}</section>
     <div class="bsp-bulan gbx-tab">${["Setahun", ...RK_BLN_PANJANG].map((n, i) => `<button class="${i === m ? "aktif" : ""} ${i && perBulan[i - 1] ? "ada" : ""}" onclick="RK.gabBulan=${i};_rkGambarGabungan()">${n}</button>`).join("")}</div>
     ${gbHtmlPeringatan(cek, (h) => "Rp " + _rkRp(h))}
+    ${typeof kbHtmlMirip === "function" ? kbHtmlMirip(semua) : ""}
+    ${!m && typeof kbJuknisDraft === "function" ? kbJuknisDraft(semua, paguTot) : ""}
     ${m ? "" : gbHtmlBandingArsip(semua)}
     <div class="gbx-alat">
       <label class="gbx-cari"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gbx-cari" placeholder="Cari uraian atau kelompok…" value="${_rkE(RK.gabCari || "")}" oninput="RK.gabCari=this.value;_rkGambarGabungan();const i=qs('gbx-cari');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}">${RK.gabCari ? `<button title="Hapus pencarian" onclick="RK.gabCari='';_rkGambarGabungan()">×</button>` : ""}</label>

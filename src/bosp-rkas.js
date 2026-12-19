@@ -42,8 +42,8 @@ function _rkHonorPengelola() {
     return { id: "__pg-honor", kel: "__pg", uraian: `Honor Pengelola PKBM — bagian jenjang ini (${cara})`, vol: 1, sat: "tahun", harga: tot, frek: 1, manual: true, bulanRp, otomatis: true, u: 1 };
   } catch (e) { return null; }
 }
-const _rkKel = () => { const d = Object.entries((RK.data && RK.data.kel) || {}).filter(([, k]) => k && !k.dihapus).map(([id, k]) => ({ id, ...k })).sort((a, b) => (a.u ?? a.t ?? 0) - (b.u ?? b.t ?? 0)); if (_rkHonorPengelola()) d.push({ id: "__pg", nama: "Honor Pengelola PKBM (otomatis dari Bendahara)", otomatis: true }); return d; };
-const _rkItem = (kel) => { const d = Object.entries((RK.data && RK.data.item) || {}).filter(([, x]) => x && !x.dihapus && (!kel || x.kel === kel)).map(([id, x]) => ({ id, ...x })).sort((a, b) => (a.u ?? a.t ?? 0) - (b.u ?? b.t ?? 0)); if (!kel || kel === "__pg") { const h = _rkHonorPengelola(); if (h) d.push(h); } return d; };
+const _rkKel = () => { const d = Object.entries((RK.data && RK.data.kel) || {}).filter(([, k]) => k && !k.dihapus).map(([id, k]) => ({ id, ...k })).sort((a, b) => (a.u ?? a.t ?? 0) - (b.u ?? b.t ?? 0)); if (_rkHonorPengelola()) d.push({ id: "__pg", nama: "Honor Pengelola PKBM (otomatis dari Bendahara)", otomatis: true }); if (typeof kbRkItem === "function" && kbRkItem(RK.ruang).length) d.push({ id: "__kb", nama: "Kegiatan Bersama PKBM (otomatis dari Bendahara)", otomatis: true }); return d; };
+const _rkItem = (kel) => { const d = Object.entries((RK.data && RK.data.item) || {}).filter(([, x]) => x && !x.dihapus && (!kel || x.kel === kel)).map(([id, x]) => ({ id, ...x })).sort((a, b) => (a.u ?? a.t ?? 0) - (b.u ?? b.t ?? 0)); if (!kel || kel === "__pg") { const h = _rkHonorPengelola(); if (h) d.push(h); } if ((!kel || kel === "__kb") && typeof kbRkItem === "function") d.push(...kbRkItem(RK.ruang)); return d; };
 // "× Kali" otomatis mengikuti jumlah bulan di jadwal (mis. listrik tiap bulan → 12 kali) bila harga yang ditulis adalah harga per bulan / per kegiatan
 const rkIkutBulan = (x) => !x.manual && (x.jadwal || []).length > 0 && (x.ikutBulan === true || (x.ikutBulan == null && (x.jadwal || []).length > 1 && Number(x.frek ?? 1) === x.jadwal.length));
 const rkKali = (x) => (rkIkutBulan(x) ? x.jadwal.length : x.frek == null || x.frek === "" ? 1 : Number(x.frek) || 0);
@@ -271,7 +271,7 @@ function _rkTerapkanUrutan(urut, sorot) {
   document.addEventListener("pointerdown", (e) => {
     const h = e.target.closest && e.target.closest(".rkx-kel > header");
     if (!h || RK.baca || e.target.closest("button")) return;
-    const sec = h.parentElement, id = sec.dataset.kel; if (!id || id === "__pg") return;
+    const sec = h.parentElement, id = sec.dataset.kel; if (!id || String(id).startsWith("__")) return;
     tahan = { x: e.clientX, y: e.clientY, t: setTimeout(() => mulai(sec, id, e.clientY), 450) };
   });
   document.addEventListener("pointermove", (e) => {
@@ -304,7 +304,7 @@ function _rkTerapkanUrutan(urut, sorot) {
   document.addEventListener("pointerup", selesai); document.addEventListener("pointercancel", selesai);
   function mulai(sec, id, y) {
     tahan = null;
-    const daftar = [...document.querySelectorAll(".rkx-kel[data-kel]")].filter((s) => s.dataset.kel !== "__pg");
+    const daftar = [...document.querySelectorAll(".rkx-kel[data-kel]")].filter((s) => !String(s.dataset.kel).startsWith("__"));
     const dari = daftar.indexOf(sec); if (dari < 0 || daftar.length < 2) return;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     seret = { el: sec, id, y0: y, dari, ke: dari, daftar, kotak: daftar.map((s) => s.getBoundingClientRect()), gulung0: window.scrollY };
@@ -336,7 +336,7 @@ function rkSimpanDana() {
 
 // ── Atur jadwal satu rincian ──
 function rkAturJadwal(id) {
-  const x = RK.data.item[id]; if (!x) { if (String(id).startsWith("__pg")) toast("Honor Pengelola diatur Bendahara di ruang Pengelola → Rancangan BOSP", "warn"); return; }
+  const x = RK.data.item[id]; if (!x) { if (String(id).startsWith("__")) toast((String(id).startsWith("__kb") ? "Kegiatan Bersama" : "Honor Pengelola") + " diatur Bendahara di ruang Pengelola → Rancangan BOSP", "warn"); return; }
   RK.jd = { ikut: x.ikutBulan ?? (Number(x.frek ?? 1) === 1 || Number(x.frek) === (x.jadwal || []).length), id, jadwal: (x.manual ? Object.keys(x.bulanRp || {}).filter((m) => Number(x.bulanRp[m])).map(Number) : (x.jadwal || []).slice()), manual: !!x.manual, rp: { ...(x.bulanRp || {}) }, coret: !!x.coret };
   _rkGambarJadwal();
 }
