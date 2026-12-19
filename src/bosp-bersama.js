@@ -155,17 +155,24 @@ function kbKatKK(b) {
   if (BSP_ATURAN.honor.kode.includes(b.kode)) return "honor";
   if (KB_KODE_EKSKUL.includes(b.kode) && _kbHonorish(b.rek + " " + b.uraian)) return "ekskul";
   if (BSP_ATURAN.buku.kode.includes(b.kode)) return "buku";
-  if (BSP_ATURAN.sarpras.kode.includes(b.kode)) return "sarpras";
+  if (BSP_ATURAN.sarpras.kode.includes(b.kode) || /^05\.08\./.test(b.kode || "")) return "sarpras";
+  if (/^05\.09\./.test(b.kode || "")) return "multimedia";
   return "";
 }
-// kategori butir Draft RKAS (perkiraan dari nama uraian — Draft belum memakai kode ARKAS)
+// kode kegiatan tebakan untuk butir Draft — kamus yang sama dengan Isi Cepat Kertas Kerja (bosp-plus.js)
+function kbTebakDraft(x) {
+  if (typeof bspTebak !== "function") return null;
+  return bspTebak(x.uraian) || (x.kelNama ? bspTebak(x.kelNama + " " + x.uraian) : null);
+}
+// kategori butir Draft RKAS (perkiraan — Draft belum memakai kode ARKAS)
 function kbKatDraft(x) {
   const u = _gbNorm(x.uraian + " " + (x.kelNama || ""));
   if (x.otomatis) { if (/honor pengelola/.test(u)) return "honor"; if (x.kbKode) return kbKatKK({ kode: x.kbKode, rek: "", uraian: "" }) || ""; }
   if (/\b(ekskul|ekstrakurikuler|pramuka|kepramukaan|pelatih)\b/.test(u) && _kbHonorish(u)) return "ekskul";
   if (gbKategori(x.uraian, "", x.kelNama) === "honor") return "honor";
+  const t = kbTebakDraft(x), k = t ? kbKatKK({ kode: t.kode, rek: t.rek, uraian: x.uraian }) : "";
+  if (k) return k;
   if (gbKategori(x.uraian, "", x.kelNama) === "buku") return "buku";
-  if (/\b(pemeliharaan|perbaikan|rehab|rehabilitasi|renovasi|servis|service|pengecatan|cat tembok|perawatan gedung|tukang)\b/.test(u)) return "sarpras";
   return "";
 }
 // isi: [{ruang, kat, nilai, uraian}] → panel
@@ -190,7 +197,7 @@ function kbHtmlJuknis(isi, pagu, opsi = {}) {
   const togel = `<label class="kbj-togel"><input type="checkbox" ${ikut ? "checked" : ""} ${bend ? "" : "disabled"} onchange="kbUbahEkskul(this.checked)"> Honor ekskul ikut dihitung <small>(${_kbRp(ekskul)})</small></label>`;
   return `<div class="card kbj"><div class="kbj-kepala"><h4>Pemeriksaan Juknis ${opsi.judul || "(dari Total Pagu PKBM)"}</h4><span>Sudah dianggarkan <b>${_kbRp(opsi.tot || 0)}</b> dari ${_kbRp(pagu)}</span></div>
     ${opsi.catatan ? `<p class="kbj-cat">${opsi.catatan}</p>` : ""}
-    <div class="kbj-grid">${kartu("honor", "Honor", 40, "maks", togel)}${kartu("buku", "Buku", 10, "min")}${kartu("sarpras", "Sarpras", 20, "maks")}</div></div>`;
+    <div class="kbj-grid">${kartu("honor", "Honor", 40, "maks", togel)}${kartu("buku", "Buku", 10, "min")}${kartu("sarpras", "Sarpras", 20, "maks", (() => { const mm = isi.filter((x) => x.kat === "multimedia"); return mm.length ? `<details class="kbj-rinci kbj-mm"><summary>Alat multimedia (05.09) di luar batas 20%: <b>${_kbRp(mm.reduce((a, x) => a + x.nilai, 0))}</b></summary><ul>${mm.sort((a, b) => b.nilai - a.nilai).map((x) => `<li><span>${_kbE(x.uraian)}</span><b>${_kbRp(x.nilai)}</b></li>`).join("")}</ul></details>` : ""; })())}</div></div>`;
 }
 async function kbUbahEkskul(v) {
   try { BSP.umum = await _bspGabungUmum(_bspKunciUmum(BSP.th || RK.th), { juknis: { ...((BSP.umum || {}).juknis || {}), ekskul: !!v } }); toast(v ? "Honor ekskul ikut dihitung dalam batas 40%" : "Honor ekskul tidak dihitung", "ok"); }
@@ -242,7 +249,7 @@ function kbCariMirip(semua) {
   // A. kegiatan
   const kegT = new Map();
   isi.forEach((x) => { const t = x.kelNama && kbTemaUraian(x.kelNama); if (!t) return; if (!kegT.has(t.k)) kegT.set(t.k, { k: "keg:" + t.k, nama: t.n, kel: new Map() });
-    const G = kegT.get(t.k), kk = x.ruang + "|" + x.kelNama; if (!G.kel.has(kk)) G.kel.set(kk, { ruang: x.ruang, nama: x.kelNama, jumlah: 0, n: 0 }); const e = G.kel.get(kk); e.jumlah += x.jumlah; e.n++; });
+    const G = kegT.get(t.k), kk = x.ruang + "|" + x.kelNama; if (!G.kel.has(kk)) G.kel.set(kk, { ruang: x.ruang, nama: x.kelNama, jumlah: 0, n: 0, ids: [] }); const e = G.kel.get(kk); if (!e.ids.includes(x.kel)) e.ids.push(x.kel); e.jumlah += x.jumlah; e.n++; });
   const keg = [...kegT.values()].map((G) => { const kel = [...G.kel.values()], hit = {}; kel.forEach((e) => { hit[e.nama] = (hit[e.nama] || 0) + 1; });
     const namaBaku = (baku[G.k] || {}).nama || Object.entries(hit).sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)[0][0];
     return { ...G, kel, namaBaku, ruang: [...new Set(kel.map((e) => e.ruang))], beda: new Set(kel.map((e) => _gbNorm(e.nama))).size > 1 }; })
@@ -278,37 +285,124 @@ function kbHtmlMirip(semua) {
   const titik = (r) => `<i style="background:${_kbWarna(r)}"></i>${_kbE(_kbNm(r))}`;
   return `<details class="kbm" open><summary><b>🔎 ${n} kelompok sejenis belum seragam antarjenjang</b><span>Samakan nama & harga supaya rapi di ARKAS</span></summary>
     <div class="kbm-kabar">${KB_RUANG.filter((r) => per[r]).map((r) => `<button class="btn btn-sm btn-wa" onclick="kbKabari('${r}')">💬 Kabari ${_kbE(_kbNm(r))} (${per[r]})</button>`).join("")}${_kbTombolTema()}</div>
-    ${D.keg.length ? `<div class="kbm-sub">Nama Kegiatan</div>${D.keg.map((G) => `<div class="kbm-kel"><div class="kbm-h"><b>${_kbE(G.nama)}</b><em>nama kegiatan beda</em></div>
+    ${_kbBolehSamakan() ? `<div class="kbm-samakan"><b>Samakan Otomatis:</b><button class="btn btn-sm btn-accent" onclick="kbSamakan('semua','nama')">Samakan Semua Nama</button><button class="btn btn-sm bsp-hitam" onclick="kbSamakan('semua','harga')">Samakan Semua Nama & Harga</button><small>Langsung mengubah Draft RKAS jenjang yang berbeda (nama baku & harga baku di bawah). Jumlah volume tidak diubah.</small></div>` : ""}
+    ${D.keg.length ? `<div class="kbm-sub">Nama Kegiatan</div>${D.keg.map((G, i) => `<div class="kbm-kel"><div class="kbm-h"><b>${_kbE(G.nama)}</b><em>nama kegiatan beda</em>${_kbBolehSamakan() ? `<span class="kbm-aksi"><button class="btn btn-sm btn-outline" onclick="kbSamakan('keg:${i}','nama')">Samakan Nama</button></span>` : ""}</div>
       <div class="kbm-baku"><label>Usulan nama kegiatan baku<input class="input" value="${_kbE(G.namaBaku)}" ${_kbBakuInput(G.k)}></label></div>
       <table class="kbm-t"><thead><tr><th>Jenjang</th><th>Nama Kegiatan Tertulis</th><th>Rincian</th><th>Jumlah</th></tr></thead><tbody>
       ${G.kel.map((e) => `<tr><td>${titik(e.ruang)}</td><td class="${_kbPerluKeg(G, e) ? "beda" : ""}">${_kbE(e.nama)}</td><td>${e.n}</td><td>${_kbRp(e.jumlah)}</td></tr>`).join("")}</tbody></table></div>`).join("")}` : ""}
-    ${D.barang.length ? `<div class="kbm-sub">Barang / Jasa Bernama Mirip</div>${D.barang.map((G) => `<div class="kbm-kel"><div class="kbm-h"><b>${_kbE(G.namaBaku)}</b>${G.bedaNama ? `<em>nama beda</em>` : ""}${G.bedaHarga ? `<em class="merah">harga beda</em>` : ""}</div>
+    ${D.barang.length ? `<div class="kbm-sub">Barang / Jasa Bernama Mirip</div>${D.barang.map((G, i) => `<div class="kbm-kel"><div class="kbm-h"><b>${_kbE(G.namaBaku)}</b>${G.bedaNama ? `<em>nama beda</em>` : ""}${G.bedaHarga ? `<em class="merah">harga beda</em>` : ""}${_kbBolehSamakan() ? `<span class="kbm-aksi">${G.bedaNama ? `<button class="btn btn-sm btn-outline" onclick="kbSamakan('brg:${i}','nama')">Samakan Nama</button>` : ""}${G.satSama ? `<button class="btn btn-sm btn-outline" onclick="kbSamakan('brg:${i}','harga')">Samakan Nama & Harga</button>` : ""}</span>` : ""}</div>
       <div class="kbm-baku"><label>Usulan nama baku<input class="input" value="${_kbE(G.namaBaku)}" ${_kbBakuInput(G.k)}></label>
         ${G.satSama ? `<label>Usulan harga satuan<input class="input" inputmode="numeric" value="${formatRibuan(G.hargaBaku)}" oninput="this.value=formatRibuan(this.value)" ${_kbBakuInput(G.k, 0, 1)}></label>` : `<small>Satuan berbeda antarjenjang — samakan satuannya dulu.</small>`}</div>
       <table class="kbm-t"><thead><tr><th>Jenjang</th><th>Uraian Tertulis</th><th>Volume</th><th>Harga Satuan</th><th>Jumlah</th></tr></thead><tbody>
       ${G.isi.map((x) => `<tr><td>${titik(x.ruang)}</td><td class="${_gbNorm(x.uraian) !== _gbNorm(G.namaBaku) ? "beda" : ""}">${_kbE(x.uraian)}<small>${_kbE(x.kelNama || "")}</small></td><td>${_rkTampil(Math.round((Number(x.vol) || 0) * rkKali(x) * 100) / 100)} ${_kbE(x.sat || "")}</td><td class="${G.satSama && Number(x.harga) !== Number(G.hargaBaku) ? "beda" : ""}">${_kbRp(x.harga)}</td><td>${_kbRp(x.jumlah)}</td></tr>`).join("")}</tbody></table></div>`).join("")}` : ""}
-    <p class="gbx-catatan">Nama kegiatan dikelompokkan dari kata kunci (PSB/PPDB, Kombel, Honor, Ujian, dll.); barang dipasangkan bila namanya sama atau sangat mirip. Merah = berbeda dari usulan baku (bisa diubah). Kabari WA menyusun pesan untuk Admin Pendamping/Penyelenggara jenjang; Antum sendiri yang menekan kirim.</p></details>`;
+    <p class="gbx-catatan">Nama kegiatan dikelompokkan dari kata kunci (PSB/PPDB, Kombel, Honor, Ujian, dll.); barang dipasangkan bila namanya sama atau sangat mirip. Merah = berbeda dari usulan baku (bisa diubah). Kabari WA menyusun pesan untuk Penerima Kabar RKAS tiap jenjang; Antum sendiri yang menekan kirim.</p></details>`;
 }
-const _kbTombolTema = () => (typeof bspBendahara === "function" && bspBendahara() ? ` <button class="btn btn-sm btn-ghost" onclick="kbAturTema()">⚙️ Kata Kunci</button>` : "");
+const _kbTombolTema = () => (_kbBolehSamakan() ? ` <button class="btn btn-sm btn-ghost" onclick="kbAturTema()">⚙️ Kata Kunci</button><button class="btn btn-sm btn-ghost" onclick="kbAturPenerima()">👥 Penerima WA</button>` : "") + ` <button class="btn btn-sm btn-outline" onclick="kbCekKesiapan()">📋 Kesiapan ke Kertas Kerja</button>`;
 
-// kontak jenjang: Admin / Bendahara / TU jenjang itu (data Jabatan) didahulukan, lalu Penyelenggara & Admin Pendamping
+// Penerima Kabar Draft RKAS per jenjang — ditentukan nama (bawaan sesuai arahan Kepala PKBM, bisa diubah Bendahara)
+const KB_PENERIMA_BAWAAN = { A: "Listi Handayani, Indry Hapsari", Pa: "Yusuf Duwi Ramadhan, Nur Adli Zal Farizi", Pi: "Nurul Mizaniah, Melda Nurhamna, Aulya Safitri" };
+const kbPenerima = (r) => String(((BSP.umum || {}).penerima_rkas || {})[r] ?? KB_PENERIMA_BAWAAN[r] ?? "").split(",").map((x) => _gbNorm(x)).filter(Boolean);
 async function _kbKontak() {
   if (RK._kbKontak) return RK._kbKontak;
-  const [g, p, j] = await Promise.all([
-    supaSemua.from("guru").select("id,nama,no_wa,ruang_pendamping,status_aktif"),
-    supaSemua.from("kuliah_pengaturan").select("ruang_id,nilai").eq("kunci", "penyelenggara").in("ruang_id", KB_RUANG),
-    supaSemua.from("guru_jabatan").select("guru_id,ruang_id,jabatan_master(kode)").in("ruang_id", KB_RUANG),
-  ]);
-  const peny = Object.fromEntries((p.data || []).map((x) => [x.ruang_id, (x.nilai && x.nilai.ids) || []]));
-  const guru = (g.data || []).filter((x) => x.status_aktif !== false && x.id !== STATE.guruId);
-  const NAMA_JAB = { admin: "Admin Jenjang", bendahara: "Bendahara Jenjang", tu: "Tata Usaha" };
-  return (RK._kbKontak = Object.fromEntries(KB_RUANG.map((rg) => {
-    const peran = {};
-    (j.data || []).filter((x) => x.ruang_id === rg && NAMA_JAB[(x.jabatan_master || {}).kode]).forEach((x) => { (peran[x.guru_id] ||= []).push(NAMA_JAB[x.jabatan_master.kode]); });
-    guru.forEach((x) => { if ((peny[rg] || []).includes(x.id)) (peran[x.id] ||= []).push("Penyelenggara"); else if ((x.ruang_pendamping || []).includes(rg) && !peran[x.id]) peran[x.id] = ["Admin Pendamping"]; });
-    const urut = (x) => (/Admin Jenjang|Bendahara/.test(peran[x.id].join()) ? 0 : /Tata Usaha|Penyelenggara/.test(peran[x.id].join()) ? 1 : 2);
-    return [rg, guru.filter((x) => peran[x.id]).map((x) => ({ ...x, peran: [...new Set(peran[x.id])].join(" & ") })).sort((a, b) => urut(a) - urut(b))];
-  })));
+  const g = await supaSemua.from("guru").select("id,nama,no_wa,status_aktif");
+  const guru = (g.data || []).filter((x) => x.status_aktif !== false), dipakai = {};
+  return (RK._kbKontak = Object.fromEntries(KB_RUANG.map((rg) => [rg, kbPenerima(rg).map((n) => {
+    const c = guru.filter((x) => _gbNorm(String(x.nama).split(",")[0]).startsWith(n)).sort((a, b) => (normalisasiNomorWa(b.no_wa).valid ? 1 : 0) - (normalisasiNomorWa(a.no_wa).valid ? 1 : 0))[0];
+    return c && !dipakai[rg + c.nama] && (dipakai[rg + c.nama] = 1) ? { ...c, peran: "Penerima Kabar RKAS" } : null;
+  }).filter(Boolean)])));
+}
+function kbAturPenerima() {
+  openModal(`<h3>Penerima Kabar Draft RKAS</h3><p class="bsp-ket">Tulis nama guru (pisahkan dengan koma). Pesan Kabari WA hanya ditujukan ke nama-nama ini.</p>
+    ${KB_RUANG.map((r) => `<label class="bsp-f"><span>${_kbE(_kbNm(r))}</span><input id="kb-pn-${r}" class="input" value="${_kbE(((BSP.umum || {}).penerima_rkas || {})[r] ?? KB_PENERIMA_BAWAAN[r])}"></label>`).join("")}
+    <div class="bsp-aksi-bawah"><button class="btn bsp-hitam" onclick="kbSimpanPenerima()">Simpan</button></div>`);
+}
+async function kbSimpanPenerima() {
+  const isi = Object.fromEntries(KB_RUANG.map((r) => [r, qs("kb-pn-" + r).value.trim()]));
+  try { BSP.umum = await _bspGabungUmum(_bspKunciUmum(RK.th), { penerima_rkas: isi }); RK._kbKontak = null; toast("Penerima tersimpan", "ok"); closeModal(); }
+  catch (e) { toast("Gagal: " + e.message, "err"); }
+}
+
+// ── Samakan otomatis: mengubah Draft RKAS jenjang lain (Bendahara / Kepala PKBM) ──
+const _kbBolehSamakan = () => (typeof bspBendahara === "function" && bspBendahara()) || (typeof rkKepalaPkbm === "function" && rkKepalaPkbm());
+function _kbKlien(r) {
+  RK._kbDb = RK._kbDb || {};
+  return (RK._kbDb[r] ||= window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, { global: { headers: { "x-ruang": r } }, auth: { persistSession: false, autoRefreshToken: false, storageKey: "sb-kb-" + r } }));
+}
+// rencana perubahan: [{ruang, jenis:"kel"|"item", id, dari, ke, hargaDari, hargaKe}]
+function _kbRencana(sasaran, mode) {
+  const D = RK._kbMirip || { keg: [], barang: [] }, out = [];
+  const pakai = (j, i) => sasaran === "semua" || sasaran === j + ":" + i;
+  D.keg.forEach((G, i) => { if (pakai("keg", i)) G.kel.forEach((e) => { if (_kbPerluKeg(G, e)) e.ids.forEach((id) => out.push({ ruang: e.ruang, jenis: "kel", id, dari: e.nama, ke: G.namaBaku })); }); });
+  D.barang.forEach((G, i) => { if (pakai("brg", i)) G.isi.forEach((x) => {
+    const nama = _gbNorm(x.uraian) !== _gbNorm(G.namaBaku), harga = mode === "harga" && G.satSama && Number(x.harga) !== Number(G.hargaBaku);
+    if (nama || harga) out.push({ ruang: x.ruang, jenis: "item", id: x.id, dari: x.uraian, ke: G.namaBaku, hargaDari: Number(x.harga) || 0, hargaKe: harga ? Number(G.hargaBaku) : null });
+  }); });
+  return out;
+}
+async function kbSamakan(sasaran, mode) {
+  if (!_kbBolehSamakan()) return;
+  const R = _kbRencana(sasaran, mode);
+  if (!R.length) { toast("Sudah seragam — tidak ada yang perlu diubah", "ok"); return; }
+  const per = {}; R.forEach((x) => { per[x.ruang] = (per[x.ruang] || 0) + 1; });
+  const daftar = R.slice(0, 12).map((x) => `• ${_kbNm(x.ruang)}: "${x.dari}" → "${x.ke}"${x.hargaKe != null ? ` (Rp ${x.hargaDari.toLocaleString("id-ID")} → Rp ${x.hargaKe.toLocaleString("id-ID")})` : ""}`).join("\n") + (R.length > 12 ? `\n… dan ${R.length - 12} lagi` : "");
+  if (!(await konfirmasiTema(`Ubah ${R.length} isian di Draft RKAS (${Object.entries(per).map(([r, n]) => _kbNm(r) + " " + n).join(", ")})?\n\n${daftar}\n\nVolume tidak diubah. Bila harga berubah, jumlah dan jadwal bulanan ikut menyesuaikan.`, { judul: mode === "harga" ? "Samakan Nama & Harga" : "Samakan Nama", ikon: "🔁", teksYa: "Ya, Samakan" }))) return;
+  try {
+    for (const r of Object.keys(per)) {
+      const data = RK.gab[r] || {}, pot = {}, t = Date.now();
+      R.filter((x) => x.ruang === r).forEach((x) => {
+        if (x.jenis === "kel") { const k = (data.kel || {})[x.id]; if (k) (pot.kel ||= {})[x.id] = { ...k, nama: x.ke, t }; return; }
+        const it = (data.item || {})[x.id]; if (!it) return;
+        const baru = { ...it, uraian: x.ke, t };
+        if (x.hargaKe != null && Number(it.harga)) {
+          const rasio = x.hargaKe / Number(it.harga); baru.harga = x.hargaKe;
+          if (it.manual && it.bulanRp) { const bl = Object.keys(it.bulanRp).filter((m) => Number(it.bulanRp[m])), tot = Math.round(bl.reduce((a, m) => a + Number(it.bulanRp[m]), 0) * rasio); let sisa = tot; baru.bulanRp = { ...it.bulanRp }; bl.forEach((m, i) => { const v = i === bl.length - 1 ? sisa : Math.round(Number(it.bulanRp[m]) * rasio); baru.bulanRp[m] = v; sisa -= v; }); }
+        }
+        (pot.item ||= {})[x.id] = baru;
+      });
+      const res = await _kbKlien(r).rpc("kv_gabung", { p_kunci: _rkKunci(RK.th), p_isi: pot });
+      if (res.error) throw res.error;
+    }
+    if (typeof _rgLog === "function") _rgLog("rkas-samakan", { jumlah: R.length, mode });
+    toast(`✓ ${R.length} isian sudah disamakan`, "ok");
+    await rkBukaGabungan(RK.th);
+  } catch (e) { toast("Gagal menyamakan: " + e.message, "err"); }
+}
+
+// ── Kesiapan ke Kertas Kerja: tiap butir Draft → Kode Kegiatan + Rekening + Kode Rekening (kamus Isi Cepat & daftar rekening Juknis) ──
+async function kbCekKesiapan() {
+  try { if (typeof bspMuatRekening === "function") await bspMuatRekening(); } catch (e) {}
+  const semua = ["A", "Pa", "Pi"].flatMap((r) => _rkItemJenjang(r)).filter((x) => !x.otomatis && x.jumlah);
+  const baris = semua.map((x) => {
+    const t = kbTebakDraft(x), rek = t ? BSP_REK.find((z) => z.nama === t.rek) : null;
+    const st = !t ? "keg" : !rek || !rek.kode ? "rek" : rek.asal === "arsip" ? "arsip" : "ok";
+    return { ...x, kode: t ? t.kode : "", kegiatan: t ? t.kegiatan : "", rek: t ? t.rek : "", kodeRek: rek && rek.kode ? rek.kode : "", st };
+  });
+  RK._kbSiap = baris;
+  const n = (s) => baris.filter((x) => x.st === s).length, jml = (s) => baris.filter((x) => x.st === s).reduce((a, x) => a + x.jumlah, 0);
+  const LBL = { ok: ["Siap", "#16a34a", "Kode kegiatan & kode rekening resmi sudah ada"], arsip: ["Kode dari Arsip 2026", "#ca8a04", "Kode rekening diambil dari cetakan ARKAS 2026 — sebaiknya dipastikan ke Dinas"], rek: ["Rekening Belum Ada Kode", "#dc2626", "Rekening sudah ketemu tetapi kodenya belum ada — tanyakan ke Dinas"], keg: ["Kegiatan Belum Dikenali", "#7c3aed", "Nama uraian belum dikenali kamus — perlu dipilih manual saat di Kertas Kerja"] };
+  RK._kbSiapFilter = RK._kbSiapFilter || "";
+  const tabel = () => { const F = RK._kbSiapFilter, L = baris.filter((x) => !F || x.st === F);
+    return `<div class="table-wrap kbs-wrap"><table class="kbm-t kbs-t"><thead><tr><th>Jenjang</th><th>Uraian (Kegiatan Draft)</th><th>Jumlah</th><th>Kode Kegiatan</th><th>Rekening Belanja</th><th>Kode Rekening</th></tr></thead><tbody>
+      ${L.map((x) => `<tr><td><i style="background:${_kbWarna(x.ruang)}"></i>${_kbE(_kbNm(x.ruang))}</td><td>${_kbE(x.uraian)}<small>${_kbE(x.kelNama || "")}</small></td><td>${_kbRp(x.jumlah)}</td><td>${x.kode ? `<b>${_kbE(x.kode)}</b><small>${_kbE(x.kegiatan)}</small>` : `<span class="kbs-no">belum dikenali</span>`}</td><td>${_kbE(x.rek) || "–"}</td><td>${x.kodeRek ? `<code class="kbs-${x.st}">${_kbE(x.kodeRek)}</code>` : x.rek ? `<span class="kbs-no">Belum Ada Kode</span>` : "–"}</td></tr>`).join("") || `<tr><td colspan="6">Tidak ada.</td></tr>`}</tbody></table></div>`; };
+  RK._kbSiapTabel = tabel;
+  openModal(`<div class="kbs"><h3>Kesiapan Draft RKAS → Kertas Kerja ${RK.th}</h3>
+    <p class="bsp-ket">Setiap uraian Draft ketiga jenjang dicocokkan ke <b>Kode Kegiatan ARKAS</b> dan <b>Rekening Belanja</b> memakai kamus yang sama dengan Isi Cepat Kertas Kerja, lalu kode rekeningnya diambil dari daftar Rekening (Juknis/ARKAS). Belum ada data yang dipindahkan.</p>
+    <div class="kbs-ringkas">${Object.entries(LBL).map(([k, [nm, w, ket]]) => `<button class="kbs-kartu ${RK._kbSiapFilter === k ? "aktif" : ""}" style="--w:${w}" title="${_kbE(ket)}" onclick="RK._kbSiapFilter=RK._kbSiapFilter==='${k}'?'':'${k}';document.querySelectorAll('.kbs-kartu').forEach(b=>b.classList.toggle('aktif',b===this&&RK._kbSiapFilter));qs('kbs-isi').innerHTML=RK._kbSiapTabel()"><b>${n(k)}</b><span>${nm}</span><small>${_kbRp(jml(k))}</small></button>`).join("")}</div>
+    <div class="kbs-tombol"><button class="btn btn-sm btn-accent" onclick="kbSalinDinas()">Salin Daftar Pertanyaan untuk Dinas</button></div>
+    <div id="kbs-isi">${tabel()}</div>
+    <p class="gbx-catatan">Merah = rekening belum punya kode resmi (tanyakan ke Dinas, lalu isi di Data Rekening ARKAS). Kuning = kode dari cetakan ARKAS 2026, sebaiknya dipastikan. Ungu = nama uraian belum dikenali, nanti dipilih manual di Kertas Kerja.</p></div>`, { lebar: true });
+}
+function kbSalinDinas() {
+  const B = RK._kbSiap || [], kel = {};
+  B.filter((x) => x.st === "rek" || x.st === "arsip").forEach((x) => { const k = x.rek + "|" + x.st; (kel[k] ||= { rek: x.rek, st: x.st, kode: x.kodeRek, kegiatan: new Set(), uraian: new Set() }); kel[k].kegiatan.add(x.kode); kel[k].uraian.add(x.uraian); });
+  const blm = [...new Set(B.filter((x) => x.st === "keg").map((x) => x.uraian))];
+  const L = Object.values(kel), t = [`Pertanyaan Kode Rekening ARKAS - PKBM Al-Umm Barabai ${RK.th}`, ""];
+  const rek = L.filter((x) => x.st === "rek"), ars = L.filter((x) => x.st === "arsip");
+  if (rek.length) { t.push("A. Rekening yang belum kami ketahui kodenya:"); rek.forEach((x, i) => t.push(`${i + 1}. ${x.rek} (kegiatan ${[...x.kegiatan].join(", ")}) - untuk: ${[...x.uraian].slice(0, 6).join(", ")}`)); t.push(""); }
+  if (ars.length) { t.push("B. Mohon konfirmasi kode rekening berikut (kami ambil dari ARKAS 2026):"); ars.forEach((x, i) => t.push(`${i + 1}. ${x.rek} = ${x.kode} - untuk: ${[...x.uraian].slice(0, 6).join(", ")}`)); t.push(""); }
+  if (blm.length) { t.push("C. Belanja berikut masuk kegiatan dan rekening apa?"); blm.forEach((u, i) => t.push(`${i + 1}. ${u}`)); }
+  const teks = t.join("\n");
+  (navigator.clipboard ? navigator.clipboard.writeText(teks) : Promise.reject()).then(() => toast("Daftar pertanyaan disalin — tinggal tempel di WA/catatan", "ok")).catch(() => { openModal(`<h3>Daftar Pertanyaan untuk Dinas</h3><pre class="rkr-wa-teks">${_kbE(teks)}</pre>`); });
 }
 async function kbKabari(r) {
   const D = RK._kbMirip || { keg: [], barang: [] }, butir = [];
@@ -361,6 +455,10 @@ async function kbSimpanTema() {
 .kbm summary{cursor:pointer;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}.kbm summary span{font-size:12px;color:#6b7280}
 .kbm-kabar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .kbm-sub{font-weight:900;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:#5b21b6;margin:10px 0 2px}.kbm-t td small{display:block;color:#94a3b8;font-size:11px;font-weight:400}
+.kbm-samakan{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:#fff;border:1px dashed #c4b5fd;border-radius:10px;padding:8px 10px;margin-bottom:6px}.kbm-samakan small{flex-basis:100%;color:#6b7280}.kbm-aksi{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}.kbm-h{flex-wrap:wrap}
+.kbj-mm{margin-top:8px;color:#475569}
+.kbs-ringkas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}.kbs-kartu{border:1.5px solid color-mix(in srgb,var(--w) 40%,#fff);background:color-mix(in srgb,var(--w) 7%,#fff);border-radius:12px;padding:8px 10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:1px}.kbs-kartu.aktif{outline:2.5px solid var(--w)}.kbs-kartu b{font-size:20px;color:var(--w)}.kbs-kartu span{font-weight:800;font-size:12px}.kbs-kartu small{color:#64748b}
+.kbs-tombol{margin-bottom:8px}.kbs-wrap{max-height:55vh;overflow:auto}.kbs-t td small{display:block;color:#94a3b8;font-size:11px}.kbs-no{color:#dc2626;font-weight:700;font-size:12px}.kbs-t code{font-size:11.5px;padding:1px 5px;border-radius:5px;background:#dcfce7}.kbs-t code.kbs-arsip{background:#fef9c3}
 .kbm-kel{background:#fff;border-radius:12px;padding:10px;margin-top:8px;border:1px solid #e9e5ff}.kbm-h{display:flex;gap:8px;align-items:center}.kbm-h em{font-style:normal;font-size:11px;font-weight:800;background:#ede9fe;color:#5b21b6;border-radius:99px;padding:1px 8px}.kbm-h em.merah{background:#fee2e2;color:#b91c1c}
 .kbm-baku{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.kbm-baku label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:700;flex:1;min-width:200px}.kbm-baku small{align-self:end;color:#b45309}
 .kbm-t{width:100%;border-collapse:collapse;font-size:12.5px}.kbm-t th,.kbm-t td{padding:5px 8px;border-bottom:1px solid #f1f5f9;text-align:left}.kbm-t th{font-size:11px;color:#64748b}.kbm-t td.beda{color:#b91c1c;font-weight:700;background:#fef2f2}.kbm-t td:first-child{white-space:nowrap}.kbm-t i{margin-right:6px}

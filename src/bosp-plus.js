@@ -11,6 +11,18 @@
 
 // ── Kamus kata kunci → kegiatan, rekening, satuan ──
 const BSP_KATA = [
+  [/(honor|upah|insentif|pelatih).{0,12}(pramuka|kepramukaan|pembina pramuka)/, "03.03.06", "Upah Tutor (Ekstrakurikuler/Kegiatan)", "OJ"],
+  [/(honor|upah|insentif).{0,12}(ekskul|ekstrakurikuler|futsal|karate|silat|panahan|memanah|renang|tilawah|tahsin|kaligrafi|hadroh|mewarna|menggambar|pelatih)|pelatih (futsal|karate|silat|panahan)/, "03.03.07", "Upah Tutor (Ekstrakurikuler/Kegiatan)", "OJ"],
+  [/pengki|bak sampah|tong sampah|kantong sampah|kantong plastik sampah/, "06.05.09", "Belanja Bahan Kebersihan dan Sanitasi", "Buah"],
+  // Sarpras (Juknis: seluruh kode 05.08.xx dihitung dalam batas 20%; alat multimedia 05.09 komponen terpisah) — didahulukan
+  [/tanggap darurat|bencana|banjir|kebakaran|longsor/, "05.08.12", "Belanja Pemeliharaan Bangunan Gedung Tempat Pendidikan", "Paket"],
+  [/\bramp\b|pegangan rambat|handrail|disabilitas|difabel|kursi roda|alat bantu (dengar|belajar)/, "05.08.06", "Belanja Pemeliharaan Bangunan Gedung Tempat Pendidikan", "Paket"],
+  [/(servis|service|perbaikan|perawatan|reparasi|suku cadang|sparepart|spare part).{0,25}(laptop|komputer|\bpc\b|printer|proyektor|\bac\b|kipas|elektronik|\bape\b|alat permainan)|(laptop|komputer|printer|proyektor|\bac\b).{0,15}(servis|service|rusak)|suku cadang|sparepart|spare part|isi ulang freon|cuci ac/, "05.08.03", "Belanja Pemeliharaan Komputer", "Unit"],
+  [/(perbaikan|servis|perawatan|reparasi).{0,20}(meja|kursi|lemari|rak|papan tulis|mebel|meubel)/, "05.08.05", "Belanja Pemeliharaan Mebel", "Unit"],
+  [/(perbaikan|servis|perawatan|pemeliharaan).{0,20}(instalasi|listrik|pompa|pipa|tandon|toren|genset|panel surya|jaringan)|pompa air|\bpipa\b|tandon|toren|\bkran\b|\bkeran\b|sanyo/, "05.08.10", "Belanja Pemeliharaan Bangunan Gedung Tempat Pendidikan", "Paket"],
+  [/lampu|sakelar|saklar|\bmcb\b|kabel listrik|kabel lan|kabel utp|instalasi (listrik|air|internet)|router|access point|\bswitch hub\b|genset|panel surya|fitting/, "05.08.09", "Belanja Alat/Bahan untuk Kegiatan Kantor - Alat Listrik", "Buah"],
+  [/\bcat\b|pengecatan|kuas|thinner|plamir|dempul|plafon|gypsum|\bpvc\b|atap|genteng|\bseng\b|asbes|pintu|jendela|\bkaca\b|engsel|gembok|kunci pintu|anak kunci|keramik|\bubin\b|lantai|toilet|\bwc\b|kloset|closet|wastafel|drainase|selokan|talang|pagar|taman|semen|pasir|\bpaku\b|tukang|rehab ringan|perbaikan (ruang|kelas|gedung|bangunan|atap)/, "05.08.01", "Belanja Pemeliharaan Bangunan Gedung Tempat Pendidikan", "Paket"],
+  [/\bape\b|alat permainan edukatif/, "05.08.02", "Belanja Modal Peralatan dan Mesin Lainnya", "Unit"],
   [/kertas|hvs|pulpen|pena\b|spidol|\batk\b|alat tulis|\bmap\b|stapler|isolasi|amplop|buku tulis|penggaris|\blem\b|pensil|penghapus|klip|binder/, "06.05.08", "Belanja Alat/Bahan untuk Kegiatan Kantor - Alat Tulis Kantor", "Paket"],
   [/tinta|toner|cartridge|catridge|flash ?disk|hardisk|hard disk|mouse|keyboard|kabel|stop ?kontak/, "06.05.08", "Belanja Alat/Bahan untuk Kegiatan Kantor - Bahan Komputer", "Buah"],
   [/listrik|\bpln\b|token listrik/, "06.07.01", "Belanja Tagihan Listrik", "Bulan"],

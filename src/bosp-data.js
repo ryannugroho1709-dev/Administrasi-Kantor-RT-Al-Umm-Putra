@@ -337,7 +337,7 @@ const bspProgram = (kode) => BSP_PROGRAM[String(kode || "").slice(0, 2)] || ["Pr
 const BSP_ATURAN = {
   honor: { maks: 40, kode: ["07.12.01", "07.12.02", "07.12.03", "07.12.04"], label: "Belanja Honor", ket: "Paling banyak 40% dari total pagu (Pasal 48 ayat 4). Dihitung dari kegiatan Pembayaran Honor (07.12.xx) dengan rekening Belanja Jasa Tenaga Pendidikan." },
   buku: { min: 10, kode: ["05.02.03", "05.02.04", "05.02.05", "05.02.06"], label: "Buku (Pengembangan Perpustakaan)", ket: "Paling sedikit 10% dari total pagu untuk penyediaan buku (Pasal 48 ayat 2). Kode Kesetaraan: 05.02.03, 05.02.04, 05.02.05, 05.02.06." },
-  sarpras: { maks: 20, kode: ["05.08.01", "05.08.03", "05.08.05", "05.08.06", "05.08.08", "05.08.09", "05.08.10", "05.08.12"], label: "Pemeliharaan Sarana & Prasarana", ket: "Paling banyak 20% dari total pagu (Pasal 48 ayat 3)." },
+  sarpras: { maks: 20, kode: ["05.08.01", "05.08.02", "05.08.03", "05.08.04", "05.08.05", "05.08.06", "05.08.07", "05.08.08", "05.08.09", "05.08.10", "05.08.11", "05.08.12"], label: "Pemeliharaan Sarana & Prasarana", ket: "Paling banyak 20% dari total pagu (Pasal 48 ayat 3)." },
 };
 
 // Rekening belanja — 3 kategori resmi ARKAS. Nama rekening di bawah adalah yang umum dipakai di ARKAS;
