@@ -181,6 +181,33 @@ export async function onRequestGet(ctx) {
       const rows = (await sb(`rekap_kehadiran_harian_siswa?select=tanggal,status_harian&siswa_id=eq.${ses.id}&tanggal=gte.${bln}-01&tanggal=lte.${bln}-${String(akhir).padStart(2, "0")}&order=tanggal`, {}, ses.r).catch(() => [])) || [];
       return json({ ok: true, bulan: bln, hari: rows.map((x) => ({ t: x.tanggal, s: x.status_harian })) });
     }
+    // Jadwal pelajaran kelas santri (tabel jadwal_pelajaran yang disusun admin)
+    if (b === "jadwal") {
+      const santri = await daftarSantri(ses.r), s = santri.find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" }, 404);
+      const rows = (await sb(`jadwal_pelajaran?select=hari,jam_mulai,jam_selesai,tipe_minggu,pekan_bulan,mapel(nama_mapel),guru(nama)&aktif=eq.true&kelas_id=eq.${s.kelas_id}&order=jam_mulai`, {}, ses.r).catch(() => [])) || [];
+      return json({ ok: true, kelas: s.kelas, jadwal: rows.map((x) => ({ hari: x.hari, mulai: String(x.jam_mulai || "").slice(0, 5), selesai: String(x.jam_selesai || "").slice(0, 5), mapel: (x.mapel || {}).nama_mapel || "", guru: (x.guru || {}).nama || "", minggu: x.tipe_minggu || "", pekan: x.pekan_bulan || null })) });
+    }
+    // Kalender: kaldik ruang ini + jadwal ujian kelas santri (kv ujian:jadwal, sama dengan Portal Wali)
+    if (b === "kalender") {
+      const t = hariIni(), y = +t.slice(0, 4), m = +t.slice(5, 7), a = m >= 7 ? y : y - 1;
+      const santri = await daftarSantri(ses.r), s = santri.find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" }, 404);
+      const [kaldik, jadwal, mapel] = await Promise.all([
+        sb(`kaldik_item?select=tanggal_mulai,tanggal_selesai,judul,jenis&tanggal_selesai=gte.${a}-07-01&tanggal_mulai=lte.${a + 1}-06-30&order=tanggal_mulai`, {}, ses.r).catch(() => []),
+        kv(ses.r, "ujian:jadwal"), sb("mapel?select=id,nama_mapel", {}, ses.r).catch(() => [])]);
+      const nm = Object.fromEntries((mapel || []).map((x) => [x.id, x.nama_mapel]));
+      const ujian = [];
+      Object.values(jadwal || {}).forEach((j) => {
+        if (!j || !Array.isArray(j.hari) || !(j.kelas || []).includes(s.kelas)) return;
+        j.hari.forEach((tgl) => (j.sesi || []).forEach((se) => { const x = (j.slot || {})[`${tgl}|${se.id}|${s.kelas}`]; if (x && (x.m || x.teks)) ujian.push({ tgl, jam: `${se.mulai}–${se.selesai}`, mapel: x.teks || x.sub || nm[String(x.m).split("::")[0]] || "", judul: j.judul || "Ujian" }); }));
+      });
+      return json({ ok: true, hariIni: t, kaldik: (kaldik || []).map((x) => ({ dari: x.tanggal_mulai, sampai: x.tanggal_selesai || x.tanggal_mulai, judul: x.judul, jenis: x.jenis })), ujian: ujian.sort((p, q) => (p.tgl + p.jam).localeCompare(q.tgl + q.jam)) });
+    }
+    // Mutaba'ah ibadah harian (diisi santri sendiri): kv "mutabaah:<YYYY-MM>" { <siswaId>: { <tgl 01-31>: bitmask } }
+    if (b === "mutabaah") {
+      const bln = /^\d{4}-\d{2}$/.test(u.searchParams.get("bulan") || "") ? u.searchParams.get("bulan") : hariIni().slice(0, 7);
+      const d = await kv(ses.r, "mutabaah:" + bln);
+      return json({ ok: true, bulan: bln, hariIni: hariIni(), isi: d[ses.id] || {} });
+    }
     return json({ ok: false, galat: "Bagian tidak dikenal" }, 400);
   } catch (e) { return json({ ok: false, galat: String(e.message || e) }, 500); }
 }
@@ -266,6 +293,14 @@ export async function onRequestPost(ctx) {
     if (q.aksi === "avatar") {
       const av = q.av && typeof q.av === "object" ? { h: +q.av.h % 12 | 0, w: +q.av.w % 12 | 0, k: +q.av.k % 8 | 0 } : null;
       await kvGabung(ses.r, "portal:akun", { [ses.id]: { ...a, av } });
+      return json({ ok: true });
+    }
+    if (q.aksi === "mutabaah") {
+      // hanya hari ini dan 2 hari sebelumnya yang boleh diisi/diubah
+      const tgl = String(q.tgl || ""), m = Math.round(+q.m);
+      if (![hariIni(), tglMundur(1), tglMundur(2)].includes(tgl) || !(m >= 0 && m < 4096)) return json({ ok: false, galat: "Tanggal atau isian tidak sah" }, 400);
+      const kunciM = "mutabaah:" + tgl.slice(0, 7), lama = (await kv(ses.r, kunciM))[ses.id] || {};
+      await kvGabung(ses.r, kunciM, { [ses.id]: { ...lama, [tgl.slice(8, 10)]: m } });
       return json({ ok: true });
     }
     if (q.aksi === "murojaah") {

@@ -5,7 +5,8 @@
 //    portal:akun  (status masuk, sidik jari; Reset PIN = h:null & v+1 → semua HP santri itu keluar)
 //    muroj:rekap  (poin, streak) · muroj:h:<tgl> (tantangan harian) · portal:atur (jam tutup)
 // ============================================================
-const PSA = { tab: "santri", akun: {}, rekap: {}, hari: {}, atur: {}, siswa: [], kelas: "" };
+const PSA = { tab: "santri", akun: {}, rekap: {}, hari: {}, atur: {}, mtb: {}, siswa: [], kelas: "" };
+const _psaBit = (m) => { let n = 0; for (let i = 0; i < 12; i++) if (m & (1 << i)) n++; return n; };
 const _psaE = (s) => (typeof escapeHtml === "function" ? escapeHtml(String(s ?? "")) : String(s ?? ""));
 const PSA_DOMAIN = "https://pkbm.al-umm.or.id";
 const _psaRuang = () => STATE.ruang || "Pa";
@@ -18,10 +19,10 @@ async function renderPortalSantriInit() {
   const root = qs("portal-santri-root"); if (!root) return;
   root.innerHTML = loadingHTML();
   try {
-    const [akun, rekap, hari, atur, kelas, siswa] = await Promise.all([_psaKv("portal:akun"), _psaKv("muroj:rekap"), _psaKv("muroj:h:" + _psaHari()), _psaKv("portal:atur"),
+    const [akun, rekap, hari, atur, mtb, kelas, siswa] = await Promise.all([_psaKv("portal:akun"), _psaKv("muroj:rekap"), _psaKv("muroj:h:" + _psaHari()), _psaKv("portal:atur"), _psaKv("mutabaah:" + _psaHari().slice(0, 7)),
       supa.from("kelas").select("id,nama_kelas"), supa.from("siswa").select("id,nama,kelas_id,status_aktif").order("nama")]);
     const nk = Object.fromEntries((kelas.data || []).map((k) => [k.id, k.nama_kelas]));
-    Object.assign(PSA, { akun, rekap, hari, atur, siswa: (siswa.data || []).filter((s) => s.status_aktif !== false && nk[s.kelas_id]).map((s) => ({ ...s, kelas: nk[s.kelas_id] })) });
+    Object.assign(PSA, { akun, rekap, hari, atur, mtb, siswa: (siswa.data || []).filter((s) => s.status_aktif !== false && nk[s.kelas_id]).map((s) => ({ ...s, kelas: nk[s.kelas_id] })) });
     psaGambar();
   } catch (e) { root.innerHTML = `<div class="card empty-state">Gagal memuat: ${_psaE(e.message)}</div>`; }
 }
@@ -37,10 +38,10 @@ function psaGambar() {
     <div class="pwl-tab">${[["santri", "🎓 Santri"], ["atur", "⏰ Jam Buka"]].map(([k, l]) => `<button class="${PSA.tab === k ? "on" : ""}" onclick="PSA.tab='${k}';psaGambar()">${l}</button>`).join("")}</div>
     ${PSA.tab === "atur" ? psaHtmlAtur() : `<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><select class="form-control" style="max-width:200px" onchange="PSA.kelas=this.value;psaGambar()"><option value="">Semua Kelas</option>${kelasList.map((k) => `<option ${PSA.kelas === k ? "selected" : ""}>${_psaE(k)}</option>`).join("")}</select>
       <button class="btn btn-outline" onclick="psaSalinBelum()">📋 Salin Daftar Belum Murojaah Hari Ini</button></div>
-      <div style="overflow-x:auto"><table class="table"><thead><tr><th>Nama</th><th>Kelas</th><th>Status</th><th>Hari Ini</th><th style="text-align:right">Poin</th><th>Streak</th><th>Juz Tuntas</th><th title="Berapa kali keluar aplikasi saat murojaah">Keluar Aplikasi</th><th></th></tr></thead><tbody>
+      <div style="overflow-x:auto"><table class="table"><thead><tr><th>Nama</th><th>Kelas</th><th>Status</th><th>Hari Ini</th><th style="text-align:right">Poin</th><th>Streak</th><th>Juz Tuntas</th><th title="Berapa kali keluar aplikasi saat murojaah">Keluar Aplikasi</th><th title="Mutaba'ah bulan ini: hari terisi · rata-rata amal (dari 12)">Mutaba'ah</th><th></th></tr></thead><tbody>
       ${s.filter((x) => !PSA.kelas || x.kelas === PSA.kelas).map((x) => { const a = PSA.akun[x.id] || {}, r = PSA.rekap[x.id] || {}; return `<tr><td>${_psaE(x.nama)}</td><td>${_psaE(x.kelas)}</td>
         <td>${a.h ? `<span style="color:#16a34a;font-weight:700">Aktif</span>${(a.sj || []).length ? " · Sidik Jari" : ""}${a.kunci && a.kunci > Date.now() ? ' · <span style="color:#dc2626">Terkunci</span>' : ""}` : '<span style="color:var(--text-secondary)">Belum Masuk</span>'}</td>
-        <td>${hariIni.has(x.id) ? "✅" : "—"}</td><td style="text-align:right">${Number(r.p || 0).toLocaleString("id-ID")}</td><td>${r.s || 0}</td><td>${(r.lj || []).length}/30</td><td>${r.kk ? `<span style="color:#dc2626;font-weight:700">${r.kk}x</span>` : "0"}</td>
+        <td>${hariIni.has(x.id) ? "✅" : "—"}</td><td style="text-align:right">${Number(r.p || 0).toLocaleString("id-ID")}</td><td>${r.s || 0}</td><td>${(r.lj || []).length}/30</td><td>${r.kk ? `<span style="color:#dc2626;font-weight:700">${r.kk}x</span>` : "0"}</td><td>${(() => { const v = Object.values(PSA.mtb[x.id] || {}).filter(Boolean); return v.length ? `${v.length} hari · ${Math.round(v.reduce((a, m) => a + _psaBit(m), 0) / v.length)}/12` : "—"; })()}</td>
         <td>${a.h || a.kunci ? `<button class="btn btn-sm btn-outline" onclick="psaReset('${x.id}')">Reset PIN</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div></div>`}`;
 }
 function psaHtmlAtur() {
