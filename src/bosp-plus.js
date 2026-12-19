@@ -11,6 +11,13 @@
 
 // ── Kamus kata kunci → kegiatan, rekening, satuan ──
 const BSP_KATA = [
+  [/cctv|kamera pengawas|kamera keamanan|\bdvr\b/, "05.08.02", "Belanja Modal Peralatan dan Mesin Lainnya", "Unit"],
+  [/^(?!.*(perbaikan|servis|perawatan)).*\b(meja|kursi|lemari|rak|filing cabinet)\b/, "05.08.04", "Belanja Modal Mebel", "Unit"],
+  [/(honor|upah|insentif).{0,10}(tenaga lab|laboran|teknisi lab)/, "07.12.03", "Belanja Jasa Tenaga Administrasi", "Orang/Bulan"],
+  [/tablet|ipad/, "05.09.02", "Belanja Modal Laptop / Notebook", "Unit"],
+  [/serok|kanebo|pewangi|pengharum|parfum laundry|deterjen|detergen|ember/, "06.05.09", "Belanja Bahan Kebersihan dan Sanitasi", "Buah"],
+  [/\bbola\b|olahraga|raket|shuttlecock|kok badminton|net voli|matras|cone/, "06.05.07", "Belanja Alat/Bahan untuk Kegiatan Kantor - Perlengkapan Pendukung Olahraga", "Buah"],
+  [/mikroskop|torso|anatomi|kerangka manusia|alat peraga|globe|kit ipa|kit praktikum/, "05.05.01", "Belanja Modal Alat Peraga / Alat Praktik Pembelajaran", "Unit"],
   [/(honor|upah|insentif|pelatih).{0,12}(pramuka|kepramukaan|pembina pramuka)/, "03.03.06", "Upah Tutor (Ekstrakurikuler/Kegiatan)", "OJ"],
   [/(honor|upah|insentif).{0,12}(ekskul|ekstrakurikuler|futsal|karate|silat|panahan|memanah|renang|tilawah|tahsin|kaligrafi|hadroh|mewarna|menggambar|pelatih)|pelatih (futsal|karate|silat|panahan)/, "03.03.07", "Upah Tutor (Ekstrakurikuler/Kegiatan)", "OJ"],
   [/pengki|bak sampah|tong sampah|kantong sampah|kantong plastik sampah/, "06.05.09", "Belanja Bahan Kebersihan dan Sanitasi", "Buah"],

@@ -160,9 +160,27 @@ function kbKatKK(b) {
   return "";
 }
 // kode kegiatan tebakan untuk butir Draft — kamus yang sama dengan Isi Cepat Kertas Kerja (bosp-plus.js)
+// aturan yang butuh NAMA KEGIATAN Draft sebagai konteks (dicoba lebih dulu) — kode dari pola Arsip ARKAS 2026
+const KB_KATA_KONTEKS = [
+  [/(ekstrakurikuler|ekskul|pramuka).*sewa (mobil|bus|kendaraan|angkutan)/, "03.03.07", "Belanja Sewa Kendaraan"],
+  [/(tka|anbk|asesmen|ujian|asat|penilaian akhir|akhir satuan).*(honor|honorarium).{0,20}(penanggung|ketua|wakil|sekretaris|proktor|pengawas|teknisi|panitia|bendahara|anggota)/, "08.04.08", "Honorarium Narasumber / Pembahas / Moderator / Panitia"],
+  [/honor penyelenggara|penyelenggara paket/, "07.12.03", "Honor Tenaga Kependidikan (dipakai di 07.12.03)"],
+  [/perpustakaan.*\bbuku\b/, "05.02.05", "Belanja Modal Buku Teks / Bahan Perpustakaan"],
+  [/^buku( buku)?$/, "05.02.03", "Belanja Modal Buku Teks / Bahan Perpustakaan"],
+  [/^(ekstrakurikuler|ekskul)\b(?!.*(bola|alat|bahan|kaos|seragam|konsumsi|snack|piala|hadiah|perlengkapan|sewa|transport))/, "03.03.07", "Upah Tutor (Ekstrakurikuler/Kegiatan)"],
+];
 function kbTebakDraft(x) {
   if (typeof bspTebak !== "function") return null;
+  const k = _bspNorm((x.kelNama || "") + " " + x.uraian);
+  for (const [pola, kode, rek] of KB_KATA_KONTEKS) if (pola.test(k)) return { kode, kegiatan: _bspNamaKeg(kode), rek, jenis: _bspJenisRek(rek), konteks: true };
   return bspTebak(x.uraian) || (x.kelNama ? bspTebak(x.kelNama + " " + x.uraian) : null);
+}
+// cari baris paling mirip di Arsip ARKAS 2026 (GB.arsip: [kodeRek, kodeKeg, uraian, vol, sat, harga, total])
+function kbCariArsip(uraian) {
+  const A = (typeof GB !== "undefined" && GB.arsip) || [], t = new Set(_kbToken(uraian)); if (!t.size) return null;
+  let best = null, skor = 0;
+  A.forEach((r) => { const u = new Set(_kbToken(String(r[2]).split("-")[0])); if (!u.size) return; const sama = [...t].filter((w) => u.has(w)).length, sk = sama / Math.max(t.size, u.size); if (sama && sk > skor) { skor = sk; best = r; } });
+  return skor >= 0.5 ? { kode: best[1], kodeRek: best[0], uraianArsip: best[2] } : null;
 }
 // kategori butir Draft RKAS (perkiraan — Draft belum memakai kode ARKAS)
 function kbKatDraft(x) {
@@ -374,16 +392,18 @@ async function kbCekKesiapan() {
   const semua = ["A", "Pa", "Pi"].flatMap((r) => _rkItemJenjang(r)).filter((x) => !x.otomatis && x.jumlah);
   const baris = semua.map((x) => {
     const t = kbTebakDraft(x), rek = t ? BSP_REK.find((z) => z.nama === t.rek) : null;
-    const st = !t ? "keg" : !rek || !rek.kode ? "rek" : rek.asal === "arsip" ? "arsip" : "ok";
-    return { ...x, kode: t ? t.kode : "", kegiatan: t ? t.kegiatan : "", rek: t ? t.rek : "", kodeRek: rek && rek.kode ? rek.kode : "", st };
+    let st = !t ? "keg" : !rek || !rek.kode ? "rek" : rek.asal === "arsip" || t.konteks ? "arsip" : "ok";
+    const o = { ...x, kode: t ? t.kode : "", kegiatan: t ? t.kegiatan : "", rek: t ? t.rek : "", kodeRek: rek && rek.kode ? rek.kode : "", st };
+    if (st === "keg" || st === "rek") { const a = kbCariArsip(x.uraian); if (a && (st === "keg" || a.kode === o.kode)) { const rr = BSP_REK.find((z) => z.kode === a.kodeRek); Object.assign(o, { kode: a.kode, kegiatan: _bspNamaKeg(a.kode), rek: rr ? rr.nama : o.rek || "Rekening di Arsip ARKAS 2026", kodeRek: a.kodeRek, st: "arsip", dariArsip: a.uraianArsip }); } }
+    return o;
   });
   RK._kbSiap = baris;
   const n = (s) => baris.filter((x) => x.st === s).length, jml = (s) => baris.filter((x) => x.st === s).reduce((a, x) => a + x.jumlah, 0);
-  const LBL = { ok: ["Siap", "#16a34a", "Kode kegiatan & kode rekening resmi sudah ada"], arsip: ["Kode dari Arsip 2026", "#ca8a04", "Kode rekening diambil dari cetakan ARKAS 2026 — sebaiknya dipastikan ke Dinas"], rek: ["Rekening Belum Ada Kode", "#dc2626", "Rekening sudah ketemu tetapi kodenya belum ada — tanyakan ke Dinas"], keg: ["Kegiatan Belum Dikenali", "#7c3aed", "Nama uraian belum dikenali kamus — perlu dipilih manual saat di Kertas Kerja"] };
+  const LBL = { ok: ["Siap", "#16a34a", "Kode kegiatan & kode rekening resmi sudah ada"], arsip: ["Saran dari Arsip 2026", "#ca8a04", "Kode diambil/disarankan dari cetakan ARKAS PKBM 2026 — pastikan saat input di ARKAS"], rek: ["Rekening Belum Ada Kode", "#dc2626", "Rekening sudah ketemu tetapi kodenya belum ada — tanyakan ke Dinas"], keg: ["Kegiatan Belum Dikenali", "#7c3aed", "Nama uraian belum dikenali kamus — perlu dipilih manual saat di Kertas Kerja"] };
   RK._kbSiapFilter = RK._kbSiapFilter || "";
   const tabel = () => { const F = RK._kbSiapFilter, L = baris.filter((x) => !F || x.st === F);
     return `<div class="table-wrap kbs-wrap"><table class="kbm-t kbs-t"><thead><tr><th>Jenjang</th><th>Uraian (Kegiatan Draft)</th><th>Jumlah</th><th>Kode Kegiatan</th><th>Rekening Belanja</th><th>Kode Rekening</th></tr></thead><tbody>
-      ${L.map((x) => `<tr><td><i style="background:${_kbWarna(x.ruang)}"></i>${_kbE(_kbNm(x.ruang))}</td><td>${_kbE(x.uraian)}<small>${_kbE(x.kelNama || "")}</small></td><td>${_kbRp(x.jumlah)}</td><td>${x.kode ? `<b>${_kbE(x.kode)}</b><small>${_kbE(x.kegiatan)}</small>` : `<span class="kbs-no">belum dikenali</span>`}</td><td>${_kbE(x.rek) || "–"}</td><td>${x.kodeRek ? `<code class="kbs-${x.st}">${_kbE(x.kodeRek)}</code>` : x.rek ? `<span class="kbs-no">Belum Ada Kode</span>` : "–"}</td></tr>`).join("") || `<tr><td colspan="6">Tidak ada.</td></tr>`}</tbody></table></div>`; };
+      ${L.map((x) => `<tr><td><i style="background:${_kbWarna(x.ruang)}"></i>${_kbE(_kbNm(x.ruang))}</td><td>${_kbE(x.uraian)}<small>${_kbE(x.kelNama || "")}</small></td><td>${_kbRp(x.jumlah)}</td><td>${x.kode ? `<b>${_kbE(x.kode)}</b><small>${_kbE(x.kegiatan)}</small>` : `<span class="kbs-no">belum dikenali</span>`}</td><td>${_kbE(x.rek) || "–"}${x.dariArsip ? `<small>mirip Arsip 2026: ${_kbE(String(x.dariArsip).slice(0, 50))}</small>` : ""}</td><td>${x.kodeRek ? `<code class="kbs-${x.st}">${_kbE(x.kodeRek)}</code>` : x.rek ? `<span class="kbs-no">Belum Ada Kode</span>` : "–"}</td></tr>`).join("") || `<tr><td colspan="6">Tidak ada.</td></tr>`}</tbody></table></div>`; };
   RK._kbSiapTabel = tabel;
   openModal(`<div class="kbs"><h3>Kesiapan Draft RKAS → Kertas Kerja ${RK.th}</h3>
     <p class="bsp-ket">Setiap uraian Draft ketiga jenjang dicocokkan ke <b>Kode Kegiatan ARKAS</b> dan <b>Rekening Belanja</b> memakai kamus yang sama dengan Isi Cepat Kertas Kerja, lalu kode rekeningnya diambil dari daftar Rekening (Juknis/ARKAS). Belum ada data yang dipindahkan.</p>
