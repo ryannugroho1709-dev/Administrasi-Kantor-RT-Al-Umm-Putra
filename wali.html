@@ -418,7 +418,7 @@ body{background:radial-gradient(1000px 520px at 0% -10%,#c9f2df 0,transparent 60
 </div>
 <div class="bawah"><nav id="nav"></nav></div>
 <div id="lapis"></div>
-<script src="src/salam-suara.js?v=1"></script>
+<script src="src/salam-suara.js?v=2"></script>
 <script>
 const PRM = new URLSearchParams(location.search);
 const NAMA_RUANG = { A: "Paket A", Pa: "Paket B & C Putra", Pi: "Paket B & C Putri" };
@@ -545,7 +545,7 @@ function salamWali(paksa) {
   el.innerHTML = `<div class="salam-kartu"><span class="av">${inisial(W.anak.nama)}</span><small>${waktu}</small><b class="salam-arab">السَّلَامُ عَلَيْكُمْ</b><h3>Assalamu'alaikum, Bapak/Ibu</h3><p>Wali dari ananda <b>${e(W.anak.nama)}</b>${W.anak.kelas ? " · " + e(W.anak.kelas) : ""}<br>Selamat datang di Portal Wali Santri. Jazakumullahu khairan atas perhatiannya.</p></div>`;
   el.querySelector(".salam-kartu").insertAdjacentHTML("beforeend", `${typeof putarSalam === "function" ? `<button class="salam-senyap" onclick="event.stopPropagation();SALAM_SUARA.atur(!SALAM_SUARA.senyap());this.textContent=SALAM_SUARA.senyap()?'Nyalakan Suara Salam':'Matikan Suara Salam'">${SALAM_SUARA.senyap() ? "Nyalakan Suara Salam" : "Matikan Suara Salam"}</button>` : ""}`);
   el.onclick = () => el.remove(); document.body.appendChild(el); setTimeout(() => el.classList.add("pergi"), 4600); setTimeout(() => el.remove(), 5200);
-  if (typeof putarSalam === "function") putarSalam(`Assalamualaikum, Bapak dan Ibu, wali dari ananda ${namaUcap(W.anak.nama)}. ${waktu}, selamat datang di Portal Wali Santri Al Umm.`);
+  if (typeof putarSalam === "function") putarSalam(`Assalamualaikum, Bapak dan Ibu, wali dari ananda ${namaUcap(W.anak.nama)}. ${waktu}, selamat datang di Portal Wali Santri Al Umm.`, "salam-wali-" + waktu.split(" ")[1].toLowerCase());
 }
 function keTab(k) { W.tab = k; gambar(); scrollTo(0, 0); }
 function keluar() { if (W.anak) hapusAkunWali(W.anak.id); localStorage.removeItem("wali_w"); W.w = ""; W.anak = null; W.hadir = {}; W.nilai = undefined; W.portal = {}; W.ks = undefined; const lain = akunWali()[0]; if (lain) pakaiAnak(lain); tutupLembar(); gambar(); }

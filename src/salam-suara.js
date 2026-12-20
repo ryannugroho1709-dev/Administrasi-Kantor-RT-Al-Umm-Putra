@@ -37,12 +37,18 @@ function _salamUcap(teks) {
   } catch (e) {}
 }
 // dipanggil saat kartu salam tampil. Bila HP belum mengizinkan suara (belum ada sentuhan), suara diputar pada sentuhan pertama.
-function putarSalam(teks) {
+// rekaman suara Afri (assets/suara/<berkas>.mp3) diutamakan; bila tidak ada, pakai suara bawaan HP
+function _salamRekaman(teks, berkas) {
+  if (!berkas) return _salamUcap(teks);
+  let cadang = false; const ganti = () => { if (!cadang) { cadang = true; _salamUcap(teks); } };
+  try { const a = new Audio("assets/suara/" + berkas + ".mp3"); a.onerror = ganti; const p = a.play(); if (p && p.catch) p.catch(ganti); } catch (e) { ganti(); }
+}
+function putarSalam(teks, berkas) {
   if (SALAM_SUARA.senyap()) return;
   let sudah = false;
-  const jalan = () => { if (sudah) return; sudah = true; _salamDenting(); setTimeout(() => _salamUcap(teks), 450); };
+  const jalan = () => { if (sudah) return; sudah = true; _salamDenting(); setTimeout(() => _salamRekaman(teks, berkas), 450); };
   _salamDenting().then((bisa) => {
-    if (bisa) { sudah = true; setTimeout(() => _salamUcap(teks), 450); return; }
+    if (bisa) { sudah = true; setTimeout(() => _salamRekaman(teks, berkas), 450); return; }
     const sekali = () => { document.removeEventListener("pointerdown", sekali, true); jalan(); };
     document.addEventListener("pointerdown", sekali, true);
     setTimeout(() => document.removeEventListener("pointerdown", sekali, true), 15000);
