@@ -87,6 +87,7 @@ export async function jawab(env, q) {
   const live = await kv("champ:live:" + t.lid), now = Date.now();
   if (live.fase !== "soal" || +q.b !== live.b || +q.k !== live.k) return { ok: false, galat: "Soal sudah ditutup" };
   if (!(live.aktif || []).includes(t.pid)) return { ok: false, galat: "Kamu sedang menonton (sudah gugur)" };
+  if (live.jeda != null) return { ok: false, galat: "Waktu sedang dijeda MC. Tunggu sebentar." };
   const ms = now - live.t0; if (ms < 0) return { ok: false, galat: "Soal belum dimulai" };
   if (ms > live.dur * 1000 + 1500) return { ok: false, galat: "Waktu habis" };
   const o = Math.round(+q.o); if (!(o >= 0 && o < 6)) return { ok: false, galat: "Pilihan tidak sah" };
@@ -108,7 +109,8 @@ export async function dataLive(lid) {
   const [live, l] = await Promise.all([kv("champ:live:" + lid), kv("champ:lomba").then((x) => x[lid])]);
   if (!l || l.hapus) return { ok: false, galat: "Lomba tidak ditemukan" };
   const out = { ok: true, now: Date.now(), lomba: lombaUmum(lid, l, null), live: { ...live } };
-  if (live.fase === "soal") { const j = await kv(`champ:jwb:${lid}:${live.b}-${live.k}`); out.live.nJawab = Object.keys(j).length; out.live.sdh = Object.keys(j); }
+  if (live.fase === "soal") { const j = await kv(`champ:jwb:${lid}:${live.b}-${live.k}`); out.live.nJawab = Object.keys(j).length; out.live.sdh = Object.keys(j);
+    if (l && l.uji) { const lewat = (Date.now() - live.t0) / (live.dur * 1000); (live.aktif || []).filter((p) => p.startsWith("bot") && !j[p] && lewat > 0.15 + ((parseInt(p.slice(3), 10) || 1) * 0.37 % 0.7)).forEach((p) => { out.live.sdh.push(p); out.live.nJawab++; }); } } // uji coba: bot tampak menjawab bertahap
   if (live.fase === "lobi" || !live.fase) { const h = Object.values(await kv("champ:hadir:" + lid)).filter((x) => x && Date.now() - x.t < 3 * 60e3).sort((a, b) => a.t - b.t); out.live.nHadir = h.length; out.live.hadirNama = h.slice(-40).map((x) => x.n); }
   return out;
 }
@@ -128,13 +130,13 @@ export async function panggung(q) {
     // nilai babak sebelumnya disimpan ke total, skor babak baru mulai dari nol
     const total = { ...(live.total || {}) }; Object.entries(live.skor || {}).forEach(([k, v]) => { total[k] = (total[k] || 0) + v; });
     const mode = modeBabak(bab[b]);
-    baru = { fase: "babak", b, k: -1, q: null, kunci: null, stat: null, akhir: null, skor: {}, wkt: {}, total, mode, nyawa: mode === "nyawa" ? Object.fromEntries((live.aktif || []).map((p) => [p, NYAWA])) : null };
+    baru = { fase: "babak", b, k: -1, q: null, kunci: null, stat: null, akhir: null, cepat: null, jeda: null, klasTerakhir: {}, klasLama: {}, skorLama: {}, skor: {}, wkt: {}, total, mode, nyawa: mode === "nyawa" ? Object.fromEntries((live.aktif || []).map((p) => [p, NYAWA])) : null };
   } else if (q.langkah === "soal") {
-    if (!["babak", "jawaban", "klasemen"].includes(live.fase)) return { ok: false, galat: "Mulai babak dulu sebelum menampilkan soal" };
+    if (!["babak", "jawaban", "klasemen"].includes(live.fase) && !(q.lewati && live.fase === "soal")) return { ok: false, galat: "Mulai babak dulu sebelum menampilkan soal" };
     const b = live.b, k = Math.round(+q.k), s = (await kv("champ:soal:" + lid))[b + "-" + k];
     if (!s) return { ok: false, galat: "Soal belum disiapkan. Tekan Siapkan Soal dulu." };
     const dur = Math.max(5, Math.min(120, +(bab[b] || {}).waktu || 20)) + Math.max(0, Math.min(20, +s.kilat || 0)); // soal Memori Kilat: waktu ditambah lama teks tampil
-    baru = { fase: "soal", k, q: { jenis: s.jenis, tanya: s.tanya, teks: s.teks || "", opsi: s.opsi, audio: s.audio || null, info: s.infoUmum || "", gambar: s.gambar || "", kilat: s.kilat || 0, lv: s.lv || (bab[b] || {}).lv || 0 }, kunci: null, stat: null, akhir: null, t0: Date.now() + 2500, dur, mode: modeBabak(bab[b]) };
+    baru = { fase: "soal", k, q: { jenis: s.jenis, tanya: s.tanya, teks: s.teks || "", opsi: s.opsi, audio: s.audio || null, info: s.infoUmum || "", gambar: s.gambar || "", kilat: s.kilat || 0, lv: s.lv || (bab[b] || {}).lv || 0 }, kunci: null, stat: null, akhir: null, cepat: null, jeda: null, t0: Date.now() + 3500, dur, mode: modeBabak(bab[b]) };
   } else if (q.langkah === "nilai") {
     if (live.fase !== "soal") return { ok: false, galat: "Tidak ada soal yang sedang berjalan" };
     const s = (await kv("champ:soal:" + lid))[live.b + "-" + live.k], j = await kv(`champ:jwb:${lid}:${live.b}-${live.k}`);
@@ -152,7 +154,8 @@ export async function panggung(q) {
     });
     if (nyawa) (live.aktif || []).forEach((pid) => { if (nyawa[pid] > 0 && !(j[pid] && j[pid].o === s.benar)) nyawa[pid] -= 1; }); // Bertahan: salah / tidak menjawab = nyawa berkurang satu
     const nBenar = Object.values(akhir).filter((p) => p > 0).length, butir = { ...(live.butir || {}), [live.b + "-" + live.k]: [nBenar, Object.keys(akhir).length, (live.aktif || []).length, s.jenis || "", s.info || ""] }; // analisis butir soal
-    baru = { fase: "jawaban", kunci: s.benar, stat, akhir, skor, wkt, butir, ref: s.info || "", ...(nyawa ? { nyawa } : {}) };
+    const cepat = Object.entries(j).filter(([pid, x]) => akhir[pid] > 0).sort((a, b) => a[1].ms - b[1].ms).slice(0, 3).map(([pid, x]) => [pid, x.ms, akhir[pid]]); // penjawab tercepat & benar
+    baru = { fase: "jawaban", kunci: s.benar, stat, akhir, skor, skorLama: live.skor || {}, wkt, butir, cepat, jeda: null, ref: s.info || "", ...(nyawa ? { nyawa } : {}) };
   } else if (q.langkah === "koreksi") {
     // koreksi manual oleh MC/juri: tambah/kurangi nilai babak berjalan, atau pulihkan nyawa; tercatat di riwayat koreksi
     const pid = String(q.pid || ""); if (!(live.nama || {})[pid]) return { ok: false, galat: "Peserta tidak ditemukan" };
@@ -161,8 +164,14 @@ export async function panggung(q) {
     if (!ubah && ny == null) return { ok: false, galat: "Tidak ada yang diubah" };
     baru = { skor: { ...(live.skor || {}), [pid]: Math.max(0, ((live.skor || {})[pid] || 0) + ubah) }, koreksi: [...(live.koreksi || []), { pid, ubah, ...(ny != null ? { nyawa: ny } : {}), b: live.b, k: live.k, ket: String(q.ket || "").slice(0, 80), t: Date.now() }].slice(-100) };
     if (ny != null) baru.nyawa = { ...(live.nyawa || {}), [pid]: ny };
+  } else if (q.langkah === "jeda" || q.langkah === "tambah") {
+    if (live.fase !== "soal") return { ok: false, galat: "Tidak ada soal yang sedang berjalan" };
+    const now = Date.now(), sisa = Math.max(0, Math.min(live.dur * 1000, live.t0 + live.dur * 1000 - now));
+    if (q.langkah === "tambah") baru = live.jeda != null ? { dur: live.dur + 10, jeda: live.jeda + 10000 } : { dur: live.dur + 10 };
+    else if (live.jeda == null) baru = { jeda: sisa };
+    else baru = { jeda: null, t0: now + 400 - (live.dur * 1000 - live.jeda) };
   } else if (q.langkah === "klasemen") {
-    baru = { fase: "klasemen" };
+    baru = { fase: "klasemen", klasLama: live.klasTerakhir || live.skorLama || {}, klasTerakhir: live.skor || {} };
   } else if (q.langkah === "gugur") {
     const n = Math.max(1, Math.round(+((bab[live.b] || {}).lolos) || 0)) || (live.aktif || []).length;
     const urut = urutSkor(live, live.aktif || []), lolos = urut.slice(0, n), gugur = urut.slice(n);
