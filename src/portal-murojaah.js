@@ -13,6 +13,7 @@ const MODE = {
   awal: { n: "Awal–Akhir", s: "Sambung dari akhir ayat", ik: "ganti", k: 4 },
   tebak: { n: "Tebak Surah", s: "Dengar, tebak surahnya", ik: "mik", k: 1 },
   susun: { n: "Susun Ayat", s: "Urutkan potongan ayat", ik: "grafik", k: 2 },
+  duel: { n: "Duel", s: "Soal sama dengan lawan", ik: "piala", k: 3 },
 };
 const G = { juzData: {}, surah: null, mode: lsP.get("ps:mode", "harian"), qari: lsP.get("ps:qari", "ar.husary"), soal: [], i: 0, benar: 0, mulai: 0, t: null, sisa: 0, audio: null, kunci: false, jawab: [], bagian: lsP.get("ps:bagian", "harian"), aktif: false, keluar: 0, tKeluar: 0 };
 const audioUrl = (no) => `https://cdn.islamic.network/quran/audio/64/${G.qari}/${no}.mp3`;
@@ -74,7 +75,7 @@ const PEMBUAT = {
 };
 function buatSoal(juz, mode, harian, hari) {
   const a = G.juzData[juz], rnd = harian ? benih(`${hari}|${juz}|harian`) : Math.random;
-  const urutan = mode === "harian" ? kocok(rnd, ["sambung", "sambung", "sambung", "lengkapi", "lengkapi", "lengkapi", "awal", "awal", "tebak", "susun"]) : Array(10).fill(mode);
+  const urutan = mode === "harian" || mode === "duel" ? kocok(rnd, ["sambung", "sambung", "sambung", "lengkapi", "lengkapi", "lengkapi", "awal", "awal", "tebak", "susun"]) : Array(10).fill(mode);
   const soal = [], dipakai = new Set();
   for (const j of urutan) { let s = null; for (let c = 0; c < 6 && !s; c++) { const x = PEMBUAT[j](rnd, a); if (x && !dipakai.has(x.ref[0] + j)) s = x; } if (s) { dipakai.add(s.ref[0] + s.jenis); soal.push(s); } }
   return soal;
@@ -105,7 +106,7 @@ async function bukaMurojaah(juz, harian) {
   if (P.data && P.data.tutup) return layarTutup();
   if (juz && harian) { G.mode = "harian"; return aturanMulai(juz); }
   const d = P.data, jz = d.rekap.jz || {}, selesai = d.harianSelesai || [], lj = d.rekap.lj || [], pil = G.bagian === "pilihan";
-  if (!pil) G.mode = "harian"; else if (G.mode === "harian") G.mode = lsP.get("ps:modePil", "sambung");
+  if (!pil) G.mode = "harian"; else if (G.mode === "harian" || G.mode === "duel") G.mode = lsP.get("ps:modePil", "sambung");
   const tabB = (k, n, ket) => `<button class="pegas" onclick="pilihBagian('${k}')" style="flex:1;border:0;border-radius:16px;padding:10px 8px;text-align:center;${G.bagian === k ? "color:#fff;background:linear-gradient(150deg,var(--c1a),var(--c1b));box-shadow:0 10px 16px -8px var(--c1b)" : "background:transparent;color:var(--tx)"}"><b style="display:block;font-size:14px">${n}</b><small style="font-size:10.5px;opacity:.9">${ket}</small></button>`;
   const gridJuz = [...Array(30)].map((_, i) => { const j = 30 - i, ok = pil ? lj.includes(j) : selesai.includes(j);
     return `<button class="ic ${ok ? "ic4" : j % 3 === 0 ? "ic1" : j % 3 === 1 ? "ic2" : "ic3"} pegas" style="height:56px;border-radius:17px;border:0;flex-direction:column;font-weight:800" onclick="aturanMulai(${j})" aria-label="Juz ${j}"><span style="font-size:17px;line-height:1">${j}</span><span style="font-size:9px;opacity:.95">${ok ? (pil ? "★ Tuntas" : "✓ Selesai") : jz[j] ? angkaP(jz[j]) + " poin" : "Juz"}</span></button>`; }).join("");
@@ -113,7 +114,7 @@ async function bukaMurojaah(juz, harian) {
   const bagAtas = pil ? `<div class="kartu kaca masuk" style="animation-delay:.08s"><div style="display:flex;justify-content:space-between;align-items:baseline"><p class="judul-bag" style="margin:0">Perjalanan 30 Juz</p><b style="color:var(--c2b)">${lj.length}/30</b></div>
       <div class="bar" style="background:rgba(0,0,0,.07);height:10px;margin:8px 0 6px"><i style="width:${persenLj}%;background:linear-gradient(90deg,var(--c4a),var(--c4b))"></i></div>
       <p style="margin:0;font-size:11.5px;color:#5a5474;font-weight:700">Juz tuntas jika benar minimal 7 dari 10 soal. Tuntaskan 30 juz untuk meraih Lencana Khatam Murojaah.</p></div>
-    <div class="kartu kaca masuk" style="animation-delay:.1s"><p class="judul-bag" style="margin:0 0 8px">Pilih Permainan</p><div class="grid2 urut">${Object.entries(MODE).filter(([k]) => k !== "harian").map(([k, m]) => `<button class="bento pegas" onclick="pilihMode('${k}')" style="border:0;${G.mode === k ? "background:linear-gradient(150deg,#fff,var(--g3));box-shadow:0 0 0 3px var(--c1b),0 12px 20px -10px var(--c1b)" : "background:rgba(255,255,255,.85)"}">${icP(D[m.ik], m.k, 40, 14, 20)}<span><b style="display:block;font-size:13px">${m.n}</b><small>${m.s}</small></span></button>`).join("")}</div></div>`
+    <div class="kartu kaca masuk" style="animation-delay:.1s"><p class="judul-bag" style="margin:0 0 8px">Pilih Permainan</p><div class="grid2 urut">${Object.entries(MODE).filter(([k]) => k !== "harian" && k !== "duel").map(([k, m]) => `<button class="bento pegas" onclick="pilihMode('${k}')" style="border:0;${G.mode === k ? "background:linear-gradient(150deg,#fff,var(--g3));box-shadow:0 0 0 3px var(--c1b),0 12px 20px -10px var(--c1b)" : "background:rgba(255,255,255,.85)"}">${icP(D[m.ik], m.k, 40, 14, 20)}<span><b style="display:block;font-size:13px">${m.n}</b><small>${m.s}</small></span></button>`).join("")}</div></div>`
     : `<div class="kartu kaca masuk" style="animation-delay:.08s;display:flex;gap:12px;align-items:center">${icP(D.bintang, 3, 46, 16, 22)}<div><b style="font-size:14px;color:var(--tx)">Tantangan Harian</b><p style="margin:2px 0 0;font-size:12px;color:#5a5474">10 soal campuran, soalnya sama untuk semua santri hari ini. Poin penuh dan menjaga streak. Boleh di juz mana saja.</p></div></div>`;
   kerangkaGame("Murojaah", "30 JUZ · 2 QARI", `<div class="kartu kaca masuk" style="padding:6px;display:flex;gap:4px">${tabB("harian", "Harian", "10 Soal · Sekali Sehari")}${tabB("pilihan", "Pilihan", "Bebas · Sampai 30 Juz")}</div>
     <div class="kartu kaca masuk" style="animation-delay:.04s"><p class="judul-bag" style="margin:0 0 8px">Suara Qari</p><div class="grid2">${Object.entries(QARI).map(([k, n]) => `<button class="pegas" onclick="pilihQari('${k}')" style="border:0;border-radius:16px;padding:12px;font-size:12.5px;font-weight:800;text-align:left;${G.qari === k ? "color:#fff;background:linear-gradient(150deg,var(--c1a),var(--c1b));box-shadow:0 10px 18px -8px var(--c1b)" : "background:#fff;color:var(--tx)"}">${svgP(D.mik, 16)} ${n}</button>`).join("")}</div></div>
@@ -127,7 +128,7 @@ function pilihQari(k) { G.qari = k; lsP.set("ps:qari", k); getar(10); bukaMuroja
 function pilihMode(k) { G.mode = k; lsP.set("ps:modePil", k); getar(10); bukaMurojaah(); }
 // ── aturan sebelum mulai: tanpa mushaf, tidak keluar aplikasi ──
 function aturanMulai(juz) {
-  const butir = [[D.quran, "Tutup Al-Qur'an dan mushaf", "Murojaah ini menguji hafalanmu, bukan bacaan."], [D.kunci, "Jangan keluar dari aplikasi", "Jangan pindah ke aplikasi lain, membuka tab lain, atau mematikan layar."], [D.bug, "Keluar 1 kali = peringatan", "Soal yang sedang dikerjakan dianggap salah."], [D.piala, "Keluar 2 kali = dihentikan", "Murojaah berhenti dan tidak mendapat poin." + (G.mode === "harian" ? " Tantangan harian juz ini dianggap sudah dipakai." : "")]];
+  const butir = [[D.quran, "Tutup Al-Qur'an dan mushaf", "Murojaah ini menguji hafalanmu, bukan bacaan."], [D.kunci, "Jangan keluar dari aplikasi", "Jangan pindah ke aplikasi lain, membuka tab lain, atau mematikan layar."], [D.bug, "Keluar 1 kali = peringatan", "Soal yang sedang dikerjakan dianggap salah."], [D.piala, "Keluar 2 kali = dihentikan", "Murojaah berhenti dan tidak mendapat poin." + (G.mode === "harian" ? " Tantangan harian juz ini dianggap sudah dipakai." : G.mode === "duel" ? " Duel dianggap kalah." : "")]];
   lembar(`${G.mode === "harian" ? "Tantangan Harian" : MODE[G.mode].n} · Juz ${juz}`, `<p style="margin:0 0 12px;color:var(--tx);font-size:13.5px">Sebelum mulai, niatkan karena Allah dan jaga kejujuran.</p>
     ${butir.map(([ik, j, k], i) => `<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">${icP(ik, (i % 4) + 1, 40, 14, 19)}<div><b style="font-size:13.5px;color:var(--tx)">${j}</b><small style="display:block;color:#5a5474">${k}</small></div></div>`).join("")}
     <p style="margin:4px 0 14px;font-size:12px;color:#5a5474;text-align:center">Sesungguhnya Allah Maha Melihat apa yang kamu kerjakan.</p>
@@ -155,6 +156,8 @@ document.addEventListener("contextmenu", (e) => { if (G.aktif) e.preventDefault(
 document.addEventListener("copy", (e) => { if (G.aktif) e.preventDefault(); });
 async function gugurGame() {
   clearInterval(G.t); hentikanAudio(); lepasPenjaga(); tutupLembar();
+  if (G.mode === "duel") return duelSelesai(true);
+  if (G.mode === "olimpiade") return selesaiOlimpiade(true);
   const n = G.soal.length, b = G.jawab.filter(Boolean).length, d = Math.round((Date.now() - G.mulai) / 1000);
   let galat = "";
   try { await kirim("murojaah", { juz: G.juz, n, b, d, mode: G.mode, harian: G.harian, gugur: true, k: G.keluar }); if (G.harian) P.data.harianSelesai = [...(P.data.harianSelesai || []), G.juz]; } catch (e) { galat = e.message; }
@@ -166,7 +169,7 @@ async function mulaiGame(juz) {
   kerangkaGame(`Juz ${juz}`, MODE[G.mode].n.toUpperCase(), `<div class="kartu kaca" style="text-align:center;padding:40px 14px"><span class="ic ic1 denyut" style="width:64px;height:64px;border-radius:22px">${svgP(D.quran, 28)}</span><p style="color:#5a5474;font-weight:700">Menyiapkan soal…</p></div>`, "bukaMurojaah()");
   try { await muatJuz(juz); } catch (e) { lepasPenjaga(); toastP("Gagal memuat teks Al-Qur'an. Periksa internet."); return bukaMurojaah(); }
   const harian = G.mode === "harian";
-  G.harian = harian; G.soal = buatSoal(juz, G.mode, harian, P.data.hariIni); G.i = 0; G.benar = 0; G.jawab = []; G.mulai = Date.now();
+  G.harian = harian; G.soal = buatSoal(juz, G.mode, harian || G.mode === "duel", G.mode === "duel" ? "duel-" + G.duelId : P.data.hariIni); G.i = 0; G.benar = 0; G.jawab = []; G.mulai = Date.now();
   hitungMundur(3);
 }
 function hitungMundur(n) {
@@ -227,6 +230,7 @@ function soalBerikut() { hentikanAudio(); G.i++; tampilSoal(); }
 
 async function selesaiGame() {
   clearInterval(G.t); hentikanAudio(); lepasPenjaga();
+  if (G.mode === "duel") return duelSelesai(false);
   const n = G.soal.length, b = G.benar, d = Math.max(n * 2, Math.round((Date.now() - G.mulai) / 1000)), persen = Math.round((b / n) * 100);
   kerangkaGame("Hasil Murojaah", `JUZ ${G.juz} · ${MODE[G.mode].n.toUpperCase()}`, `<div class="kartu kaca masuk" style="text-align:center;padding:24px 14px"><p style="margin:0;color:#5a5474;font-weight:700">Menyimpan hasil…</p></div>`);
   let hasil = null, galat = "";

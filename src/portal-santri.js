@@ -171,11 +171,11 @@ function layarPin(punya) {
 function tekanPin(k) {
   getar(12);
   if (k === "h") M.pin = M.pin.slice(0, -1); else if (k === "ok") return selesaiPin(); else if (M.pin.length < 8) M.pin += k;
-  document.querySelectorAll("#pin-titik i").forEach((i, n) => i.classList.toggle("isi", n < M.pin.length));
+  document.querySelectorAll("#pin-titik i").forEach((i, n) => i.classList.toggle("terisi", n < M.pin.length));
 }
 async function selesaiPin() {
   if (M.pin.length < 4) { toastP("PIN minimal 4 angka"); return; }
-  if (M.mode === "buat" && M.pin1 === null) { M.pin1 = M.pin; M.pin = ""; $p("pin-ket").textContent = "Ulangi PIN yang sama untuk memastikan"; document.querySelectorAll("#pin-titik i").forEach((i) => i.classList.remove("isi")); return; }
+  if (M.mode === "buat" && M.pin1 === null) { M.pin1 = M.pin; M.pin = ""; $p("pin-ket").textContent = "Ulangi PIN yang sama untuk memastikan"; document.querySelectorAll("#pin-titik i").forEach((i) => i.classList.remove("terisi")); return; }
   if (M.mode === "buat" && M.pin1 !== M.pin) { toastP("PIN tidak sama, ulangi dari awal"); getar(120); return layarPin(false); }
   try {
     const d = await kirim("masuk", { r: P.r, siswa: M.siswa.id, pin: M.pin, tgl: M.tgl || undefined });
@@ -186,7 +186,7 @@ async function selesaiPin() {
     await masukBeranda();
     if (!P.akun.cred && window.PublicKeyCredential) setTimeout(tawarSidik, 900);
   } catch (e) {
-    M.pin = ""; document.querySelectorAll("#pin-titik i").forEach((i) => i.classList.remove("isi"));
+    M.pin = ""; document.querySelectorAll("#pin-titik i").forEach((i) => i.classList.remove("terisi"));
     const k = document.querySelector(".kotak-masuk"); k.classList.add("goyang"); setTimeout(() => k.classList.remove("goyang"), 500); toastP(e.message); getar(150);
   }
 }
@@ -272,9 +272,9 @@ function isiBerita() {
 }
 // ── kelompok fitur ──
 const GRUP = {
-  tahfizh: { judul: "Tahfizh", ket: "Hafalan, murojaah dan ibadah harian", isi: [["Murojaah", "30 Juz · 5 Mode", D.quran, 1, "bukaMurojaah()"], ["Klasemen", "Per Juz & Pekan", D.piala, 3, "bukaKlasemen()"], ["Hafalan Saya", "Dari Ustadz", D.ceklis, 2, null], ["Setor Suara", "Disimak Sistem", D.mik, 4, null], ["Mutaba'ah", "Ibadah Harian", D.jam, 2, "bukaMutabaah()"], ["Lencana", "Prestasi Murojaah", D.medali, 1, "bukaLencana()"]] },
-  akademik: { judul: "Akademik", ket: "Pelajaran umum dan diniyyah", isi: [["Ujian", "Latihan & Ujian", D.ceklis, 1, "bukaUjian()"], ["Kehadiran", "Rekap Saya", D.kal, 2, "bukaHadir()"], ["Nilai", "Resmi dari Guru", D.grafik, 3, null], ["Tugas", "Dari Jurnal", D.topi, 4, null], ["Jadwal", "Pelajaran", D.jam, 1, "bukaJadwal()"], ["Olimpiade", "Umum & Diniyyah", D.medali, 3, null]] },
-  layanan: { judul: "Layanan", ket: "Terkirim lewat WhatsApp ke petugas jenjangmu", isi: [["Konsultasi BK", "Pribadi", D.hati, 2, "bukaLayanan('bk')"], ["Lapor Kendala", "Termasuk Lupa PIN", D.bug, 1, "bukaLayanan('lapor')"], ["Saran Fitur", "Ide & Tampilan", D.lampu, 3, "bukaLayanan('saran')"], ["Profil", "Avatar, PIN, Sidik Jari", D.orang, 4, "bukaProfil()"], ["Kalender", "Hijriah & Kaldik", D.kal, 1, "bukaKalender()"], ["Doa & Adab", "Dengan Audio", D.quran, 2, null]] },
+  tahfizh: { judul: "Tahfizh", ket: "Hafalan, murojaah dan ibadah harian", isi: [["Murojaah", "30 Juz · 5 Mode", D.quran, 1, "bukaMurojaah()"], ["Klasemen", "Per Juz & Pekan", D.piala, 3, "bukaKlasemen()"], ["Hafalan Saya", "Dari Ustadz", D.ceklis, 2, "bukaHafalan()"], ["Setor Suara", "Disimak Sistem", D.mik, 4, "bukaSetor()"], ["Mutaba'ah", "Ibadah Harian", D.jam, 2, "bukaMutabaah()"], ["Lencana", "Prestasi Murojaah", D.medali, 1, "bukaLencana()"], ["Duel", "Tantang Teman", D.piala, 4, "bukaDuel()"], ["Doa Al-Qur'an", "Dengan Audio", D.quran, 3, "bukaDoa()"]] },
+  akademik: { judul: "Akademik", ket: "Pelajaran umum dan diniyyah", isi: [["Ujian", "Latihan & Ujian", D.ceklis, 1, "bukaUjian()"], ["Kehadiran", "Rekap Saya", D.kal, 2, "bukaHadir()"], ["Nilai", "Resmi dari Sekolah", D.grafik, 3, "bukaNilai()"], ["Materi", "Dari Jurnal Guru", D.topi, 4, "bukaMateri()"], ["Jadwal", "Pelajaran", D.jam, 1, "bukaJadwal()"], ["Olimpiade", "Umum & Diniyyah", D.medali, 3, "bukaOlimpiade()"]] },
+  layanan: { judul: "Layanan", ket: "Terkirim lewat WhatsApp ke petugas jenjangmu", isi: [["Konsultasi BK", "Pribadi", D.hati, 2, "bukaLayanan('bk')"], ["Lapor Kendala", "Termasuk Lupa PIN", D.bug, 1, "bukaLayanan('lapor')"], ["Saran Fitur", "Ide & Tampilan", D.lampu, 3, "bukaLayanan('saran')"], ["Profil", "Avatar, PIN, Sidik Jari", D.orang, 4, "bukaProfil()"], ["Kalender", "Hijriah & Kaldik", D.kal, 1, "bukaKalender()"]] },
 };
 function htmlGrup(k) {
   const g = GRUP[k];

@@ -10,6 +10,7 @@
 //  Rahasia: secret Cloudflare WALI_KUNCI (cadangan TG_TOKEN) — tanpa rahasia, hash PIN di kv tidak berguna.
 // ============================================================
 import { sb, json } from "../_wali.js";
+import { fiturGet, fiturPost } from "../_portal-fitur.js";
 
 const RUANG = { A: "Paket A", Pa: "Paket B & C Putra", Pi: "Paket B & C Putri" };
 const HARI90 = 90 * 864e5;
@@ -208,6 +209,7 @@ export async function onRequestGet(ctx) {
       const d = await kv(ses.r, "mutabaah:" + bln);
       return json({ ok: true, bulan: bln, hariIni: hariIni(), isi: d[ses.id] || {} });
     }
+    const f = await fiturGet(b, { ses, u, env, ctx, kv, daftarSantri, hariIni, json }); if (f) return f;
     return json({ ok: false, galat: "Bagian tidak dikenal" }, 400);
   } catch (e) { return json({ ok: false, galat: String(e.message || e) }, 500); }
 }
@@ -298,7 +300,7 @@ export async function onRequestPost(ctx) {
     if (q.aksi === "mutabaah") {
       // hanya hari ini dan 2 hari sebelumnya yang boleh diisi/diubah
       const tgl = String(q.tgl || ""), m = Math.round(+q.m);
-      if (![hariIni(), tglMundur(1), tglMundur(2)].includes(tgl) || !(m >= 0 && m < 4096)) return json({ ok: false, galat: "Tanggal atau isian tidak sah" }, 400);
+      if (![hariIni(), tglMundur(1), tglMundur(2)].includes(tgl) || !(m >= 0 && m < 16384)) return json({ ok: false, galat: "Tanggal atau isian tidak sah" }, 400);
       const kunciM = "mutabaah:" + tgl.slice(0, 7), lama = (await kv(ses.r, kunciM))[ses.id] || {};
       await kvGabung(ses.r, kunciM, { [ses.id]: { ...lama, [tgl.slice(8, 10)]: m } });
       return json({ ok: true });
@@ -329,6 +331,7 @@ export async function onRequestPost(ctx) {
       if (harian && !sudah) await kvGabung(ses.r, kunciH, { [kh]: { p, b: bnr, n, d, mode, k: keluar, g: gugur ? 1 : 0, t: Date.now() } });
       return json({ ok: true, poin: p, harianBaru: harian && !sudah, total: baru.p, streak: s, lj, tuntasBaru, gugur });
     }
+    const f = await fiturPost(q, { ses, kv, kvGabung, daftarSantri, json }); if (f) return f;
     return json({ ok: false, galat: "Aksi tidak dikenal" }, 400);
   } catch (e) { return json({ ok: false, galat: String(e.message || e) }, 500); }
 }

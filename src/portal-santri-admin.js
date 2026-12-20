@@ -35,13 +35,13 @@ function psaGambar() {
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" onclick="psaSalin()">📋 Salin Link</button><button class="btn btn-outline" onclick="psaBagikan()">💬 Bagikan WA</button><a class="btn btn-accent" href="/portal?r=${_psaRuang()}" target="_blank" rel="noopener">👁️ Lihat Portal</a></div></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0">
       ${[["Sudah Masuk", masuk, s.length], ["Murojaah Hari Ini", main, s.length], ["Sidik Jari Aktif", sidik, masuk]].map(([n, a, b]) => `<div class="card" style="margin:0"><div style="font-size:12px;color:var(--text-secondary)">${n}</div><div style="font-size:24px;font-weight:800">${a}<span style="font-size:13px;color:var(--text-secondary)"> / ${b}</span></div></div>`).join("")}</div>
-    <div class="pwl-tab">${[["santri", "🎓 Santri"], ["atur", "⏰ Jam Buka"]].map(([k, l]) => `<button class="${PSA.tab === k ? "on" : ""}" onclick="PSA.tab='${k}';psaGambar()">${l}</button>`).join("")}</div>
-    ${PSA.tab === "atur" ? psaHtmlAtur() : `<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><select class="form-control" style="max-width:200px" onchange="PSA.kelas=this.value;psaGambar()"><option value="">Semua Kelas</option>${kelasList.map((k) => `<option ${PSA.kelas === k ? "selected" : ""}>${_psaE(k)}</option>`).join("")}</select>
+    <div class="pwl-tab">${[["santri", "🎓 Santri"], ["nilai", "📊 Nilai"], ["olimpiade", "🏅 Olimpiade"], ["atur", "⏰ Jam Buka"]].map(([k, l]) => `<button class="${PSA.tab === k ? "on" : ""}" onclick="PSA.tab='${k}';psaGambar()">${l}</button>`).join("")}</div>
+    ${PSA.tab === "atur" ? psaHtmlAtur() : PSA.tab === "nilai" ? `<div id="psa-nilai" class="card">${loadingHTML()}</div>` : PSA.tab === "olimpiade" ? `<div id="psa-ol">${loadingHTML()}</div>` : `<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><select class="form-control" style="max-width:200px" onchange="PSA.kelas=this.value;psaGambar()"><option value="">Semua Kelas</option>${kelasList.map((k) => `<option ${PSA.kelas === k ? "selected" : ""}>${_psaE(k)}</option>`).join("")}</select>
       <button class="btn btn-outline" onclick="psaSalinBelum()">📋 Salin Daftar Belum Murojaah Hari Ini</button></div>
       <div style="overflow-x:auto"><table class="table"><thead><tr><th>Nama</th><th>Kelas</th><th>Status</th><th>Hari Ini</th><th style="text-align:right">Poin</th><th>Streak</th><th>Juz Tuntas</th><th title="Berapa kali keluar aplikasi saat murojaah">Keluar Aplikasi</th><th title="Mutaba'ah bulan ini: hari terisi · rata-rata amal (dari 12)">Mutaba'ah</th><th></th></tr></thead><tbody>
       ${s.filter((x) => !PSA.kelas || x.kelas === PSA.kelas).map((x) => { const a = PSA.akun[x.id] || {}, r = PSA.rekap[x.id] || {}; return `<tr><td>${_psaE(x.nama)}</td><td>${_psaE(x.kelas)}</td>
         <td>${a.h ? `<span style="color:#16a34a;font-weight:700">Aktif</span>${(a.sj || []).length ? " · Sidik Jari" : ""}${a.kunci && a.kunci > Date.now() ? ' · <span style="color:#dc2626">Terkunci</span>' : ""}` : '<span style="color:var(--text-secondary)">Belum Masuk</span>'}</td>
-        <td>${hariIni.has(x.id) ? "✅" : "—"}</td><td style="text-align:right">${Number(r.p || 0).toLocaleString("id-ID")}</td><td>${r.s || 0}</td><td>${(r.lj || []).length}/30</td><td>${r.kk ? `<span style="color:#dc2626;font-weight:700">${r.kk}x</span>` : "0"}</td><td>${(() => { const v = Object.values(PSA.mtb[x.id] || {}).filter(Boolean); return v.length ? `${v.length} hari · ${Math.round(v.reduce((a, m) => a + _psaBit(m), 0) / v.length)}/12` : "—"; })()}</td>
+        <td>${hariIni.has(x.id) ? "✅" : "—"}</td><td style="text-align:right">${Number(r.p || 0).toLocaleString("id-ID")}</td><td>${r.s || 0}</td><td>${(r.lj || []).length}/30</td><td>${r.kk ? `<span style="color:#dc2626;font-weight:700">${r.kk}x</span>` : "0"}</td><td>${(() => { const v = Object.values(PSA.mtb[x.id] || {}).filter(Boolean); const hp = v.filter((m) => m & 8192).length; return v.length ? `${v.length} hari · ${Math.round(v.reduce((a, m) => a + _psaBit(m & 4095), 0) / v.length)}/12${hp ? ` · <span style="color:#ea580c" title="Hari dengan HP lebih dari 2 jam">HP&gt;2j ${hp}x</span>` : ""}` : "—"; })()}</td>
         <td>${a.h || a.kunci ? `<button class="btn btn-sm btn-outline" onclick="psaReset('${x.id}')">Reset PIN</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div></div>`}`;
 }
 function psaHtmlAtur() {
@@ -80,4 +80,77 @@ function psaSalinBelum() {
   const belum = PSA.siswa.filter((x) => (!PSA.kelas || x.kelas === PSA.kelas) && !sudah.has(x.id));
   const teks = `Santri yang belum murojaah hari ini (${_psaHari()})${PSA.kelas ? " · " + PSA.kelas : ""}:\n` + belum.map((x, i) => `${i + 1}. ${x.nama} (${x.kelas})`).join("\n");
   navigator.clipboard.writeText(teks).then(() => toast(`${belum.length} nama disalin`, "success")).catch(() => toast("Gagal menyalin", "error"));
+}
+
+// ── tab Nilai & Olimpiade (diisi setelah psaGambar) ──
+const _psaGambarDasar = psaGambar;
+psaGambar = function () { _psaGambarDasar(); if (PSA.tab === "nilai") psaNilaiIsi(); if (PSA.tab === "olimpiade") psaOlIsi(); };
+
+// NILAI: salinan nilai rapor resmi (hitungNilaiAkhir + penyesuaian/katrol) → kv "portal:nilai", dibaca santri di portal
+async function psaNilaiIsi() {
+  const el = qs("psa-nilai"); if (!el) return;
+  try {
+    const [terbit, sem] = await Promise.all([_psaKv("portal:nilai"), supa.from("nilai_rapor").select("tahun_ajaran,semester").limit(2000)]);
+    const daftar = [...new Set((sem.data || []).map((x) => x.tahun_ajaran + "|" + x.semester))].sort().reverse();
+    el.innerHTML = `<p style="margin-top:0;font-size:13px;color:var(--text-secondary)">Santri hanya melihat nilai setelah diterbitkan di sini. Nilai dihitung dengan rumus rapor yang sama (bobot per mapel dan penyesuaian nilai), lalu disalin ke portal. Kalau nilai diubah guru, tekan Terbitkan lagi.</p>
+      <div style="padding:10px 12px;border-radius:12px;background:var(--bg-secondary,#f4f4f5);margin-bottom:12px;font-size:13px">${terbit.sem && terbit.s ? `Sedang tampil di portal: <b>${_psaE(terbit.sem.replace("|", " · "))}</b> (diterbitkan ${new Date(terbit.t).toLocaleString("id-ID")}, ${Object.keys(terbit.s).length} santri)` : "Belum ada nilai yang diterbitkan ke portal."}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select class="form-control" id="psa-sem" style="max-width:240px">${daftar.map((d) => `<option value="${_psaE(d)}">${_psaE(d.replace("|", " · "))}</option>`).join("")}</select>
+      <button class="btn btn-accent" onclick="psaTerbitNilai()">📤 Terbitkan ke Portal</button>${terbit.sem && terbit.s ? `<button class="btn btn-outline" onclick="psaTarikNilai()">Sembunyikan dari Portal</button>` : ""}</div>`;
+  } catch (e) { el.innerHTML = `Gagal memuat: ${_psaE(e.message)}`; }
+}
+async function psaTerbitNilai() {
+  const sem = (qs("psa-sem") || {}).value; if (!sem) return toast("Belum ada data nilai", "error");
+  const [ta, smt] = sem.split("|");
+  const ok = await konfirmasiTema(`Nilai rapor ${ta} semester ${smt} akan ditampilkan ke setiap santri (hanya nilainya sendiri) di Portal Santri.`, { judul: "Terbitkan Nilai", ikon: "📤", teksYa: "Ya, Terbitkan" });
+  if (!ok) return;
+  try {
+    if (typeof ensureLookups === "function") await ensureLookups();
+    if (typeof ktrMuat === "function") await ktrMuat();
+    const data = []; // diambil bertahap: database membatasi 1000 baris per permintaan
+    for (let i = 0; ; i += 1000) { const { data: d, error } = await supa.from("nilai_rapor").select("*").eq("tahun_ajaran", ta).eq("semester", smt).order("id").range(i, i + 999); if (error) throw error; data.push(...(d || [])); if (!d || d.length < 1000) break; }
+    const nm = Object.fromEntries(((typeof LOOKUP !== "undefined" && LOOKUP.mapel) || []).map((m) => [m.id, m.nama_mapel]));
+    const aktif = new Set(PSA.siswa.map((s) => s.id)), s = {};
+    (data || []).forEach((r) => { if (!aktif.has(r.siswa_id)) return; const h = hitungNilaiAkhir(r); if (!h || !(h.nilaiAkhir > 0)) return; (s[r.siswa_id] = s[r.siswa_id] || []).push([nm[r.mapel_id] || "Mapel", h.nilaiAkhir]); });
+    Object.values(s).forEach((x) => x.sort((a, b) => a[0].localeCompare(b[0])));
+    await _kvGabung("portal:nilai", { sem, t: Date.now(), s });
+    toast(`Nilai ${Object.keys(s).length} santri diterbitkan ke portal`, "success"); psaNilaiIsi();
+  } catch (e) { toast("Gagal menerbitkan: " + e.message, "error"); }
+}
+async function psaTarikNilai() {
+  if (!(await konfirmasiTema("Nilai tidak akan tampil lagi di Portal Santri sampai diterbitkan ulang.", { judul: "Sembunyikan Nilai", ikon: "🙈", teksYa: "Ya, Sembunyikan" }))) return;
+  try { await _kvGabung("portal:nilai", { sem: null, s: null, t: Date.now() }); toast("Nilai disembunyikan dari portal", "success"); psaNilaiIsi(); } catch (e) { toast("Gagal: " + e.message, "error"); }
+}
+
+// OLIMPIADE: bank soal per ruang kv "olimpiade:soal" { id: { kat, jj, mapel, tanya, opsi:[4], kunci, bahas, oleh, t } }
+const PSO = { kat: "umum", bank: {} };
+async function psaOlIsi() {
+  const el = qs("psa-ol"); if (!el) return;
+  try { PSO.bank = await _psaKv("olimpiade:soal"); } catch (e) { el.innerHTML = `<div class="card">Gagal memuat: ${_psaE(e.message)}</div>`; return; }
+  const semua = Object.entries(PSO.bank).filter(([, v]) => v), isi = semua.filter(([, v]) => v.kat === PSO.kat).sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
+  const JJ = { semua: "Semua Jenjang", A: "Paket A", B: "Paket B", C: "Paket C" };
+  el.innerHTML = `<div class="card"><p style="margin-top:0;font-size:13px;color:var(--text-secondary)">Bank soal olimpiade untuk santri ruang ini. Santri mendapat 10 soal acak sesuai jenjangnya; jawaban dinilai di server. Soal bisa diambil dari soal OSN/KSM tahun lalu yang Antum miliki.</p>
+    <div class="pwl-tab">${[["umum", "Mapel Umum"], ["diniyyah", "Diniyyah"]].map(([k, n]) => `<button class="${PSO.kat === k ? "on" : ""}" onclick="PSO.kat='${k}';psaOlIsi()">${n} (${semua.filter(([, v]) => v.kat === k).length})</button>`).join("")}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:10px 0"><select class="form-control" id="pso-jj">${Object.entries(JJ).map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select><input class="form-control" id="pso-mapel" placeholder="Mapel (mis. Matematika, Fiqih)"></div>
+    <textarea class="form-control" id="pso-teks" rows="9" placeholder="Tempel satu atau banyak soal, dipisah baris kosong. Contoh:&#10;&#10;Hasil dari 12 x 12 adalah ...&#10;A. 124&#10;B. 144&#10;C. 154&#10;D. 164&#10;Kunci: B&#10;Pembahasan: 12 x 12 = 144"></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn btn-accent" onclick="psaOlSimpan()">💾 Simpan Soal</button><span id="pso-info" style="font-size:12px;color:var(--text-secondary);align-self:center"></span></div></div>
+    <div class="card"><b>${isi.length} soal ${PSO.kat === "umum" ? "Mapel Umum" : "Diniyyah"}</b>${isi.map(([id, v], i) => `<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div style="display:flex;gap:8px;justify-content:space-between"><small style="color:var(--text-secondary)">${i + 1}. ${_psaE(JJ[v.jj || "semua"])}${v.mapel ? " · " + _psaE(v.mapel) : ""}</small><button class="btn btn-sm btn-outline" onclick="psaOlHapus('${id}')">Hapus</button></div><div style="white-space:pre-line;font-size:13px;margin:4px 0" dir="auto">${_psaE(v.tanya)}</div><div style="font-size:12px">${v.opsi.map((o, k) => `<span style="margin-right:10px;${k === +v.kunci ? "font-weight:800;color:#16a34a" : ""}">${"ABCD"[k]}. ${_psaE(o)}</span>`).join("")}</div></div>`).join("") || `<p style="color:var(--text-secondary);font-size:13px">Belum ada soal.</p>`}</div>`;
+}
+function psaOlParse(teks) {
+  return teks.split(/\n\s*\n/).map((blok) => {
+    const baris = blok.split("\n").map((b) => b.trim()).filter(Boolean), opsi = [], tanya = []; let kunci = -1, bahas = "";
+    baris.forEach((b) => { let m; if ((m = b.match(/^([A-Da-d])[.)]\s*(.+)$/)) && tanya.length) opsi["ABCD".indexOf(m[1].toUpperCase())] = m[2]; else if ((m = b.match(/^kunci\s*[:=]\s*([A-Da-d])/i))) kunci = "ABCD".indexOf(m[1].toUpperCase()); else if ((m = b.match(/^pembahasan\s*[:=]\s*(.+)$/i))) bahas = m[1]; else if (!opsi.length) tanya.push(b); });
+    return { tanya: tanya.join("\n"), opsi, kunci, bahas };
+  }).filter((s) => s.tanya || s.opsi.length);
+}
+async function psaOlSimpan() {
+  const soal = psaOlParse(qs("pso-teks").value), salah = soal.findIndex((s) => !s.tanya || s.opsi.filter(Boolean).length !== 4 || s.kunci < 0);
+  if (!soal.length) return toast("Belum ada soal yang ditempel", "error");
+  if (salah >= 0) return (qs("pso-info").textContent = `Soal ke-${salah + 1} belum lengkap: perlu pertanyaan, pilihan A–D, dan baris "Kunci: X".`);
+  const jj = qs("pso-jj").value, mapel = qs("pso-mapel").value.trim(), oleh = (STATE.guru && STATE.guru.nama) || "", isi = {};
+  soal.forEach((s, i) => { isi[Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5)] = { ...s, kat: PSO.kat, jj, mapel, oleh, t: Date.now() }; });
+  try { await _kvGabung("olimpiade:soal", isi); toast(`${soal.length} soal disimpan`, "success"); psaOlIsi(); } catch (e) { toast("Gagal menyimpan: " + e.message, "error"); }
+}
+async function psaOlHapus(id) {
+  if (!(await konfirmasiTema("Soal ini akan dihapus dari bank soal olimpiade.", { judul: "Hapus Soal", ikon: "🗑️", teksYa: "Ya, Hapus" }))) return;
+  try { await _kvGabung("olimpiade:soal", { [id]: null }); toast("Soal dihapus", "success"); psaOlIsi(); } catch (e) { toast("Gagal: " + e.message, "error"); }
 }
