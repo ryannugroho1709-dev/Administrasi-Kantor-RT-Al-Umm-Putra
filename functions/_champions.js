@@ -110,13 +110,15 @@ export async function dataLive(lid) {
   if (!l || l.hapus) return { ok: false, galat: "Lomba tidak ditemukan" };
   const out = { ok: true, now: Date.now(), lomba: lombaUmum(lid, l, null), live: { ...live } };
   if (live.fase === "soal") { const j = await kv(`champ:jwb:${lid}:${live.b}-${live.k}`); out.live.nJawab = Object.keys(j).length; out.live.sdh = Object.keys(j);
-    if (l && l.uji) { const lewat = (Date.now() - live.t0) / (live.dur * 1000); (live.aktif || []).filter((p) => p.startsWith("bot") && !j[p] && lewat > 0.15 + ((parseInt(p.slice(3), 10) || 1) * 0.37 % 0.7)).forEach((p) => { out.live.sdh.push(p); out.live.nJawab++; }); } } // uji coba: bot tampak menjawab bertahap
+    if (l && l.uji) { const lewat = (Date.now() - live.t0) / (live.dur * 1000); (live.aktif || []).filter((p) => p.startsWith("bot") && !j[p] && hidup(live, p) && lewat > 0.15 + ((parseInt(p.slice(3), 10) || 1) * 0.37 % 0.7)).forEach((p) => { out.live.sdh.push(p); out.live.nJawab++; }); } } // uji coba: bot tampak menjawab bertahap
   if (live.fase === "lobi" || !live.fase) { const h = Object.values(await kv("champ:hadir:" + lid)).filter((x) => x && Date.now() - x.t < 3 * 60e3).sort((a, b) => a.t - b.t); out.live.nHadir = h.length; out.live.hadirNama = h.slice(-40).map((x) => x.n); }
   return out;
 }
 
 // ── panggung (MC/guru) ──
-const urutSkor = (live, daftar) => daftar.slice().sort((a, b) => ((live.skor || {})[b] || 0) - ((live.skor || {})[a] || 0) || ((live.wkt || {})[a] || 0) - ((live.wkt || {})[b] || 0));
+// mode Bertahan 3 Nyawa: yang nyawanya masih ada selalu di atas yang nyawanya habis, baru dibandingkan nilainya
+const hidup = (live, p) => (live.mode === "nyawa" && live.nyawa && live.nyawa[p] === 0 ? 0 : 1);
+const urutSkor = (live, daftar) => daftar.slice().sort((a, b) => hidup(live, b) - hidup(live, a) || ((live.skor || {})[b] || 0) - ((live.skor || {})[a] || 0) || ((live.wkt || {})[a] || 0) - ((live.wkt || {})[b] || 0));
 export async function panggung(q) {
   const lid = q.l, l = (await kv("champ:lomba"))[lid]; if (!l) return { ok: false, galat: "Lomba tidak ditemukan" };
   const live = await kv("champ:live:" + lid), ver = (live.ver || 0) + 1, bab = l.babak || [];
@@ -174,7 +176,8 @@ export async function panggung(q) {
     baru = { fase: "klasemen", klasLama: live.klasTerakhir || live.skorLama || {}, klasTerakhir: live.skor || {} };
   } else if (q.langkah === "gugur") {
     const n = Math.max(1, Math.round(+((bab[live.b] || {}).lolos) || 0)) || (live.aktif || []).length;
-    const urut = urutSkor(live, live.aktif || []), lolos = urut.slice(0, n), gugur = urut.slice(n);
+    const urut = urutSkor(live, live.aktif || []), masih = urut.filter((p) => hidup(live, p)); // nyawa habis = pasti gugur
+    const lolos = (masih.length ? masih : urut.slice(0, 1)).slice(0, n), gugur = urut.filter((p) => !lolos.includes(p));
     baru = { fase: "gugur", aktif: lolos, gugur, gugurBabak: gugur };
   } else if (q.langkah === "juara") {
     // juara dari babak terakhir; bila pesertanya kurang dari 3, lanjut dari yang gugur terakhir (sudah berurutan nilai)

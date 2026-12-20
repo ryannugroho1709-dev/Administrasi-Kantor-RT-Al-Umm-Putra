@@ -164,9 +164,11 @@ const MON = (() => {
   function papanSkor(l, v) {
     const r = l.babak[v.b] || {}, akhirBabak = v.b === l.babak.length - 1, tot = (p) => ((v.total || {})[p] || 0);
     const kini_ = (p) => tot(p) + ((v.skor || {})[p] || 0), lalu = (p) => tot(p) + ((v.klasLama || {})[p] || 0);
-    const urut = (f) => (v.aktif || []).slice().sort((a, b) => f(b) - f(a) || ((v.wkt || {})[a] || 0) - ((v.wkt || {})[b] || 0));
+    const hidup = (p) => (v.mode === "nyawa" && v.nyawa && v.nyawa[p] === 0 ? 0 : 1), bKini = (p) => (v.skor || {})[p] || 0, bLalu = (p) => (v.klasLama || {})[p] || 0;
+    // urutan sama dengan aturan server: nyawa masih ada dulu, lalu nilai babak ini, lalu waktu tercepat
+    const urut = (f) => (v.aktif || []).slice().sort((a, b) => hidup(b) - hidup(a) || (f === kini_ ? bKini(b) - bKini(a) : bLalu(b) - bLalu(a)) || ((v.wkt || {})[a] || 0) - ((v.wkt || {})[b] || 0));
     const rows = urut(kini_).slice(0, 15), sebelum = urut(lalu), posLalu = {}; sebelum.forEach((p, i) => (posLalu[p] = i));
-    const rankLalu = (p) => (posLalu[p] != null ? posLalu[p] : rows.length) + 1, RH = 47, qn = akhirBabak ? 3 : Math.min(rows.length, r.lolos || 0);
+    const rankLalu = (p) => (posLalu[p] != null ? posLalu[p] : rows.length) + 1, RH = 47, qn = Math.min(rows.filter(hidup).length || 1, akhirBabak ? 3 : r.lolos || 0, rows.length);
     const urutLalu = rows.slice().sort((a, b) => rankLalu(a) - rankLalu(b)), tempatLalu = {}; urutLalu.forEach((p, i) => (tempatLalu[p] = i));
     const mid = "100px 1fr 120px";
     let h = `<div class="sb-title"><h2>PAPAN SKOR</h2><p>${esc(r.nama || "")} · SETELAH SOAL ${v.k + 1} DARI ${r.n}</p></div><div class="sbt">
