@@ -24,7 +24,11 @@ const G = { urutJuz: lsP.get("ps:urutJuz", "maju"), ujN: lsP.get("ps:ujN", 5), u
 const AWAL_JUZ = ["ٱلْحَمْدُ لِلَّهِ","سَيَقُولُ ٱلسُّفَهَآءُ","تِلْكَ ٱلرُّسُلُ","كُلُّ ٱلطَّعَامِ","وَٱلْمُحْصَنَٰتُ مِنَ","لَّا يُحِبُّ","لَتَجِدَنَّ أَشَدَّ","وَلَوْ أَنَّنَا","قَالَ ٱلْمَلَأُ","وَٱعْلَمُوٓا۟ أَنَّمَا","إِنَّمَا ٱلسَّبِيلُ","وَمَا مِن","وَمَآ أُبَرِّئُ","الٓر تِلْكَ","سُبْحَٰنَ ٱلَّذِىٓ","قَالَ أَلَمْ","ٱقْتَرَبَ لِلنَّاسِ","قَدْ أَفْلَحَ","وَقَالَ ٱلَّذِينَ","فَمَا كَانَ","وَلَا تُجَٰدِلُوٓا۟","وَمَن يَقْنُتْ","وَمَآ أَنزَلْنَا","فَمَنْ أَظْلَمُ","إِلَيْهِ يُرَدُّ","حمٓ","قَالَ فَمَا","قَدْ سَمِعَ","تَبَٰرَكَ ٱلَّذِى","عَمَّ يَتَسَآءَلُونَ"];
 const ANGKA_AR = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const UJIAN_PIL = [1, 5, 10, 15, 20, 25, 30];
-const rentangUjian = (n, arah) => [...Array(n)].map((_, i) => (arah === "maju" ? i + 1 : 30 - i));
+// Urutan hafalan kurikulum Al Umm: Juz 30, 29, 28, 27, 26 lalu Juz 1 sampai 25.
+// "Hafal 10 juz" = Juz 30–26 + Juz 1–5; "8 juz" = Juz 30–26 + Juz 1–3.
+const URUT_HAFALAN = [30, 29, 28, 27, 26, ...Array.from({ length: 25 }, (_, i) => i + 1)];
+const rentangUjian = (n) => URUT_HAFALAN.slice(0, n);
+const teksRentang = (rg) => { const a = rg.filter((j) => j >= 26).sort((x, y) => y - x), b = rg.filter((j) => j < 26).sort((x, y) => x - y), t = (r) => (r.length > 1 ? r[0] + "–" + r[r.length - 1] : String(r[0])); return [a, b].filter((r) => r.length).map(t).join(" + "); };
 const jl = () => (G.mode === "ujian" && G.rentang ? `Ujian ${G.rentang.length} Juz` : G.mode === "fokus" && G.fokus ? namaSurah(G.fokus) : G.mode === "ulang" ? "Ulang Ayat" : `Juz ${G.juz}`);
 const jlU = () => (G.mode === "ujian" && G.rentang ? `JUZ ${Math.min(...G.rentang)}–${Math.max(...G.rentang)}` : G.mode === "fokus" && G.fokus ? namaSurah(G.fokus).toUpperCase() : G.mode === "ulang" ? "AYAT PILIHAN" : `JUZ ${G.juz}`);
 // tab bagian murojaah: Harian · Pilihan · Ujian · Ziyadah
@@ -157,7 +161,7 @@ async function bukaMurojaah(juz, harian) {
   const tabB = (k, n, ket) => `<button class="pegas" onclick="pilihBagian('${k}')" style="flex:1;border:0;border-radius:16px;padding:10px 8px;text-align:center;${G.bagian === k ? "color:#fff;background:linear-gradient(150deg,var(--c1a),var(--c1b));box-shadow:0 10px 16px -8px var(--c1b)" : "background:transparent;color:var(--tx)"}"><b style="display:block;font-size:13.5px">${n}</b><small style="font-size:10px;opacity:.9;white-space:nowrap">${ket}</small></button>`;
   if (G.bagian === "ujian") return halamanUjian(tabB);
   if (G.bagian === "ziyadah") return halamanZiyadah(tabB);
-  const urutJuz = G.urutJuz === "mundur" ? [...Array(30)].map((_, i) => 30 - i) : [...Array(30)].map((_, i) => i + 1);
+  const urutJuz = G.urutJuz === "mundur" ? URUT_HAFALAN : [...Array(30)].map((_, i) => i + 1);
   const gridJuz = urutJuz.map((j) => { const ok = pil ? lj.includes(j) : selesai.includes(j), w = ok ? "c4" : ["c1", "c2", "c3"][j % 3];
     return `<button class="ubin-juz pegas${ok ? " tuntas" : ""}" onclick="aturanMulai(${j})" aria-label="Juz ${j}">${BINTANG8(w, ANGKA_AR(j))}<b>Juz ${j}</b><span class="quran awal-juz">${AWAL_JUZ[j - 1]}</span><small>${ok ? (pil ? "★ Tuntas" : "✓ Selesai") : jz[j] ? angkaP(jz[j]) + " poin" : "Belum dimulai"}</small></button>`; }).join("");
   const persenLj = Math.round((lj.length / 30) * 100);
@@ -170,28 +174,27 @@ async function bukaMurojaah(juz, harian) {
     <div class="kartu kaca masuk" style="animation-delay:.04s"><p class="judul-bag" style="margin:0 0 8px">Suara Qari</p><div class="grid2">${Object.entries(QARI).map(([k, n]) => `<button class="pegas" onclick="pilihQari('${k}')" style="border:0;border-radius:16px;padding:12px;font-size:12.5px;font-weight:800;text-align:left;${G.qari === k ? "color:#fff;background:linear-gradient(150deg,var(--c1a),var(--c1b));box-shadow:0 10px 18px -8px var(--c1b)" : "background:#fff;color:var(--tx)"}">${svgP(D.mik, 16)} ${n}</button>`).join("")}</div></div>
     ${bagAtas}
     <div class="kartu kaca masuk" style="animation-delay:.12s"><p class="judul-bag" style="margin:0">Pilih Juz</p><p style="margin:2px 0 10px;font-size:11.5px;color:#5a5474;font-weight:700">${pil ? "Bintang berarti juz sudah tuntas" : "Tanda centang berarti tantangan hari ini sudah selesai"}</p>
-    <div class="urut-juz"><button class="${G.urutJuz !== "mundur" ? "on" : ""}" onclick="G.urutJuz='maju';lsP.set('ps:urutJuz','maju');bukaMurojaah()">Juz 1 → 30</button><button class="${G.urutJuz === "mundur" ? "on" : ""}" onclick="G.urutJuz='mundur';lsP.set('ps:urutJuz','mundur');bukaMurojaah()">Juz 30 → 1</button></div>
+    <div class="urut-juz"><button class="${G.urutJuz !== "mundur" ? "on" : ""}" onclick="G.urutJuz='maju';lsP.set('ps:urutJuz','maju');bukaMurojaah()">Juz 1 → 30</button><button class="${G.urutJuz === "mundur" ? "on" : ""}" onclick="G.urutJuz='mundur';lsP.set('ps:urutJuz','mundur');bukaMurojaah()">Urutan Hafalan</button></div>
     <div class="grid-juz urut">${gridJuz}</div></div>
     <button class="tombol garis lebar masuk" onclick="bukaKlasemen()">${svgP(D.piala, 18)} Lihat Klasemen</button>`);
 }
 // ── Ujian Hafalan: gabungan 1/5/10/15/20/25/30 juz ──
 const jumlahSoalUjian = (n) => (n === 1 ? 10 : n === 5 ? 15 : 20);
 function halamanUjian(tabB) {
-  G.mode = "ujian"; const n = +G.ujN, arah = G.ujArah, rg = rentangUjian(n, arah), terbaik = (P.data.rekap.uj || {})[n + (arah === "maju" ? "n" : "m")];
+  G.mode = "ujian"; const n = +G.ujN, arah = G.ujArah, rg = rentangUjian(n), terbaik = (P.data.rekap.uj || {})[n + "m"];
   kerangkaGame("Murojaah", "30 JUZ · UJIAN HAFALAN", `<div class="kartu kaca masuk" style="padding:6px;display:flex;gap:4px">${tabBagian(tabB)}</div>
     <div class="kartu kaca masuk ujian-kepala" style="animation-delay:.04s"><div class="kaligrafi-ujian quran">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا</div><p style="margin:0;font-size:11.5px;color:#5a5474;font-weight:700;text-align:center">"Dan bacalah Al-Qur'an itu dengan perlahan-lahan." (QS. Al-Muzzammil: 4)</p></div>
     <div class="kartu kaca masuk" style="animation-delay:.08s"><p class="judul-bag" style="margin:0 0 8px">Berapa Juz yang Diujikan?</p>
       <div class="pil-ujian">${UJIAN_PIL.map((x) => `<button class="pegas ${x === n ? "on" : ""}" onclick="G.ujN=${x};lsP.set('ps:ujN',${x});bukaMurojaah()"><b>${x}</b><small>Juz</small></button>`).join("")}</div>
-      <p class="judul-bag" style="margin:14px 0 8px">Mulai dari</p>
-      <div class="grid2">${[["mundur", "Juz 30 (Mundur)", "Juz Amma dulu"], ["maju", "Juz 1 (Maju)", "Al-Baqarah dulu"]].map(([k, a, b]) => `<button class="pegas" onclick="G.ujArah='${k}';lsP.set('ps:ujArah','${k}');bukaMurojaah()" style="border:0;border-radius:16px;padding:12px;text-align:left;${arah === k ? "color:#fff;background:linear-gradient(150deg,var(--c1a),var(--c1b));box-shadow:0 10px 18px -8px var(--c1b)" : "background:#fff;color:var(--tx)"}"><b style="display:block;font-size:13px">${a}</b><small style="opacity:.85">${b}</small></button>`).join("")}</div></div>
+      <p style="margin:10px 0 0;font-size:11.5px;color:#5a5474;font-weight:700">Sesuai urutan hafalan: Juz 30–26 dulu, lalu Juz 1, 2, 3 dan seterusnya.</p></div></div>
     <div class="kartu kaca masuk" style="animation-delay:.12s;text-align:center">
-      <div class="ringkas-ujian"><div><b>Juz ${Math.min(...rg)}–${Math.max(...rg)}</b><small>Cakupan</small></div><div><b>${jumlahSoalUjian(n)}</b><small>Soal</small></div><div><b>${terbaik != null ? terbaik + "%" : "–"}</b><small>Nilai Terbaik</small></div></div>
+      <div class="ringkas-ujian"><div><b>Juz ${teksRentang(rg)}</b><small>Cakupan</small></div><div><b>${jumlahSoalUjian(n)}</b><small>Soal</small></div><div><b>${terbaik != null ? terbaik + "%" : "–"}</b><small>Nilai Terbaik</small></div></div>
       <p style="margin:10px 0 12px;font-size:12px;color:#5a5474">Soal campuran dari juz-juz tersebut. Benar atau salah baru terlihat di akhir, bersama nilai dan ulasan.</p>
       <button class="tombol lebar" onclick="aturanMulai(${rg[0]})">${svgP(D.piala, 18)} Mulai Ujian ${n} Juz</button></div>
     <button class="tombol garis lebar masuk" onclick="bukaKlasemen()">${svgP(D.piala, 18)} Lihat Klasemen</button>`);
 }
 async function siapkanUjian() {
-  const n = +G.ujN, rg = rentangUjian(n, G.ujArah), jml = jumlahSoalUjian(n), rnd = Math.random;
+  const n = +G.ujN, rg = rentangUjian(n), jml = jumlahSoalUjian(n), rnd = Math.random;
   const juzSoal = []; let kantong = []; for (let i = 0; i < jml; i++) { if (!kantong.length) kantong = kocok(rnd, rg); juzSoal.push(kantong.pop()); }
   await Promise.all([...new Set(juzSoal)].map((j) => muatJuz(j)));
   const jenis = kocok(rnd, [...Array(jml)].map((_, i) => ["sambung", "lengkapi", "awal", "sambung", "tebak", "susun", "mirip"][i % 7]));
@@ -336,7 +339,7 @@ async function selesaiGame() {
   const n = G.soal.length, b = G.benar, d = Math.max(n * 2, Math.round((Date.now() - G.mulai) / 1000)), persen = Math.round((b / n) * 100);
   kerangkaGame("Hasil Murojaah", `${jlU()} · ${MODE[G.mode].n.toUpperCase()}`, `<div class="kartu kaca masuk" style="text-align:center;padding:24px 14px"><p style="margin:0;color:#5a5474;font-weight:700">Menyimpan hasil…</p></div>`);
   let hasil = null, galat = "";
-  try { hasil = await kirim("murojaah", { juz: G.juz, n, b, d, mode: G.mode, harian: G.harian, k: G.keluar, ay: G.soal.map((s, k) => [s.ref[0], s.ref[1], s.juz || G.juz, G.jawab[k] ? 1 : 0]), rentang: G.mode === "ujian" ? G.ujN + (G.ujArah === "maju" ? "n" : "m") : undefined }); } catch (e) { galat = e.message; }
+  try { hasil = await kirim("murojaah", { juz: G.juz, n, b, d, mode: G.mode, harian: G.harian, k: G.keluar, ay: G.soal.map((s, k) => [s.ref[0], s.ref[1], s.juz || G.juz, G.jawab[k] ? 1 : 0]), rentang: G.mode === "ujian" ? G.ujN + (G.ujArah === "kurikulum" ? "m" : "m") : undefined }); } catch (e) { galat = e.message; }
   if (hasil && hasil.uj) P.data.rekap.uj = hasil.uj;
   if (hasil && hasil.peta) P.data.peta = hasil.peta;
   if (hasil) { P.data.rekap.p = hasil.total; P.data.rekap.s = hasil.streak; if (hasil.harianBaru) P.data.harianSelesai = [...(P.data.harianSelesai || []), G.juz]; P.data.rekap.jz[G.juz] = (+P.data.rekap.jz[G.juz] || 0) + hasil.poin; Object.assign(P.data.rekap, { lj: hasil.lj || P.data.rekap.lj, b: (P.data.rekap.b || 0) + b, n: (P.data.rekap.n || 0) + n, m: (P.data.rekap.m || 0) + 1, sp: (P.data.rekap.sp || 0) + (b === n ? 1 : 0), sm: Math.max(P.data.rekap.sm || 0, hasil.streak) }); }
@@ -346,7 +349,7 @@ async function selesaiGame() {
       <div class="letup" style="width:140px;height:140px;border-radius:50%;margin:0 auto;background:${putaran};display:flex;align-items:center;justify-content:center;box-shadow:0 18px 30px -14px var(--c2b)"><div style="width:112px;height:112px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center"><b style="font-size:36px;color:var(--tx);line-height:1">${b}</b><small style="color:#5a5474;font-weight:700">dari ${n}</small></div></div>
       <h3 style="margin:14px 0 4px;color:var(--tx)">${pesan}</h3><p style="margin:0;color:#5a5474;font-size:13px">Waktu ${Math.floor(d / 60)} menit ${d % 60} detik</p>
       ${hasil ? `<div class="grid2" style="margin-top:14px;grid-template-columns:repeat(3,1fr)"><div class="kaca" style="border-radius:18px;padding:10px"><b style="font-size:20px;color:var(--c2b)">+<span id="h-poin">0</span></b><small style="display:block;color:#5a5474;font-size:11px">Poin</small></div><div class="kaca" style="border-radius:18px;padding:10px"><b style="font-size:20px;color:var(--c3b)">${hasil.streak}</b><small style="display:block;color:#5a5474;font-size:11px">Hari Streak</small></div><div class="kaca" style="border-radius:18px;padding:10px"><b style="font-size:20px;color:var(--c1b)">${angkaP(hasil.total)}</b><small style="display:block;color:#5a5474;font-size:11px">Total Poin</small></div></div>
-        <p style="margin:10px 0 0;font-size:12px;color:#5a5474">${G.harian ? (hasil.harianBaru ? "Tantangan harian Juz " + G.juz + " tercatat di klasemen." : "Tantangan hari ini sudah tercatat sebelumnya, ini dihitung latihan.") : G.mode === "ulang" ? `Ayat yang benar naik tingkat (muncul lagi 3 lalu 7 hari). Ayat yang salah muncul lagi besok.` : G.mode === "ujian" ? `Ujian Hafalan ${G.ujN} Juz: nilai ${persen}%${hasil.uj ? " · terbaik " + hasil.uj[G.ujN + (G.ujArah === "maju" ? "n" : "m")] + "%" : ""}. Poin setengah, maksimal 50.` : "Murojaah Pilihan: poin setengah, maksimal 50."}${hasil.tuntasBaru ? `<br><b style="color:var(--c4b)">★ ${jl()} tuntas! Perjalanan 30 Juz: ${(hasil.lj || []).length}/30</b>` : ""}${G.keluar ? `<br><span style="color:#e11d48">Tercatat keluar aplikasi ${G.keluar} kali.</span>` : ""}</p>` : `<p style="color:#e11d48;font-size:13px">Hasil tidak tersimpan: ${escP(galat)}</p>`}
+        <p style="margin:10px 0 0;font-size:12px;color:#5a5474">${G.harian ? (hasil.harianBaru ? "Tantangan harian Juz " + G.juz + " tercatat di klasemen." : "Tantangan hari ini sudah tercatat sebelumnya, ini dihitung latihan.") : G.mode === "ulang" ? `Ayat yang benar naik tingkat (muncul lagi 3 lalu 7 hari). Ayat yang salah muncul lagi besok.` : G.mode === "ujian" ? `Ujian Hafalan ${G.ujN} Juz: nilai ${persen}%${hasil.uj ? " · terbaik " + hasil.uj[G.ujN + (G.ujArah === "kurikulum" ? "m" : "m")] + "%" : ""}. Poin setengah, maksimal 50.` : "Murojaah Pilihan: poin setengah, maksimal 50."}${hasil.tuntasBaru ? `<br><b style="color:var(--c4b)">★ ${jl()} tuntas! Perjalanan 30 Juz: ${(hasil.lj || []).length}/30</b>` : ""}${G.keluar ? `<br><span style="color:#e11d48">Tercatat keluar aplikasi ${G.keluar} kali.</span>` : ""}</p>` : `<p style="color:#e11d48;font-size:13px">Hasil tidak tersimpan: ${escP(galat)}</p>`}
     </div>
     <div class="grid2"><button class="tombol" onclick="${G.mode === "ujian" ? "G.bagian='ujian';bukaMurojaah()" : G.mode === "ulang" ? "bukaMurojaah()" : `aturanMulai(${G.juz})`}">${svgP(D.ulang, 18)} Main Lagi</button><button class="tombol garis" onclick="bukaKlasemen()">${svgP(D.piala, 18)} Klasemen</button></div>
     <p class="judul-bag">Ulasan Jawaban</p>

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0f172a">
 <link rel="icon" href="icons/favicon-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Amiri+Quran&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Amiri+Quran&family=Cinzel:wght@700;800;900&family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--emas:#fbbf24;--emas2:#d97706;--navy:#0f172a;--biru:#1e3a8a;--teks:#f8fafc;--redup:#cbd5e1;--hijau:#10b981;--merah:#ef4444}
@@ -129,7 +129,7 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opac
 .op:nth-child(2){animation-delay:.06s}.op:nth-child(3){animation-delay:.12s}.op:nth-child(4){animation-delay:.18s}
 @keyframes opMasuk{from{opacity:0;transform:translateX(-18px)}}
 .op .h{flex:0 0 38px;height:38px;border-radius:12px;transform:rotate(45deg);background:rgba(255,255,255,.95);color:#0f172a;box-shadow:0 3px 0 rgba(0,0,0,.25)}
-.op .h{font-size:0}.op .h::after{content:attr(data-h);font-size:16px;transform:rotate(-45deg);font-weight:800}
+.op .h{font-size:0!important;line-height:0}.op .h::after{content:attr(data-h);display:block;line-height:1;font-size:18px;transform:rotate(-45deg);font-weight:800;font-family:"Barlow Condensed",sans-serif;font-style:italic}
 .op.benar{animation:benarKedip .9s ease 2;outline:4px solid #34d399;box-shadow:0 0 30px #34d399}
 @keyframes benarKedip{50%{transform:scale(1.03)}}
 .hitung{font-size:120px;background:linear-gradient(180deg,#fff,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 #78350f)}
@@ -147,6 +147,44 @@ body.layar .logo b{font-size:clamp(20px,2vw,40px)!important}
 .podium .tiang{position:relative;overflow:hidden}.podium .tiang::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.6) 50%,transparent 60%);animation:kilau2 3s infinite}
 .podium div{animation:naik .9s cubic-bezier(.2,.9,.3,1.2) both}.podium .p2{animation-delay:.4s}.podium .p3{animation-delay:.8s}.podium .p1{animation-delay:1.2s}
 @keyframes naik{from{opacity:0;transform:translateY(40%)}}
+/* ═══ Huruf ala COC: judul Cinzel (berukir), angka & nilai Barlow Condensed miring, nama Montserrat tebal ═══ */
+.kartu h2,.ly-judul,.besar h2{font-family:'Cinzel',serif;font-weight:800;letter-spacing:.03em}
+.logo b{font-family:'Cinzel',serif!important;letter-spacing:.1em!important}.logo b span{font-family:'Plus Jakarta Sans',sans-serif}
+.logo small,.ly-pil,.mode,.lv,.ly-waktu span{font-family:'Barlow Condensed',sans-serif;letter-spacing:.1em!important;text-transform:uppercase}
+.skor,.hitung,#ly-detik,.peringkat em,.ly-baris em,.ly-baris b,.peringkat b,.kode,.podium .tiang{font-family:'Barlow Condensed',sans-serif!important;font-style:italic;font-weight:800!important}
+.skor{font-size:24px}.skor small{font-style:normal;letter-spacing:.14em}
+.hitung{font-size:150px;text-shadow:none!important}
+.atas .nama b,.peringkat span,.ly-baris span,.podium b{font-family:'Montserrat',sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:.03em}
+.tanya,.ly-tanya{font-family:'Montserrat',sans-serif;font-weight:800}
+.ly-sub b{font-family:'Barlow Condensed',sans-serif;font-size:1.15em}
+/* papan klasemen gaya COC: baris tosca, peringkat & nilai miring */
+.ly-klas{gap:.45vw}
+.ly-baris{grid-template-columns:4.5vw 1fr auto;border-radius:.4vw;padding:.55vw 1.4vw;background:linear-gradient(90deg,rgba(13,148,136,.55),rgba(15,118,110,.35) 60%,rgba(15,23,42,.6));border:0;border-left:.35vw solid #2ee6d6;clip-path:polygon(0 0,100% 0,98.6% 100%,0 100%)}
+.ly-baris i{background:linear-gradient(90deg,rgba(46,230,214,.35),rgba(46,230,214,.05))}
+.ly-baris b{font-size:1.3em;color:#fff}.ly-baris em{font-size:1.35em;color:#a7f3d0}
+.suara-btn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;border:1px solid rgba(255,255,255,.25);background:rgba(15,23,42,.75);color:#fff;border-radius:99px;padding:8px 14px;font:inherit;font-size:12.5px;font-weight:800;backdrop-filter:blur(8px);cursor:pointer}
+body.layar .suara-btn{font-size:clamp(12px,1vw,20px);opacity:.55}body.layar .suara-btn:hover{opacity:1}
+/* ═══ TEMA TOSCA ARENA (seperti Lisan Champions): arang gelap, tosca, aksen merah & kuning ═══ */
+body.tema-tosca{background:#141618}
+body.tema-tosca::before{background:radial-gradient(60% 45% at 50% -8%,rgba(46,230,214,.22),transparent 70%),radial-gradient(50% 40% at 100% 110%,rgba(200,16,46,.16),transparent 70%),repeating-linear-gradient(115deg,transparent 0 26px,rgba(255,255,255,.018) 26px 27px),linear-gradient(180deg,#1b1f22,#141618 60%,#101214);animation:none}
+body.tema-tosca::after{opacity:.25}
+body.tema-tosca .emblem{background:linear-gradient(150deg,#9ff8ef,#2ee6d6 55%,#0a6b66);box-shadow:0 0 0 2px rgba(255,255,255,.3) inset,0 8px 22px -6px rgba(46,230,214,.7)}
+body.tema-tosca .logo small{color:#f5b41a!important}
+body.tema-tosca .logo b,body.tema-tosca .kartu h2,body.tema-tosca .ly-judul{background:linear-gradient(180deg,#fff,#9ff8ef 50%,#2ee6d6);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.tema-tosca .ly-judul{filter:drop-shadow(0 0 1.2vw rgba(46,230,214,.35))}
+body.tema-tosca .kartu{background:linear-gradient(165deg,#22272b,#1a1d20);border-color:rgba(46,230,214,.22);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 24px 50px -20px #000,0 0 40px -22px rgba(46,230,214,.5)}
+body.tema-tosca .kartu::before{background:linear-gradient(90deg,transparent,#2ee6d6,transparent)}
+body.tema-tosca .tanya,body.tema-tosca .ly-tanya,body.tema-tosca .kilat-n,body.tema-tosca .peringkat em{color:#2ee6d6}
+body.tema-tosca .skor{background:linear-gradient(180deg,#9ff8ef,#2ee6d6);box-shadow:0 4px 0 #0a6b66;color:#04201e}body.tema-tosca .skor small{color:#0a6b66}
+body.tema-tosca .tombol{background:linear-gradient(180deg,#9ff8ef,#2ee6d6);box-shadow:0 6px 0 #0a6b66,0 14px 26px -10px rgba(46,230,214,.7);color:#04201e}
+body.tema-tosca .atas{background:linear-gradient(90deg,rgba(46,230,214,.12),rgba(200,16,46,.08))}
+body.tema-tosca .hitung{background:linear-gradient(180deg,#fff,#2ee6d6);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 6px 0 #0a6b66)}
+body.tema-tosca .waktu i{background:linear-gradient(90deg,#2ee6d6,#f5b41a,#c8102e);background-size:300% 100%;box-shadow:0 0 14px rgba(46,230,214,.7)}
+body.tema-tosca .ly-atas{background:linear-gradient(90deg,rgba(20,22,24,.85),rgba(10,107,102,.45));border-color:rgba(46,230,214,.3)}
+body.tema-tosca .ly-pil{background:linear-gradient(180deg,#9ff8ef,#2ee6d6);color:#04201e}
+body.tema-tosca .ly-isi .ly-tanya{background:linear-gradient(90deg,transparent,rgba(46,230,214,.12),transparent)}
+body.tema-tosca .op0{background:linear-gradient(160deg,#e11d48,#9f1239)}body.tema-tosca .op1{background:linear-gradient(160deg,#14b8b0,#0a6b66)}body.tema-tosca .op2{background:linear-gradient(160deg,#f5b41a,#b45309)}body.tema-tosca .op3{background:linear-gradient(160deg,#6366f1,#3730a3)}
+body.tema-tosca .mode.ganda{background:linear-gradient(90deg,#f5b41a,#c8102e)}
 #akar.diam .kartu,#akar.diam .op,#akar.diam .ly-baris,#akar.diam .ly-judul,#akar.diam .podium div,#akar.diam .ly-nama span{animation:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -175,6 +213,46 @@ async function api(cara, isi) {
   const j = await r.json().catch(() => ({ ok: false, galat: "Tidak tersambung ke server" })); return j;
 }
 const ls = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+// ── SUARA ala panggung kuis: efek bunyi (selalu ada) + suara MC rekaman (assets/aoc-suara/<kunci>-<n>.mp3, daftar di daftar.json) ──
+const SU = { nyala: ls.get("aoc:suara") !== "0", ctx: null, daftar: null, audio: null, ev: null };
+fetch("assets/aoc-suara/daftar.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).then((d) => (SU.daftar = d || {})).catch(() => (SU.daftar = {}));
+function suaraBuka() { try { SU.ctx = SU.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (SU.ctx.state === "suspended") SU.ctx.resume(); } catch (e) {} }
+document.addEventListener("pointerdown", suaraBuka, { passive: true });
+function nada(jenis) {
+  if (!SU.nyala) return; suaraBuka(); const c = SU.ctx; if (!c) return;
+  const t0 = c.currentTime, main = (f, mulai, lama, tipe = "sine", vol = 0.18, f2) => { const o = c.createOscillator(), g = c.createGain(); o.type = tipe; o.frequency.setValueAtTime(f, t0 + mulai); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + mulai + lama); g.gain.setValueAtTime(0.0001, t0 + mulai); g.gain.exponentialRampToValueAtTime(vol, t0 + mulai + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + mulai + lama); o.connect(g).connect(c.destination); o.start(t0 + mulai); o.stop(t0 + mulai + lama + 0.05); };
+  if (jenis === "benar") { main(660, 0, 0.18, "triangle"); main(990, 0.12, 0.35, "triangle"); }
+  else if (jenis === "salah") { main(180, 0, 0.45, "sawtooth", 0.12, 120); }
+  else if (jenis === "tik") main(1200, 0, 0.06, "square", 0.06);
+  else if (jenis === "tik2") main(1600, 0, 0.09, "square", 0.09);
+  else if (jenis === "soal") { main(220, 0, 0.5, "sine", 0.16, 880); }
+  else if (jenis === "gong") { main(110, 0, 1.6, "sine", 0.25); main(165, 0, 1.4, "triangle", 0.1); main(55, 0, 1.8, "sine", 0.2); }
+  else if (jenis === "juara") [523, 659, 784, 1046].forEach((f, i) => main(f, i * 0.16, i === 3 ? 0.9 : 0.25, "triangle", 0.16));
+  else if (jenis === "klasemen") [392, 523].forEach((f, i) => main(f, i * 0.14, 0.3, "triangle", 0.14));
+}
+// suara MC rekaman: dipilih acak dari variasi yang tersedia; kalau belum ada filenya, diam (efek bunyi tetap jalan)
+function suaraMC(...kunci) {
+  if (!SU.nyala || !SU.daftar) return; const ada = kunci.filter((k) => +SU.daftar[k] > 0); if (!ada.length) return;
+  try { if (SU.audio) { SU.audio.onended = null; SU.audio.pause(); } const putarKe = (i) => { if (i >= ada.length) return; const n = +SU.daftar[ada[i]]; SU.audio = new Audio(`assets/aoc-suara/${ada[i]}-${1 + Math.floor(Math.random() * n)}.mp3`); SU.audio.onended = () => setTimeout(() => putarKe(i + 1), 350); SU.audio.play().catch(() => {}); }; putarKe(0); } catch (e) {}
+}
+function suaraFase(l, v, f) {
+  const ev = [f, v.b, v.k, f === "soal" ? Math.ceil((v.t0 - kini()) / 1000) > 0 : 0].join("|"); if (ev === SU.ev) return; const awal = SU.ev === null; SU.ev = ev; if (awal) return;
+  const akhirBabak = v.b === l.babak.length - 1, pid = S.saya && S.saya.pid, aktif = pid && (v.aktif || []).includes(pid);
+  if (f === "lobi") { nada("gong"); suaraMC(LAYAR ? "pembukaan" : "masuk-lobi"); }
+  else if (f === "babak") { nada("gong"); if (LAYAR) { const m = MODE[(l.babak[v.b] || {}).mode] ? (l.babak[v.b] || {}).mode : "biasa"; suaraMC(akhirBabak ? "babak-final" : v.b === 0 ? "babak-pertama" : "babak-berikutnya", "aturan-" + m, "babak-siap"); } }
+  else if (f === "soal") { if (Math.ceil((v.t0 - kini()) / 1000) > 0) { nada("soal"); if (LAYAR) suaraMC(v.q && v.q.kilat ? "soal-kilat" : "soal-mulai"); } }
+  else if (f === "jawaban") {
+    if (LAYAR) { const tot = (v.stat || []).reduce((a, b) => a + b, 0), benar = (v.stat || [])[v.kunci] || 0, p = tot ? benar / tot : 0; nada("benar"); suaraMC(!tot ? "jawaban-sepi" : p >= 0.7 ? "jawaban-banyak-benar" : p <= 0.3 ? "jawaban-sedikit-benar" : "jawaban-dibuka"); }
+    else if (aktif) { const sdh = S.jawab[v.b + "-" + v.k], dapat = (v.akhir || {})[pid]; if (dapat > 0) { nada("benar"); suaraMC("benar"); } else { nada("salah"); suaraMC(sdh == null ? "tidak-menjawab" : v.mode === "nyawa" && (v.nyawa || {})[pid] === 0 ? "nyawa-habis" : "salah"); } }
+  }
+  else if (f === "klasemen") { nada("klasemen"); if (LAYAR) suaraMC("klasemen"); }
+  else if (f === "gugur") { nada("klasemen"); if (LAYAR) suaraMC("pengumuman-lolos"); else if (aktif) suaraMC("lolos"); else if ((v.gugurBabak || []).includes(pid)) suaraMC("belum-lolos"); }
+  else if (f === "juara") { nada("juara"); if (LAYAR) suaraMC("juara"); else if ((v.podium || []).includes(pid)) suaraMC("juara-saya"); else suaraMC("penutup"); }
+}
+let _tikAkhir = -1;
+function suaraTik(v) { if (v.fase !== "soal") return; const sisa = Math.ceil((v.t0 + v.dur * 1000 - kini()) / 1000); if (sisa !== _tikAkhir && sisa >= 1 && sisa <= 5 && kini() > v.t0) { _tikAkhir = sisa; nada(sisa <= 3 ? "tik2" : "tik"); } }
+function tombolSuara() { return `<button class="suara-btn" onclick="SU.nyala=!SU.nyala;ls.set('aoc:suara',SU.nyala?'1':'0');suaraBuka();if(SU.nyala)nada('benar');this.outerHTML=tombolSuara()">${SU.nyala ? "🔊 Suara Nyala" : "🔇 Suara Mati"}</button>`; }
 
 // ── 1. pendaftaran sekolah lain ──
 async function halamanUmum() {
@@ -224,6 +302,7 @@ async function masukKode() {
   T = d.tiket; ls.set("champ:t:" + LID, T); mulaiPeserta();
 }
 async function mulaiPeserta() {
+  if (!T && /^\d{6}$/.test(Q.get("kode") || "")) { const d = await api("POST", { aksi: "masukKode", l: LID, kode: Q.get("kode") }); if (d.ok) { T = d.tiket; ls.set("champ:t:" + LID, T); history.replaceState(null, "", location.pathname + "?l=" + LID); } }
   if (!T) return formKode();
   const h = await api("POST", { aksi: "hadir", tiket: T });
   if (!h.ok) { if (h.keluar) { T = null; ls.set("champ:t:" + LID, ""); } return formKode(h.galat); }
@@ -245,13 +324,15 @@ const nm = (v, pid) => ((v.nama || {})[pid] || ["?", ""]);
 function gambar() {
   const { lomba: l, live: v } = S.d, f = v.fase || "", bab = l.babak[v.b] || l.babak[0] || { nama: "", n: 0 };
   const kunci = JSON.stringify([f, v.b, v.k, v.ver, v.nJawab, v.nHadir, f === "soal" ? Math.ceil((v.t0 - kini()) / 1000) > 0 : 0, S.jawab[v.b + "-" + v.k], f === "soal" ? kilatSisa(v) : 0, (v.nyawa || {})[S.saya && S.saya.pid]]);
+  document.body.classList.toggle("tema-tosca", l.tema === "tosca");
+  suaraFase(l, v, f); suaraTik(v);
   if (f === "soal") perbaruiWaktu(v);
   if (kunci === S.gambarKunci) return; S.gambarKunci = kunci;
   const fk = [f, v.b, v.k, f === "soal" ? Math.ceil((v.t0 - kini()) / 1000) > 0 : 0, f === "soal" && v.q && v.q.kilat ? kilatSisa(v) > 0 : 0].join("|"); akar.classList.toggle("diam", fk === S.faseKunci); S.faseKunci = fk; // animasi masuk hanya saat fase/soal berganti
   if (LAYAR) return gambarLayar(l, v, f, bab);
   const pid = S.saya.pid, aktif = (v.aktif || []).includes(pid), saya = `<div class="atas"><div class="nama"><b>${E(S.saya.nama)}</b><small>${E(S.saya.asal === "PKBM Al Umm Barabai" ? S.saya.kelas : S.saya.asal)}</small></div>${v.mode === "nyawa" && v.nyawa && v.nyawa[pid] != null ? `<div class="nyawa">${hati(v.nyawa[pid])}</div>` : ""}${f && f !== "lobi" ? `<div class="skor"><small>NILAI</small>${(v.skor || {})[pid] || 0}</div>` : ""}</div>`;
   let isi = "";
-  if (!f || f === "lobi" || !(v.nama || {})[pid] && f !== "juara") isi = `<div class="kartu besar"><div class="mahkota" style="margin:0 auto 10px">🏆</div><h2>${E(JUDUL(l))}</h2><p>${f === "lobi" ? "Kamu sudah masuk. Tunggu MC memulai lomba." : `Lomba dimulai ${tgl(l.mulai)}. Biarkan halaman ini terbuka.`}</p></div><div class="kartu"><h2>Aturan Lomba</h2><p class="aturan">${E(l.aturan)}</p></div>`;
+  if (!f || f === "lobi" || !(v.nama || {})[pid] && f !== "juara") isi = `<div class="kartu besar"><div class="mahkota" style="margin:0 auto 10px">🏆</div><h2>${E(JUDUL(l))}</h2><p>${f === "lobi" ? "Kamu sudah masuk. Tunggu MC memulai lomba." : `${l.mulai ? "Lomba dimulai " + tgl(l.mulai) + ". " : f && f !== "lobi" ? "Lomba sedang berjalan. Kamu menonton karena masuk setelah lobi ditutup. " : "Tunggu MC membuka lomba. "}Biarkan halaman ini terbuka.`}</p></div><div class="kartu"><h2>Aturan Lomba</h2><p class="aturan">${E(l.aturan)}</p></div>`;
   else if (f === "babak") isi = `<div class="kartu besar"><div class="ikon">🎬</div><h2>${E(bab.nama)}</h2><p>${bab.n} soal · ${bab.waktu} detik per soal${bab.lolos && v.b < l.babak.length - 1 ? ` · ${bab.lolos} peserta terbaik lolos` : ""}</p>${MODE[bab.mode] ? `<p style="margin-top:10px">${modeL(bab.mode)}<br>${MODE[bab.mode][1]}</p>` : ""}${aktif ? `<p style="margin-top:10px">Bersiap ya, soal segera tampil.</p>` : `<p style="margin-top:10px">Kamu menonton babak ini. Terima kasih sudah berjuang.</p>`}</div>`;
   else if (f === "soal") {
     const q = v.q || {}, mulai = Math.ceil((v.t0 - kini()) / 1000), sdh = S.jawab[v.b + "-" + v.k];
@@ -270,7 +351,7 @@ function gambar() {
     isi = `<div class="kartu besar"><div class="ikon">${["🥇", "🥈", "🥉"][r] || "🏆"}</div><h2>${r >= 0 ? `Selamat! Juara ${r + 1}` : "Lomba Selesai"}</h2><p>${r >= 0 ? "Barakallahu fiik. Semoga menjadi ahli Al-Qur'an dan ilmu." : "Terima kasih sudah ikut. Semoga Allah memberkahi ilmumu."}</p></div><div class="kartu"><h2>Para Juara</h2>${pod.map((p, i) => `<div class="peringkat ${p === pid ? "saya" : ""}"><b>${["🥇", "🥈", "🥉"][i]}</b><span>${E(nm(v, p)[0])}<br><small style="color:var(--redup)">${E(nm(v, p)[1])}</small></span><em>${((v.total || {})[p] || 0) + ((v.skor || {})[p] || 0)}</em></div>`).join("")}</div>`;
     if (r >= 0 && !S.konfeti) { S.konfeti = 1; konfeti(); }
   }
-  akar.innerHTML = LOGO + saya + isi;
+  akar.innerHTML = LOGO + saya + isi + tombolSuara();
   if (f === "soal") perbaruiWaktu(v);
 }
 function perbaruiWaktu(v) {
@@ -312,7 +393,7 @@ function gambarLayar(l, v, f, bab) {
     isi = `<div class="ly-isi"><div class="ly-judul">Para Juara</div><div class="ly-sub">${E(JUDUL(l))}</div><div class="podium">${kol.map(([i, c]) => `<div class="${c}"><b>${E(nm(v, pod[i])[0])}</b><small>${E(nm(v, pod[i])[1])} · ${((v.total || {})[pod[i]] || 0) + ((v.skor || {})[pod[i]] || 0)} poin</small><div class="tiang">${i + 1}</div></div>`).join("")}</div></div>`;
     if (!S.konfeti) { S.konfeti = 1; konfeti(); }
   }
-  akar.innerHTML = atas + isi;
+  akar.innerHTML = atas + isi + tombolSuara();
   if (f === "soal") perbaruiWaktu(v);
 }
 

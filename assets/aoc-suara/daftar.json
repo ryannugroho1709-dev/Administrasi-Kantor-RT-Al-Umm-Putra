@@ -1,0 +1,10 @@
+{
+  "pembukaan": 0, "masuk-lobi": 0,
+  "babak-pertama": 0, "babak-berikutnya": 0, "babak-final": 0,
+  "aturan-biasa": 0, "aturan-ganda": 0, "aturan-nyawa": 0, "babak-siap": 0,
+  "soal-mulai": 0, "soal-kilat": 0,
+  "jawaban-dibuka": 0, "jawaban-banyak-benar": 0, "jawaban-sedikit-benar": 0, "jawaban-sepi": 0,
+  "benar": 0, "salah": 0, "tidak-menjawab": 0, "nyawa-habis": 0,
+  "klasemen": 0, "pengumuman-lolos": 0, "lolos": 0, "belum-lolos": 0,
+  "juara": 0, "juara-saya": 0, "penutup": 0
+}
