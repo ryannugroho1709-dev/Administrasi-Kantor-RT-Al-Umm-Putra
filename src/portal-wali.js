@@ -209,7 +209,7 @@ function pwkGambar() {
   const q = PWK.cari.toLowerCase(), daftar = d.keluarga.filter((k) => !q || k.nama.toLowerCase().includes(q) || k.anak.some((a) => _pwkNamaAnak(a).toLowerCase().includes(q)));
   el.innerHTML = `<div class="card"><h3 style="margin-top:0">👨‍👩‍👧‍👦 Hubungan Keluarga</h3>
     <p style="font-size:13px;color:var(--text-secondary);margin-top:0">Satu tautan untuk orang tua yang anaknya lebih dari satu (boleh beda jenjang: Paket A, Putra, Putri). Orang tua membuat <b>satu PIN</b>, lalu semua anaknya tersimpan di HP. Data ini hanya terlihat oleh admin.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="input" style="flex:1;min-width:180px" placeholder="Cari nama keluarga atau anak" value="${_pwE(PWK.cari)}" oninput="PWK.cari=this.value;pwkGambar();this.focus();this.setSelectionRange(this.value.length,this.value.length)"><button class="btn btn-accent" onclick="pwkForm()">➕ Tambah Keluarga</button></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="input" style="flex:1;min-width:180px" placeholder="Cari nama keluarga atau anak" value="${_pwE(PWK.cari)}" oninput="PWK.cari=this.value;pwkGambar();this.focus();this.setSelectionRange(this.value.length,this.value.length)"><button class="btn btn-accent" onclick="pwkForm()">➕ Tambah Keluarga</button><button class="btn btn-outline" onclick="pwkImpor()">📥 Impor Daftar Kakak-Beradik</button></div></div>
     ${daftar.length ? daftar.map((k) => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap"><div><b style="font-size:14.5px">${_pwE(k.nama)}</b>
       <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">${k.pin ? "🔐 PIN sudah dibuat" + (k.masuk ? " · terakhir masuk " + new Date(k.masuk).toLocaleDateString("id-ID") : "") : "Belum membuka tautan"}${k.wa ? " · WA " + _pwE(k.wa) : ""}</div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost" onclick="pwkSalin('${k.fid}')">📋 Salin Tautan</button>${k.wa ? `<button class="btn btn-wa" onclick="pwkWa('${k.fid}')">💬 Kirim WA</button>` : ""}<button class="btn btn-outline" onclick="pwkForm('${k.fid}')">✏️ Ubah</button></div></div>
@@ -252,3 +252,55 @@ function _pwkTeks(k) {
 }
 function pwkSalin(fid) { const k = PWK.d.keluarga.find((x) => x.fid === fid); navigator.clipboard.writeText(_pwkTeks(k)).then(() => toast("Pesan & tautan disalin", "ok")).catch(() => toast("Gagal menyalin", "err")); }
 function pwkWa(fid) { const k = PWK.d.keluarga.find((x) => x.fid === fid), no = _pwNoWa(k.wa); if (!no) return toast("Nomor WA belum benar", "err"); window.open(`https://wa.me/${no}?text=${encodeURIComponent(typeof waAmanKomputer === "function" ? waAmanKomputer(_pwkTeks(k)) : _pwkTeks(k))}`, "_blank", "noopener"); }
+
+// ── Impor daftar kakak-beradik (tempel teks, mis. "1. Aiman 11 Aira 9"): nama panggilan + kelas dicocokkan ke santri semua jenjang,
+//    admin memeriksa pilihan tiap anak, lalu setiap baris disimpan sebagai satu keluarga. Judul "... RT Putri" / "... Putra" membatasi jenjang baris di bawahnya.
+const PWI = { teks: "", grup: [] };
+const _pwiNorm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+const _pwiKls = (k) => parseInt(String(k || "").replace(/\D/g, ""), 10) || 0;
+function pwkImpor() {
+  openModal(`<h3>📥 Impor Daftar Kakak-Beradik</h3><p style="font-size:13px;color:var(--text-secondary);margin-top:0;line-height:1.6">Tempel daftar: satu keluarga per baris, nama panggilan diikuti kelasnya. Contoh: <b>1. Aiman 11 Aira 9</b>. Baris judul yang memuat kata <b>Putri</b> atau <b>Putra</b> membatasi pencarian baris di bawahnya ke jenjang itu.</p>
+    <textarea id="pwi-teks" class="input" rows="10" style="width:100%" placeholder="1. Aiman 11 Aira 9">${_pwE(PWI.teks)}</textarea>
+    <div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn btn-accent" onclick="pwiCocokkan()">🔎 Cocokkan Nama</button></div><div id="pwi-hasil"></div>`, { lebar: true });
+}
+function pwiCocokkan() {
+  PWI.teks = qs("pwi-teks").value; const santri = PWK.d.santri || [], sudah = new Set(PWK.d.keluarga.flatMap((k) => k.anak.map((a) => a.r + ":" + a.id)));
+  let batas = null; PWI.grup = [];
+  for (const baris of PWI.teks.split(/\n/)) {
+    const b = baris.trim(); if (!b) continue;
+    if (!/\d/.test(b.replace(/^\s*\d+[.)]\s*/, ""))) { batas = /putri/i.test(b) ? ["Pi"] : /putra/i.test(b) ? ["Pa"] : null; continue; }
+    const isi = b.replace(/^\s*\d+[.)]\s*/, ""), anak = [], re = /([^\d]+?)\s*(\d{1,2})(?=\s|$)/g; let m;
+    while ((m = re.exec(isi))) {
+      const panggil = m[1].trim(), kls = +m[2], kata = _pwiNorm(panggil).split(" ").filter(Boolean);
+      const calon = santri.filter((x) => (!batas || batas.includes(x.r)) && _pwiKls(x.kelas) === kls).map((x) => {
+        const w = _pwiNorm(x.nama).split(" "), gabung = w.join("");
+        const cocok = kata.every((k) => w.some((y) => y.startsWith(k) || (k.length > 3 && y.includes(k)))) || gabung.includes(kata.join(""));
+        return cocok ? x : null; }).filter(Boolean);
+      anak.push({ panggil, kls, calon, pilih: calon.length === 1 ? calon[0].r + ":" + calon[0].id : "" });
+    }
+    if (anak.length) PWI.grup.push({ baris: b, anak, batas });
+  }
+  pwiGambar(sudah);
+}
+function pwiGambar(sudah) {
+  sudah = sudah || new Set(PWK.d.keluarga.flatMap((k) => k.anak.map((a) => a.r + ":" + a.id)));
+  const santri = PWK.d.santri || [], opsiSemua = (a, g) => santri.filter((x) => (!g.batas || g.batas.includes(x.r)) && _pwiKls(x.kelas) === a.kls).sort((p, q) => p.nama.localeCompare(q.nama));
+  const lengkap = PWI.grup.filter((g) => g.anak.every((a) => a.pilih)).length;
+  qs("pwi-hasil").innerHTML = `<p style="font-size:13px;margin:12px 0 6px"><b>${PWI.grup.length} keluarga</b> terbaca · ${lengkap} sudah lengkap. Periksa nama di setiap pilihan. Yang belum cocok otomatis bisa dipilih dari santri kelas yang sama.</p>
+    ${PWI.grup.map((g, gi) => `<div class="card" style="padding:10px 12px;margin-bottom:8px"><div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px">${_pwE(g.baris)}${g.batas ? " · hanya " + _pwkJenjang[g.batas[0]] : ""}</div>
+      ${g.anak.map((a, ai) => { const daftar = a.calon.length ? a.calon.concat(opsiSemua(a, g).filter((x) => !a.calon.includes(x))) : opsiSemua(a, g); return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px"><span style="flex:0 0 130px;font-size:13px"><b>${_pwE(a.panggil)}</b> · kelas ${a.kls}</span>
+        <select class="input" style="flex:1;min-width:200px;${a.pilih ? "" : "border-color:#f59e0b"}" onchange="PWI.grup[${gi}].anak[${ai}].pilih=this.value;pwiGambar()"><option value="">${a.calon.length ? "Pilih santri" : "Tidak ditemukan otomatis, pilih manual"}</option>${daftar.map((x) => `<option value="${x.r}:${x.id}" ${a.pilih === x.r + ":" + x.id ? "selected" : ""}>${_pwE(x.nama)} · ${_pwE(x.kelas)} · ${_pwkJenjang[x.r]}${a.calon.includes(x) ? "" : " (manual)"}</option>`).join("")}</select>
+        ${a.pilih && sudah.has(a.pilih) ? '<small style="color:#d97706">Sudah ada di keluarga lain</small>' : ""}</div>`; }).join("")}</div>`).join("")}
+    ${PWI.grup.length ? `<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button class="btn btn-accent" onclick="pwiSimpan()" ${lengkap ? "" : "disabled"}>💾 Simpan ${lengkap} Keluarga Lengkap</button></div>` : ""}`;
+}
+async function pwiSimpan() {
+  const siap = PWI.grup.filter((g) => g.anak.every((a) => a.pilih)), santri = PWK.d.santri || [];
+  if (!(await konfirmasiTema(`${siap.length} keluarga akan disimpan. Keluarga yang masih ada anak belum dipilih dilewati. Nomor WA orang tua bisa diisi nanti lewat tombol Ubah.`, { judul: "Simpan Data Keluarga", ikon: "👨‍👩‍👧‍👦", teksYa: "Ya, Simpan" }))) return pwkImpor(), pwiGambar();
+  let ok = 0, gagal = [];
+  for (const g of siap) {
+    const anak = g.anak.map((a) => { const [r, id] = a.pilih.split(":"); return { r, id }; });
+    const nm = anak.map((a) => { const x = santri.find((y) => y.r === a.r && y.id === a.id); return x ? x.nama.split(" ").find((w) => !/^(muhammad|muh|moh|ahmad|nur|siti)$/i.test(w)) || x.nama.split(" ")[0] : ""; });
+    try { await _pwkApi({ aksi: "simpanKeluarga", nama: "Keluarga " + nm.join(" & "), wa: "", anak }); ok++; } catch (e) { gagal.push(g.baris + ": " + e.message); }
+  }
+  closeModal(); toast(`${ok} keluarga tersimpan${gagal.length ? ", " + gagal.length + " gagal" : ""}`, gagal.length ? "err" : "ok"); PWI.teks = ""; pwlKeluarga();
+}

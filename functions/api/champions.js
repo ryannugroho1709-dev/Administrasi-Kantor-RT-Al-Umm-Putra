@@ -27,8 +27,8 @@ export async function onRequestGet({ request }) {
       const l = lid(u.searchParams.get("l")); if (!l) return json({ ok: false, galat: "Lomba tidak dikenal" }, 400);
       // dibaca tiap detik oleh banyak HP: simpan sebentar (1 detik) di server tepi Cloudflare supaya database tidak terbebani
       const cache = typeof caches !== "undefined" ? caches.default : null, kunci = new Request(u.origin + "/api/champions?b=live&l=" + l);
-      if (cache) { const ada = await cache.match(kunci); if (ada) return ada; }
-      const res = new Response(JSON.stringify(await dataLive(l)), { headers: { "Content-Type": "application/json;charset=utf-8", "Cache-Control": "public, max-age=1" } });
+      if (cache) { const ada = await cache.match(kunci).catch(() => null); if (ada && Date.now() - +(ada.headers.get("x-waktu") || 0) < 1000) return ada; }
+      const res = new Response(JSON.stringify(await dataLive(l)), { headers: { "Content-Type": "application/json;charset=utf-8", "Cache-Control": "public, max-age=1", "x-waktu": String(Date.now()) } });
       if (cache) await cache.put(kunci, res.clone()).catch(() => {});
       return res;
     }

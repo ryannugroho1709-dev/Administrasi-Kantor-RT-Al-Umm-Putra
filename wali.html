@@ -399,6 +399,7 @@ body{background:radial-gradient(1000px 520px at 0% -10%,#c9f2df 0,transparent 60
 .kabar-ok{background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1px solid #6ee7b7;color:#065f46;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.5;margin:0 0 12px;animation:naik .35s both}.kabar-ok b{display:block;font-size:13.5px}
 .galat b{font-size:13.5px}
 .salam-wali{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 40%,rgba(4,120,87,.6),rgba(2,20,16,.82));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:salamMasuk .45s ease both;cursor:pointer}
+.salam-senyap{margin-top:14px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;border-radius:99px;padding:7px 14px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .salam-wali.pergi{animation:salamPergi .6s ease forwards}
 .salam-wali .salam-kartu{text-align:center;color:#fff;max-width:340px;animation:salamKartu .7s cubic-bezier(.2,.9,.3,1.25) both}
 .salam-wali .av{width:76px;height:76px;font-size:26px;border-radius:26px;margin:0 auto;box-shadow:0 0 0 3px rgba(214,183,121,.85),inset 0 2px 1px rgba(255,255,255,.55),0 18px 40px -10px rgba(0,0,0,.6)}
@@ -417,6 +418,7 @@ body{background:radial-gradient(1000px 520px at 0% -10%,#c9f2df 0,transparent 60
 </div>
 <div class="bawah"><nav id="nav"></nav></div>
 <div id="lapis"></div>
+<script src="src/salam-suara.js?v=1"></script>
 <script>
 const PRM = new URLSearchParams(location.search);
 const NAMA_RUANG = { A: "Paket A", Pa: "Paket B & C Putra", Pi: "Paket B & C Putri" };
@@ -541,7 +543,9 @@ function salamWali(paksa) {
   const jam = +new Date(Date.now() + 8 * 3600e3).toISOString().slice(11, 13), waktu = jam < 11 ? "Selamat Pagi" : jam < 15 ? "Selamat Siang" : jam < 18 ? "Selamat Sore" : "Selamat Malam";
   const el = document.createElement("div"); el.className = "salam-wali"; el.setAttribute("role", "status");
   el.innerHTML = `<div class="salam-kartu"><span class="av">${inisial(W.anak.nama)}</span><small>${waktu}</small><b class="salam-arab">السَّلَامُ عَلَيْكُمْ</b><h3>Assalamu'alaikum, Bapak/Ibu</h3><p>Wali dari ananda <b>${e(W.anak.nama)}</b>${W.anak.kelas ? " · " + e(W.anak.kelas) : ""}<br>Selamat datang di Portal Wali Santri. Jazakumullahu khairan atas perhatiannya.</p></div>`;
-  el.onclick = () => el.remove(); document.body.appendChild(el); setTimeout(() => el.classList.add("pergi"), 2800); setTimeout(() => el.remove(), 3400);
+  el.querySelector(".salam-kartu").insertAdjacentHTML("beforeend", `${typeof putarSalam === "function" ? `<button class="salam-senyap" onclick="event.stopPropagation();SALAM_SUARA.atur(!SALAM_SUARA.senyap());this.textContent=SALAM_SUARA.senyap()?'Nyalakan Suara Salam':'Matikan Suara Salam'">${SALAM_SUARA.senyap() ? "Nyalakan Suara Salam" : "Matikan Suara Salam"}</button>` : ""}`);
+  el.onclick = () => el.remove(); document.body.appendChild(el); setTimeout(() => el.classList.add("pergi"), 4600); setTimeout(() => el.remove(), 5200);
+  if (typeof putarSalam === "function") putarSalam(`Assalamualaikum, Bapak dan Ibu, wali dari ananda ${namaUcap(W.anak.nama)}. ${waktu}, selamat datang di Portal Wali Santri Al Umm.`);
 }
 function keTab(k) { W.tab = k; gambar(); scrollTo(0, 0); }
 function keluar() { if (W.anak) hapusAkunWali(W.anak.id); localStorage.removeItem("wali_w"); W.w = ""; W.anak = null; W.hadir = {}; W.nilai = undefined; W.portal = {}; W.ks = undefined; const lain = akunWali()[0]; if (lain) pakaiAnak(lain); tutupLembar(); gambar(); }

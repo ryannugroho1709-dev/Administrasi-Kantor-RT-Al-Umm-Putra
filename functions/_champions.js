@@ -146,9 +146,10 @@ export async function panggung(q) {
     const urut = urutSkor(live, live.aktif || []), lolos = urut.slice(0, n), gugur = urut.slice(n);
     baru = { fase: "gugur", aktif: lolos, gugur, gugurBabak: gugur };
   } else if (q.langkah === "juara") {
-    const urut = urutSkor(live, live.aktif || []);
+    // juara dari babak terakhir; bila pesertanya kurang dari 3, lanjut dari yang gugur terakhir (sudah berurutan nilai)
+    const urut = urutSkor(live, live.aktif || []).concat((live.gugurBabak || []).filter((p) => !(live.aktif || []).includes(p)));
     baru = { fase: "juara", podium: urut.slice(0, 3) };
-    const hasil = await kv("champ:hasil"); await kvG("champ:hasil", { [lid]: { ...(hasil[lid] || {}), judul: l.judul, kat: l.kat, podium: urut.slice(0, 3).map((pid) => ({ pid, nama: (live.nama || {})[pid] || null, skor: (live.skor || {})[pid] || 0 })), t: Date.now() } });
+    const hasil = await kv("champ:hasil"); await kvG("champ:hasil", { [lid]: { ...(hasil[lid] || {}), judul: l.judul, kat: l.kat, podium: urut.slice(0, 3).map((pid) => ({ pid, nama: (live.nama || {})[pid] || null, skor: ((live.total || {})[pid] || 0) + ((live.skor || {})[pid] || 0) })), t: Date.now() } });
     await kvG("champ:lomba", { [lid]: { ...l, status: "selesai" } });
   } else return { ok: false, galat: "Langkah tidak dikenal" };
   await kvG("champ:live:" + lid, { ...baru, ver });

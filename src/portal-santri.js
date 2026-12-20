@@ -115,7 +115,9 @@ function salamMasuk() {
   const jam = +new Date(Date.now() + 8 * 3600e3).toISOString().slice(11, 13), waktu = jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam";
   const el = document.createElement("div"); el.className = "salam-masuk"; el.setAttribute("role", "status");
   el.innerHTML = `<div class="salam-kartu"><span class="salam-av">${avatarSVG(P.akun.av, P.akun.id, 76)}</span><small>${waktu}</small><b class="salam-arab">السَّلَامُ عَلَيْكُمْ</b><h3>Assalamu'alaikum, ${escP(namaPanggil(P.akun.nama))}!</h3><p>${escP(P.akun.nama)}${P.akun.kelas ? " · " + escP(P.akun.kelas) : ""}<br>Semangat murojaah hari ini, semoga Allah mudahkan.</p></div>`;
-  el.onclick = () => el.remove(); document.body.appendChild(el); setTimeout(() => el.classList.add("pergi"), 2600); setTimeout(() => el.remove(), 3200);
+  el.querySelector(".salam-kartu").insertAdjacentHTML("beforeend", `${typeof putarSalam === "function" ? `<button class="salam-senyap" onclick="event.stopPropagation();SALAM_SUARA.atur(!SALAM_SUARA.senyap());this.textContent=SALAM_SUARA.senyap()?'Nyalakan Suara Salam':'Matikan Suara Salam'">${SALAM_SUARA.senyap() ? "Nyalakan Suara Salam" : "Matikan Suara Salam"}</button>` : ""}`);
+  el.onclick = () => el.remove(); document.body.appendChild(el); setTimeout(() => el.classList.add("pergi"), 4200); setTimeout(() => el.remove(), 4800);
+  if (typeof putarSalam === "function") putarSalam(`Assalamualaikum, ${namaUcap(P.akun.nama)}. ${waktu}, selamat datang di Portal Santri Al Umm.`);
 }
 function layarAkun(akun) {
   kerangkaMasuk("Selamat datang kembali", "MASUK", `<div class="daftar-nama urut">${akun.map((a, i) => `<button class="baris-nama kaca pegas" onclick="pilihAkun(${i})"><span style="width:48px;height:48px;border-radius:16px;overflow:hidden;flex:0 0 48px">${avatarSVG(a.av, a.id, 48)}</span><span style="flex:1"><b>${escP(a.nama)}</b><small>${escP(a.kelas || "")}${a.cred ? " · Sidik Jari Aktif" : ""}</small></span>${svgP(a.cred ? D.jari : D.kunci, 22)}</button>`).join("")}</div>

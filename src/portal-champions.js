@@ -4,6 +4,7 @@
 // ============================================================
 const NAMA_SAS_P = { "A:A": "Paket A", "Pa:B": "Paket B Putra", "Pi:B": "Paket B Putri", "Pa:C": "Paket C Putra", "Pi:C": "Paket C Putri" };
 function tglChamp(t) { if (!t) return "-"; const d = new Date(t.length > 10 ? t : t + "T00:00"), B = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]; return `${d.getDate()} ${B[d.getMonth()]} ${d.getFullYear()}` + (t.length > 10 ? `, pukul ${t.slice(11, 16)}` : ""); }
+function rentangDaftar(a, b, f) { return a && b ? `${f(a)} sampai ${f(b)}` : b ? `Sampai ${f(b)}` : a ? `Mulai ${f(a)}` : "Sampai lomba dimulai"; }
 async function muatChampions() {
   try { const d = await api("champ"); P.champ = d.lomba || []; } catch (e) { P.champ = []; }
   const el = $p("champ-slot"); if (el) el.innerHTML = htmlChampSlot();
@@ -21,7 +22,7 @@ async function bukaChampions(lid) {
     : `<div class="kartu kaca" style="text-align:center;padding:26px"><div style="font-size:44px">🏆</div><b style="display:block;margin:6px 0;color:var(--tx)">Belum Ada Lomba</b><p style="margin:0;font-size:13px;color:#5a5474;line-height:1.6">Bila Al Umm Champions membuka pendaftaran untuk jenjang dan kelasmu, pemberitahuannya muncul di beranda.</p></div>`;
 }
 function htmlLombaP(x) {
-  const info = [["Lomba", escP(x.katTeks)], ["Peserta", escP(x.sasaran.map((s) => NAMA_SAS_P[s]).join(", "))], ["Pendaftaran", `${tglChamp(x.regMulai)} sampai ${tglChamp(x.regSelesai)}`], ["Waktu Lomba", tglChamp(x.mulai)]].concat(x.tempat ? [["Tempat", escP(x.tempat)]] : []).concat([["Babak", x.babak.map((b) => escP(b.nama)).join(", ")]]);
+  const info = [["Lomba", escP(x.katTeks)], ["Peserta", escP(x.sasaran.map((s) => NAMA_SAS_P[s]).join(", "))], ["Pendaftaran", rentangDaftar(x.regMulai, x.regSelesai, tglChamp)], ["Waktu Lomba", tglChamp(x.mulai)]].concat(x.tempat ? [["Tempat", escP(x.tempat)]] : []).concat([["Babak", x.babak.map((b) => escP(b.nama)).join(", ")]]);
   return `<div class="kartu kaca masuk"><span class="champ-pil">${x.terdaftar ? "Terdaftar" : x.bisaDaftar ? "Pendaftaran Dibuka" : "Pendaftaran Ditutup"}</span><p style="margin:8px 0 10px;font-size:18px;font-weight:800;color:var(--tx);line-height:1.35">${escP(x.judul)}</p>
     <div class="champ-info">${info.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div>
     ${x.terdaftar ? `<div class="champ-kode"><small>KODE MASUK LOMBA</small><b>${escP(x.kode)}</b><span>Dipakai bila masuk dari HP atau tablet lain</span></div>
