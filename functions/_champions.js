@@ -1,0 +1,179 @@
+// ============================================================
+//  AL UMM CHAMPIONS — lomba bersama Tahfizh & Bahasa Arab (antar jenjang, boleh sekolah lain)
+//  Semua simpanan di kuliah_pengaturan ruang "Pa" (pusat), selalu digabung lewat kv_gabung:
+//    "champ:lomba"            { <lid>: { judul, kat, sasaran:["Pa:B","Pi:B",…], luar, kodeLuar, regMulai, regSelesai, mulai, tempat, aturan, juz:[a,b], babak:[{nama,n,waktu,lolos}], status, t } }
+//    "champ:peserta:<lid>"    { <pid>: { nama, asal, kelas, r, sid, kode, t } }          kode = 6 angka untuk masuk dari HP lain
+//    "champ:soal:<lid>"       { "<b>-<k>": { jenis, tanya, teks, opsi:[…], benar, audio, info } }   (hanya MC/guru)
+//    "champ:jwb:<lid>:<b>-<k>" { <pid>: { o, ms } }                                       jawaban (ditulis server)
+//    "champ:live:<lid>"       { fase, b, k, q, t0, dur, kunci, stat, skor, wkt, aktif, gugur, nama, podium, ver }
+//  Fase panggung: lobi → babak → soal → jawaban → klasemen → gugur → … → juara.  Nilai dihitung di server.
+// ============================================================
+import { kvAmbil, kvGabung, kodeWali } from "./_wali.js";
+
+export const RUANG_PUSAT = "Pa";
+export const SASARAN = { "A:A": "Paket A", "Pa:B": "Paket B Putra", "Pi:B": "Paket B Putri", "Pa:C": "Paket C Putra", "Pi:C": "Paket C Putri" };
+export const KATEGORI = { tahfizh: "Tahfizh Al-Qur'an", arab: "Bahasa Arab" };
+const kv = (k) => kvAmbil(k, RUANG_PUSAT);
+const kvG = (k, isi) => kvGabung(k, isi, RUANG_PUSAT);
+export const tingkatKelas = (r, kelas) => { if (r === "A") return "A"; const n = parseInt(String(kelas || "").replace(/\D/g, ""), 10) || 0; return n >= 10 ? "C" : n >= 7 ? "B" : n >= 1 && n <= 6 ? "A" : ""; };
+export const sasaranTeks = (l) => (l.sasaran || []).map((x) => SASARAN[x] || x).join(", ") + (l.luar ? " · terbuka untuk sekolah lain" : "");
+export const tiketBuat = async (env, lid, pid) => `${lid}.${pid}.${await kodeWali(env, "champ:" + lid + ":" + pid)}`;
+export async function tiketBaca(env, t) {
+  const [lid, pid, sig] = String(t || "").split(".");
+  if (!lid || !pid || !sig) return null;
+  return sig === (await kodeWali(env, "champ:" + lid + ":" + pid)) ? { lid, pid } : null;
+}
+const bersih = (s, n = 80) => String(s || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
+const kode6 = () => String(100000 + Math.floor(Math.random() * 900000));
+// tampilan umum lomba (tanpa kode sekolah lain)
+export const lombaUmum = (lid, l, n) => ({ lid, judul: l.judul, kat: l.kat, katTeks: KATEGORI[l.kat] || l.kat, sasaran: l.sasaran || [], sasaranTeks: sasaranTeks(l), luar: !!l.luar, regMulai: l.regMulai || "", regSelesai: l.regSelesai || "", mulai: l.mulai || "", tempat: l.tempat || "", aturan: l.aturan || "", juz: l.juz || null, babak: (l.babak || []).map((b) => ({ nama: b.nama, n: b.n, waktu: b.waktu, lolos: b.lolos })), status: l.status || "draf", peserta: n });
+const regBuka = (l, hari) => l.status === "buka" && (!l.regMulai || hari >= l.regMulai) && (!l.regSelesai || hari <= l.regSelesai);
+
+// ── Portal Santri: lomba yang sesuai jenjang & kelas santri (notifikasi di beranda) ──
+export async function lombaUntukSantri(env, ses, santri, hari) {
+  const semua = await kv("champ:lomba"), tk = ses.r + ":" + tingkatKelas(ses.r, santri.kelas), hasil = [];
+  for (const [lid, l] of Object.entries(semua)) {
+    if (!l || l.hapus || !(l.sasaran || []).includes(tk) || !["buka", "tutup", "berlangsung"].includes(l.status)) continue;
+    const p = await kv("champ:peserta:" + lid), pid = Object.keys(p).find((k) => p[k] && p[k].sid === ses.id && p[k].r === ses.r);
+    if (!pid && !regBuka(l, hari)) continue;
+    hasil.push({ ...lombaUmum(lid, l, Object.values(p).filter(Boolean).length), terdaftar: !!pid, bisaDaftar: !pid && regBuka(l, hari), tiket: pid ? await tiketBuat(env, lid, pid) : null, kode: pid ? p[pid].kode : null });
+  }
+  return hasil;
+}
+export async function daftarSantri(env, ses, santri, lid, hari) {
+  const l = (await kv("champ:lomba"))[lid];
+  if (!l || l.hapus) return { ok: false, galat: "Lomba tidak ditemukan" };
+  if (!(l.sasaran || []).includes(ses.r + ":" + tingkatKelas(ses.r, santri.kelas))) return { ok: false, galat: "Lomba ini bukan untuk jenjang/kelasmu" };
+  const p = await kv("champ:peserta:" + lid), ada = Object.keys(p).find((k) => p[k] && p[k].sid === ses.id && p[k].r === ses.r);
+  if (ada) return { ok: true, tiket: await tiketBuat(env, lid, ada), kode: p[ada].kode, sudah: true };
+  if (!regBuka(l, hari)) return { ok: false, galat: "Pendaftaran sudah ditutup" };
+  if (ses.uji) return { ok: false, galat: "Akun uji coba tidak bisa mendaftar lomba" };
+  const pid = "s" + ses.r + ses.id.replace(/[^a-zA-Z0-9]/g, "").slice(-10), kode = kode6();
+  await kvG("champ:peserta:" + lid, { [pid]: { nama: bersih(santri.nama), asal: "PKBM Al Umm Barabai", kelas: bersih(santri.kelas, 30), r: ses.r, sid: ses.id, kode, t: Date.now() } });
+  return { ok: true, tiket: await tiketBuat(env, lid, pid), kode };
+}
+
+// ── sekolah lain: daftar dengan kode lomba dari panitia ──
+export async function daftarLuar(env, q, hari) {
+  const l = (await kv("champ:lomba"))[q.l];
+  if (!l || l.hapus || !l.luar) return { ok: false, galat: "Lomba tidak ditemukan atau tidak terbuka untuk sekolah lain" };
+  if (String(q.kodeLomba || "").trim().toUpperCase() !== String(l.kodeLuar || "").toUpperCase()) return { ok: false, galat: "Kode lomba salah. Minta kode ke panitia." };
+  if (!regBuka(l, hari)) return { ok: false, galat: "Pendaftaran sudah ditutup" };
+  const nama = bersih(q.nama, 60), asal = bersih(q.asal, 80), kelas = bersih(q.kelas, 30), tk = String(q.tingkat || ""), jk = q.jk === "P" ? "Pi" : "Pa";
+  if (nama.length < 3 || asal.length < 3) return { ok: false, galat: "Isi nama lengkap dan asal sekolah" };
+  const sas = tk === "A" ? "A:A" : jk + ":" + tk;
+  if (!(l.sasaran || []).includes(sas)) return { ok: false, galat: "Jenjang yang dipilih tidak termasuk peserta lomba ini" };
+  const p = await kv("champ:peserta:" + q.l);
+  if (Object.values(p).filter(Boolean).length >= 400) return { ok: false, galat: "Kuota peserta penuh" };
+  if (Object.values(p).some((x) => x && x.nama.toLowerCase() === nama.toLowerCase() && x.asal.toLowerCase() === asal.toLowerCase())) return { ok: false, galat: "Nama ini sudah terdaftar dari sekolah yang sama. Masuk dengan kode 6 angka yang diberikan saat mendaftar." };
+  const pid = "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kode = kode6();
+  await kvG("champ:peserta:" + q.l, { [pid]: { nama, asal, kelas, r: tk === "A" ? "A" : jk, sid: null, kode, t: Date.now() } });
+  return { ok: true, tiket: await tiketBuat(env, q.l, pid), kode, nama };
+}
+export async function masukKode(env, q) {
+  const kode = String(q.kode || "").replace(/\D/g, "");
+  if (kode.length !== 6) return { ok: false, galat: "Kode harus 6 angka" };
+  const p = await kv("champ:peserta:" + q.l), pid = Object.keys(p).find((k) => p[k] && p[k].kode === kode);
+  if (!pid) return { ok: false, galat: "Kode tidak ditemukan untuk lomba ini" };
+  return { ok: true, tiket: await tiketBuat(env, q.l, pid), nama: p[pid].nama };
+}
+
+// ── peserta menjawab: server mencatat waktu & menolak jawaban terlambat/ganda ──
+export async function jawab(env, q) {
+  const t = await tiketBaca(env, q.tiket); if (!t) return { ok: false, galat: "Tiket tidak sah. Masuk ulang dengan kode.", keluar: true };
+  const live = await kv("champ:live:" + t.lid), now = Date.now();
+  if (live.fase !== "soal" || +q.b !== live.b || +q.k !== live.k) return { ok: false, galat: "Soal sudah ditutup" };
+  if (!(live.aktif || []).includes(t.pid)) return { ok: false, galat: "Kamu sedang menonton (sudah gugur)" };
+  const ms = now - live.t0; if (ms < 0) return { ok: false, galat: "Soal belum dimulai" };
+  if (ms > live.dur * 1000 + 1500) return { ok: false, galat: "Waktu habis" };
+  const o = Math.round(+q.o); if (!(o >= 0 && o < 6)) return { ok: false, galat: "Pilihan tidak sah" };
+  const kunci = `champ:jwb:${t.lid}:${live.b}-${live.k}`, ada = await kv(kunci);
+  if (ada[t.pid]) return { ok: true, sudah: true };
+  await kvG(kunci, { [t.pid]: { o, ms: Math.min(ms, live.dur * 1000) } });
+  return { ok: true };
+}
+export async function hadir(env, q) {
+  const t = await tiketBaca(env, q.tiket); if (!t) return { ok: false, galat: "Tiket tidak sah", keluar: true };
+  const p = (await kv("champ:peserta:" + t.lid))[t.pid]; if (!p) return { ok: false, galat: "Kamu tidak terdaftar di lomba ini", keluar: true };
+  await kvG("champ:hadir:" + t.lid, { [t.pid]: { t: Date.now(), n: p.nama } });
+  return { ok: true, pid: t.pid, nama: p.nama, asal: p.asal, kelas: p.kelas };
+}
+
+// ── data untuk layar & HP (dibaca tiap detik, di-cache 1 detik di server tepi) ──
+export async function dataLive(lid) {
+  const [live, l] = await Promise.all([kv("champ:live:" + lid), kv("champ:lomba").then((x) => x[lid])]);
+  if (!l || l.hapus) return { ok: false, galat: "Lomba tidak ditemukan" };
+  const out = { ok: true, now: Date.now(), lomba: lombaUmum(lid, l, null), live: { ...live } };
+  if (live.fase === "soal") { const j = await kv(`champ:jwb:${lid}:${live.b}-${live.k}`); out.live.nJawab = Object.keys(j).length; }
+  if (live.fase === "lobi" || !live.fase) { const h = Object.values(await kv("champ:hadir:" + lid)).filter((x) => x && Date.now() - x.t < 3 * 60e3).sort((a, b) => a.t - b.t); out.live.nHadir = h.length; out.live.hadirNama = h.slice(-40).map((x) => x.n); }
+  return out;
+}
+
+// ── panggung (MC/guru) ──
+const urutSkor = (live, daftar) => daftar.slice().sort((a, b) => ((live.skor || {})[b] || 0) - ((live.skor || {})[a] || 0) || ((live.wkt || {})[a] || 0) - ((live.wkt || {})[b] || 0));
+export async function panggung(q) {
+  const lid = q.l, l = (await kv("champ:lomba"))[lid]; if (!l) return { ok: false, galat: "Lomba tidak ditemukan" };
+  const live = await kv("champ:live:" + lid), ver = (live.ver || 0) + 1, bab = l.babak || [];
+  let baru = null;
+  if (q.langkah === "lobi") {
+    const p = await kv("champ:peserta:" + lid), pids = Object.keys(p).filter((k) => p[k]);
+    if (!pids.length) return { ok: false, galat: "Belum ada peserta terdaftar" };
+    baru = { fase: "lobi", b: 0, k: -1, q: null, kunci: null, stat: null, akhir: null, skor: {}, wkt: {}, total: {}, aktif: pids, gugur: [], podium: null, nama: Object.fromEntries(pids.map((k) => [k, [p[k].nama, p[k].asal === "PKBM Al Umm Barabai" ? p[k].kelas : p[k].asal]])), t0: 0, dur: 0 };
+  } else if (q.langkah === "babak") {
+    const b = Math.round(+q.b); if (!bab[b]) return { ok: false, galat: "Babak tidak ada" };
+    // nilai babak sebelumnya disimpan ke total, skor babak baru mulai dari nol
+    const total = { ...(live.total || {}) }; Object.entries(live.skor || {}).forEach(([k, v]) => { total[k] = (total[k] || 0) + v; });
+    baru = { fase: "babak", b, k: -1, q: null, kunci: null, stat: null, akhir: null, skor: {}, wkt: {}, total };
+  } else if (q.langkah === "soal") {
+    if (!["babak", "jawaban", "klasemen"].includes(live.fase)) return { ok: false, galat: "Mulai babak dulu sebelum menampilkan soal" };
+    const b = live.b, k = Math.round(+q.k), s = (await kv("champ:soal:" + lid))[b + "-" + k];
+    if (!s) return { ok: false, galat: "Soal belum disiapkan. Tekan Siapkan Soal dulu." };
+    const dur = Math.max(5, Math.min(120, +(bab[b] || {}).waktu || 20));
+    baru = { fase: "soal", k, q: { jenis: s.jenis, tanya: s.tanya, teks: s.teks || "", opsi: s.opsi, audio: s.audio || null, info: s.infoUmum || "", gambar: s.gambar || "" }, kunci: null, stat: null, akhir: null, t0: Date.now() + 2500, dur };
+  } else if (q.langkah === "nilai") {
+    if (live.fase !== "soal") return { ok: false, galat: "Tidak ada soal yang sedang berjalan" };
+    const s = (await kv("champ:soal:" + lid))[live.b + "-" + live.k], j = await kv(`champ:jwb:${lid}:${live.b}-${live.k}`);
+    const skor = { ...(live.skor || {}) }, wkt = { ...(live.wkt || {}) }, akhir = {}, stat = s.opsi.map(() => 0), durMs = live.dur * 1000;
+    Object.entries(j).forEach(([pid, x]) => {
+      if (!(live.aktif || []).includes(pid)) return; stat[x.o] = (stat[x.o] || 0) + 1;
+      if (x.o === s.benar) { const p = 100 + Math.round(50 * Math.max(0, 1 - x.ms / durMs)); skor[pid] = (skor[pid] || 0) + p; wkt[pid] = (wkt[pid] || 0) + x.ms; akhir[pid] = p; } else akhir[pid] = 0;
+    });
+    baru = { fase: "jawaban", kunci: s.benar, stat, akhir, skor, wkt, ref: s.info || "" };
+  } else if (q.langkah === "klasemen") {
+    baru = { fase: "klasemen" };
+  } else if (q.langkah === "gugur") {
+    const n = Math.max(1, Math.round(+((bab[live.b] || {}).lolos) || 0)) || (live.aktif || []).length;
+    const urut = urutSkor(live, live.aktif || []), lolos = urut.slice(0, n), gugur = urut.slice(n);
+    baru = { fase: "gugur", aktif: lolos, gugur, gugurBabak: gugur };
+  } else if (q.langkah === "juara") {
+    const urut = urutSkor(live, live.aktif || []);
+    baru = { fase: "juara", podium: urut.slice(0, 3) };
+    const hasil = await kv("champ:hasil"); await kvG("champ:hasil", { [lid]: { ...(hasil[lid] || {}), judul: l.judul, kat: l.kat, podium: urut.slice(0, 3).map((pid) => ({ pid, nama: (live.nama || {})[pid] || null, skor: (live.skor || {})[pid] || 0 })), t: Date.now() } });
+    await kvG("champ:lomba", { [lid]: { ...l, status: "selesai" } });
+  } else return { ok: false, galat: "Langkah tidak dikenal" };
+  await kvG("champ:live:" + lid, { ...baru, ver });
+  if (q.langkah === "lobi" && l.status !== "berlangsung") await kvG("champ:lomba", { [lid]: { ...l, status: "berlangsung" } });
+  return { ok: true, live: { ...live, ...baru, ver } };
+}
+
+export async function simpanLomba(q) {
+  const lid = /^[a-z0-9]{4,16}$/.test(q.lid || "") ? q.lid : "c" + Date.now().toString(36);
+  const lama = (await kv("champ:lomba"))[lid] || {}, x = q.lomba || {};
+  const sasaran = (Array.isArray(x.sasaran) ? x.sasaran : []).filter((s) => SASARAN[s]);
+  if (bersih(x.judul).length < 3) return { ok: false, galat: "Isi judul lomba" };
+  if (!KATEGORI[x.kat]) return { ok: false, galat: "Pilih kategori" };
+  if (!sasaran.length) return { ok: false, galat: "Pilih minimal satu jenjang peserta" };
+  const babak = (Array.isArray(x.babak) ? x.babak : []).slice(0, 6).map((b) => ({ nama: bersih(b.nama, 40) || "Babak", n: Math.max(1, Math.min(30, Math.round(+b.n) || 10)), waktu: Math.max(5, Math.min(120, Math.round(+b.waktu) || 20)), lolos: Math.max(0, Math.min(400, Math.round(+b.lolos) || 0)) }));
+  if (!babak.length) return { ok: false, galat: "Tambahkan minimal satu babak" };
+  const juz = Array.isArray(x.juz) ? [Math.max(1, Math.min(30, +x.juz[0] || 30)), Math.max(1, Math.min(30, +x.juz[1] || 30))].sort((a, b) => a - b) : [30, 30];
+  const status = ["draf", "buka", "tutup", "berlangsung", "selesai"].includes(x.status) ? x.status : lama.status || "draf";
+  const isi = { ...lama, judul: bersih(x.judul, 80), kat: x.kat, sasaran, luar: !!x.luar, kodeLuar: lama.kodeLuar || Math.random().toString(36).slice(2, 8).toUpperCase(), regMulai: /^\d{4}-\d{2}-\d{2}$/.test(x.regMulai || "") ? x.regMulai : "", regSelesai: /^\d{4}-\d{2}-\d{2}$/.test(x.regSelesai || "") ? x.regSelesai : "", mulai: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(x.mulai || "") ? x.mulai : "", tempat: bersih(x.tempat, 80), aturan: String(x.aturan || "").slice(0, 3000), juz, babak, status, t: Date.now() };
+  await kvG("champ:lomba", { [lid]: isi });
+  return { ok: true, lid, lomba: isi };
+}
+export async function dataAdmin(lid) {
+  const semua = await kv("champ:lomba"), out = { ok: true, lomba: Object.fromEntries(Object.entries(semua).filter(([, l]) => l && !l.hapus)) };
+  if (lid && semua[lid]) { const [p, s, live, h] = await Promise.all([kv("champ:peserta:" + lid), kv("champ:soal:" + lid), kv("champ:live:" + lid), kv("champ:hadir:" + lid)]); Object.assign(out, { peserta: p, soal: s, live, hadir: h, now: Date.now() }); }
+  return out;
+}
+export { kv as kvPusat, kvG as kvGPusat };

@@ -75,6 +75,7 @@ window.I18N = {
     menuPpdb: "PPDB & Belanja",
     menuSurveiWali: "Portal Wali Santri",
     menuPortalSantri: "Portal Santri",
+    menuChampions: "Al Umm Champions",
     menuKuliah: "Kuliah",
     menuPengaturan: "Pengaturan",
     pengaturanKeterangan: "Atur titik lokasi sekolah & radius yang diizinkan untuk absen masuk/pulang.",

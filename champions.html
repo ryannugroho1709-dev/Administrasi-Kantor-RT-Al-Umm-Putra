@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Al Umm Champions · PKBM Al Umm Barabai</title>
+<meta name="theme-color" content="#0f172a">
+<link rel="icon" href="icons/favicon-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Amiri+Quran&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--emas:#fbbf24;--emas2:#d97706;--navy:#0f172a;--biru:#1e3a8a;--teks:#f8fafc;--redup:#cbd5e1;--hijau:#10b981;--merah:#ef4444}
+html,body{min-height:100%}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--teks);background:radial-gradient(120% 70% at 85% -10%,rgba(251,191,36,.22),transparent 55%),radial-gradient(90% 60% at 0% 110%,rgba(59,130,246,.25),transparent 60%),linear-gradient(160deg,#020617,#0f172a 45%,#1e1b4b);background-attachment:fixed;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
+.wadah{max-width:560px;margin:0 auto;padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
+.logo{display:flex;align-items:center;gap:10px;margin-bottom:16px}.logo img{width:40px;height:40px;border-radius:12px;background:#fff;padding:3px}
+.logo b{display:block;font-size:15px;letter-spacing:.02em}.logo small{color:var(--emas);font-size:11px;font-weight:800;letter-spacing:.16em}
+.kartu{position:relative;border-radius:22px;padding:18px;margin-bottom:14px;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.14);box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 18px 40px -18px rgba(0,0,0,.7),0 6px 0 -2px rgba(0,0,0,.25);backdrop-filter:blur(10px)}
+.kartu h2{font-size:20px;line-height:1.35;margin-bottom:6px}.kartu p{color:var(--redup);font-size:14px;line-height:1.65}
+.mahkota{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;font-size:32px;margin-bottom:10px;background:linear-gradient(150deg,#fde68a,#f59e0b 60%,#b45309);box-shadow:0 10px 24px -8px rgba(245,158,11,.7),0 -3px 0 rgba(0,0,0,.18) inset,0 3px 0 rgba(255,255,255,.5) inset}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px;color:var(--redup)}
+input,select{width:100%;padding:13px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(15,23,42,.6);color:#fff;font:inherit;font-size:16px}
+input:focus,select:focus{outline:2px solid var(--emas);outline-offset:1px}
+select option{color:#0f172a}
+.tombol{display:block;width:100%;margin-top:14px;padding:15px;border:0;border-radius:16px;font:inherit;font-weight:800;font-size:16px;color:#1c1917;cursor:pointer;background:linear-gradient(180deg,#fde68a,#f59e0b);box-shadow:0 6px 0 #b45309,0 14px 26px -10px rgba(245,158,11,.8);transition:transform .08s}
+.tombol:active{transform:translateY(4px);box-shadow:0 2px 0 #b45309}
+.tombol.kedua{background:linear-gradient(180deg,#e2e8f0,#94a3b8);box-shadow:0 6px 0 #475569}
+.tombol:disabled{opacity:.55}
+.galat{color:#fecaca;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.35);border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:10px;line-height:1.5}
+.info{display:grid;gap:8px;margin-top:10px}.info div{display:flex;gap:10px;font-size:14px;line-height:1.5}.info span{flex:0 0 96px;color:var(--redup)}
+.kode{font-size:44px;font-weight:800;letter-spacing:.2em;text-align:center;color:var(--emas);text-shadow:0 3px 0 #78350f;margin:8px 0}
+.aturan{white-space:pre-line;font-size:13.5px;line-height:1.75;color:var(--redup)}
+.lomba-btn{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.pil{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:800;background:rgba(251,191,36,.18);color:var(--emas);margin-bottom:6px}
+/* bermain */
+.atas{display:flex;align-items:center;gap:10px;margin-bottom:12px}.atas .nama{flex:1;min-width:0}.atas .nama b{display:block;font-size:15px}.atas .nama small{color:var(--redup);font-size:12px}
+.skor{padding:8px 12px;border-radius:14px;background:rgba(251,191,36,.15);color:var(--emas);font-weight:800;text-align:center;line-height:1.2}.skor small{display:block;font-size:10px;letter-spacing:.1em;color:var(--redup)}
+.waktu{height:10px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin:4px 0 14px}.waktu i{display:block;height:100%;background:linear-gradient(90deg,#34d399,#fbbf24,#ef4444);background-size:300% 100%;transition:width .25s linear}
+.tanya{font-size:15px;font-weight:700;color:var(--emas);margin-bottom:6px}
+.ar{font-family:'Amiri Quran','Amiri',serif;font-size:26px;line-height:2.1;direction:rtl;text-align:center;margin:8px 0 4px}
+.gambar{font-size:64px;text-align:center;margin:4px 0}
+.opsi{display:grid;gap:10px;margin-top:10px}
+.op{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:16px;border:0;font:inherit;font-size:15px;font-weight:700;color:#fff;text-align:left;cursor:pointer;line-height:1.5;box-shadow:0 5px 0 rgba(0,0,0,.35);transition:transform .08s}
+.op:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.op .h{flex:0 0 34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.22);font-weight:800}
+.op .t{flex:1;min-width:0}.op .t.ar2{font-family:'Amiri Quran','Amiri',serif;font-size:21px;direction:rtl;text-align:right;font-weight:400;line-height:2}
+.op0{background:linear-gradient(160deg,#ef4444,#b91c1c)}.op1{background:linear-gradient(160deg,#3b82f6,#1d4ed8)}.op2{background:linear-gradient(160deg,#f59e0b,#b45309)}.op3{background:linear-gradient(160deg,#10b981,#047857)}.op4{background:linear-gradient(160deg,#a855f7,#7e22ce)}.op5{background:linear-gradient(160deg,#ec4899,#be185d)}
+.op.pudar{opacity:.35}.op.pilih{outline:4px solid #fff;outline-offset:2px}.op.benar{outline:4px solid #34d399;outline-offset:2px;opacity:1}
+.besar{text-align:center;padding:26px 18px}.besar .ikon{font-size:60px;margin-bottom:8px}.besar h2{font-size:24px}
+.hitung{font-size:96px;font-weight:800;text-align:center;color:var(--emas);text-shadow:0 6px 0 #78350f;animation:denyut 1s infinite}
+@keyframes denyut{0%{transform:scale(1.15)}100%{transform:scale(.9)}}
+.peringkat{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);margin-top:6px;font-size:14px}.peringkat b{flex:0 0 28px;text-align:center}.peringkat span{flex:1;min-width:0}.peringkat em{font-style:normal;font-weight:800;color:var(--emas)}.peringkat.saya{background:rgba(251,191,36,.18);outline:1px solid rgba(251,191,36,.5)}
+/* layar proyektor */
+body.layar .wadah{max-width:none;padding:2.2vw 3vw;min-height:100vh;display:flex;flex-direction:column}
+body.layar .logo img{width:3.4vw;height:3.4vw;min-width:40px;min-height:40px}body.layar .logo b{font-size:clamp(16px,1.5vw,30px)}body.layar .logo small{font-size:clamp(11px,.9vw,18px)}
+.ly-atas{display:flex;align-items:center;gap:2vw;margin-bottom:1.6vw}.ly-atas .logo{margin:0;flex:1}
+.ly-pil{padding:.6vw 1.4vw;border-radius:99px;background:rgba(251,191,36,.16);color:var(--emas);font-weight:800;font-size:clamp(14px,1.3vw,28px)}
+.ly-isi{flex:1;display:flex;flex-direction:column;justify-content:center}
+.ly-judul{font-size:clamp(28px,4vw,84px);font-weight:800;line-height:1.15;text-align:center;background:linear-gradient(180deg,#fff7d6,#fbbf24 60%,#d97706);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .4vw 0 rgba(120,53,15,.7))}
+.ly-sub{text-align:center;color:var(--redup);font-size:clamp(16px,1.6vw,34px);margin-top:1vw;line-height:1.5}
+.ly-tanya{font-size:clamp(20px,2.1vw,44px);font-weight:800;color:var(--emas);text-align:center}
+.ly-ar{font-family:'Amiri Quran','Amiri',serif;font-size:clamp(34px,3.6vw,80px);line-height:2;direction:rtl;text-align:center;margin:1vw 0}
+.ly-gambar{font-size:clamp(70px,9vw,180px);text-align:center}
+.ly-opsi{display:grid;grid-template-columns:1fr 1fr;gap:1.2vw;margin-top:1.4vw}
+.ly-opsi .op{font-size:clamp(16px,1.7vw,36px);padding:1.2vw 1.4vw;cursor:default;border-radius:1.2vw}.ly-opsi .op .h{flex-basis:3vw;height:3vw;min-width:34px;min-height:34px;font-size:clamp(16px,1.6vw,34px)}.ly-opsi .op .t.ar2{font-size:clamp(22px,2.4vw,52px)}
+.ly-opsi .op small{margin-left:auto;padding-left:10px;font-size:.85em;white-space:nowrap}
+.ly-waktu{display:flex;align-items:center;gap:1.4vw;margin-bottom:1vw}.ly-waktu .waktu{flex:1;height:1.1vw;min-height:10px;margin:0}.ly-waktu b{font-size:clamp(24px,3vw,64px);color:var(--emas);min-width:4ch;text-align:right}.ly-waktu span{color:var(--redup);font-size:clamp(14px,1.3vw,28px);white-space:nowrap}
+.ly-klas{display:grid;gap:.7vw;max-width:1400px;margin:0 auto;width:100%}
+.ly-baris{display:grid;grid-template-columns:4vw 1fr auto;align-items:center;gap:1.2vw;padding:.9vw 1.4vw;border-radius:1vw;background:rgba(255,255,255,.07);font-size:clamp(16px,1.7vw,36px);position:relative;overflow:hidden}
+.ly-baris i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,rgba(251,191,36,.28),rgba(251,191,36,.05));z-index:0}.ly-baris>*{position:relative;z-index:1}
+.ly-baris b{text-align:center;color:var(--emas)}.ly-baris span small{display:block;font-size:.6em;color:var(--redup)}.ly-baris em{font-style:normal;font-weight:800}
+.ly-nama{display:flex;flex-wrap:wrap;gap:.8vw;justify-content:center;margin-top:2vw}.ly-nama span{padding:.5vw 1.2vw;border-radius:99px;background:rgba(255,255,255,.1);font-size:clamp(14px,1.3vw,28px);animation:muncul .5s}
+@keyframes muncul{from{transform:scale(.6);opacity:0}}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:2vw;margin-top:2vw}
+.podium div{width:22vw;max-width:360px;text-align:center}.podium .tiang{border-radius:1.2vw 1.2vw 0 0;display:grid;place-items:center;font-size:clamp(34px,4vw,90px);font-weight:800;color:#1c1917;box-shadow:0 -.4vw 0 rgba(255,255,255,.4) inset}
+.podium .p1 .tiang{height:24vw;max-height:380px;background:linear-gradient(180deg,#fde68a,#f59e0b)}.podium .p2 .tiang{height:17vw;max-height:270px;background:linear-gradient(180deg,#f1f5f9,#94a3b8)}.podium .p3 .tiang{height:12vw;max-height:200px;background:linear-gradient(180deg,#fed7aa,#c2410c)}
+.podium b{display:block;font-size:clamp(16px,1.8vw,38px);line-height:1.3;margin-bottom:.4vw}.podium small{display:block;color:var(--redup);font-size:clamp(12px,1.1vw,24px);margin-bottom:.8vw}
+.konfeti{position:fixed;top:-20px;width:10px;height:16px;z-index:9;animation:jatuh linear forwards;pointer-events:none}
+@keyframes jatuh{to{transform:translateY(110vh) rotate(720deg)}}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:380px){.dua{grid-template-columns:1fr}.kode{font-size:36px}}
+</style>
+</head>
+<body>
+<div class="wadah" id="akar"></div>
+<script>
+const Q = new URLSearchParams(location.search), LID = (Q.get("l") || "").replace(/[^a-z0-9]/g, ""), LAYAR = Q.get("layar") === "1", DAFTAR = (Q.get("daftar") || "").replace(/[^a-z0-9]/g, "");
+const $ = (id) => document.getElementById(id), akar = $("akar");
+const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const AR = (s) => /[\u0600-\u06FF]/.test(s || "");
+const LOGO = `<div class="logo"><img src="icons/favicon-64.png" alt=""><div><small>AL UMM CHAMPIONS</small><b>PKBM Al Umm Barabai</b></div></div>`;
+const NAMA_SAS = { "A:A": "Paket A", "Pa:B": "Paket B Putra", "Pi:B": "Paket B Putri", "Pa:C": "Paket C Putra", "Pi:C": "Paket C Putri" };
+function tgl(t) { if (!t) return "-"; const d = new Date(t.length > 10 ? t : t + "T00:00"), B = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]; return `${d.getDate()} ${B[d.getMonth()]} ${d.getFullYear()}` + (t.length > 10 ? `, pukul ${t.slice(11, 16)} WITA` : ""); }
+async function api(cara, isi) {
+  const r = cara === "GET" ? await fetch("/api/champions?" + isi) : await fetch("/api/champions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(isi) });
+  const j = await r.json().catch(() => ({ ok: false, galat: "Tidak tersambung ke server" })); return j;
+}
+const ls = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+// ── 1. pendaftaran sekolah lain ──
+async function halamanUmum() {
+  akar.innerHTML = LOGO + `<div class="kartu"><p>Memuat lomba…</p></div>`;
+  const d = await api("GET", "b=umum");
+  const daftar = (d.lomba || []).filter((l) => !DAFTAR || l.lid === DAFTAR);
+  if (DAFTAR && daftar[0]) return formLuar(daftar[0]);
+  akar.innerHTML = LOGO + `<div class="kartu"><div class="mahkota">🏆</div><h2>Al Umm Champions</h2><p>Lomba Tahfizh Al-Qur'an dan Bahasa Arab PKBM Al Umm Barabai. Pilih lomba untuk mendaftar, atau masuk dengan kode 6 angka bila sudah terdaftar.</p></div>
+    ${daftar.length ? daftar.map((l) => `<button class="kartu lomba-btn" onclick='formLuar(${E(JSON.stringify(l))})'><span class="pil">${l.regBuka ? "Pendaftaran Dibuka" : l.status === "berlangsung" ? "Sedang Berlangsung" : "Pendaftaran Ditutup"}</span><h2>${E(l.judul)}</h2><p>${E(l.katTeks)} · ${E(l.sasaran.map((s) => NAMA_SAS[s]).join(", "))}</p><p>Lomba: ${tgl(l.mulai)}</p></button>`).join("") : `<div class="kartu"><p>Belum ada lomba yang terbuka untuk umum.</p></div>`}`;
+}
+function formLuar(l) {
+  window._L = l; const tk = [...new Set(l.sasaran.map((s) => s.split(":")[1]))];
+  akar.innerHTML = LOGO + `<div class="kartu"><span class="pil">${E(l.katTeks)}</span><h2>${E(l.judul)}</h2>
+      <div class="info"><div><span>Peserta</span><b>${E(l.sasaran.map((s) => NAMA_SAS[s]).join(", "))}</b></div><div><span>Pendaftaran</span><b>${tgl(l.regMulai)} sampai ${tgl(l.regSelesai)}</b></div><div><span>Lomba</span><b>${tgl(l.mulai)}</b></div>${l.tempat ? `<div><span>Tempat</span><b>${E(l.tempat)}</b></div>` : ""}</div></div>
+    ${l.regBuka ? `<div class="kartu"><h2>Formulir Pendaftaran</h2>
+      <label>Kode Lomba (dari panitia)</label><input id="f-kodeLomba" maxlength="8" autocomplete="off" style="text-transform:uppercase">
+      <label>Nama Lengkap Peserta</label><input id="f-nama" maxlength="60" autocomplete="name">
+      <label>Asal Sekolah</label><input id="f-asal" maxlength="80">
+      <div class="dua"><div><label>Jenjang</label><select id="f-tingkat">${tk.map((t) => `<option value="${t}">${t === "A" ? "Paket A / SD" : t === "B" ? "Paket B / SMP" : "Paket C / SMA"}</option>`).join("")}</select></div>
+      <div><label>Jenis Kelamin</label><select id="f-jk"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div></div>
+      <label>Kelas</label><input id="f-kelas" maxlength="30" placeholder="Misalnya: 8">
+      <div id="f-galat"></div><button class="tombol" id="f-kirim" onclick="kirimLuar()">Daftar Sekarang</button></div>` : `<div class="kartu"><p>Pendaftaran untuk lomba ini sudah ditutup.</p></div>`}
+    <div class="kartu"><h2>Sudah Terdaftar?</h2><p>Masuk ke lomba dengan kode 6 angka.</p><a class="tombol kedua" style="text-align:center;text-decoration:none" href="champions?l=${l.lid}">Masuk ke Lomba</a></div>`;
+}
+async function kirimLuar() {
+  const v = (id) => $(id).value.trim(), btn = $("f-kirim"); btn.disabled = true; $("f-galat").innerHTML = "";
+  const d = await api("POST", { aksi: "daftarLuar", l: _L.lid, kodeLomba: v("f-kodeLomba"), nama: v("f-nama"), asal: v("f-asal"), tingkat: v("f-tingkat"), jk: v("f-jk") === "P" ? "P" : "L", kelas: v("f-kelas") });
+  btn.disabled = false;
+  if (!d.ok) { $("f-galat").innerHTML = `<div class="galat">${E(d.galat)}</div>`; return; }
+  ls.set("champ:t:" + _L.lid, d.tiket);
+  akar.innerHTML = LOGO + `<div class="kartu besar"><div class="ikon">🎉</div><h2>Pendaftaran Berhasil</h2><p>${E(d.nama)} terdaftar di ${E(_L.judul)}.</p><p style="margin-top:12px">Kode masuk lomba (simpan baik-baik):</p><div class="kode">${E(d.kode)}</div><p>Saat lomba, buka tautan peserta lalu masukkan kode ini. Bisa dari HP atau tablet mana pun.</p></div>
+    <div class="kartu"><h2>Jadwal & Aturan</h2><div class="info"><div><span>Lomba</span><b>${tgl(_L.mulai)}</b></div>${_L.tempat ? `<div><span>Tempat</span><b>${E(_L.tempat)}</b></div>` : ""}</div><p class="aturan" style="margin-top:12px">${E(_L.aturan)}</p><a class="tombol" style="text-align:center;text-decoration:none" href="champions?l=${_L.lid}">Buka Halaman Lomba</a></div>`;
+}
+
+// ── 2. peserta & layar ──
+let T = location.hash.startsWith("#t=") ? decodeURIComponent(location.hash.slice(3)) : ls.get("champ:t:" + LID);
+if (location.hash.startsWith("#t=")) { ls.set("champ:t:" + LID, T); history.replaceState(null, "", location.pathname + location.search); }
+const S = { d: null, saya: null, selisih: 0, terakhirVer: -1, jawab: {}, gambarKunci: "" };
+function formKode(galat) {
+  akar.innerHTML = LOGO + `<div class="kartu"><div class="mahkota">🔑</div><h2>Masuk ke Lomba</h2><p>Masukkan kode 6 angka yang kamu dapat saat mendaftar. Santri Al Umm bisa melihat kodenya di Portal Santri.</p>
+    <input id="k-kode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="text-align:center;font-size:28px;letter-spacing:.3em;margin-top:14px" placeholder="______">
+    ${galat ? `<div class="galat">${E(galat)}</div>` : ""}<button class="tombol" onclick="masukKode()">Masuk</button></div>`;
+}
+async function masukKode() {
+  const d = await api("POST", { aksi: "masukKode", l: LID, kode: $("k-kode").value });
+  if (!d.ok) return formKode(d.galat);
+  T = d.tiket; ls.set("champ:t:" + LID, T); mulaiPeserta();
+}
+async function mulaiPeserta() {
+  if (!T) return formKode();
+  const h = await api("POST", { aksi: "hadir", tiket: T });
+  if (!h.ok) { if (h.keluar) { T = null; ls.set("champ:t:" + LID, ""); } return formKode(h.galat); }
+  S.saya = h; try { S.jawab = JSON.parse(ls.get("champ:j:" + LID) || "{}"); } catch (e) { S.jawab = {}; }
+  setInterval(() => api("POST", { aksi: "hadir", tiket: T }), 60e3);
+  putar();
+}
+async function putar() {
+  try {
+    const r = await fetch(`/api/champions?b=live&l=${LID}`, { cache: "no-store" }); const d = await r.json();
+    if (d.ok) { S.d = d; S.selisih = d.now - Date.now(); } else if (!S.d) akar.innerHTML = LOGO + `<div class="kartu"><p>${E(d.galat)}</p></div>`;
+  } catch (e) {}
+  if (S.d) gambar();
+  setTimeout(putar, S.d && S.d.live && S.d.live.fase === "soal" ? 900 : 1500);
+}
+const kini = () => Date.now() + S.selisih;
+function urut(v) { return (v.aktif || []).slice().sort((a, b) => ((v.skor || {})[b] || 0) - ((v.skor || {})[a] || 0) || ((v.wkt || {})[a] || 0) - ((v.wkt || {})[b] || 0)); }
+const nm = (v, pid) => ((v.nama || {})[pid] || ["?", ""]);
+function gambar() {
+  const { lomba: l, live: v } = S.d, f = v.fase || "", bab = l.babak[v.b] || l.babak[0] || { nama: "", n: 0 };
+  const kunci = JSON.stringify([f, v.b, v.k, v.ver, v.nJawab, v.nHadir, f === "soal" ? Math.ceil((v.t0 - kini()) / 1000) > 0 : 0, S.jawab[v.b + "-" + v.k]]);
+  if (f === "soal") perbaruiWaktu(v);
+  if (kunci === S.gambarKunci) return; S.gambarKunci = kunci;
+  if (LAYAR) return gambarLayar(l, v, f, bab);
+  const pid = S.saya.pid, aktif = (v.aktif || []).includes(pid), saya = `<div class="atas"><div class="nama"><b>${E(S.saya.nama)}</b><small>${E(S.saya.asal === "PKBM Al Umm Barabai" ? S.saya.kelas : S.saya.asal)}</small></div>${f && f !== "lobi" ? `<div class="skor"><small>NILAI</small>${(v.skor || {})[pid] || 0}</div>` : ""}</div>`;
+  let isi = "";
+  if (!f || f === "lobi" || !(v.nama || {})[pid] && f !== "juara") isi = `<div class="kartu besar"><div class="mahkota" style="margin:0 auto 10px">🏆</div><h2>${E(l.judul)}</h2><p>${f === "lobi" ? "Kamu sudah masuk. Tunggu MC memulai lomba." : `Lomba dimulai ${tgl(l.mulai)}. Biarkan halaman ini terbuka.`}</p></div><div class="kartu"><h2>Aturan Lomba</h2><p class="aturan">${E(l.aturan)}</p></div>`;
+  else if (f === "babak") isi = `<div class="kartu besar"><div class="ikon">🎬</div><h2>${E(bab.nama)}</h2><p>${bab.n} soal · ${bab.waktu} detik per soal${bab.lolos && v.b < l.babak.length - 1 ? ` · ${bab.lolos} peserta terbaik lolos` : ""}</p>${aktif ? `<p style="margin-top:10px">Bersiap ya, soal segera tampil.</p>` : `<p style="margin-top:10px">Kamu menonton babak ini. Terima kasih sudah berjuang.</p>`}</div>`;
+  else if (f === "soal") {
+    const q = v.q || {}, mulai = Math.ceil((v.t0 - kini()) / 1000), sdh = S.jawab[v.b + "-" + v.k];
+    if (mulai > 0) isi = `<div class="kartu besar"><p>${E(bab.nama)} · Soal ${v.k + 1} dari ${bab.n}</p><div class="hitung">${mulai}</div></div>`;
+    else isi = `<div class="kartu"><p style="font-size:12.5px">${E(bab.nama)} · Soal ${v.k + 1} dari ${bab.n}</p><div class="waktu"><i id="bar-waktu"></i></div><div class="tanya">${E(q.tanya)}</div>${q.gambar ? `<div class="gambar">${E(q.gambar)}</div>` : ""}${q.teks ? `<div class="${AR(q.teks) ? "ar" : ""}" style="${AR(q.teks) ? "" : "font-size:17px;font-weight:700;margin:6px 0"}">${E(q.teks)}</div>` : ""}</div>
+      ${!aktif ? `<div class="kartu"><p>Kamu menonton babak ini.</p></div>` : `<div class="opsi">${(q.opsi || []).map((o, i) => `<button class="op op${i} ${sdh != null ? (sdh === i ? "pilih" : "pudar") : ""}" onclick="kirimJawab(${i})" ${sdh != null ? "disabled" : ""}><span class="h">${"ABCDEF"[i]}</span><span class="t ${AR(o) ? "ar2" : ""}">${E(o)}</span></button>`).join("")}</div>${sdh != null ? `<p style="text-align:center;margin-top:12px;color:var(--redup)">Jawaban terkirim. Tunggu waktu habis.</p>` : ""}`}`;
+  } else if (f === "jawaban") {
+    const q = v.q || {}, sdh = S.jawab[v.b + "-" + v.k], dapat = (v.akhir || {})[pid];
+    isi = `<div class="kartu besar"><div class="ikon">${!aktif ? "👀" : dapat > 0 ? "✅" : sdh == null ? "⏰" : "❌"}</div><h2>${!aktif ? "Jawaban Benar" : dapat > 0 ? `Benar! +${dapat}` : sdh == null ? "Tidak Menjawab" : "Belum Tepat"}</h2><p>Jawaban: ${"ABCDEF"[v.kunci]}</p>${v.ref ? `<p>${E(v.ref)}</p>` : ""}</div><div class="opsi">${(q.opsi || []).map((o, i) => `<div class="op op${i} ${i === v.kunci ? "benar" : "pudar"} ${sdh === i ? "pilih" : ""}"><span class="h">${"ABCDEF"[i]}</span><span class="t ${AR(o) ? "ar2" : ""}">${E(o)}</span></div>`).join("")}</div>`;
+  } else if (f === "klasemen" || f === "gugur") {
+    const u = urut(v), r = u.indexOf(pid), lolos = f === "gugur" && aktif, tersingkir = f === "gugur" && (v.gugurBabak || []).includes(pid);
+    isi = `${f === "gugur" && (lolos || tersingkir) ? `<div class="kartu besar"><div class="ikon">${lolos ? "🎯" : "🤲"}</div><h2>${lolos ? `Selamat, kamu lolos ke ${E((l.babak[v.b + 1] || {}).nama || "babak berikutnya")}` : "Perjuanganmu luar biasa"}</h2><p>${lolos ? "Tetap fokus dan berdoa." : "Kamu belum lolos ke babak berikutnya. Semoga Allah memberkahi ilmumu."}</p></div>` : ""}
+      <div class="kartu"><h2>Klasemen ${E(bab.nama)}</h2>${r >= 0 ? `<p>Peringkatmu: <b style="color:var(--emas)">${r + 1}</b> dari ${u.length}</p>` : ""}${u.slice(0, 10).map((p, i) => `<div class="peringkat ${p === pid ? "saya" : ""}"><b>${i + 1}</b><span>${E(nm(v, p)[0])}</span><em>${(v.skor || {})[p] || 0}</em></div>`).join("")}</div>`;
+  } else if (f === "juara") {
+    const pod = v.podium || [], r = pod.indexOf(pid);
+    isi = `<div class="kartu besar"><div class="ikon">${["🥇", "🥈", "🥉"][r] || "🏆"}</div><h2>${r >= 0 ? `Selamat! Juara ${r + 1}` : "Lomba Selesai"}</h2><p>${r >= 0 ? "Barakallahu fiik. Semoga menjadi ahli Al-Qur'an dan ilmu." : "Terima kasih sudah ikut. Semoga Allah memberkahi ilmumu."}</p></div><div class="kartu"><h2>Para Juara</h2>${pod.map((p, i) => `<div class="peringkat ${p === pid ? "saya" : ""}"><b>${["🥇", "🥈", "🥉"][i]}</b><span>${E(nm(v, p)[0])}<br><small style="color:var(--redup)">${E(nm(v, p)[1])}</small></span><em>${(v.skor || {})[p] || 0}</em></div>`).join("")}</div>`;
+    if (r >= 0 && !S.konfeti) { S.konfeti = 1; konfeti(); }
+  }
+  akar.innerHTML = LOGO + saya + isi;
+  if (f === "soal") perbaruiWaktu(v);
+}
+function perbaruiWaktu(v) {
+  const sisa = Math.max(0, v.t0 + v.dur * 1000 - kini()), el = $("bar-waktu"), el2 = $("ly-detik");
+  if (el) { el.style.width = (100 * sisa) / (v.dur * 1000) + "%"; el.style.backgroundPosition = (100 * (1 - sisa / (v.dur * 1000))) + "% 0"; }
+  if (el2) el2.textContent = Math.ceil(sisa / 1000);
+}
+setInterval(() => { if (S.d && S.d.live.fase === "soal") { perbaruiWaktu(S.d.live); if (Math.ceil((S.d.live.t0 - kini()) / 1000) >= 0) gambar(); } }, 250);
+async function kirimJawab(i) {
+  const v = S.d.live, k = v.b + "-" + v.k; if (S.jawab[k] != null) return;
+  S.jawab[k] = i; gambar();
+  const d = await api("POST", { aksi: "jawab", tiket: T, b: v.b, k: v.k, o: i });
+  if (!d.ok) { delete S.jawab[k]; S.gambarKunci = ""; gambar(); alertKecil(d.galat); return; }
+  ls.set("champ:j:" + LID, JSON.stringify(S.jawab)); if (navigator.vibrate) navigator.vibrate(30);
+}
+function alertKecil(t) { const el = document.createElement("div"); el.className = "galat"; el.style.cssText = "position:fixed;left:16px;right:16px;bottom:20px;z-index:20;text-align:center"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 3000); }
+function konfeti() { const W = ["#fbbf24", "#f59e0b", "#10b981", "#3b82f6", "#ef4444", "#fff"]; for (let i = 0; i < 120; i++) { const c = document.createElement("i"); c.className = "konfeti"; c.style.left = Math.random() * 100 + "vw"; c.style.background = W[i % W.length]; c.style.animationDuration = 2.5 + Math.random() * 3 + "s"; c.style.animationDelay = Math.random() * 1.5 + "s"; document.body.appendChild(c); setTimeout(() => c.remove(), 7000); } }
+
+function gambarLayar(l, v, f, bab) {
+  const atas = `<div class="ly-atas">${LOGO}<span class="ly-pil">${E(l.judul)}</span></div>`;
+  let isi = "";
+  if (!f || f === "lobi") isi = `<div class="ly-isi"><div class="ly-judul">${E(l.judul)}</div><div class="ly-sub">${E(l.katTeks)} · ${E(l.sasaranTeks)}</div>
+    <div class="ly-sub" style="margin-top:2vw">Peserta: buka <b style="color:var(--emas)">${E(location.host)}/champions</b> lalu masukkan kode 6 angka</div>
+    ${f === "lobi" ? `<div class="ly-sub" style="margin-top:1vw"><b style="color:#fff">${v.nHadir || 0}</b> dari ${(v.aktif || []).length} peserta sudah masuk</div><div class="ly-nama">${(v.hadirNama || []).map((n) => `<span>${E(n)}</span>`).join("")}</div>` : `<div class="ly-sub">${tgl(l.mulai)}${l.tempat ? " · " + E(l.tempat) : ""}</div>`}</div>`;
+  else if (f === "babak") isi = `<div class="ly-isi"><div class="ly-sub" style="letter-spacing:.2em;font-weight:800;color:var(--emas)">BABAK ${v.b + 1} DARI ${l.babak.length}</div><div class="ly-judul">${E(bab.nama)}</div><div class="ly-sub">${bab.n} soal · ${bab.waktu} detik per soal${bab.lolos && v.b < l.babak.length - 1 ? ` · ${bab.lolos} peserta terbaik lolos` : ""} · ${(v.aktif || []).length} peserta</div></div>`;
+  else if (f === "soal" || f === "jawaban") {
+    const q = v.q || {}, mulai = f === "soal" ? Math.ceil((v.t0 - kini()) / 1000) : 0, tot = (v.stat || []).reduce((a, b) => a + b, 0) || 1;
+    if (mulai > 0) isi = `<div class="ly-isi"><div class="ly-sub">${E(bab.nama)} · Soal ${v.k + 1} dari ${bab.n}</div><div class="hitung" style="font-size:16vw">${mulai}</div></div>`;
+    else isi = `${f === "soal" ? `<div class="ly-waktu"><span>${E(bab.nama)} · Soal ${v.k + 1}/${bab.n}</span><div class="waktu"><i id="bar-waktu"></i></div><b id="ly-detik"></b><span>${v.nJawab || 0}/${(v.aktif || []).length} menjawab</span></div>` : `<div class="ly-waktu"><span>${E(bab.nama)} · Soal ${v.k + 1}/${bab.n} · Jawaban</span></div>`}
+      <div class="ly-isi"><div class="ly-tanya">${E(q.tanya)}</div>${q.gambar ? `<div class="ly-gambar">${E(q.gambar)}</div>` : ""}${q.teks ? `<div class="${AR(q.teks) ? "ly-ar" : "ly-sub"}" style="${AR(q.teks) ? "" : "color:#fff;font-weight:800"}">${E(q.teks)}</div>` : ""}
+      <div class="ly-opsi">${(q.opsi || []).map((o, i) => `<div class="op op${i} ${f === "jawaban" ? (i === v.kunci ? "benar" : "pudar") : ""}"><span class="h">${"ABCDEF"[i]}</span><span class="t ${AR(o) ? "ar2" : ""}">${E(o)}</span>${f === "jawaban" ? `<small>${(v.stat || [])[i] || 0} (${Math.round((100 * ((v.stat || [])[i] || 0)) / tot)}%)</small>` : ""}</div>`).join("")}</div>
+      ${f === "jawaban" && v.ref ? `<div class="ly-sub">${E(v.ref)}</div>` : ""}</div>`;
+  } else if (f === "klasemen" || f === "gugur") {
+    const u = urut(v), lolosSet = new Set(v.aktif || []), daftar = f === "gugur" ? u.concat(v.gugurBabak || []) : u, maks = Math.max(1, ...daftar.map((p) => (v.skor || {})[p] || 0));
+    isi = `<div class="ly-judul" style="font-size:clamp(24px,3vw,64px);margin-bottom:1.4vw">${f === "gugur" ? `Lolos ke ${E((l.babak[v.b + 1] || {}).nama || "Babak Berikutnya")}` : `Klasemen ${E(bab.nama)}`}</div>
+      <div class="ly-klas">${daftar.slice(0, f === "gugur" ? Math.max(10, u.length) : 10).slice(0, 12).map((p, i) => `<div class="ly-baris" style="${f === "gugur" && !lolosSet.has(p) ? "opacity:.4" : ""}"><i style="width:${(100 * ((v.skor || {})[p] || 0)) / maks}%"></i><b>${i + 1}</b><span>${E(nm(v, p)[0])}<small>${E(nm(v, p)[1])}</small></span><em>${f === "gugur" ? (lolosSet.has(p) ? "LOLOS" : "") : (v.skor || {})[p] || 0}</em></div>`).join("")}</div>`;
+  } else if (f === "juara") {
+    const pod = v.podium || [], kol = [[1, "p2"], [0, "p1"], [2, "p3"]].filter(([i]) => pod[i]);
+    isi = `<div class="ly-isi"><div class="ly-judul">Para Juara</div><div class="ly-sub">${E(l.judul)}</div><div class="podium">${kol.map(([i, c]) => `<div class="${c}"><b>${E(nm(v, pod[i])[0])}</b><small>${E(nm(v, pod[i])[1])} · ${(v.skor || {})[pod[i]] || 0} poin</small><div class="tiang">${i + 1}</div></div>`).join("")}</div></div>`;
+    if (!S.konfeti) { S.konfeti = 1; konfeti(); }
+  }
+  akar.innerHTML = atas + isi;
+  if (f === "soal") perbaruiWaktu(v);
+}
+
+if (LAYAR && LID) { document.body.classList.add("layar"); S.saya = { pid: "" }; putar(); }
+else if (LID) mulaiPeserta();
+else halamanUmum();
+</script>
+</body>
+</html>
