@@ -1,5 +1,5 @@
 // ============================================================
-//  AL UMM CHAMPIONS — panel panitia & MC di aplikasi guru (menu Kepegawaian → Al Umm Champions)
+//  AL-UMM OF CHAMPIONS (AOC) — panel panitia & MC di aplikasi guru (menu Kepegawaian → Al-Umm Of Champions)
 //  Server: /api/champions (functions/_champions.js). Layar proyektor & HP peserta: champions.html
 // ============================================================
 const CH = { lomba: {}, lid: "", tab: "peserta", d: null, live: null, timer: null, quran: {}, surah: null, bank: null };
@@ -10,13 +10,14 @@ const CH_ATURAN = {
   tahfizh: "1. Peserta menjawab dari HP/tablet masing-masing setelah masuk dengan kode 6 angka.\n2. Soal tampil di layar dan di HP. Pilih satu jawaban sebelum waktu habis.\n3. Jawaban benar bernilai 100 ditambah bonus kecepatan sampai 50.\n4. Jawaban tidak bisa diubah setelah dikirim.\n5. Di akhir babak, peserta dengan nilai tertinggi lolos ke babak berikutnya. Nilai sama diurutkan dari waktu menjawab tercepat.\n6. Dilarang membuka mushaf, bertanya kepada teman, atau memakai alat bantu lain.\n7. Keputusan dewan juri tidak dapat diganggu gugat.",
   arab: "1. Peserta menjawab dari HP/tablet masing-masing setelah masuk dengan kode 6 angka.\n2. Soal tampil di layar dan di HP. Pilih satu jawaban sebelum waktu habis.\n3. Jawaban benar bernilai 100 ditambah bonus kecepatan sampai 50.\n4. Jawaban tidak bisa diubah setelah dikirim.\n5. Di akhir babak, peserta dengan nilai tertinggi lolos ke babak berikutnya. Nilai sama diurutkan dari waktu menjawab tercepat.\n6. Dilarang membuka kamus, bertanya kepada teman, atau memakai alat bantu lain.\n7. Keputusan dewan juri tidak dapat diganggu gugat."
 };
+const chJudul = (l) => (l.uji ? "🧪 " : "") + (l.angkatan ? `AOC Angkatan ${l.angkatan} · ` : "") + (l.judul || "");
 const chE = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const chTgl = (t) => { if (!t) return "-"; const d = new Date(t.length > 10 ? t : t + "T00:00"); const B = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]; return `${d.getDate()} ${B[d.getMonth()]} ${d.getFullYear()}` + (t.length > 10 ? ` pukul ${t.slice(11, 16)}` : ""); };
 async function chApi(cara, isi) {
   const tok = typeof _arsipToken === "function" ? await _arsipToken() : null;
   const r = cara === "GET" ? await fetch("/api/champions?" + isi, { headers: { Authorization: "Bearer " + tok } })
     : await fetch("/api/champions", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify(isi) });
-  if (!(r.headers.get("content-type") || "").includes("json")) throw new Error("Al Umm Champions hanya berjalan di situs online");
+  if (!(r.headers.get("content-type") || "").includes("json")) throw new Error("Al-Umm Of Champions hanya berjalan di situs online");
   const j = await r.json(); if (!j.ok) throw new Error(j.galat || "Gagal"); return j;
 }
 const chEl = () => qs("champions-root");
@@ -24,7 +25,7 @@ const chEl = () => qs("champions-root");
 async function renderChampionsInit() {
   const el = chEl(); if (!el) return;
   chGaya();
-  el.innerHTML = `<div class="ch-kepala"><div><div class="ch-sub">LOMBA TAHFIZH & BAHASA ARAB</div><h2>🏆 Al Umm Champions</h2><p>Buka pendaftaran per jenjang atau gabungan, santri mendapat pemberitahuan di Portal Santri, lalu lomba berjalan langsung di layar dan HP peserta.</p></div></div><div id="ch-isi">${loadingHTML()}</div>`;
+  el.innerHTML = `<div class="ch-kepala"><div><div class="ch-sub">LOMBA TAHFIZH & BAHASA ARAB</div><h2>🏆 Al-Umm Of Champions <span style="opacity:.7">(AOC)</span></h2><p>Buka pendaftaran per jenjang atau gabungan, santri mendapat pemberitahuan di Portal Santri, lalu lomba berjalan langsung di layar dan HP peserta.</p></div></div><div id="ch-isi">${loadingHTML()}</div>`;
   try { const d = await chApi("GET", "b=admin"); CH.lomba = d.lomba; CH.lid && CH.lomba[CH.lid] ? chBukaLomba(CH.lid) : chDaftar(); }
   catch (e) { qs("ch-isi").innerHTML = `<div class="card">${chE(e.message)}</div>`; }
 }
@@ -32,13 +33,13 @@ function chDaftar() {
   clearInterval(CH.timer); CH.lid = "";
   const daftar = Object.entries(CH.lomba).sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
   qs("ch-isi").innerHTML = `<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn btn-accent" onclick="chForm()">➕ Buat Lomba</button></div>
-    ${daftar.length ? `<div class="ch-grid">${daftar.map(([lid, l]) => { const st = CH_STATUS[l.status] || CH_STATUS.draf; return `<button class="card ch-kartu" onclick="chBukaLomba('${lid}')"><span class="ch-st" style="background:${st[1]}">${st[0]}</span><b>${chE(l.judul)}</b><small>${l.kat === "arab" ? "Bahasa Arab" : "Tahfizh Al-Qur'an"} · ${(l.sasaran || []).map((s) => CH_SASARAN[s]).join(", ")}</small><small>Mulai: ${chTgl(l.mulai)}${l.luar ? " · terbuka untuk sekolah lain" : ""}</small></button>`; }).join("")}</div>`
+    ${daftar.length ? `<div class="ch-grid">${daftar.map(([lid, l]) => { const st = CH_STATUS[l.status] || CH_STATUS.draf; return `<button class="card ch-kartu" onclick="chBukaLomba('${lid}')"><span class="ch-st" style="background:${st[1]}">${st[0]}</span><b>${chE(chJudul(l))}</b>${l.uji ? `<small style="color:#d97706;font-weight:800">UJI COBA · tidak tampil di Portal Santri, hasil tidak disimpan</small>` : ""}<small>${l.kat === "arab" ? "Bahasa Arab" : "Tahfizh Al-Qur'an"} · ${(l.sasaran || []).map((s) => CH_SASARAN[s]).join(", ")}</small><small>Mulai: ${chTgl(l.mulai)}${l.luar ? " · terbuka untuk sekolah lain" : ""}</small></button>`; }).join("")}</div>`
       : `<div class="card" style="text-align:center;color:var(--text-secondary)">Belum ada lomba. Tekan Buat Lomba untuk memulai.</div>`}`;
 }
 
 // ── formulir lomba ──
 function chForm(lid) {
-  const l = lid ? CH.lomba[lid] : { kat: "tahfizh", sasaran: ["Pa:B", "Pi:B"], juz: [30, 30], babak: [{ nama: "Penyisihan", n: 10, waktu: 20, lolos: 10 }, { nama: "Semifinal", n: 8, waktu: 20, lolos: 3 }, { nama: "Final", n: 6, waktu: 15, lolos: 0 }], status: "draf", aturan: CH_ATURAN.tahfizh };
+  const l = lid ? CH.lomba[lid] : { kat: "tahfizh", sasaran: ["Pa:B", "Pi:B"], juz: [30, 30], angkatan: 1, gelombang: 1, babak: [{ nama: "Penyisihan", n: 10, waktu: 20, lolos: 10, lv: 1 }, { nama: "Semifinal", n: 8, waktu: 20, lolos: 3, lv: 3 }, { nama: "Final", n: 6, waktu: 15, lolos: 0, lv: 5, taruhan: true }], status: "draf", aturan: CH_ATURAN.tahfizh };
   CH.form = JSON.parse(JSON.stringify(l)); CH.form.lid = lid || "";
   openModal(`<h3>${lid ? "✏️ Ubah Lomba" : "➕ Buat Lomba"}</h3><div id="ch-form"></div>`, { lebar: true });
   chFormGambar();
@@ -46,7 +47,9 @@ function chForm(lid) {
 function chFormGambar() {
   const f = CH.form, el = qs("ch-form"); if (!el) return;
   el.innerHTML = `<div class="ch-f">
-    <label class="lebar">Judul Lomba<input class="input" id="chf-judul" maxlength="80" value="${chE(f.judul || "")}" placeholder="Misalnya: Al Umm Champions Tahfizh Juz 30"></label>
+    <label class="lebar">Judul Lomba<input class="input" id="chf-judul" maxlength="80" value="${chE(f.judul || "")}" placeholder="Misalnya: Tahfizh Juz 30"></label>
+    <label>Angkatan AOC<input class="input" id="chf-angkatan" inputmode="numeric" value="${f.angkatan || ""}" placeholder="Misalnya: 1"></label>
+    <label>Gelombang Pendaftaran<select class="input" id="chf-gelombang">${[1, 2, 3, 4, 5].map((g) => `<option value="${g}" ${(+f.gelombang || 1) === g ? "selected" : ""}>Gelombang ${g}</option>`).join("")}</select></label>
     <label>Kategori<select class="input" id="chf-kat" onchange="chFormBaca();CH.form.aturan=CH_ATURAN[CH.form.kat];chFormGambar()"><option value="tahfizh" ${f.kat === "tahfizh" ? "selected" : ""}>Tahfizh Al-Qur'an</option><option value="arab" ${f.kat === "arab" ? "selected" : ""}>Bahasa Arab</option></select></label>
     <label>Status<select class="input" id="chf-status">${["draf", "buka", "tutup"].concat(["berlangsung", "selesai"].includes(f.status) ? [f.status] : []).map((s) => `<option value="${s}" ${f.status === s ? "selected" : ""}>${CH_STATUS[s][0]}</option>`).join("")}</select></label>
     <div class="lebar"><span class="ch-lbl">Peserta</span><div class="ch-chips">${CH_PRESET.map(([n, v]) => `<button type="button" class="ch-chip ${v.length === (f.sasaran || []).length && v.every((x) => f.sasaran.includes(x)) ? "on" : ""}" onclick="chFormBaca();CH.form.sasaran=${chE(JSON.stringify(v))};chFormGambar()">${n}</button>`).join("")}</div>
@@ -56,19 +59,20 @@ function chFormGambar() {
     <label>Waktu Lomba<input class="input" type="datetime-local" id="chf-mulai" value="${f.mulai || ""}"></label>
     <label>Tempat<input class="input" id="chf-tempat" maxlength="80" value="${chE(f.tempat || "")}" placeholder="Misalnya: Aula PKBM Al Umm"></label>
     ${f.kat === "tahfizh" ? `<label>Dari Juz<select class="input" id="chf-juz0">${Array.from({ length: 30 }, (_, i) => `<option ${+f.juz[0] === i + 1 ? "selected" : ""}>${i + 1}</option>`).join("")}</select></label><label>Sampai Juz<select class="input" id="chf-juz1">${Array.from({ length: 30 }, (_, i) => `<option ${+f.juz[1] === i + 1 ? "selected" : ""}>${i + 1}</option>`).join("")}</select></label>` : ""}
-    <div class="lebar"><span class="ch-lbl">Babak</span><div class="ch-babak"><div class="ch-bk-k"><span>Nama Babak</span><span>Jumlah Soal</span><span>Detik per Soal</span><span>Peserta Lolos</span><span></span></div>
-      ${(f.babak || []).map((b, i) => `<div class="ch-bk"><input class="input chb-nama" maxlength="40" value="${chE(b.nama)}"><input class="input chb-n" inputmode="numeric" value="${b.n}"><input class="input chb-waktu" inputmode="numeric" value="${b.waktu}"><input class="input chb-lolos" inputmode="numeric" value="${i === f.babak.length - 1 ? "" : b.lolos}" ${i === f.babak.length - 1 ? 'placeholder="Juara" disabled' : ""}><button type="button" class="btn btn-outline btn-sm" onclick="chFormBaca();CH.form.babak.splice(${i},1);chFormGambar()" ${f.babak.length < 2 ? "disabled" : ""}>Hapus</button></div>`).join("")}
-      ${(f.babak || []).length < 6 ? `<button type="button" class="btn btn-outline btn-sm" onclick="chFormBaca();CH.form.babak.push({nama:'Babak '+(CH.form.babak.length+1),n:10,waktu:20,lolos:3});chFormGambar()">➕ Tambah Babak</button>` : ""}</div></div>
+    <div class="lebar"><span class="ch-lbl">Babak</span><div class="ch-babak"><div class="ch-bk-k"><span>Nama Babak</span><span>Jumlah Soal</span><span>Detik per Soal</span><span>Peserta Lolos</span><span>Level</span><span>Taruhan</span><span></span></div>
+      ${(f.babak || []).map((b, i) => `<div class="ch-bk"><input class="input chb-nama" maxlength="40" value="${chE(b.nama)}"><input class="input chb-n" inputmode="numeric" value="${b.n}"><input class="input chb-waktu" inputmode="numeric" value="${b.waktu}"><input class="input chb-lolos" inputmode="numeric" value="${i === f.babak.length - 1 ? "" : b.lolos}" ${i === f.babak.length - 1 ? 'placeholder="Juara" disabled' : ""}><select class="input chb-lv">${CH_LEVEL.map((n, k) => `<option value="${k}" ${(+b.lv || 0) === k ? "selected" : ""}>${n}</option>`).join("")}</select><label class="chb-tr-l" title="Babak taruhan: peserta memilih taruhan 50/100/200. Benar ditambah, salah dikurangi."><input type="checkbox" class="chb-tr" ${b.taruhan ? "checked" : ""}> Ya</label><button type="button" class="btn btn-outline btn-sm" onclick="chFormBaca();CH.form.babak.splice(${i},1);chFormGambar()" ${f.babak.length < 2 ? "disabled" : ""}>Hapus</button></div>`).join("")}
+      ${(f.babak || []).length < 6 ? `<button type="button" class="btn btn-outline btn-sm" onclick="chFormBaca();CH.form.babak.push({nama:'Babak '+(CH.form.babak.length+1),n:10,waktu:20,lolos:3,lv:0});chFormGambar()">➕ Tambah Babak</button>` : ""}</div></div>
+    ${f.kat === "tahfizh" ? `<div class="lebar"><span class="ch-lbl">Jenis Soal Tahfizh <small style="font-weight:500;color:var(--text-secondary)">(kosongkan semua = semua jenis; tiap babak memakai jenis yang sesuai levelnya)</small></span><div class="ch-cek ch-jenis">${Object.entries(CH_JENIS).map(([k, [n, a, b, ket]]) => `<label title="${chE(ket)}"><input type="checkbox" class="chf-jenis" value="${k}" ${(f.jenis || []).includes(k) ? "checked" : ""}> ${n} <small>${CH_LEVEL[a]}${b > a ? "–" + CH_LEVEL[b] : ""}</small></label>`).join("")}</div></div>` : ""}
     <label class="lebar">Aturan Lomba (tampil untuk peserta yang sudah mendaftar)<textarea class="input" id="chf-aturan" rows="8">${chE(f.aturan || "")}</textarea></label>
   </div><div style="display:flex;gap:10px;margin-top:12px">${f.lid ? `<button class="btn btn-outline" style="color:#dc2626" onclick="chHapusLomba('${f.lid}')">Hapus Lomba</button>` : ""}<button class="btn btn-accent" style="margin-left:auto" onclick="chSimpanLomba()">💾 Simpan</button></div>`;
 }
 function chFormBaca() {
   const f = CH.form, v = (id) => (qs(id) ? qs(id).value : "");
-  f.judul = v("chf-judul"); f.kat = v("chf-kat") || f.kat; f.status = v("chf-status") || f.status;
+  f.judul = v("chf-judul"); f.angkatan = +v("chf-angkatan") || 0; f.gelombang = +v("chf-gelombang") || 1; if (document.querySelector(".chf-jenis")) f.jenis = [...document.querySelectorAll(".chf-jenis:checked")].map((x) => x.value); f.kat = v("chf-kat") || f.kat; f.status = v("chf-status") || f.status;
   f.sasaran = [...document.querySelectorAll(".chf-sas:checked")].map((x) => x.value); f.luar = !!(qs("chf-luar") && qs("chf-luar").checked);
   ["regMulai", "regSelesai", "mulai", "tempat", "aturan"].forEach((k) => { if (qs("chf-" + k)) f[k] = v("chf-" + k); });
   if (qs("chf-juz0")) f.juz = [+v("chf-juz0"), +v("chf-juz1")];
-  const bk = [...document.querySelectorAll(".ch-bk")]; if (bk.length) f.babak = bk.map((r) => ({ nama: r.querySelector(".chb-nama").value, n: +r.querySelector(".chb-n").value || 10, waktu: +r.querySelector(".chb-waktu").value || 20, lolos: +r.querySelector(".chb-lolos").value || 0 }));
+  const bk = [...document.querySelectorAll(".ch-bk")]; if (bk.length) f.babak = bk.map((r) => ({ nama: r.querySelector(".chb-nama").value, n: +r.querySelector(".chb-n").value || 10, waktu: +r.querySelector(".chb-waktu").value || 20, lolos: +r.querySelector(".chb-lolos").value || 0, lv: +r.querySelector(".chb-lv").value || 0, taruhan: r.querySelector(".chb-tr").checked }));
 }
 async function chSimpanLomba() {
   chFormBaca(); const f = CH.form;
@@ -91,9 +95,9 @@ async function chBukaLomba(lid) {
 function chDetail() {
   const l = CH.lomba[CH.lid], st = CH_STATUS[l.status] || CH_STATUS.draf, n = Object.values(CH.d.peserta || {}).filter(Boolean).length;
   qs("ch-isi").innerHTML = `<div class="card ch-info"><button class="btn btn-outline btn-sm" onclick="chDaftar()">‹ Semua Lomba</button>
-      <div class="ch-info-j"><span class="ch-st" style="background:${st[1]}">${st[0]}</span><h3>${chE(l.judul)}</h3><p>${l.kat === "arab" ? "Bahasa Arab" : `Tahfizh Al-Qur'an Juz ${l.juz[0]}${l.juz[1] !== l.juz[0] ? "–" + l.juz[1] : ""}`} · ${(l.sasaran || []).map((s) => CH_SASARAN[s]).join(", ")}${l.luar ? " · terbuka untuk sekolah lain" : ""}</p>
-      <p>Pendaftaran ${l.regMulai && l.regSelesai ? chTgl(l.regMulai) + " sampai " + chTgl(l.regSelesai) : l.regSelesai ? "sampai " + chTgl(l.regSelesai) : "sampai lomba dimulai"} · Lomba ${chTgl(l.mulai)}${l.tempat ? " · " + chE(l.tempat) : ""}</p></div>
-      <button class="btn btn-outline btn-sm" onclick="chForm('${CH.lid}')">✏️ Ubah</button></div>
+      <div class="ch-info-j"><span class="ch-st" style="background:${st[1]}">${st[0]}</span><h3>${chE(chJudul(l))}</h3>${l.uji ? `<p style="color:#d97706;font-weight:800">🧪 UJI COBA dengan 8 peserta bot (menjawab acak saat MC menekan Tampilkan Jawaban). Tidak tampil di Portal Santri dan hasilnya tidak disimpan. Panitia boleh ikut masuk dari HP dengan menambah peserta manual.</p>` : ""}<p>${l.kat === "arab" ? "Bahasa Arab" : `Tahfizh Al-Qur'an Juz ${l.juz[0]}${l.juz[1] !== l.juz[0] ? "–" + l.juz[1] : ""}`} · ${(l.sasaran || []).map((s) => CH_SASARAN[s]).join(", ")}${l.luar ? " · terbuka untuk sekolah lain" : ""}</p>
+      <p>${l.gelombang ? `Gelombang ${l.gelombang} · ` : ""}Pendaftaran ${l.regMulai && l.regSelesai ? chTgl(l.regMulai) + " sampai " + chTgl(l.regSelesai) : l.regSelesai ? "sampai " + chTgl(l.regSelesai) : "sampai lomba dimulai"} · Lomba ${chTgl(l.mulai)}${l.tempat ? " · " + chE(l.tempat) : ""}</p></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${l.uji ? `<button class="btn btn-outline btn-sm" style="color:#dc2626" onclick="chHapusLomba('${CH.lid}')">Hapus Uji Coba</button>` : `<button class="btn btn-outline btn-sm" onclick="chUjiCoba()">🧪 Uji Coba</button>`}<button class="btn btn-outline btn-sm" onclick="chForm('${CH.lid}')">✏️ Ubah</button></div></div>
     <div class="ch-tab">${[["peserta", `👥 Peserta (${n})`], ["soal", "📝 Soal"], ["panggung", "🎤 Panggung MC"], ["bagikan", "🔗 Bagikan"]].map(([k, t]) => `<button class="${CH.tab === k ? "on" : ""}" onclick="CH.tab='${k}';chDetail()">${t}</button>`).join("")}</div>
     <div id="ch-tab-isi"></div>`;
   clearInterval(CH.timer);
@@ -102,7 +106,7 @@ function chDetail() {
 function chPeserta() {
   const p = Object.entries(CH.d.peserta || {}).filter(([, x]) => x).sort((a, b) => a[1].nama.localeCompare(b[1].nama)), h = CH.d.hadir || {}, now = CH.d.now || Date.now();
   qs("ch-tab-isi").innerHTML = `<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>Daftar Peserta</b><small style="color:var(--text-secondary)">Santri mendaftar dari Portal Santri. Sekolah lain mendaftar dari tautan pendaftaran. Kode 6 angka dipakai untuk masuk dari HP atau tablet mana pun.</small><button class="btn btn-outline btn-sm" style="margin-left:auto" onclick="chTambahPeserta()">➕ Daftarkan Manual</button></div>
-    ${p.length ? `<div class="ch-tabel"><table><thead><tr><th>No</th><th>Nama</th><th>Asal / Kelas</th><th>Kode Masuk</th><th>Hadir</th><th></th></tr></thead><tbody>${p.map(([pid, x], i) => `<tr><td>${i + 1}</td><td><b>${chE(x.nama)}</b></td><td>${chE(x.asal === "PKBM Al Umm Barabai" ? (CH_SASARAN[x.r + ":" + (parseInt(String(x.kelas).replace(/\D/g, "")) >= 10 ? "C" : "B")] || "") + " · " + x.kelas : x.asal + (x.kelas ? " · " + x.kelas : ""))}</td><td><code>${x.kode}</code></td><td>${h[pid] && now - h[pid].t < 3 * 60e3 ? "🟢 Online" : h[pid] ? "Pernah masuk" : "-"}</td><td><button class="btn btn-outline btn-sm" onclick="chHapusPeserta('${pid}')">Hapus</button></td></tr>`).join("")}</tbody></table></div>` : `<p style="color:var(--text-secondary);text-align:center">Belum ada peserta.</p>`}</div>`;
+    ${p.length ? `<div class="ch-tabel"><table><thead><tr><th>No</th><th>Nama</th><th>Asal / Kelas</th><th>Gel.</th><th>Kode Masuk</th><th>Hadir</th><th></th></tr></thead><tbody>${p.map(([pid, x], i) => `<tr><td>${i + 1}</td><td><b>${chE(x.nama)}</b></td><td>${chE(x.asal === "PKBM Al Umm Barabai" ? (CH_SASARAN[x.r + ":" + (parseInt(String(x.kelas).replace(/\D/g, "")) >= 10 ? "C" : "B")] || "") + " · " + x.kelas : x.asal + (x.kelas ? " · " + x.kelas : ""))}</td><td>${x.g || 1}</td><td><code>${x.kode}</code></td><td>${h[pid] && now - h[pid].t < 3 * 60e3 ? "🟢 Online" : h[pid] ? "Pernah masuk" : "-"}</td><td><button class="btn btn-outline btn-sm" onclick="chHapusPeserta('${pid}')">Hapus</button></td></tr>`).join("")}</tbody></table></div>` : `<p style="color:var(--text-secondary);text-align:center">Belum ada peserta.</p>`}</div>`;
 }
 function chTambahPeserta() {
   openModal(`<h3>➕ Daftarkan Peserta</h3><div class="ch-f"><label class="lebar">Nama Lengkap<input class="input" id="chp-nama" maxlength="60"></label><label class="lebar">Asal Sekolah<input class="input" id="chp-asal" maxlength="80" value="PKBM Al Umm Barabai"></label><label class="lebar">Kelas<input class="input" id="chp-kelas" maxlength="30"></label></div><div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn btn-accent" onclick="chTambahSimpan()">Simpan</button></div>`);
@@ -129,51 +133,118 @@ function chBagikan() {
 // ── soal ──
 function chSoal() {
   const l = CH.lomba[CH.lid], s = CH.d.soal || {};
-  qs("ch-tab-isi").innerHTML = `<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>Soal Per Babak</b><small style="color:var(--text-secondary)">${l.kat === "arab" ? "Diambil acak dari bank soal Bahasa Arab sesuai jenjang, makin sulit di babak akhir." : `Disusun otomatis dari ayat Juz ${l.juz[0]}${l.juz[1] !== l.juz[0] ? "–" + l.juz[1] : ""}: sambung ayat, ayat sebelumnya, dan tebak surah.`} Soal tidak terlihat peserta sebelum ditampilkan MC.</small><button class="btn btn-accent btn-sm" style="margin-left:auto" onclick="chSiapkanSemua()">⚙️ Siapkan Semua Soal</button></div></div>
-    ${l.babak.map((b, bi) => `<div class="card"><div style="display:flex;align-items:center;gap:8px"><b>${chE(b.nama)}</b><small style="color:var(--text-secondary)">${b.n} soal · ${b.waktu} detik</small><button class="btn btn-outline btn-sm" style="margin-left:auto" onclick="chSiapkanBabak(${bi})">Acak Ulang</button></div>
-      ${Array.from({ length: b.n }, (_, k) => { const q = s[bi + "-" + k]; return `<div class="ch-soal">${q ? `<div class="ch-soal-k"><b>${k + 1}.</b> ${chE(q.tanya)}${q.gambar ? " " + q.gambar : ""}</div>${q.teks ? `<div class="${chAR(q.teks) ? "ch-ar" : "ch-teks"}" dir="auto">${chE(q.teks)}</div>` : ""}<div class="ch-opsi">${q.opsi.map((o, i) => `<span class="${i === q.benar ? "benar" : ""}"><b>${"ABCDEF"[i]}</b><i class="${chAR(o) ? "ar" : ""}" dir="auto">${chE(o)}</i></span>`).join("")}</div><button class="btn btn-outline btn-sm" onclick="chGantiSoal(${bi},${k})">Ganti Soal Ini</button>` : `<small style="color:#d97706">${k + 1}. Belum disiapkan</small>`}</div>`; }).join("")}</div>`).join("")}`;
+  qs("ch-tab-isi").innerHTML = `<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>Soal Per Babak</b><small style="color:var(--text-secondary)">${l.kat === "arab" ? "Diambil acak dari bank soal Bahasa Arab sesuai jenjang, makin sulit di babak akhir." : `Disusun otomatis dari ayat Juz ${l.juz[0]}${l.juz[1] !== l.juz[0] ? "–" + l.juz[1] : ""} dengan ${Object.keys(CH_JENIS).length} jenis soal (sambung, kata hilang, memori kilat, susun urutan, ayat mirip, kata ditukar, posisi halaman, dan lainnya), makin sulit sesuai level babak.`} Soal tidak terlihat peserta sebelum ditampilkan MC.</small><button class="btn btn-accent btn-sm" style="margin-left:auto" onclick="chSiapkanSemua()">⚙️ Siapkan Semua Soal</button></div></div>
+    ${l.babak.map((b, bi) => `<div class="card"><div style="display:flex;align-items:center;gap:8px"><b>${chE(b.nama)}</b><small style="color:var(--text-secondary)">${b.n} soal · ${b.waktu} detik · Level ${CH_LEVEL[l.kat === "tahfizh" ? chLvBabak(l, bi) : +b.lv || 0]}${b.taruhan ? " · Taruhan" : ""}</small><button class="btn btn-outline btn-sm" style="margin-left:auto" onclick="chSiapkanBabak(${bi})">Acak Ulang</button></div>
+      ${Array.from({ length: b.n }, (_, k) => { const q = s[bi + "-" + k]; return `<div class="ch-soal">${q ? `<div class="ch-soal-k"><b>${k + 1}.</b> ${q.infoUmum && q.jenis !== "arab" ? `<span class="ch-jn">${chE(q.infoUmum)}${q.kilat ? " · " + q.kilat + " detik" : ""}</span> ` : ""}${chE(q.tanya)}${q.gambar ? " " + q.gambar : ""}</div>${q.teks ? `<div class="${chAR(q.teks) ? "ch-ar" : "ch-teks"}" dir="auto">${chE(q.teks)}</div>` : ""}<div class="ch-opsi">${q.opsi.map((o, i) => `<span class="${i === q.benar ? "benar" : ""}"><b>${"ABCDEF"[i]}</b><i class="${chAR(o) ? "ar" : ""}" dir="auto">${chE(o)}</i></span>`).join("")}</div><button class="btn btn-outline btn-sm" onclick="chGantiSoal(${bi},${k})">Ganti Soal Ini</button>` : `<small style="color:#d97706">${k + 1}. Belum disiapkan</small>`}</div>`; }).join("")}</div>`).join("")}`;
 }
 async function chMuatQuran(l) {
   if (!CH.surah) CH.surah = await (await fetch("assets/quran/surah.json")).json();
   const ay = [];
-  for (let j = l.juz[0]; j <= l.juz[1]; j++) { if (!CH.quran[j]) CH.quran[j] = await (await fetch(`assets/quran/juz-${j}.json`)).json(); ay.push(...CH.quran[j]); }
+  for (let j = l.juz[0]; j <= l.juz[1]; j++) { if (!CH.quran[j]) CH.quran[j] = await (await fetch(`assets/quran/juz-${j}.json`)).json(); ay.push(...CH.quran[j].map((r) => [r[0], r[1], r[2], r[3], r[4], j])); }
   return ay;
 }
 const chAR = (s) => { s = String(s || ""); const ar = (s.match(/[\u0621-\u064A]/g) || []).length, la = (s.match(/[A-Za-z]/g) || []).length; return ar > 0 && ar >= la; };
 const chAcak = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const chPotong = (t, n = 7) => { const w = String(t).split(/\s+/); return w.slice(0, n).join(" "); };
 const chNmSurah = (no) => { const s = (CH.surah || {})[no]; return s ? s[1] : "Surah " + no; };
-function chBuatTahfizh(ay, pakai) {
-  for (let t = 0; t < 60; t++) {
-    const i = Math.floor(Math.random() * ay.length), a = ay[i], jenis = chAcak(["sambung", "sambung", "sebelum", "surah"])[0];
-    if (pakai.has(a[0])) continue;
-    const lain = (f) => chAcak(ay.filter((x) => x[0] !== a[0] && f(x))).slice(0, 3);
-    let s = null;
-    if (jenis === "sambung") { const n = ay[i + 1]; if (!n || n[1] !== a[1]) continue; const o = lain((x) => x[0] !== n[0]).map((x) => chPotong(x[3])); s = { jenis, tanya: "Lanjutkan ayat berikut", teks: a[3], kunci: chPotong(n[3]), o }; }
-    else if (jenis === "sebelum") { const p = ay[i - 1]; if (!p || p[1] !== a[1]) continue; const o = lain((x) => x[0] !== p[0]).map((x) => chPotong(x[3])); s = { jenis, tanya: "Ayat sebelum ayat ini adalah", teks: chPotong(a[3], 12), kunci: chPotong(p[3]), o }; }
-    else { const nm = [...new Set(ay.map((x) => x[1]))].filter((x) => x !== a[1]); if (nm.length < 3) continue; s = { jenis, tanya: "Ayat ini terdapat dalam surah", teks: chPotong(a[3], 12), kunci: chNmSurah(a[1]), o: chAcak(nm).slice(0, 3).map(chNmSurah) }; }
-    const opsi = chAcak([s.kunci, ...[...new Set(s.o)].filter((x) => x !== s.kunci)].slice(0, 4)); if (opsi.length < 4) continue;
-    pakai.add(a[0]);
-    return { jenis: s.jenis, tanya: s.tanya, teks: s.teks, opsi, benar: opsi.indexOf(s.kunci), info: `${chNmSurah(a[1])} ayat ${a[2]}${s.jenis === "sambung" ? "–" + (a[2] + 1) : s.jenis === "sebelum" ? " (sebelumnya ayat " + (a[2] - 1) + ")" : ""}`, infoUmum: "" };
+// ── JENIS SOAL TAHFIZH ala Clash of Champions: [nama, level minimal, level maksimal, keterangan] ──
+const CH_LEVEL = ["Otomatis", "Mudah", "Sedang", "Sulit", "Sangat Sulit", "Expert", "Master"];
+const CH_JENIS = {
+  sambung: ["Sambung Ayat", 1, 6, "Lanjutkan ayat yang tampil"],
+  awalSurah: ["Awal Surah", 1, 3, "Surah apa yang diawali ayat ini"],
+  surah: ["Tebak Surah", 1, 4, "Ayat ini ada di surah apa"],
+  kataHilang: ["Kata Hilang", 1, 4, "Lengkapi kata yang dikosongkan"],
+  sebelum: ["Ayat Sebelumnya", 2, 6, "Ayat sebelum ayat yang tampil"],
+  kilat: ["Memori Kilat", 2, 6, "Ayat tampil beberapa detik lalu hilang, tebak yang tidak tampil"],
+  hitung: ["Hitung Cepat", 2, 5, "Jumlah ayat, urutan surah, juz"],
+  loncat: ["Loncat Ayat", 3, 6, "Dua ayat setelah ayat yang tampil"],
+  nomor: ["Nomor Ayat", 3, 6, "Ayat ke berapa dalam surahnya"],
+  urutan: ["Susun Urutan", 3, 6, "Urutkan empat ayat yang diacak"],
+  akhirSurah: ["Akhir Surah", 3, 6, "Ayat penutup sebuah surah"],
+  mundur: ["Sambung Mundur", 4, 6, "Dua ayat sebelum ayat yang tampil"],
+  kataTukar: ["Kata Ditukar", 4, 6, "Temukan satu kata yang salah"],
+  mutasyabihat: ["Ayat Mirip", 4, 6, "Bedakan lanjutan ayat yang awalnya mirip"],
+  halaman: ["Posisi Halaman", 5, 6, "Halaman Mushaf Madinah tempat ayat ini"],
+  potongan: ["Tebak Potongan", 5, 6, "Dua tiga kata: surah & ayat berapa"],
+};
+const chLvBabak = (l, bi) => +(l.babak[bi] || {}).lv || (l.babak.length > 1 ? 1 + Math.round((bi / (l.babak.length - 1)) * 4) : 2);
+const chNorm = (t) => String(t).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي");
+const chW = (t) => String(t).split(/\s+/).filter(Boolean);
+const chKilatDetik = (lv) => [0, 10, 8, 6, 5, 4, 3][lv] || 6;
+function chBuatTahfizh(ay, pakai, lv = 2, boleh) {
+  lv = Math.max(1, Math.min(6, lv || 2));
+  const jenisAda = Object.keys(CH_JENIS).filter((k) => CH_JENIS[k][1] <= lv && CH_JENIS[k][2] >= lv && (!boleh || !boleh.length || boleh.includes(k)));
+  const pilihan = jenisAda.length ? jenisAda : ["sambung"];
+  const semuaSurah = Object.keys(CH.surah || {}).map(Number), dekat = lv >= 3;
+  const sama = (a, b) => a && b && a[1] === b[1];
+  for (let t = 0; t < 120; t++) {
+    const jenis = chAcak(pilihan)[0], i = Math.floor(Math.random() * ay.length), a = ay[i];
+    if (pakai.has(a[0] + jenis)) continue;
+    // pengecoh: tingkat sulit diambil dari surah yang sama (lebih mirip)
+    const lain = (f, n = 3) => chAcak(ay.filter((x) => x[0] !== a[0] && f(x) && (!dekat || x[1] === a[1] || ay.filter((y) => y[1] === a[1]).length < 8))).slice(0, n);
+    const pot = (x, n = lv >= 4 ? 5 : 6) => chPotong(x[3], n);
+    let s = null, aPakai = a;
+    if (jenis === "sambung") { const n = ay[i + 1]; if (!sama(a, n)) continue; const tampil = lv >= 4 ? "… " + chW(a[3]).slice(-3).join(" ") : a[3]; s = { tanya: lv >= 4 ? "Lanjutkan ayat (hanya ujungnya yang tampil)" : "Lanjutkan ayat berikut", teks: tampil, kunci: pot(n), o: lain((x) => x[0] !== n[0]).map((x) => pot(x)), info: `${chNmSurah(a[1])} ${a[2]}–${a[2] + 1}` }; }
+    else if (jenis === "sebelum" || jenis === "mundur") { const p = ay[i - (jenis === "mundur" ? 2 : 1)]; if (!sama(a, p)) continue; s = { tanya: jenis === "mundur" ? "Dua ayat SEBELUM ayat ini adalah" : "Ayat sebelum ayat ini adalah", teks: chPotong(a[3], 12), kunci: pot(p), o: lain((x) => x[0] !== p[0]).map((x) => pot(x)), info: `${chNmSurah(a[1])} ayat ${p[2]} (sebelum ayat ${a[2]})` }; }
+    else if (jenis === "loncat") { const n = ay[i + 2]; if (!sama(a, n)) continue; s = { tanya: "Dua ayat SETELAH ayat ini adalah", teks: chPotong(a[3], 12), kunci: pot(n), o: lain((x) => x[0] !== n[0] && x[0] !== a[0] + 1).map((x) => pot(x)), info: `${chNmSurah(a[1])} ayat ${n[2]}` }; }
+    else if (jenis === "surah" || jenis === "awalSurah") {
+      if (jenis === "awalSurah" && a[2] !== 1) { const awal = ay.filter((x) => x[2] === 1); if (!awal.length) continue; const b = chAcak(awal)[0]; if (pakai.has(b[0] + jenis)) continue; const r0 = chSelesai(pakai, b, jenis, { tanya: "Surah apa yang diawali ayat ini?", teks: b[3], kunci: chNmSurah(b[1]), o: chAcak(semuaSurah.filter((x) => x !== b[1] && Math.abs(x - b[1]) <= (dekat ? 6 : 114))).slice(0, 3).map(chNmSurah), info: `${chNmSurah(b[1])} ayat 1` }); if (r0) { r0.lv = lv; return r0; } continue; }
+      const nm = semuaSurah.filter((x) => x !== a[1] && (lv >= 3 ? Math.abs(x - a[1]) <= 4 : ay.some((y) => y[1] === x) || Math.abs(x - a[1]) <= 10));
+      if (nm.length < 3) continue; s = { tanya: "Ayat ini terdapat dalam surah", teks: chPotong(a[3], 12), kunci: chNmSurah(a[1]), o: chAcak(nm).slice(0, 3).map(chNmSurah), info: `${chNmSurah(a[1])} ayat ${a[2]}` };
+    }
+    else if (jenis === "kataHilang" || jenis === "kataTukar") {
+      const w = chW(a[3]); if (w.length < 4) continue;
+      const calon = w.map((x, k) => k).filter((k) => chNorm(w[k]).length >= 3); if (!calon.length) continue;
+      const k = chAcak(calon)[0], kataLain = chAcak([...new Set(ay.filter((x) => x[0] !== a[0] && (!dekat || x[1] === a[1])).flatMap((x) => chW(x[3])))].filter((x) => chNorm(x) !== chNorm(w[k]) && chNorm(x).length >= 3 && (lv < 3 || Math.abs(chNorm(x).length - chNorm(w[k]).length) <= 2)));
+      if (kataLain.length < 3) continue;
+      if (jenis === "kataHilang") s = { tanya: "Lengkapi kata yang hilang", teks: w.map((x, j) => (j === k ? "……" : x)).join(" "), kunci: w[k], o: kataLain.slice(0, 3), info: `${chNmSurah(a[1])} ayat ${a[2]}` };
+      else { const ganti = kataLain[0], ubah = w.slice(); ubah[k] = ganti; const benarLain = chAcak(w.filter((x, j) => j !== k && chNorm(x).length >= 2 && chNorm(x) !== chNorm(ganti))).filter((x, j, arr) => arr.indexOf(x) === j).slice(0, 3); if (benarLain.length < 3) continue; s = { tanya: "Satu kata dalam ayat ini DITUKAR. Kata manakah yang salah?", teks: ubah.join(" "), kunci: ganti, o: benarLain, info: `Seharusnya: ${w[k]} (${chNmSurah(a[1])} ${a[2]})` }; }
+    }
+    else if (jenis === "nomor") { const n = (CH.surah[a[1]] || [])[2] || 286, gap = lv >= 5 ? 1 : 3, o = chAcak([-3, -2, -1, 1, 2, 3].map((d) => a[2] + d * gap).filter((x) => x >= 1 && x <= n)).slice(0, 3).map(String); if (o.length < 3) continue; s = { tanya: `Ayat ini adalah ayat ke berapa dalam Surah ${chNmSurah(a[1])}?`, teks: chPotong(a[3], 12), kunci: String(a[2]), o, info: `${chNmSurah(a[1])} ayat ${a[2]}` }; }
+    else if (jenis === "halaman") { if (!a[4]) continue; s = { tanya: "Ayat ini ada di halaman berapa Mushaf Madinah?", teks: chPotong(a[3], 12), kunci: "Halaman " + a[4], o: chAcak([-2, -1, 1, 2].map((d) => a[4] + d).filter((x) => x >= 1 && x <= 604)).slice(0, 3).map((x) => "Halaman " + x), info: `${chNmSurah(a[1])} ayat ${a[2]}, halaman ${a[4]}` }; }
+    else if (jenis === "potongan") { const w = chW(a[3]); if (w.length < 5) continue; const m = 1 + Math.floor(Math.random() * (w.length - 3)); const label = (x) => `${chNmSurah(x[1])} : ${x[2]}`; s = { tanya: "Potongan ini dari surah dan ayat berapa?", teks: "… " + w.slice(m, m + (lv >= 6 ? 2 : 3)).join(" ") + " …", kunci: label(a), o: [...lain(() => true, 2).map(label), `${chNmSurah(a[1])} : ${a[2] + (a[2] > 1 ? -1 : 1)}`], info: label(a) }; }
+    else if (jenis === "urutan") { const g = [a, ay[i + 1], ay[i + 2], ay[i + 3]]; if (!g.every((x) => sama(a, x))) continue; const acak = chAcak([0, 1, 2, 3]); if (acak.join() === "0,1,2,3") continue; const no = (ord) => ord.map((x) => acak.indexOf(x) + 1).join(" → "), kunci = no([0, 1, 2, 3]), o = new Set(); while (o.size < 3) { const p = chAcak([0, 1, 2, 3]), t2 = no(p); if (t2 !== kunci) o.add(t2); } s = { tanya: "Urutkan ayat-ayat ini dengan benar", teks: acak.map((x, k) => `(${k + 1}) ${chPotong(g[x][3], lv >= 5 ? 4 : 6)}`).join("\n"), kunci, o: [...o], info: `${chNmSurah(a[1])} ayat ${a[2]}–${a[2] + 3}` }; }
+    else if (jenis === "akhirSurah") { const s0 = a[1], n = (CH.surah[s0] || [])[2], akhir = ay.find((x) => x[1] === s0 && x[2] === n); if (!akhir || n < 5) continue; s = { tanya: `Ayat terakhir Surah ${chNmSurah(s0)} adalah`, teks: "", kunci: pot(akhir), o: chAcak(ay.filter((x) => x[1] === s0 && x[2] !== n && x[2] > n - 8)).slice(0, 3).map((x) => pot(x)), info: `${chNmSurah(s0)} ayat ${n}` }; aPakai = akhir; }
+    else if (jenis === "mutasyabihat") {
+      const awal = (x) => chW(chNorm(x[3])).slice(0, 2).join(" "), kunciA = awal(a), mirip = ay.filter((x) => x[0] !== a[0] && awal(x) === kunciA && chW(a[3]).length >= 4);
+      if (!mirip.length) continue; const ujung = (x) => chW(x[3]).slice(2, 8).join(" "), kunci = ujung(a), o = [...new Set(mirip.map(ujung))].filter((x) => x !== kunci);
+      if (!o.length) continue; while (o.length < 3) { const x = chAcak(ay.filter((y) => y[1] === a[1] && y[0] !== a[0]))[0]; if (!x) break; const u = ujung(x); if (u && u !== kunci && !o.includes(u)) o.push(u); else if (o.length < 3 && Math.random() < 0.05) break; }
+      if (o.length < 3) continue; s = { tanya: `Lanjutan yang tepat untuk Surah ${chNmSurah(a[1])} ayat ${a[2]}`, teks: chW(a[3]).slice(0, 2).join(" ") + " …", kunci, o: o.slice(0, 3), info: `${chNmSurah(a[1])} ayat ${a[2]} (mirip: ${mirip.slice(0, 2).map((x) => chNmSurah(x[1]) + " " + x[2]).join(", ")})` };
+    }
+    else if (jenis === "kilat") { const g = [a, ay[i + 1], ay[i + 2]], tak = ay[i + 3]; if (![...g, tak].every((x) => sama(a, x))) continue; s = { tanya: "Hafalkan! Ayat-ayat ini akan hilang. Ayat mana yang TIDAK tampil tadi?", teks: g.map((x) => chPotong(x[3], 7)).join("\n"), kunci: chPotong(tak[3], 7), o: g.map((x) => chPotong(x[3], 7)), kilat: chKilatDetik(lv), info: `Yang tidak tampil: ${chNmSurah(a[1])} ayat ${tak[2]}` }; }
+    else if (jenis === "hitung") {
+      const sub = Math.floor(Math.random() * 3), n = (CH.surah[a[1]] || [])[2] || 0;
+      if (sub === 0 && n) s = { tanya: `Berapa jumlah ayat Surah ${chNmSurah(a[1])}?`, teks: "", kunci: String(n), o: chAcak([-3, -2, -1, 1, 2, 3, 5].map((d) => n + d * (lv >= 4 ? 1 : 2)).filter((x) => x > 2)).slice(0, 3).map(String), info: `${chNmSurah(a[1])}: ${n} ayat` };
+      else if (sub === 1) s = { tanya: `Surah ${chNmSurah(a[1])} adalah surah ke berapa dalam Al-Qur'an?`, teks: "", kunci: String(a[1]), o: chAcak([-3, -2, -1, 1, 2, 3].map((d) => a[1] + d).filter((x) => x >= 1 && x <= 114)).slice(0, 3).map(String), info: `Surah ke-${a[1]}` };
+      else if (a[5]) s = { tanya: "Ayat ini terdapat di juz berapa?", teks: chPotong(a[3], 12), kunci: "Juz " + a[5], o: chAcak([-2, -1, 1, 2].map((d) => a[5] + d).filter((x) => x >= 1 && x <= 30)).slice(0, 3).map((x) => "Juz " + x), info: `${chNmSurah(a[1])} ${a[2]}, juz ${a[5]}` };
+      else continue;
+    }
+    if (!s) continue;
+    const r = chSelesai(pakai, aPakai, jenis, s); if (r) { r.lv = lv; return r; }
   }
   return null;
+}
+function chSelesai(pakai, a, jenis, s) {
+  const opsi = chAcak([s.kunci, ...[...new Set(s.o)].filter((x) => x && x !== s.kunci)].slice(0, 4)); if (opsi.length < 4) return null;
+  pakai.add(a[0] + jenis);
+  return { jenis, tanya: s.tanya, teks: s.teks || "", opsi, benar: opsi.indexOf(s.kunci), kilat: s.kilat || 0, info: s.info || "", infoUmum: CH_JENIS[jenis] ? CH_JENIS[jenis][0] : "", _id: a[0] + jenis };
 }
 async function chBankArab(l) {
   if (!CH.bank) CH.bank = await (await fetch("assets/champions/bank-arab.json")).json();
   const lv = new Set((l.sasaran || []).map((s) => (s.endsWith(":C") ? "C" : "B")));
   return CH.bank.filter((x) => lv.has(x.lv) || (lv.size === 0));
 }
-function chBuatArab(bank, pakai, bi, nb) {
-  const target = nb > 1 ? 1 + Math.round((bi / (nb - 1)) * 3) : 2; // babak awal mudah, babak akhir sulit
+function chBuatArab(bank, pakai, bi, nb, lv) {
+  const target = lv ? Math.min(4, lv) : nb > 1 ? 1 + Math.round((bi / (nb - 1)) * 3) : 2; // babak awal mudah, babak akhir sulit
   const calon = chAcak(bank.filter((x) => !pakai.has(x.id))).sort((a, b) => Math.abs(a.d - target) - Math.abs(b.d - target));
   const x = calon[0]; if (!x) return null; pakai.add(x.id);
   const opsi = chAcak(x.opsi);
-  return { jenis: "arab", tanya: x.tanya, teks: x.teks, opsi, benar: opsi.indexOf(x.opsi[0]), info: x.info, infoUmum: x.topik, gambar: x.gambar };
+  return { jenis: "arab", tanya: x.tanya, teks: x.teks, opsi, benar: opsi.indexOf(x.opsi[0]), info: x.info, infoUmum: x.topik, gambar: x.gambar, lv: lv || 0 };
 }
 async function chSusun(l, daftarBabak, soalLama) {
   const isi = {}, pakai = new Set(Object.values(soalLama || {}).filter(Boolean).map((s) => s._id));
   const ay = l.kat === "tahfizh" ? await chMuatQuran(l) : null, bank = l.kat === "arab" ? await chBankArab(l) : null;
-  for (const [bi, k] of daftarBabak) { const s = ay ? chBuatTahfizh(ay, pakai) : chBuatArab(bank, pakai, bi, l.babak.length); if (s) isi[bi + "-" + k] = s; }
+  for (const [bi, k] of daftarBabak) { const s = ay ? chBuatTahfizh(ay, pakai, chLvBabak(l, bi), l.jenis) : chBuatArab(bank, pakai, bi, l.babak.length, +(l.babak[bi] || {}).lv || 0); if (s) isi[bi + "-" + k] = s; }
   return isi;
 }
 async function chSimpanSoal(isi, pesan) {
@@ -236,7 +307,7 @@ function chGaya() {
   .ch-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.ch-f label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600}.ch-f .lebar{grid-column:1/-1}.ch-lbl{font-size:12.5px;font-weight:600;display:block;margin-bottom:6px}
   .ch-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.ch-chip{border:1px solid var(--border,#cbd5e1);background:var(--card,#fff);border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;cursor:pointer}.ch-chip.on{background:#1e3a8a;color:#fff;border-color:#1e3a8a}
   .ch-cek{display:flex;flex-wrap:wrap;gap:6px 16px}.ch-cek label{flex-direction:row;align-items:center;font-weight:500;gap:6px}
-  .ch-babak{display:flex;flex-direction:column;gap:6px}.ch-bk,.ch-bk-k{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:6px;align-items:center}.ch-bk-k{font-size:11.5px;color:var(--text-secondary);font-weight:600}
+  .ch-babak{display:flex;flex-direction:column;gap:6px}.ch-bk,.ch-bk-k{display:grid;grid-template-columns:2fr .8fr .8fr .8fr 1.2fr auto auto;gap:6px;align-items:center}.chb-tr-l{display:flex;gap:4px;align-items:center;font-size:12.5px;white-space:nowrap}.ch-jn{display:inline-block;background:#ede9fe;color:#5b21b6;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700}.ch-jenis label small{color:var(--text-secondary);font-size:10.5px}.ch-ar{white-space:pre-line}.ch-bk-k{font-size:11.5px;color:var(--text-secondary);font-weight:600}
   .ch-info{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}.ch-info-j{flex:1;min-width:220px}.ch-info h3{margin:6px 0 4px}.ch-info p{margin:2px 0;font-size:13px;color:var(--text-secondary);line-height:1.5}
   .ch-tab{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.ch-tab button{border:1px solid var(--border,#cbd5e1);background:var(--card,#fff);border-radius:12px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}.ch-tab button.on{background:#1e3a8a;color:#fff;border-color:#1e3a8a}
   .ch-tabel{overflow-x:auto;margin-top:10px}.ch-tabel table{width:100%;border-collapse:collapse;font-size:13px}.ch-tabel th,.ch-tabel td{padding:8px;border-bottom:1px solid var(--border,#e2e8f0);text-align:left;white-space:nowrap}.ch-tabel th{font-size:12px;color:var(--text-secondary)}
@@ -246,4 +317,10 @@ function chGaya() {
   .ch-mc-tombol{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0;padding:12px;border-radius:14px;background:var(--bg,#f1f5f9)}.ch-mc-tombol .btn{font-size:15px;padding:10px 16px}
   @media(max-width:600px){.ch-bk,.ch-bk-k{grid-template-columns:1fr 1fr}.ch-bk-k{display:none}}`;
   document.head.appendChild(s);
+}
+
+// ── UJI COBA: salinan lomba dengan 8 peserta bot, tidak tampil di Portal Santri, hasil tidak disimpan ──
+async function chUjiCoba() {
+  if (!(await konfirmasiTema("Membuat salinan lomba ini untuk latihan panitia & MC dengan 8 peserta bot. Soal yang sudah disiapkan ikut disalin. Santri tidak melihat lomba uji coba dan hasilnya tidak disimpan.", { judul: "Uji Coba Lomba", ikon: "🧪", teksYa: "Buat Uji Coba" }))) return;
+  try { const d = await chApi("POST", { aksi: "ujiCoba", l: CH.lid }); toast("Uji coba siap. Buka Panggung MC untuk mulai.", "success"); CH.tab = "panggung"; await chBukaLomba(d.lid); } catch (e) { toast(e.message, "error"); }
 }

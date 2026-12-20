@@ -3,7 +3,7 @@
 //           POST daftarLuar · masukKode · hadir · jawab (pakai tiket)
 //  Guru   : GET ?b=admin[&l=] · POST simpanLomba · hapusLomba · simpanSoal · hapusPeserta · tambahPeserta · panggung   (token Supabase guru)
 import { SB, ANON, sb, json } from "../_wali.js";
-import { daftarLuar, masukKode, hadir, jawab, dataLive, panggung, simpanLomba, dataAdmin, lombaUmum, kvPusat, kvGPusat } from "../_champions.js";
+import { daftarLuar, masukKode, hadir, jawab, dataLive, panggung, simpanLomba, buatUjiCoba, dataAdmin, lombaUmum, kvPusat, kvGPusat } from "../_champions.js";
 
 const hariIni = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // WITA
 async function cekGuru(request) {
@@ -65,7 +65,7 @@ export async function onRequestPost({ request, env }) {
         if (!s) { isi[k] = null; continue; }
         const opsi = (Array.isArray(s.opsi) ? s.opsi : []).slice(0, 6).map((x) => String(x).slice(0, 300));
         if (opsi.length < 2 || !(s.benar >= 0 && s.benar < opsi.length)) continue;
-        isi[k] = { jenis: String(s.jenis || "").slice(0, 20), tanya: String(s.tanya || "").slice(0, 200), teks: String(s.teks || "").slice(0, 600), opsi, benar: Math.round(s.benar), info: String(s.info || "").slice(0, 200), infoUmum: String(s.infoUmum || "").slice(0, 120), gambar: String(s.gambar || "").slice(0, 8) };
+        isi[k] = { jenis: String(s.jenis || "").slice(0, 20), tanya: String(s.tanya || "").slice(0, 200), teks: String(s.teks || "").slice(0, 1500), kilat: Math.max(0, Math.min(20, Math.round(+s.kilat) || 0)), lv: Math.max(0, Math.min(6, Math.round(+s.lv) || 0)), opsi, benar: Math.round(s.benar), info: String(s.info || "").slice(0, 200), infoUmum: String(s.infoUmum || "").slice(0, 120), gambar: String(s.gambar || "").slice(0, 8) };
       }
       await kvGPusat("champ:soal:" + l, isi); return json({ ok: true, n: Object.keys(isi).length });
     }
@@ -77,6 +77,7 @@ export async function onRequestPost({ request, env }) {
       await kvGPusat("champ:peserta:" + l, { [pid]: { nama, asal, kelas: String(q.kelas || "").slice(0, 30), r: "", sid: null, kode, t: Date.now() } });
       return json({ ok: true, pid, kode });
     }
+    if (q.aksi === "ujiCoba") { const d = await buatUjiCoba(l); return json(d, d.ok ? 200 : 400); }
     if (q.aksi === "panggung") { const d = await panggung({ ...q, l }); return json(d, d.ok ? 200 : 400); }
     return json({ ok: false, galat: "Aksi tidak dikenal" }, 400);
   } catch (e) { return json({ ok: false, galat: e.message }, 500); }

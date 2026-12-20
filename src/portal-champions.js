@@ -1,5 +1,5 @@
 // ============================================================
-//  AL UMM CHAMPIONS di Portal Santri: pemberitahuan di beranda, daftar lomba, kode masuk, jadwal & aturan
+//  AL-UMM OF CHAMPIONS (AOC) di Portal Santri: pemberitahuan di beranda, daftar lomba, kode masuk, jadwal & aturan
 //  Server: GET /api/portal?b=champ · POST aksi champDaftar (functions/_champions.js)
 // ============================================================
 const NAMA_SAS_P = { "A:A": "Paket A", "Pa:B": "Paket B Putra", "Pi:B": "Paket B Putri", "Pa:C": "Paket C Putra", "Pi:C": "Paket C Putri" };
@@ -11,19 +11,19 @@ async function muatChampions() {
 }
 function htmlChampSlot() {
   const l = (P.champ || []).filter((x) => x.bisaDaftar || (x.terdaftar && x.status !== "selesai"));
-  return l.map((x) => `<button class="champ-banner pegas masuk" onclick="bukaChampions('${x.lid}')"><span class="champ-mahkota">🏆</span><span style="flex:1;min-width:0"><small>${x.terdaftar ? (x.status === "berlangsung" ? "LOMBA SEDANG BERLANGSUNG" : "KAMU SUDAH TERDAFTAR") : "PENDAFTARAN DIBUKA"}</small><b>${escP(x.judul)}</b><span>${x.terdaftar ? `Lomba ${tglChamp(x.mulai)}` : `${escP(x.katTeks)} · daftar sampai ${tglChamp(x.regSelesai)}`}</span></span><span class="chip">${x.terdaftar ? (x.status === "berlangsung" ? "Masuk" : "Lihat") : "Daftar"}</span></button>`).join("");
+  return l.map((x) => `<button class="champ-banner pegas masuk" onclick="bukaChampions('${x.lid}')"><span class="champ-mahkota">🏆</span><span style="flex:1;min-width:0"><small>${x.terdaftar ? (x.status === "berlangsung" ? "LOMBA SEDANG BERLANGSUNG" : "KAMU SUDAH TERDAFTAR") : "PENDAFTARAN DIBUKA"}</small><b>${escP((x.angkatan ? "AOC Angkatan " + x.angkatan + " · " : "") + x.judul)}</b><span>${x.terdaftar ? `Lomba ${tglChamp(x.mulai)}` : `${escP(x.katTeks)} · daftar sampai ${tglChamp(x.regSelesai)}`}</span></span><span class="chip">${x.terdaftar ? (x.status === "berlangsung" ? "Masuk" : "Lihat") : "Daftar"}</span></button>`).join("");
 }
 async function bukaChampions(lid) {
-  kerangkaGame("Al Umm Champions", "LOMBA TAHFIZH & BAHASA ARAB", `<div class="kartu kaca" style="text-align:center;padding:30px;color:#5a5474">Memuat lomba</div>`, "gambarUtama(P.tab||'beranda')");
+  kerangkaGame("Al-Umm Of Champions", "LOMBA TAHFIZH & BAHASA ARAB", `<div class="kartu kaca" style="text-align:center;padding:30px;color:#5a5474">Memuat lomba</div>`, "gambarUtama(P.tab||'beranda')");
   await muatChampions();
   const isi = document.querySelector("#app .isi.halaman"); if (!isi) return;
   const daftar = (P.champ || []).filter((x) => !lid || x.lid === lid);
   isi.innerHTML = daftar.length ? daftar.map(htmlLombaP).join("") + (lid && (P.champ || []).length > 1 ? `<button class="tombol2-p" onclick="bukaChampions()">Lihat Semua Lomba</button>` : "")
-    : `<div class="kartu kaca" style="text-align:center;padding:26px"><div style="font-size:44px">🏆</div><b style="display:block;margin:6px 0;color:var(--tx)">Belum Ada Lomba</b><p style="margin:0;font-size:13px;color:#5a5474;line-height:1.6">Bila Al Umm Champions membuka pendaftaran untuk jenjang dan kelasmu, pemberitahuannya muncul di beranda.</p></div>`;
+    : `<div class="kartu kaca" style="text-align:center;padding:26px"><div style="font-size:44px">🏆</div><b style="display:block;margin:6px 0;color:var(--tx)">Belum Ada Lomba</b><p style="margin:0;font-size:13px;color:#5a5474;line-height:1.6">Bila Al-Umm Of Champions membuka pendaftaran untuk jenjang dan kelasmu, pemberitahuannya muncul di beranda.</p></div>`;
 }
 function htmlLombaP(x) {
   const info = [["Lomba", escP(x.katTeks)], ["Peserta", escP(x.sasaran.map((s) => NAMA_SAS_P[s]).join(", "))], ["Pendaftaran", rentangDaftar(x.regMulai, x.regSelesai, tglChamp)], ["Waktu Lomba", tglChamp(x.mulai)]].concat(x.tempat ? [["Tempat", escP(x.tempat)]] : []).concat([["Babak", x.babak.map((b) => escP(b.nama)).join(", ")]]);
-  return `<div class="kartu kaca masuk"><span class="champ-pil">${x.terdaftar ? "Terdaftar" : x.bisaDaftar ? "Pendaftaran Dibuka" : "Pendaftaran Ditutup"}</span><p style="margin:8px 0 10px;font-size:18px;font-weight:800;color:var(--tx);line-height:1.35">${escP(x.judul)}</p>
+  return `<div class="kartu kaca masuk"><span class="champ-pil">${x.terdaftar ? "Terdaftar" : x.bisaDaftar ? "Pendaftaran Dibuka" : "Pendaftaran Ditutup"}</span><p style="margin:8px 0 10px;font-size:18px;font-weight:800;color:var(--tx);line-height:1.35">${escP((x.angkatan ? "AOC Angkatan " + x.angkatan + " · " : "") + x.judul)}</p>
     <div class="champ-info">${info.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("")}</div>
     ${x.terdaftar ? `<div class="champ-kode"><small>KODE MASUK LOMBA</small><b>${escP(x.kode)}</b><span>Dipakai bila masuk dari HP atau tablet lain</span></div>
       <a class="tombol lebar pegas" style="display:block;text-align:center;text-decoration:none;margin-top:12px" href="champions?l=${x.lid}#t=${encodeURIComponent(x.tiket)}">${x.status === "berlangsung" ? "Masuk ke Lomba Sekarang" : "Buka Halaman Lomba"}</a>`

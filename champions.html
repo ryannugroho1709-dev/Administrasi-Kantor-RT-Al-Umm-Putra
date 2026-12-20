@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Al Umm Champions · PKBM Al Umm Barabai</title>
+<title>Al-Umm Of Champions (AOC) · PKBM Al Umm Barabai</title>
 <meta name="theme-color" content="#0f172a">
 <link rel="icon" href="icons/favicon-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,6 +38,9 @@ select option{color:#0f172a}
 .skor{padding:8px 12px;border-radius:14px;background:rgba(251,191,36,.15);color:var(--emas);font-weight:800;text-align:center;line-height:1.2}.skor small{display:block;font-size:10px;letter-spacing:.1em;color:var(--redup)}
 .waktu{height:10px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin:4px 0 14px}.waktu i{display:block;height:100%;background:linear-gradient(90deg,#34d399,#fbbf24,#ef4444);background-size:300% 100%;transition:width .25s linear}
 .tanya{font-size:15px;font-weight:700;color:var(--emas);margin-bottom:6px}
+.lv{display:inline-block;border-radius:99px;padding:2px 9px;margin:0 4px 4px 0;font-size:11px;font-weight:800;background:rgba(255,255,255,.12);color:#e2e8f0}.lv1,.lv2{background:#065f46;color:#a7f3d0}.lv3,.lv4{background:#9a3412;color:#fed7aa}.lv5,.lv6{background:#7f1d1d;color:#fecaca}
+.tr-pil{display:flex;gap:8px;justify-content:center;margin:10px 0}.tr-pil button{flex:1;border:2px solid rgba(251,191,36,.5);background:rgba(251,191,36,.08);color:#fde68a;border-radius:14px;padding:10px 4px;font:inherit;font-weight:800}.tr-pil button.on{background:#f59e0b;color:#1c1917;border-color:#f59e0b}
+.kilat-n{font-size:13px;font-weight:800;color:var(--emas);text-align:center}.ar,.ly-ar{white-space:pre-line}
 .ar{font-family:'Amiri Quran','Amiri',serif;font-size:26px;line-height:2.1;direction:rtl;text-align:center;margin:8px 0 4px}
 .gambar{font-size:64px;text-align:center;margin:4px 0}
 .opsi{display:grid;gap:10px;margin-top:10px}
@@ -89,7 +92,12 @@ const Q = new URLSearchParams(location.search), LID = (Q.get("l") || "").replace
 const $ = (id) => document.getElementById(id), akar = $("akar");
 const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const AR = (s) => { s = String(s || ""); const ar = (s.match(/[\u0621-\u064A]/g) || []).length, la = (s.match(/[A-Za-z]/g) || []).length; return ar > 0 && ar >= la; }; // utamanya huruf Arab (teks campuran tetap kiri-ke-kanan)
-const LOGO = `<div class="logo"><img src="icons/favicon-64.png" alt=""><div><small>AL UMM CHAMPIONS</small><b>PKBM Al Umm Barabai</b></div></div>`;
+const LOGO = `<div class="logo"><img src="icons/favicon-64.png" alt=""><div><small>AL-UMM OF CHAMPIONS · AOC</small><b>PKBM Al Umm Barabai</b></div></div>`;
+const LEVEL = ["", "Mudah", "Sedang", "Sulit", "Sangat Sulit", "Expert", "Master"];
+const JUDUL = (l) => (l.uji ? "Uji Coba · " : "") + (l.angkatan ? `AOC Angkatan ${l.angkatan} · ` : "") + String(l.judul || "").replace(/^Uji Coba · /, "");
+// soal Memori Kilat: teks tampil beberapa detik lalu hilang; pilihan jawaban baru muncul setelah teks hilang
+const kilatSisa = (v) => (v.q && v.q.kilat ? Math.ceil((v.t0 + v.q.kilat * 1000 - kini()) / 1000) : 0);
+const lencanaSoal = (q) => (q.lv ? `<span class="lv lv${q.lv}">${LEVEL[q.lv]}</span>` : "") + (q.info ? `<span class="lv">${E(q.info)}</span>` : "");
 const NAMA_SAS = { "A:A": "Paket A", "Pa:B": "Paket B Putra", "Pi:B": "Paket B Putri", "Pa:C": "Paket C Putra", "Pi:C": "Paket C Putri" };
 function tgl(t) { if (!t) return "-"; const d = new Date(t.length > 10 ? t : t + "T00:00"), B = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]; return `${d.getDate()} ${B[d.getMonth()]} ${d.getFullYear()}` + (t.length > 10 ? `, pukul ${t.slice(11, 16)} WITA` : ""); }
 async function api(cara, isi) {
@@ -104,12 +112,12 @@ async function halamanUmum() {
   const d = await api("GET", "b=umum");
   const daftar = (d.lomba || []).filter((l) => !DAFTAR || l.lid === DAFTAR);
   if (DAFTAR && daftar[0]) return formLuar(daftar[0]);
-  akar.innerHTML = LOGO + `<div class="kartu"><div class="mahkota">🏆</div><h2>Al Umm Champions</h2><p>Lomba Tahfizh Al-Qur'an dan Bahasa Arab PKBM Al Umm Barabai. Pilih lomba untuk mendaftar, atau masuk dengan kode 6 angka bila sudah terdaftar.</p></div>
-    ${daftar.length ? daftar.map((l) => `<button class="kartu lomba-btn" onclick='formLuar(${E(JSON.stringify(l))})'><span class="pil">${l.regBuka ? "Pendaftaran Dibuka" : l.status === "berlangsung" ? "Sedang Berlangsung" : "Pendaftaran Ditutup"}</span><h2>${E(l.judul)}</h2><p>${E(l.katTeks)} · ${E(l.sasaran.map((s) => NAMA_SAS[s]).join(", "))}</p><p>Lomba: ${tgl(l.mulai)}</p></button>`).join("") : `<div class="kartu"><p>Belum ada lomba yang terbuka untuk umum.</p></div>`}`;
+  akar.innerHTML = LOGO + `<div class="kartu"><div class="mahkota">🏆</div><h2>Al-Umm Of Champions</h2><p style="font-weight:800;letter-spacing:.2em;color:var(--emas)">AOC</p><p>Lomba Tahfizh Al-Qur'an dan Bahasa Arab PKBM Al Umm Barabai. Pilih lomba untuk mendaftar, atau masuk dengan kode 6 angka bila sudah terdaftar.</p></div>
+    ${daftar.length ? daftar.map((l) => `<button class="kartu lomba-btn" onclick='formLuar(${E(JSON.stringify(l))})'><span class="pil">${l.regBuka ? "Pendaftaran Dibuka" : l.status === "berlangsung" ? "Sedang Berlangsung" : "Pendaftaran Ditutup"}</span><h2>${E(JUDUL(l))}</h2><p>${E(l.katTeks)} · ${E(l.sasaran.map((s) => NAMA_SAS[s]).join(", "))}</p><p>Lomba: ${tgl(l.mulai)}</p></button>`).join("") : `<div class="kartu"><p>Belum ada lomba yang terbuka untuk umum.</p></div>`}`;
 }
 function formLuar(l) {
   window._L = l; const tk = [...new Set(l.sasaran.map((s) => s.split(":")[1]))];
-  akar.innerHTML = LOGO + `<div class="kartu"><span class="pil">${E(l.katTeks)}</span><h2>${E(l.judul)}</h2>
+  akar.innerHTML = LOGO + `<div class="kartu"><span class="pil">${E(l.katTeks)}</span><h2>${E(JUDUL(l))}</h2>
       <div class="info"><div><span>Peserta</span><b>${E(l.sasaran.map((s) => NAMA_SAS[s]).join(", "))}</b></div><div><span>Pendaftaran</span><b>${l.regMulai && l.regSelesai ? tgl(l.regMulai) + " sampai " + tgl(l.regSelesai) : l.regSelesai ? "Sampai " + tgl(l.regSelesai) : l.regMulai ? "Mulai " + tgl(l.regMulai) : "Sampai lomba dimulai"}</b></div><div><span>Lomba</span><b>${tgl(l.mulai)}</b></div>${l.tempat ? `<div><span>Tempat</span><b>${E(l.tempat)}</b></div>` : ""}</div></div>
     ${l.regBuka ? `<div class="kartu"><h2>Formulir Pendaftaran</h2>
       <label>Kode Lomba (dari panitia)</label><input id="f-kodeLomba" maxlength="8" autocomplete="off" style="text-transform:uppercase">
@@ -166,22 +174,22 @@ function urut(v) { return (v.aktif || []).slice().sort((a, b) => ((v.skor || {})
 const nm = (v, pid) => ((v.nama || {})[pid] || ["?", ""]);
 function gambar() {
   const { lomba: l, live: v } = S.d, f = v.fase || "", bab = l.babak[v.b] || l.babak[0] || { nama: "", n: 0 };
-  const kunci = JSON.stringify([f, v.b, v.k, v.ver, v.nJawab, v.nHadir, f === "soal" ? Math.ceil((v.t0 - kini()) / 1000) > 0 : 0, S.jawab[v.b + "-" + v.k]]);
+  const kunci = JSON.stringify([f, v.b, v.k, v.ver, v.nJawab, v.nHadir, f === "soal" ? Math.ceil((v.t0 - kini()) / 1000) > 0 : 0, S.jawab[v.b + "-" + v.k], f === "soal" ? kilatSisa(v) : 0, S.tr]);
   if (f === "soal") perbaruiWaktu(v);
   if (kunci === S.gambarKunci) return; S.gambarKunci = kunci;
   if (LAYAR) return gambarLayar(l, v, f, bab);
   const pid = S.saya.pid, aktif = (v.aktif || []).includes(pid), saya = `<div class="atas"><div class="nama"><b>${E(S.saya.nama)}</b><small>${E(S.saya.asal === "PKBM Al Umm Barabai" ? S.saya.kelas : S.saya.asal)}</small></div>${f && f !== "lobi" ? `<div class="skor"><small>NILAI</small>${(v.skor || {})[pid] || 0}</div>` : ""}</div>`;
   let isi = "";
-  if (!f || f === "lobi" || !(v.nama || {})[pid] && f !== "juara") isi = `<div class="kartu besar"><div class="mahkota" style="margin:0 auto 10px">🏆</div><h2>${E(l.judul)}</h2><p>${f === "lobi" ? "Kamu sudah masuk. Tunggu MC memulai lomba." : `Lomba dimulai ${tgl(l.mulai)}. Biarkan halaman ini terbuka.`}</p></div><div class="kartu"><h2>Aturan Lomba</h2><p class="aturan">${E(l.aturan)}</p></div>`;
+  if (!f || f === "lobi" || !(v.nama || {})[pid] && f !== "juara") isi = `<div class="kartu besar"><div class="mahkota" style="margin:0 auto 10px">🏆</div><h2>${E(JUDUL(l))}</h2><p>${f === "lobi" ? "Kamu sudah masuk. Tunggu MC memulai lomba." : `Lomba dimulai ${tgl(l.mulai)}. Biarkan halaman ini terbuka.`}</p></div><div class="kartu"><h2>Aturan Lomba</h2><p class="aturan">${E(l.aturan)}</p></div>`;
   else if (f === "babak") isi = `<div class="kartu besar"><div class="ikon">🎬</div><h2>${E(bab.nama)}</h2><p>${bab.n} soal · ${bab.waktu} detik per soal${bab.lolos && v.b < l.babak.length - 1 ? ` · ${bab.lolos} peserta terbaik lolos` : ""}</p>${aktif ? `<p style="margin-top:10px">Bersiap ya, soal segera tampil.</p>` : `<p style="margin-top:10px">Kamu menonton babak ini. Terima kasih sudah berjuang.</p>`}</div>`;
   else if (f === "soal") {
     const q = v.q || {}, mulai = Math.ceil((v.t0 - kini()) / 1000), sdh = S.jawab[v.b + "-" + v.k];
     if (mulai > 0) isi = `<div class="kartu besar"><p>${E(bab.nama)} · Soal ${v.k + 1} dari ${bab.n}</p><div class="hitung">${mulai}</div></div>`;
-    else isi = `<div class="kartu"><p style="font-size:12.5px">${E(bab.nama)} · Soal ${v.k + 1} dari ${bab.n}</p><div class="waktu"><i id="bar-waktu"></i></div><div class="tanya">${E(q.tanya)}</div>${q.gambar ? `<div class="gambar">${E(q.gambar)}</div>` : ""}${q.teks ? `<div class="${AR(q.teks) ? "ar" : ""}" style="${AR(q.teks) ? "" : "font-size:17px;font-weight:700;margin:6px 0"}">${E(q.teks)}</div>` : ""}</div>
-      ${!aktif ? `<div class="kartu"><p>Kamu menonton babak ini.</p></div>` : `<div class="opsi">${(q.opsi || []).map((o, i) => `<button class="op op${i} ${sdh != null ? (sdh === i ? "pilih" : "pudar") : ""}" onclick="kirimJawab(${i})" ${sdh != null ? "disabled" : ""}><span class="h">${"ABCDEF"[i]}</span><span class="t ${AR(o) ? "ar2" : ""}">${E(o)}</span></button>`).join("")}</div>${sdh != null ? `<p style="text-align:center;margin-top:12px;color:var(--redup)">Jawaban terkirim. Tunggu waktu habis.</p>` : ""}`}`;
+    else { const ks = kilatSisa(v), tutup = q.kilat && ks <= 0; isi = `<div class="kartu"><p style="font-size:12.5px">${E(bab.nama)} · Soal ${v.k + 1} dari ${bab.n}</p><div>${lencanaSoal(q)}${v.taruhan ? `<span class="lv lv5">Babak Taruhan</span>` : ""}</div><div class="waktu"><i id="bar-waktu"></i></div><div class="tanya">${E(q.tanya)}</div>${q.gambar ? `<div class="gambar">${E(q.gambar)}</div>` : ""}${q.teks && !tutup ? `<div class="${AR(q.teks) ? "ar" : ""}" style="${AR(q.teks) ? "" : "font-size:17px;font-weight:700;margin:6px 0"}">${E(q.teks)}</div>` : ""}${q.kilat ? `<p class="kilat-n">${tutup ? "Teks sudah disembunyikan. Jawab dari ingatanmu!" : `Hafalkan! Hilang dalam ${ks} detik`}</p>` : ""}</div>
+      ${!aktif ? `<div class="kartu"><p>Kamu menonton babak ini.</p></div>` : q.kilat && !tutup ? "" : `${v.taruhan && sdh == null ? `<p class="kilat-n">Pilih taruhan: benar ditambah, salah dikurangi</p><div class="tr-pil">${[50, 100, 200].map((t) => `<button class="${(S.tr || 100) === t ? "on" : ""}" onclick="S.tr=${t};gambar()">${t}</button>`).join("")}</div>` : ""}<div class="opsi">${(q.opsi || []).map((o, i) => `<button class="op op${i} ${sdh != null ? (sdh === i ? "pilih" : "pudar") : ""}" onclick="kirimJawab(${i})" ${sdh != null ? "disabled" : ""}><span class="h">${"ABCDEF"[i]}</span><span class="t ${AR(o) ? "ar2" : ""}">${E(o)}</span></button>`).join("")}</div>${sdh != null ? `<p style="text-align:center;margin-top:12px;color:var(--redup)">Jawaban terkirim${v.taruhan ? ` dengan taruhan ${S.tr || 100}` : ""}. Tunggu waktu habis.</p>` : ""}`}`; }
   } else if (f === "jawaban") {
     const q = v.q || {}, sdh = S.jawab[v.b + "-" + v.k], dapat = (v.akhir || {})[pid];
-    isi = `<div class="kartu besar"><div class="ikon">${!aktif ? "👀" : dapat > 0 ? "✅" : sdh == null ? "⏰" : "❌"}</div><h2>${!aktif ? "Jawaban Benar" : dapat > 0 ? `Benar! +${dapat}` : sdh == null ? "Tidak Menjawab" : "Belum Tepat"}</h2><p>Jawaban: ${"ABCDEF"[v.kunci]}</p>${v.ref ? `<p>${E(v.ref)}</p>` : ""}</div><div class="opsi">${(q.opsi || []).map((o, i) => `<div class="op op${i} ${i === v.kunci ? "benar" : "pudar"} ${sdh === i ? "pilih" : ""}"><span class="h">${"ABCDEF"[i]}</span><span class="t ${AR(o) ? "ar2" : ""}">${E(o)}</span></div>`).join("")}</div>`;
+    isi = `<div class="kartu besar"><div class="ikon">${!aktif ? "👀" : dapat > 0 ? "✅" : sdh == null ? "⏰" : "❌"}</div><h2>${!aktif ? "Jawaban Benar" : dapat > 0 ? `Benar! +${dapat}` : sdh == null ? "Tidak Menjawab" : dapat < 0 ? `Belum Tepat, taruhan ${dapat}` : "Belum Tepat"}</h2><p>Jawaban: ${"ABCDEF"[v.kunci]}</p>${v.ref ? `<p>${E(v.ref)}</p>` : ""}</div><div class="opsi">${(q.opsi || []).map((o, i) => `<div class="op op${i} ${i === v.kunci ? "benar" : "pudar"} ${sdh === i ? "pilih" : ""}"><span class="h">${"ABCDEF"[i]}</span><span class="t ${AR(o) ? "ar2" : ""}">${E(o)}</span></div>`).join("")}</div>`;
   } else if (f === "klasemen" || f === "gugur") {
     const u = urut(v), r = u.indexOf(pid), lolos = f === "gugur" && aktif, tersingkir = f === "gugur" && (v.gugurBabak || []).includes(pid);
     isi = `${f === "gugur" && (lolos || tersingkir) ? `<div class="kartu besar"><div class="ikon">${lolos ? "🎯" : "🤲"}</div><h2>${lolos ? `Selamat, kamu lolos ke ${E((l.babak[v.b + 1] || {}).nama || "babak berikutnya")}` : "Perjuanganmu luar biasa"}</h2><p>${lolos ? "Tetap fokus dan berdoa." : "Kamu belum lolos ke babak berikutnya. Semoga Allah memberkahi ilmumu."}</p></div>` : ""}
@@ -199,11 +207,11 @@ function perbaruiWaktu(v) {
   if (el) { el.style.width = (100 * sisa) / (v.dur * 1000) + "%"; el.style.backgroundPosition = (100 * (1 - sisa / (v.dur * 1000))) + "% 0"; }
   if (el2) el2.textContent = Math.ceil(sisa / 1000);
 }
-setInterval(() => { if (S.d && S.d.live.fase === "soal") { perbaruiWaktu(S.d.live); if (Math.ceil((S.d.live.t0 - kini()) / 1000) >= 0) gambar(); } }, 250);
+setInterval(() => { if (S.d && S.d.live.fase === "soal") { perbaruiWaktu(S.d.live); if (Math.ceil((S.d.live.t0 - kini()) / 1000) >= 0 || (S.d.live.q && S.d.live.q.kilat && kilatSisa(S.d.live) >= -1)) gambar(); } }, 250);
 async function kirimJawab(i) {
   const v = S.d.live, k = v.b + "-" + v.k; if (S.jawab[k] != null) return;
   S.jawab[k] = i; gambar();
-  const d = await api("POST", { aksi: "jawab", tiket: T, b: v.b, k: v.k, o: i });
+  const d = await api("POST", { aksi: "jawab", tiket: T, b: v.b, k: v.k, o: i, tr: v.taruhan ? S.tr || 100 : 0 });
   if (!d.ok) { delete S.jawab[k]; S.gambarKunci = ""; gambar(); alertKecil(d.galat); return; }
   ls.set("champ:j:" + LID, JSON.stringify(S.jawab)); if (navigator.vibrate) navigator.vibrate(30);
 }
@@ -211,9 +219,9 @@ function alertKecil(t) { const el = document.createElement("div"); el.className 
 function konfeti() { const W = ["#fbbf24", "#f59e0b", "#10b981", "#3b82f6", "#ef4444", "#fff"]; for (let i = 0; i < 120; i++) { const c = document.createElement("i"); c.className = "konfeti"; c.style.left = Math.random() * 100 + "vw"; c.style.background = W[i % W.length]; c.style.animationDuration = 2.5 + Math.random() * 3 + "s"; c.style.animationDelay = Math.random() * 1.5 + "s"; document.body.appendChild(c); setTimeout(() => c.remove(), 7000); } }
 
 function gambarLayar(l, v, f, bab) {
-  const atas = `<div class="ly-atas">${LOGO}<span class="ly-pil">${E(l.judul)}</span></div>`;
+  const atas = `<div class="ly-atas">${LOGO}<span class="ly-pil">${E(JUDUL(l))}</span></div>`;
   let isi = "";
-  if (!f || f === "lobi") isi = `<div class="ly-isi"><div class="ly-judul">${E(l.judul)}</div><div class="ly-sub">${E(l.katTeks)} · ${E(l.sasaranTeks)}</div>
+  if (!f || f === "lobi") isi = `<div class="ly-isi"><div class="ly-judul">${E(JUDUL(l))}</div><div class="ly-sub">${E(l.katTeks)} · ${E(l.sasaranTeks)}</div>
     <div class="ly-sub" style="margin-top:2vw">Peserta: buka <b style="color:var(--emas)">${E(location.host)}/champions</b> lalu masukkan kode 6 angka</div>
     ${f === "lobi" ? `<div class="ly-sub" style="margin-top:1vw"><b style="color:#fff">${v.nHadir || 0}</b> dari ${(v.aktif || []).length} peserta sudah masuk</div><div class="ly-nama">${(v.hadirNama || []).map((n) => `<span>${E(n)}</span>`).join("")}</div>` : `<div class="ly-sub">${tgl(l.mulai)}${l.tempat ? " · " + E(l.tempat) : ""}</div>`}</div>`;
   else if (f === "babak") isi = `<div class="ly-isi"><div class="ly-sub" style="letter-spacing:.2em;font-weight:800;color:var(--emas)">BABAK ${v.b + 1} DARI ${l.babak.length}</div><div class="ly-judul">${E(bab.nama)}</div><div class="ly-sub">${bab.n} soal · ${bab.waktu} detik per soal${bab.lolos && v.b < l.babak.length - 1 ? ` · ${bab.lolos} peserta terbaik lolos` : ""} · ${(v.aktif || []).length} peserta</div></div>`;
@@ -221,16 +229,16 @@ function gambarLayar(l, v, f, bab) {
     const q = v.q || {}, mulai = f === "soal" ? Math.ceil((v.t0 - kini()) / 1000) : 0, tot = (v.stat || []).reduce((a, b) => a + b, 0) || 1;
     if (mulai > 0) isi = `<div class="ly-isi"><div class="ly-sub">${E(bab.nama)} · Soal ${v.k + 1} dari ${bab.n}</div><div class="hitung" style="font-size:16vw">${mulai}</div></div>`;
     else isi = `${f === "soal" ? `<div class="ly-waktu"><span>${E(bab.nama)} · Soal ${v.k + 1}/${bab.n}</span><div class="waktu"><i id="bar-waktu"></i></div><b id="ly-detik"></b><span>${v.nJawab || 0}/${(v.aktif || []).length} menjawab</span></div>` : `<div class="ly-waktu"><span>${E(bab.nama)} · Soal ${v.k + 1}/${bab.n} · Jawaban</span></div>`}
-      <div class="ly-isi"><div class="ly-tanya">${E(q.tanya)}</div>${q.gambar ? `<div class="ly-gambar">${E(q.gambar)}</div>` : ""}${q.teks ? `<div class="${AR(q.teks) ? "ly-ar" : "ly-sub"}" style="${AR(q.teks) ? "" : "color:#fff;font-weight:800"}">${E(q.teks)}</div>` : ""}
-      <div class="ly-opsi">${(q.opsi || []).map((o, i) => `<div class="op op${i} ${f === "jawaban" ? (i === v.kunci ? "benar" : "pudar") : ""}"><span class="h">${"ABCDEF"[i]}</span><span class="t ${AR(o) ? "ar2" : ""}">${E(o)}</span>${f === "jawaban" ? `<small>${(v.stat || [])[i] || 0} (${Math.round((100 * ((v.stat || [])[i] || 0)) / tot)}%)</small>` : ""}</div>`).join("")}</div>
-      ${f === "jawaban" && v.ref ? `<div class="ly-sub">${E(v.ref)}</div>` : ""}</div>`;
+      <div class="ly-isi"><div>${lencanaSoal(q)}${v.taruhan ? `<span class="lv lv5">Babak Taruhan</span>` : ""}</div><div class="ly-tanya">${E(q.tanya)}</div>${q.gambar ? `<div class="ly-gambar">${E(q.gambar)}</div>` : ""}${q.kilat && f === "soal" ? `<div class="kilat-n" style="font-size:clamp(14px,1.4vw,30px)">${kilatSisa(v) > 0 ? `Hilang dalam ${kilatSisa(v)} detik` : "Teks disembunyikan"}</div>` : ""}${q.teks && !(q.kilat && f === "soal" && kilatSisa(v) <= 0) ? `<div class="${AR(q.teks) ? "ly-ar" : "ly-sub"}" style="${AR(q.teks) ? "" : "color:#fff;font-weight:800"}">${E(q.teks)}</div>` : ""}
+      ${q.kilat && f === "soal" && kilatSisa(v) > 0 ? "" : `<div class="ly-opsi">${(q.opsi || []).map((o, i) => `<div class="op op${i} ${f === "jawaban" ? (i === v.kunci ? "benar" : "pudar") : ""}"><span class="h">${"ABCDEF"[i]}</span><span class="t ${AR(o) ? "ar2" : ""}">${E(o)}</span>${f === "jawaban" ? `<small>${(v.stat || [])[i] || 0} (${Math.round((100 * ((v.stat || [])[i] || 0)) / tot)}%)</small>` : ""}</div>`).join("")}</div>
+      `}${f === "jawaban" && v.ref ? `<div class="ly-sub">${E(v.ref)}</div>` : ""}</div>`;
   } else if (f === "klasemen" || f === "gugur") {
     const u = urut(v), lolosSet = new Set(v.aktif || []), daftar = f === "gugur" ? u.concat(v.gugurBabak || []) : u, maks = Math.max(1, ...daftar.map((p) => (v.skor || {})[p] || 0));
     isi = `<div class="ly-judul" style="font-size:clamp(24px,3vw,64px);margin-bottom:1.4vw">${f === "gugur" ? `Lolos ke ${E((l.babak[v.b + 1] || {}).nama || "Babak Berikutnya")}` : `Klasemen ${E(bab.nama)}`}</div>
       <div class="ly-klas">${daftar.slice(0, f === "gugur" ? Math.max(10, u.length) : 10).slice(0, 12).map((p, i) => `<div class="ly-baris" style="${f === "gugur" && !lolosSet.has(p) ? "opacity:.4" : ""}"><i style="width:${(100 * ((v.skor || {})[p] || 0)) / maks}%"></i><b>${i + 1}</b><span>${E(nm(v, p)[0])}<small>${E(nm(v, p)[1])}</small></span><em>${f === "gugur" ? (lolosSet.has(p) ? "LOLOS" : "") : (v.skor || {})[p] || 0}</em></div>`).join("")}</div>`;
   } else if (f === "juara") {
     const pod = v.podium || [], kol = [[1, "p2"], [0, "p1"], [2, "p3"]].filter(([i]) => pod[i]);
-    isi = `<div class="ly-isi"><div class="ly-judul">Para Juara</div><div class="ly-sub">${E(l.judul)}</div><div class="podium">${kol.map(([i, c]) => `<div class="${c}"><b>${E(nm(v, pod[i])[0])}</b><small>${E(nm(v, pod[i])[1])} · ${((v.total || {})[pod[i]] || 0) + ((v.skor || {})[pod[i]] || 0)} poin</small><div class="tiang">${i + 1}</div></div>`).join("")}</div></div>`;
+    isi = `<div class="ly-isi"><div class="ly-judul">Para Juara</div><div class="ly-sub">${E(JUDUL(l))}</div><div class="podium">${kol.map(([i, c]) => `<div class="${c}"><b>${E(nm(v, pod[i])[0])}</b><small>${E(nm(v, pod[i])[1])} · ${((v.total || {})[pod[i]] || 0) + ((v.skor || {})[pod[i]] || 0)} poin</small><div class="tiang">${i + 1}</div></div>`).join("")}</div></div>`;
     if (!S.konfeti) { S.konfeti = 1; konfeti(); }
   }
   akar.innerHTML = atas + isi;
