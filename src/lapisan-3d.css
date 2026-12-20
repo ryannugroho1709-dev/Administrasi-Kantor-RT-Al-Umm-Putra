@@ -1,0 +1,92 @@
+/* ============================================================
+   LAPISAN 3D & ANIMASI — Aplikasi Kantor & Kelas
+   Hanya menambah kedalaman (bayangan, kilau) dan gerak halus.
+   TIDAK mengubah tata letak, ukuran, warna dasar, atau urutan menu.
+   Bisa dimatikan dengan menghapus <link> file ini.
+   ============================================================ */
+
+/* ── Halaman masuk: isi muncul berurutan dari bawah ── */
+.page.show > *{animation:l3Naik .42s cubic-bezier(.2,.8,.2,1) both}
+.page.show > *:nth-child(2){animation-delay:.05s}
+.page.show > *:nth-child(3){animation-delay:.10s}
+.page.show > *:nth-child(4){animation-delay:.15s}
+.page.show > *:nth-child(5){animation-delay:.20s}
+.page.show > *:nth-child(n+6){animation-delay:.24s}
+@keyframes l3Naik{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ── Kartu: tepi atas berkilau + bayangan berlapis (tetap gaya timbul yang sekarang) ── */
+.card{box-shadow:inset 0 1px 0 rgba(255,255,255,.75),6px 6px 14px var(--neu-dark),-6px -6px 14px var(--neu-light)}
+.card:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.85),8px 9px 18px var(--neu-dark),-7px -7px 16px var(--neu-light)}
+.dark .card{box-shadow:inset 0 1px 0 rgba(255,255,255,.06),6px 6px 14px var(--neu-dark),-6px -6px 14px var(--neu-light)}
+/* tema Elegan (bawaan): tumpuk kilau di atas bayangan tema, bukan menggantinya */
+html.tema-elegan .card{box-shadow:inset 0 1px 0 rgba(255,255,255,.8),var(--tl-shadow-sm),0 10px 22px -16px rgba(20,31,58,.28)}
+html.tema-elegan .card:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),var(--tl-shadow)}
+html.tema-elegan.dark .card{box-shadow:inset 0 1px 0 rgba(255,255,255,.05),var(--tl-shadow-sm)}
+html.tema-elegan.dark .card:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.07),var(--tl-shadow)}
+
+/* ── Kotak angka (dasbor) & tombol cepat: terangkat saat disentuh/diarahkan ── */
+.card.stat-tile,.quick-action-card{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s;transform-style:preserve-3d;will-change:transform}
+@media (hover:hover) and (pointer:fine){
+  .card.stat-tile:hover{transform:translateY(-3px)}
+  .quick-action-card:hover{transform:translateY(-4px);box-shadow:0 14px 26px -10px rgba(0,0,0,.22)}
+}
+.card.stat-tile:active,.quick-action-card:active{transform:translateY(1px) scale(.985)}
+
+/* ── Ikon kotak angka & tombol cepat: ubin 3D mengilap yang melayang pelan ── */
+.stat-tile-icon,.quick-action-icon{position:relative;overflow:hidden;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.85),inset 0 -4px 0 rgba(0,0,0,.07),0 8px 14px -8px rgba(0,0,0,.35),0 2px 3px rgba(0,0,0,.06);
+  animation:l3Melayang 4.2s ease-in-out infinite}
+.stat-tile-icon::before,.quick-action-icon::before{content:"";position:absolute;left:12%;right:12%;top:5%;height:42%;border-radius:999px;
+  background:linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none}
+.stat-tile-icon,.quick-action-icon{text-shadow:0 3px 4px rgba(0,0,0,.18)}
+.card.stat-tile:nth-child(2n) .stat-tile-icon,.quick-action-card:nth-child(2n) .quick-action-icon{animation-delay:-1.4s}
+.card.stat-tile:nth-child(3n) .stat-tile-icon,.quick-action-card:nth-child(3n) .quick-action-icon{animation-delay:-2.8s}
+@keyframes l3Melayang{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.dark .stat-tile-icon,.dark .quick-action-icon{box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -4px 0 rgba(0,0,0,.25),0 8px 14px -8px rgba(0,0,0,.6)}
+.dark .stat-tile-icon::before,.dark .quick-action-icon::before{opacity:.25}
+
+/* ── Angka besar: muncul membesar sedikit ── */
+.page.show .stat-tile-value{animation:l3Angka .55s .15s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes l3Angka{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+
+/* ── Tombol utama: kilau atas + tepi bawah timbul, tertekan saat diklik ── */
+html .btn.btn-accent{box-shadow:inset 0 12px 14px -10px rgba(255,255,255,.35),inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 0 rgba(0,0,0,.16),0 6px 14px -5px rgba(var(--accent-rgb),.55)}
+html .btn.btn-accent:hover{box-shadow:inset 0 12px 14px -10px rgba(255,255,255,.4),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.16),0 9px 18px -6px rgba(var(--accent-rgb),.6)}
+html .btn.btn-accent:active{transform:translateY(1px) scale(.98);box-shadow:inset 0 2px 4px rgba(0,0,0,.2),0 2px 6px -3px rgba(var(--accent-rgb),.5)}
+.btn.btn-outline,.btn.btn-ghost{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 0 -1px rgba(0,0,0,.06)}
+.btn.btn-outline:active,.btn.btn-ghost:active{transform:translateY(1px) scale(.98)}
+/* riak sentuh (dibuat oleh lapisan-3d.js) */
+.l3-riak{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.45);transform:scale(0);animation:l3Riak .55s ease-out forwards}
+.btn-outline .l3-riak,.btn-ghost .l3-riak{background:rgba(var(--accent-rgb),.22)}
+@keyframes l3Riak{to{transform:scale(2.6);opacity:0}}
+
+/* ── Menu samping: ikon timbul, menu aktif seperti tombol 3D ── */
+.nav-item > svg,.nav-item > span:first-child{transition:transform .25s cubic-bezier(.2,.8,.2,1),filter .25s}
+.nav-item > svg,.nav-item .ikon-garis{filter:drop-shadow(0 2px 2px rgba(0,0,0,.28))}
+@media (hover:hover) and (pointer:fine){
+  .nav-item:hover > svg,.nav-item:hover > span:first-child{transform:translateY(-1px) scale(1.12)}
+}
+html .nav-item.active{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.18),0 6px 14px -6px rgba(0,0,0,.45)}
+html.tema-elegan .nav-item.active{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.14),0 6px 16px -6px rgba(212,166,74,.65)}
+.nav-item.active > svg,.nav-item.active > span:first-child{animation:l3Pantul .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes l3Pantul{0%{transform:scale(.7)}100%{transform:none}}
+.nav-badge-count{animation:l3Denyut 2.4s ease-in-out infinite}
+@keyframes l3Denyut{0%,100%{box-shadow:0 0 0 2px rgba(255,255,255,.15)}50%{box-shadow:0 0 0 5px rgba(224,71,60,.25)}}
+
+/* ── Jendela dialog: muncul memantul lembut ── */
+#modal-overlay.open #modal-panel{animation:l3Dialog .32s cubic-bezier(.2,.9,.3,1.15) both}
+@keyframes l3Dialog{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+
+/* ── Lencana & chip: sedikit timbul ── */
+.badge{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1px 2px rgba(0,0,0,.06)}
+.dark .badge{box-shadow:none}
+
+/* ── Hormati pengaturan "kurangi gerakan" di HP/komputer ── */
+@media (prefers-reduced-motion:reduce){
+  .page.show > *,.page.show .stat-tile-value,.stat-tile-icon,.quick-action-icon,.nav-item.active > svg,.nav-item.active > span:first-child,.nav-badge-count,#modal-overlay.open #modal-panel{animation:none!important}
+  .card.stat-tile,.quick-action-card{transition:none}
+}
+@media print{
+  .page.show > *,.stat-tile-icon,.quick-action-icon{animation:none!important}
+  .card,.btn,.badge{box-shadow:none!important}
+}
