@@ -4,7 +4,22 @@
 //  Pribadi (tautan pribadi ?w=<siswaId>.<kode> atau verifikasi tanggal lahir): kehadiran per bulan, survei.
 //  Pengumuman: kuliah_pengaturan ruang Pa kunci "wali:info" → p:<id> {judul, isi, t, penting, sembunyi}
 // ============================================================
-import { sb, json, kvAmbil, kodeWali, cekWali, cekAdmin, waAdminBawaan, semuaSantri } from "../_wali.js";
+import { sb, json, kvAmbil, kvGabung, kodeWali, cekWali, cekAdmin, waAdminBawaan, semuaSantri, kodeWaliV, cekTautanV, hashPinWali, buatTokenWali, bacaTokenWali } from "../_wali.js";
+import { usulanPeta, cariPasangan, dataWaliKs } from "../_kesantrian.js";
+// kv "wali:akun" { <siswaId>: { h: hashPIN, v: versi sesi, tv: versi tautan, gagal, kunci, t } }  ·  kv "wali:atur" { rasr: "2026-1" (rapor asrama terbit) }
+// Pemeriksaan "w": token sesi (t.xxx, setelah PIN) → akses penuh; tautan pribadi saja → hanya boleh buat/isi PIN.
+async function periksaW(env, w) {
+  const akunSemua = await kvAmbil("wali:akun");
+  if (String(w).startsWith("t.")) {
+    const o = await bacaTokenWali(env, w); if (!o) return { galat: "Sesi habis. Silakan masuk lagi dengan PIN.", keluar: true };
+    const a = akunSemua[o.s] || {}; if (!a.h || (a.v || 0) !== (o.v || 0)) return { galat: "Sesi sudah tidak berlaku. Silakan masuk lagi.", keluar: true };
+    return { id: o.s, sesi: true, akun: a };
+  }
+  const [id, kode] = String(w || "").split(".");
+  const a = (id && akunSemua[id]) || {};
+  if (!id || !(await cekTautanV(env, id, kode, a.tv || 0))) return { galat: "Tautan tidak sah atau sudah dicabut. Minta tautan baru ke admin sekolah.", keluar: true };
+  return { id, sesi: false, akun: a };
+}
 
 const JENIS_UJIAN = { uas: "Ujian Akhir Semester", uts: "Ujian Tengah Semester", tahfizh: "Ujian Tahfizh", lain: "Ujian" };
 const hariIni = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // WITA
@@ -44,17 +59,31 @@ export async function onRequestGet({ request, env }) {
     if (u.searchParams.get("tautan")) { // daftar tautan pribadi semua santri — khusus admin
       if (!(await cekAdmin(request))) return json({ ok: false, galat: "Khusus admin" }, 403);
       const santri = await semuaSantri(), info = await kvAmbil("wali:info");
-      for (const s of santri) { s.kode = await kodeWali(env, s.id); s.terkirim = info["k:" + s.id] || null; delete s.lahir; }
+      const akun = await kvAmbil("wali:akun");
+      for (const s of santri) { const a = akun[s.id] || {}; s.kode = await kodeWaliV(env, s.id, a.tv || 0); s.terkirim = info["k:" + s.id] || null; s.pin = !!a.h; s.masuk = a.t || null; delete s.lahir; }
       return json({ ok: true, kunciSendiri: !!env.WALI_KUNCI, santri });
+    }
+    if (u.searchParams.get("peta")) { // usulan pasangan santri PKBM ↔ Kesantrian — khusus admin
+      if (!(await cekAdmin(request))) return json({ ok: false, galat: "Khusus admin" }, 403);
+      const [santri, peta, atur] = await Promise.all([semuaSantri(), kvAmbil("kesantrian:peta"), kvAmbil("wali:atur")]);
+      return json({ ok: true, ...(await usulanPeta(env, santri, peta)), atur });
     }
     if (bagian === "umum") return json({ ok: true, ...(await dataUmum()) });
     if (bagian === "santri") return json({ ok: true, santri: (await semuaSantri()).map((s) => ({ id: s.id, nama: s.nama, kelas_id: s.kelas_id })) });
     // ── bagian pribadi: wajib tautan pribadi yang sah ──
-    const [id, kode] = String(u.searchParams.get("w") || "").split(".");
-    if (!id || !(await cekWali(env, id, kode))) return json({ ok: false, galat: "Tautan tidak sah. Gunakan tautan pribadi dari sekolah." }, 403);
-    const s = (await semuaSantri()).find((x) => x.id === id);
+    const p = await periksaW(env, u.searchParams.get("w") || "");
+    if (p.galat) return json({ ok: false, galat: p.galat, keluar: p.keluar }, 401);
+    const id = p.id, s = (await semuaSantri()).find((x) => x.id === id);
     if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" }, 404);
-    if (bagian === "saya") return json({ ok: true, santri: { id: s.id, nama: s.nama, kelas: s.kelas, kelas_id: s.kelas_id } });
+    if (bagian === "saya") return json({ ok: true, sesi: p.sesi, punyaPin: !!p.akun.h, sv: p.sesi ? s.id + "." + (await kodeWali(env, s.id)) : null, santri: { id: s.id, nama: s.nama, kelas: s.kelas, kelas_id: s.kelas_id } }); // sv = kode untuk halaman Survei
+    if (!p.sesi) return json({ ok: false, perluPin: true, punyaPin: !!p.akun.h, galat: "Masukkan PIN wali dulu" }, 401);
+    if (bagian === "kesantrian") { // data asrama & tahfizh dari aplikasi Kesantrian (Putra)
+      if (!env.TAHFIZH_KUNCI) return json({ ok: true, siap: false });
+      const [peta, atur] = await Promise.all([kvAmbil("kesantrian:peta"), kvAmbil("wali:atur")]);
+      const k = await cariPasangan(env, s, peta);
+      if (!k) return json({ ok: true, siap: true, ada: false });
+      return json({ ok: true, siap: true, ada: true, ...(await dataWaliKs(env, k, atur.rasr || "")) });
+    }
     if (bagian === "hadir") {
       const bln = /^\d{4}-\d{2}$/.test(u.searchParams.get("bulan") || "") ? u.searchParams.get("bulan") : hariIni().slice(0, 7);
       const akhir = new Date(+bln.slice(0, 4), +bln.slice(5, 7), 0).getDate();
@@ -92,7 +121,39 @@ export async function onRequestPost({ request, env }) {
       if (!s) return json({ ok: false, galat: "Nama santri tidak ditemukan" }, 400);
       if (!s.lahir) return json({ ok: false, galat: "Tanggal lahir ananda belum tercatat di sekolah. Silakan minta tautan pribadi ke admin." }, 400);
       if (String(q.tgl || "") !== String(s.lahir).slice(0, 10)) return json({ ok: false, galat: "Tanggal lahir tidak cocok dengan data sekolah." }, 403);
-      return json({ ok: true, w: s.id + "." + (await kodeWali(env, s.id)) });
+      const a = (await kvAmbil("wali:akun"))[s.id] || {};
+      return json({ ok: true, w: s.id + "." + (await kodeWaliV(env, s.id, a.tv || 0)), punyaPin: !!a.h });
+    }
+    if (q.aksi === "pin") { // buat PIN (pertama kali) atau masuk dengan PIN → token sesi 90 hari
+      const p = await periksaW(env, q.w || ""); if (p.galat) return json({ ok: false, galat: p.galat, keluar: p.keluar }, 401);
+      const pin = String(q.pin || ""); if (!/^\d{6}$/.test(pin)) return json({ ok: false, galat: "PIN harus 6 angka" }, 400);
+      const a = (await kvAmbil("wali:akun"))[p.id] || {};
+      if (a.kunci && a.kunci > Date.now()) return json({ ok: false, galat: "Terlalu banyak salah PIN. Coba lagi " + Math.ceil((a.kunci - Date.now()) / 60000) + " menit lagi." }, 429);
+      const h = await hashPinWali(env, p.id, pin);
+      if (!a.h) { // PIN baru
+        if (!q.baru) return json({ ok: false, galat: "PIN belum dibuat", perluBuat: true }, 400);
+        const baru = { ...a, h, v: (a.v || 0) + 1, gagal: 0, kunci: null, t: Date.now() };
+        await kvGabung("wali:akun", { [p.id]: baru });
+        return json({ ok: true, token: await buatTokenWali(env, p.id, baru.v) });
+      }
+      if (a.h !== h) {
+        const gagal = (a.gagal || 0) + 1;
+        await kvGabung("wali:akun", { [p.id]: { ...a, gagal: gagal >= 5 ? 0 : gagal, kunci: gagal >= 5 ? Date.now() + 15 * 60000 : null } });
+        return json({ ok: false, galat: gagal >= 5 ? "PIN salah 5 kali. Dikunci 15 menit." : "PIN salah. Sisa " + (5 - gagal) + " kali coba." }, 403);
+      }
+      await kvGabung("wali:akun", { [p.id]: { ...a, gagal: 0, kunci: null, t: Date.now() } });
+      return json({ ok: true, token: await buatTokenWali(env, p.id, a.v || 0) });
+    }
+    // ── aksi admin ──
+    if (["resetPin", "cabut", "simpanPeta", "atur"].includes(q.aksi)) {
+      if (!(await cekAdmin(request))) return json({ ok: false, galat: "Khusus admin" }, 403);
+      if (q.aksi === "simpanPeta") { const isi = {}; Object.entries(q.isi || {}).forEach(([k, v]) => { isi[k] = v && v.kid != null ? { kid: v.kid, nama: String(v.nama || "").slice(0, 80) } : null; }); await kvGabung("kesantrian:peta", isi); return json({ ok: true }); }
+      if (q.aksi === "atur") { await kvGabung("wali:atur", { rasr: /^\d{4}-[12]$/.test(q.rasr || "") ? q.rasr : null }); return json({ ok: true }); }
+      const a = (await kvAmbil("wali:akun"))[q.siswa] || {};
+      // Reset PIN: PIN dihapus & semua HP keluar (tautan tetap). Cabut: tautan lama mati + PIN dihapus → kirim tautan baru.
+      const baru = { ...a, h: null, v: (a.v || 0) + 1, gagal: 0, kunci: null, tv: q.aksi === "cabut" ? (a.tv || 0) + 1 : a.tv || 0 };
+      await kvGabung("wali:akun", { [q.siswa]: baru });
+      return json({ ok: true, kode: await kodeWaliV(env, q.siswa, baru.tv) });
     }
     return json({ ok: false, galat: "Aksi tidak dikenal" }, 400);
   } catch (e) { return json({ ok: false, galat: String(e.message || e) }, 500); }

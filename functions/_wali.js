@@ -22,6 +22,29 @@ export async function kodeWali(env, siswaId) {
   return btoa(String.fromCharCode(...b.slice(0, 12))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 export async function cekWali(env, siswaId, kode) { const benar = await kodeWali(env, siswaId); return !!(benar && kode && benar === kode); }
+
+// ── Keamanan Portal Wali (v2) ──
+// Tautan pribadi bisa DICABUT per santri: versi v di kv "wali:akun"[id].tv → kode = HMAC(id) (v0) atau HMAC(id + ":" + v).
+// Setelah tautan/tanggal lahir cocok, wali WAJIB membuat PIN 6 angka; semua data pribadi hanya bisa dibuka dengan token sesi
+// (ditandatangani, 90 hari, ikut versi akun → Reset PIN / Cabut = semua HP wali itu keluar).
+async function _hmac(env, teks) {
+  const rahasia = env.WALI_KUNCI || env.TG_TOKEN || "";
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode("wali2:" + rahasia), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(teks)));
+}
+const _b64 = (b) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+export async function kodeWaliV(env, siswaId, tv) { return kodeWali(env, tv ? siswaId + ":" + tv : siswaId); }
+export async function cekTautanV(env, siswaId, kode, tv) { const b = await kodeWaliV(env, siswaId, tv); return !!(b && kode && b === kode); }
+export async function hashPinWali(env, id, pin) { return _b64((await _hmac(env, "pin:" + id + ":" + pin)).slice(0, 24)); }
+export async function buatTokenWali(env, id, v) {
+  const isi = _b64(new TextEncoder().encode(JSON.stringify({ s: id, v: v || 0, e: Date.now() + 90 * 864e5 })));
+  return "t." + isi + "." + _b64((await _hmac(env, "tok:" + isi)).slice(0, 18));
+}
+export async function bacaTokenWali(env, tok) {
+  const [t, isi, sig] = String(tok || "").split(".");
+  if (t !== "t" || !isi || !sig || _b64((await _hmac(env, "tok:" + isi)).slice(0, 18)) !== sig) return null;
+  try { const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(isi.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)))); return o.e > Date.now() ? o : null; } catch (e) { return null; }
+}
 // Admin aplikasi: akun Supabase → baris guru → nama admin
 export async function cekAdmin(request) {
   const tok = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");

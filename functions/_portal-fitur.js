@@ -8,6 +8,7 @@
 //  • Olimpiade     : bank soal dari admin kv "olimpiade:soal", dinilai di server, rekap kv "olimpiade:rekap"
 // ============================================================
 import { sb } from "./_wali.js";
+import { cariPasangan } from "./_kesantrian.js";
 
 const TAHFIZH_URL = "https://dzktudeigvrrblxambjt.supabase.co";
 const normNama = (s) => String(s || "").toLowerCase().replace(/[^a-z]/g, "");
@@ -30,8 +31,9 @@ export async function fiturGet(b, x) {
     const s = await saya(); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" }, 404);
     const c = caches.default, ck = new Request(`https://cache.portal/hafalan-v1/${ses.id}`);
     const lama = await c.match(ck); if (lama) return lama;
-    const semua = (await tahfizh(env, "santri?select=nama,total_juz,target_juz,nama_halaqah,hafalan_terakhir,surah_terakhir_no,ayat_terakhir,tgl_setoran,hal_bulan_ini")) || [];
-    const t = semua.find((r) => normNama(r.nama) === normNama(s.nama));
+    // pasangan dari menu Portal Wali → Sambungan Asrama (atau cocok nama + tanggal lahir); cadangan: nama sama persis & hanya satu
+    let t = await cariPasangan(env, s, await x.kv(ses.r, "kesantrian:peta")).catch(() => null);
+    if (!t) { const sama = ((await tahfizh(env, "santri?select=*")) || []).filter((r) => normNama(r.nama) === normNama(s.nama)); t = sama.length === 1 ? sama[0] : null; }
     let isi;
     if (!t) isi = { ok: true, siap: true, ada: false, ket: "Namamu belum ditemukan di aplikasi tahfizh. Lapor ke ustadz pembimbing." };
     else {

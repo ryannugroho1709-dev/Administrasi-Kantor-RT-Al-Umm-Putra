@@ -10,10 +10,11 @@ const _pwNoWa = (n) => { let d = String(n || "").replace(/\D/g, ""); if (d.start
 async function renderPortalWaliInit() {
   const root = qs("portal-wali-root"); if (!root) return;
   if (!(typeof svwBolehAkses === "function" && svwBolehAkses())) { root.innerHTML = `<div class="card empty-state">🔒 Portal Wali Santri khusus admin ruang Paket B &amp; C Putra.</div>`; return; }
-  root.innerHTML = `<div class="pwl-tab">${[["tautan", "🔒 Tautan Pribadi"], ["pengumuman", "📢 Pengumuman"], ["survei", "🗳️ Survei"]].map(([k, l]) => `<button class="${PWL.tab === k ? "on" : ""}" onclick="pwlKeTab('${k}')">${l}</button>`).join("")}
+  root.innerHTML = `<div class="pwl-tab">${[["tautan", "🔒 Tautan Pribadi"], ["asrama", "🏠 Sambungan Asrama"], ["pengumuman", "📢 Pengumuman"], ["survei", "🗳️ Survei"]].map(([k, l]) => `<button class="${PWL.tab === k ? "on" : ""}" onclick="pwlKeTab('${k}')">${l}</button>`).join("")}
     <a class="btn btn-outline" style="margin-left:auto;padding:6px 12px;font-size:12px" href="/wali" target="_blank" rel="noopener">👁️ Lihat Portal</a></div><div id="pwl-isi"></div><div id="survei-wali-root"></div>`;
   if (PWL.tab === "survei") { qs("pwl-isi").innerHTML = ""; return renderSurveiWaliInit(); }
   qs("pwl-isi").innerHTML = loadingHTML();
+  if (PWL.tab === "asrama") return pwlAsrama();
   try { await pwlMuat(); PWL.tab === "tautan" ? pwlGambarTautan() : pwlGambarPengumuman(); }
   catch (e) { console.error(e); qs("pwl-isi").innerHTML = `<div class="card empty-state">Gagal memuat: ${_pwE(e.message)}</div>`; }
 }
@@ -55,7 +56,7 @@ function pwlGambarTautan() {
     <p style="margin:6px 0 0">⚠️ Setiap tautan berbeda untuk tiap santri. <b>Jangan kirim tautan pribadi ke grup.</b> Untuk grup, pakai tautan umum <b>${PWL_DOMAIN}/wali</b>; wali masuk dengan tanggal lahir ananda.</p></details></div>`;
   h += `<div class="card"><div class="pwl-kepala"><div class="chip-baris">${kelasList.map((k) => `<button class="${PWL.kelas === k ? "on" : ""}" onclick="PWL.kelas='${_pwE(k)}';pwlGambarTautan()">${_pwE(k)}</button>`).join("")}</div><span class="pwl-hitung">✓ ${nKirim}/${list.length} terkirim</span>${d.kunciSendiri && nKirim < list.length ? `<button class="btn btn-accent" onclick="pwlBerurutan()">▶ Kirim Berurutan (${list.length - nKirim} belum)</button>` : ""}</div>
     <div class="pwl-daftar">${list.map((s) => { const x = PWL.siswa[s.id] || {}, tk = terkirim(s); const tb = (u, no) => { const n = _pwNoWa(no); return n && d.kunciSendiri ? `<a class="btn ${tk[u] ? "btn-outline" : "btn-accent"}" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(pwlPesan(s, u))}" onclick="pwlTandai('${s.id}','${u}')">${tk[u] ? "✓ " : ""}Kirim ke ${u}</a>` : `<span class="btn btn-outline pwl-mati" title="${n ? "Pasang kunci tautan dulu" : "Nomor WA " + u + " belum ada di Data Siswa"}">${u}: ${n ? "🔒" : "tanpa nomor"}</span>`; };
-      return `<div class="pwl-baris"><div><b>${_pwE(s.nama)}</b><small>${x.nama_ayah ? "Ayah: " + _pwE(x.nama_ayah) : ""}${x.nama_ibu ? " · Ibu: " + _pwE(x.nama_ibu) : ""}</small></div><div class="pwl-aksi">${tb("Ayah", x.no_wa_ayah)}${tb("Ibu", x.no_wa_ibu)}${d.kunciSendiri ? `<button class="btn btn-outline" onclick="pwlSalinPesan('${s.id}')">📋 Salin</button>` : ""}</div></div>`; }).join("") || '<div class="empty-state">Belum ada santri.</div>'}</div></div>`;
+      return `<div class="pwl-baris"><div><b>${_pwE(s.nama)}${s.pin ? ' <span title="Wali sudah membuat PIN" style="font-size:11px;font-weight:700;color:#15803d;background:#dcfce7;border-radius:99px;padding:1px 8px">PIN ✓</span>' : ""}</b><small>${x.nama_ayah ? "Ayah: " + _pwE(x.nama_ayah) : ""}${x.nama_ibu ? " · Ibu: " + _pwE(x.nama_ibu) : ""}</small></div><div class="pwl-aksi">${tb("Ayah", x.no_wa_ayah)}${tb("Ibu", x.no_wa_ibu)}${d.kunciSendiri ? `<button class="btn btn-outline" onclick="pwlSalinPesan('${s.id}')">📋 Salin</button>` : ""}${s.pin ? `<button class="btn btn-outline" onclick="pwlAkunWali('${s.id}','resetPin')" title="Wali lupa PIN: PIN dihapus, semua HP wali keluar, tautan tetap">🔑 Reset PIN</button>` : ""}${d.kunciSendiri ? `<button class="btn btn-outline" style="color:#dc2626" onclick="pwlAkunWali('${s.id}','cabut')" title="Tautan lama tidak berlaku lagi (mis. HP wali hilang). Kirim tautan baru sesudahnya.">⛔ Cabut</button>` : ""}</div></div>`; }).join("") || '<div class="empty-state">Belum ada santri.</div>'}</div></div>`;
   qs("pwl-isi").innerHTML = h;
 }
 // ── Kirim Berurutan: satu santri per layar → tekan Kirim → WA terbuka → kembali → Berikutnya ──
@@ -121,3 +122,55 @@ async function pwlHapusPengumuman(id) {
   try { await _kvGabung("wali:info", { [id]: null }); delete PWL.info[id]; toast("Pengumuman dihapus", "ok"); pwlGambarPengumuman(); }
   catch (e) { toast("Gagal: " + e.message, "err"); }
 }
+
+// ── keamanan akun wali: Reset PIN (lupa PIN) & Cabut Tautan (HP hilang / tautan bocor) ──
+async function pwlAkunWali(id, aksi) {
+  const x = PWL.data.santri.find((s) => s.id === id); if (!x) return;
+  const pesan = aksi === "cabut" ? `Tautan pribadi ${x.nama} yang lama akan MATI dan semua HP wali yang memakainya otomatis keluar. PIN juga dihapus.\n\nSesudah ini kirim tautan baru ke wali yang benar.` : `PIN wali ${x.nama} akan dihapus dan semua HP wali keluar. Wali membuka tautan yang sama lalu membuat PIN baru.`;
+  if (!(await konfirmasiTema(pesan, { judul: aksi === "cabut" ? "Cabut Tautan Wali" : "Reset PIN Wali", ikon: aksi === "cabut" ? "⛔" : "🔑", teksYa: aksi === "cabut" ? "Ya, Cabut" : "Ya, Reset" }))) return;
+  try {
+    const tok = typeof _arsipToken === "function" ? await _arsipToken() : null;
+    const r = await fetch("/api/wali", { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}) }, body: JSON.stringify({ aksi, siswa: id }) }).then((y) => y.json());
+    if (!r.ok) throw new Error(r.galat || "Gagal");
+    x.pin = false; if (aksi === "cabut") { x.kode = r.kode; await pwlTandaiBatal(id); }
+    toast(aksi === "cabut" ? "Tautan lama dicabut. Silakan kirim tautan baru." : "PIN wali sudah di-reset", "success"); pwlGambarTautan();
+  } catch (e) { toast("Gagal: " + e.message, "error"); }
+}
+async function pwlTandaiBatal(id) { try { await _kvGabung("wali:info", { ["k:" + id]: null }); PWL.info["k:" + id] = null; } catch (e) {} }
+// ── Sambungan Asrama: pasangan santri PKBM ↔ aplikasi Kesantrian + rapor asrama yang diterbitkan ──
+const PWA = { d: null, ubah: {}, saring: "perlu" };
+async function pwlAsrama() {
+  const el = qs("pwl-isi");
+  try {
+    const tok = typeof _arsipToken === "function" ? await _arsipToken() : null;
+    const r = await fetch("/api/wali?peta=1", { headers: tok ? { Authorization: "Bearer " + tok } : {} });
+    PWA.d = r.headers.get("content-type")?.includes("json") ? await r.json() : { ok: false, galat: "Hanya bisa dibuka di situs online (pkbm.al-umm.or.id)" };
+  } catch (e) { PWA.d = { ok: false, galat: e.message }; }
+  PWA.ubah = {}; pwlGambarAsrama();
+}
+function _pwaPeriode() { const d = new Date(), y = d.getFullYear(), sek = d.getMonth() >= 6 ? y + "-1" : (y - 1) + "-2", l = []; let [a, b] = sek.split("-").map(Number); for (let i = 0; i < 4; i++) { l.push(a + "-" + b); if (b === 2) b = 1; else { b = 2; a--; } } return l; }
+const _pwaLabel = (p) => { const [a, b] = p.split("-"); return (b === "1" ? "Ganjil " : "Genap ") + (b === "1" ? a + "/" + (+a + 1) : +a + "/" + (+a + 1)); };
+function pwlGambarAsrama() {
+  const d = PWA.d, el = qs("pwl-isi");
+  if (!d || !d.ok) { el.innerHTML = `<div class="card empty-state">Belum bisa dimuat: ${_pwE((d && d.galat) || "")}</div>`; return; }
+  const H = d.hasil, JN = { sah: ["✓ Disahkan", "#15803d", "#dcfce7"], pasti: ["Cocok (nama + tgl lahir)", "#0369a1", "#e0f2fe"], nama: ["Nama saja, perlu cek", "#b45309", "#fef3c7"], belum: ["Belum ada pasangan", "#b91c1c", "#fee2e2"], hilang: ["Pasangan terhapus", "#b91c1c", "#fee2e2"] };
+  const n = (j) => H.filter((x) => x.jenis === j).length, rasr = (d.atur && d.atur.rasr) || "";
+  const tampil = H.filter((x) => PWA.saring === "semua" || (PWA.saring === "perlu" ? x.jenis !== "sah" : x.jenis === PWA.saring));
+  el.innerHTML = `<div class="card"><h3 style="margin-top:0">🏠 Sambungan ke Aplikasi Kesantrian</h3>
+    <p style="font-size:13px;color:var(--text-secondary);margin-top:0">Data asrama (hafalan, setoran, rapor asrama, pelanggaran, uang saku, kesehatan) di Portal Wali diambil dari aplikasi Kesantrian. Supaya tidak tertukar, setiap santri PKBM dipasangkan dengan santri di Kesantrian. Yang <b>cocok nama + tanggal lahir</b> langsung dipakai; yang lain baru tampil setelah <b>disahkan</b> di sini.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px">${["sah", "pasti", "nama", "belum"].map((j) => `<button class="card" style="margin:0;text-align:left;cursor:pointer;${PWA.saring === j ? "outline:2px solid " + JN[j][1] : ""}" onclick="PWA.saring='${j}';pwlGambarAsrama()"><div style="font-size:12px;color:${JN[j][1]};font-weight:700">${JN[j][0]}</div><div style="font-size:22px;font-weight:800">${n(j) + (j === "belum" ? n("hilang") : 0)}</div></button>`).join("")}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn btn-outline" onclick="PWA.saring='perlu';pwlGambarAsrama()">Perlu Diperiksa</button><button class="btn btn-outline" onclick="PWA.saring='semua';pwlGambarAsrama()">Semua (${H.length})</button>
+      <button class="btn btn-accent" onclick="pwaSahkanCocok()">✓ Sahkan Semua yang Cocok (${n("pasti") + n("nama")})</button><button class="btn btn-accent" onclick="pwaSimpan()">💾 Simpan Perubahan${Object.keys(PWA.ubah).length ? " (" + Object.keys(PWA.ubah).length + ")" : ""}</button></div>
+    <div>${tampil.map((x) => { const u = PWA.ubah[x.id], kid = u !== undefined ? (u ? u.kid : "") : x.kid || "", [lb, w, bg] = JN[x.jenis]; return `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><div style="min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${_pwE(x.nama)}</b><small style="color:var(--text-secondary)">${_pwE(x.kelas)} · <span style="color:${w};background:${bg};border-radius:99px;padding:0 7px;font-weight:700">${lb}</span></small></div>
+      <select class="form-control" onchange="pwaPilih('${x.id}', this)"><option value="">— tidak dipasangkan —</option>${d.pilihan.map((p) => `<option value="${p.kid}" ${String(p.kid) === String(kid) ? "selected" : ""}>${_pwE(p.nama)}${p.kelas ? " · " + _pwE(p.kelas) : ""}${p.kamar ? " · " + _pwE(p.kamar) : ""}</option>`).join("")}</select></div>`; }).join("") || '<div class="empty-state" style="padding:16px">Tidak ada yang perlu diperiksa. Alhamdulillah.</div>'}</div></div>
+    <div class="card"><h3 style="margin-top:0">📄 Rapor Asrama untuk Wali</h3><p style="font-size:13px;color:var(--text-secondary);margin-top:0">Rapor asrama baru tampil di Portal Wali setelah diterbitkan di sini, supaya wali tidak melihat rapor yang masih diisi musyrif.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="pwa-rasr" class="form-control" style="max-width:240px"><option value="">Belum diterbitkan</option>${_pwaPeriode().map((p) => `<option value="${p}" ${rasr === p ? "selected" : ""}>${_pwaLabel(p)}</option>`).join("")}</select><button class="btn btn-accent" onclick="pwaTerbit()">💾 Simpan</button>${rasr ? `<span style="font-size:13px;color:#15803d;font-weight:700">Terbit: ${_pwaLabel(rasr)}</span>` : ""}</div></div>`;
+}
+function pwaPilih(id, el) { const p = PWA.d.pilihan.find((x) => String(x.kid) === el.value); PWA.ubah[id] = p ? { kid: p.kid, nama: p.nama } : null; pwlGambarAsrama(); }
+function pwaSahkanCocok() { PWA.d.hasil.filter((x) => (x.jenis === "pasti" || x.jenis === "nama") && x.kid != null).forEach((x) => { if (PWA.ubah[x.id] === undefined) PWA.ubah[x.id] = { kid: x.kid, nama: x.knama }; }); pwaSimpan(); }
+async function _pwaKirim(isi) { const tok = typeof _arsipToken === "function" ? await _arsipToken() : null; const r = await fetch("/api/wali", { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}) }, body: JSON.stringify(isi) }).then((y) => y.json()); if (!r.ok) throw new Error(r.galat || "Gagal"); }
+async function pwaSimpan() {
+  const n = Object.keys(PWA.ubah).length; if (!n) { toast("Belum ada perubahan", "warn"); return; }
+  try { await _pwaKirim({ aksi: "simpanPeta", isi: PWA.ubah }); toast(n + " pasangan tersimpan", "success"); pwlAsrama(); } catch (e) { toast("Gagal menyimpan: " + e.message, "error"); }
+}
+async function pwaTerbit() { const v = qs("pwa-rasr").value; try { await _pwaKirim({ aksi: "atur", rasr: v }); PWA.d.atur = { ...(PWA.d.atur || {}), rasr: v }; toast(v ? "Rapor asrama " + _pwaLabel(v) + " terbit untuk wali" : "Rapor asrama ditarik dari Portal Wali", "success"); pwlGambarAsrama(); } catch (e) { toast("Gagal: " + e.message, "error"); } }
