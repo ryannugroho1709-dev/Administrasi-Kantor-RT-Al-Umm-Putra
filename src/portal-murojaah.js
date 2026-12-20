@@ -50,7 +50,8 @@ const PEMBUAT = {
     const idx = a.map((x, i) => i).filter((i) => a[i + 1] && a[i + 1][1] === a[i][1]); if (!idx.length) return null;
     const i = acakDari(rnd, idx), x = a[i], y = a[i + 1];
     const opsi = kocok(rnd, [y, ...pengecoh(rnd, a, [x[0], y[0]])]).map((o) => ({ t: potong(o[3], 9), benar: o[0] === y[0], no: o[0] }));
-    return { jenis: "sambung", tanya: "Dengarkan ayat ini, lalu pilih ayat <b>sesudahnya</b>", teks: potong(x[3], 16, true), audio: x[0], opsi, ref: y, info: `${namaSurah(x[1])} : ${x[2]}` };
+    const tampil = potong(x[3], 16, true), mulai = tampil.startsWith("… ") ? Math.max(0, 1 - (tampil.length - 2) / x[3].length) : 0; // bagian ayat yang tampil (perkiraan dari panjang huruf)
+    return { jenis: "sambung", tanya: "Dengarkan ayat ini, lalu pilih ayat <b>sesudahnya</b>", teks: tampil, audio: x[0], mulai, opsi, ref: y, info: `${namaSurah(x[1])} : ${x[2]}` };
   },
   awal(rnd, a) {
     const idx = a.map((x, i) => i).filter((i) => a[i + 1] && a[i + 1][1] === a[i][1] && kata(a[i][3]).length >= 3 && kata(a[i + 1][3]).length >= 3); if (!idx.length) return PEMBUAT.sambung(rnd, a);
@@ -66,13 +67,13 @@ const PEMBUAT = {
     const mirip = kocok(rnd, semua.filter((t) => Math.abs(t.length - jawab.length) <= 3)).slice(0, 3);
     const opsi = kocok(rnd, [jawab, ...(mirip.length === 3 ? mirip : kocok(rnd, semua).slice(0, 3))]).map((t) => ({ t, benar: t === jawab }));
     const teks = (awal ? "… " : "") + jendela.map((t, n) => (n === k ? '<span style="display:inline-block;min-width:70px;border-bottom:3px dashed var(--c2b);color:transparent">ـــــ</span>' : escP(t))).join(" ") + (awal + 14 < w.length ? " …" : "");
-    return { jenis: "lengkapi", tanya: "Pilih kata yang <b>hilang</b>", teksHtml: teks, audio: x[0], opsi, ref: x, info: `${namaSurah(x[1])} : ${x[2]}` };
+    return { jenis: "lengkapi", tanya: "Pilih kata yang <b>hilang</b>", teksHtml: teks, audio: null, opsi, ref: x, info: `${namaSurah(x[1])} : ${x[2]}` };
   },
   tebak(rnd, a) {
     const x = acakDari(rnd, a), dlm = [...new Set(a.map((o) => o[1]))], s = x[1];
     let lain = dlm.filter((n) => n !== s); for (let d = 1; lain.length < 3 && d < 12; d++) [s - d, s + d].forEach((n) => { if (n >= 1 && n <= 114 && n !== s && !lain.includes(n)) lain.push(n); });
     const opsi = kocok(rnd, [s, ...kocok(rnd, lain).slice(0, 3)]).map((n) => ({ t: `${namaSurah(n)}<small style="display:block;font-family:'Amiri Quran',serif;font-size:15px;opacity:.75">${escP(namaSurahAr(n))}</small>`, html: true, benar: n === s }));
-    return { jenis: "tebak", tanya: "Ayat ini dari surah <b>apa</b>?", teks: potong(x[3], 12), audio: x[0], opsi, ref: x, info: `${namaSurah(s)} : ${x[2]}`, opsiLatin: true };
+    return { jenis: "tebak", tanya: "Ayat ini dari surah <b>apa</b>?", teks: potong(x[3], 12), audio: null, opsi, ref: x, info: `${namaSurah(s)} : ${x[2]}`, opsiLatin: true };
   },
   susun(rnd, a) {
     const calon = a.filter((x) => kata(x[3]).length >= 4); if (!calon.length) return PEMBUAT.sambung(rnd, a);
@@ -80,7 +81,7 @@ const PEMBUAT = {
     const n = jendela.length >= 9 ? 4 : 3, uk = Math.ceil(jendela.length / n), bagian = [];
     for (let i = 0; i < jendela.length; i += uk) bagian.push(jendela.slice(i, i + uk).join(" "));
     let acak = kocok(rnd, bagian.map((t, i) => ({ t, i }))); if (acak.every((b, i) => b.i === i)) acak = acak.reverse();
-    return { jenis: "susun", tanya: "Ketuk potongan sesuai <b>urutan ayat</b>", bagian: acak, n: bagian.length, audio: x[0], ref: x, info: `${namaSurah(x[1])} : ${x[2]}`, potongan: (awal ? "… " : "") + jendela.join(" ") + (awal + 12 < w.length ? " …" : "") };
+    return { jenis: "susun", tanya: "Ketuk potongan sesuai <b>urutan ayat</b>", bagian: acak, n: bagian.length, audio: null, ref: x, info: `${namaSurah(x[1])} : ${x[2]}`, potongan: (awal ? "… " : "") + jendela.join(" ") + (awal + 12 < w.length ? " …" : "") };
   },
 };
 function buatSoal(juz, mode, harian, hari) {
@@ -98,8 +99,12 @@ function bunyi(benar) {
     (benar ? [660, 880, 1320] : [220, 160]).forEach((f, i) => { const o = _ac.createOscillator(), g = _ac.createGain(); o.type = benar ? "triangle" : "sawtooth"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + i * 0.09); g.gain.exponentialRampToValueAtTime(benar ? 0.18 : 0.08, t + i * 0.09 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.25); o.connect(g).connect(_ac.destination); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.3); });
   } catch (e) {}
 }
-function putar(no, tombol) {
-  try { if (G.audio) { G.audio.pause(); } G.audio = new Audio(audioUrl(no)); G.audio.play().catch(() => toastP("Suara belum bisa diputar, ketuk tombol putar")); if (tombol) { tombol.classList.add("letup"); setTimeout(() => tombol.classList.remove("letup"), 500); } } catch (e) {}
+// mulai = 0..1: bagian ayat tempat suara dimulai (sambung ayat hanya memperdengarkan potongan yang tampil, mundur sedikit agar tidak terpotong)
+function putar(no, tombol, mulai) {
+  if (tombol && G.aktif && !G.kunci) { G.dengarUlang = (G.dengarUlang || 0) + 1; if (G.dengarUlang > 2) { toastP("Kesempatan dengar ulang sudah habis"); return; } const sisa = 2 - G.dengarUlang; tombol.title = sisa ? "Dengar ulang: " + sisa + " kali lagi" : "Kesempatan dengar ulang habis"; if (!sisa) tombol.style.opacity = ".45"; }
+  try { if (G.audio) { G.audio.pause(); } G.audio = new Audio(audioUrl(no));
+    if (mulai > 0) G.audio.addEventListener("loadedmetadata", () => { try { const d = G.audio.duration; if (d && isFinite(d)) G.audio.currentTime = Math.max(0, d * mulai - 0.8); } catch (e) {} }, { once: true });
+    G.audio.play().catch(() => toastP("Suara belum bisa diputar, ketuk tombol putar")); if (tombol) { tombol.classList.add("letup"); setTimeout(() => tombol.classList.remove("letup"), 500); } } catch (e) {}
 }
 const hentikanAudio = () => { try { G.audio && G.audio.pause(); } catch (e) {} };
 
@@ -222,9 +227,9 @@ function hitungMundur(n) {
 function tampilSoal() {
   const s = G.soal[G.i]; if (!s) return selesaiGame();
   if (!G.aktif) return;
-  G.kunci = false; G.urutSusun = [];
+  G.kunci = false; G.urutSusun = []; G.dengarUlang = 0;
   const waktu = s.jenis === "susun" ? 60 : 40; G.sisa = waktu;
-  const tombolSuara = s.audio ? `<button class="ic ic1 pegas" id="tb-suara" style="width:52px;height:52px;border-radius:18px;border:0" aria-label="Putar suara ayat" onclick="putar(${s.audio}, this)">${svgP(D.putar, 22)}</button>` : "";
+  const tombolSuara = s.audio ? `<button class="ic ic1 pegas" id="tb-suara" style="width:52px;height:52px;border-radius:18px;border:0" aria-label="Putar suara ayat" onclick="putar(${s.audio}, this, ${s.mulai || 0})">${svgP(D.putar, 22)}</button>` : "";
   let isi;
   if (s.jenis === "susun") isi = `<div id="susun-jawab" class="quran" style="min-height:70px;border-radius:18px;padding:10px;background:rgba(255,255,255,.7);border:2px dashed var(--c1a);display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start;font-size:22px;margin-bottom:12px"></div><div id="susun-pilih" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;direction:rtl">${s.bagian.map((b, n) => `<button class="potongan kaca pegas quran" data-n="${n}" onclick="ketukPotongan(${n})">${escP(b.t)}</button>`).join("")}</div>`;
   else isi = `<div style="display:flex;flex-direction:column;gap:9px" class="urut">${s.opsi.map((o, n) => `<button class="pilihan kaca" id="op-${n}" onclick="jawab(${n})"><span class="ic ic${(n % 4) + 1} huruf">${"ABCD"[n]}</span><span class="${s.opsiLatin ? "" : "quran"}" style="flex:1;${s.opsiLatin ? "text-align:left;font-weight:800;font-size:15px" : "font-size:21px;line-height:1.9"}">${o.html ? o.t : escP(o.t)}</span></button>`).join("")}</div>`;
@@ -232,11 +237,11 @@ function tampilSoal() {
       <div style="display:flex;gap:4px;margin-bottom:12px">${G.soal.map((_, n) => `<i style="flex:1;height:6px;border-radius:6px;background:${n < G.i ? "var(--c2b)" : n === G.i ? "var(--c1b)" : "rgba(0,0,0,.08)"};opacity:${n < G.i ? ".55" : "1"}"></i>`).join("")}</div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><p style="margin:0;font-size:13.5px;color:var(--tx)">${s.tanya}</p><span class="chip" style="background:linear-gradient(150deg,var(--c3a),var(--c3b));flex:0 0 auto">${svgP(D.jam, 13)} <span id="sisa">${waktu}</span></span></div>
       <div class="bar" style="background:rgba(0,0,0,.06);height:6px;margin:10px 0"><i id="bar-waktu" style="width:100%;background:linear-gradient(90deg,var(--c3a),var(--c3b));transition:width 1s linear"></i></div>
-      ${s.jenis !== "susun" ? `<div style="display:flex;gap:12px;align-items:center">${tombolSuara}<p class="quran" style="margin:0;flex:1;font-size:24px;text-align:right">${s.teksHtml || escP(s.teks)}</p></div>` : `<div style="display:flex;gap:12px;align-items:center">${tombolSuara}<p style="margin:0;font-size:12.5px;color:#5a5474">Dengarkan bila perlu, lalu susun dari kanan ke kiri.</p></div>`}
+      ${s.jenis !== "susun" ? `<div style="display:flex;gap:12px;align-items:center">${tombolSuara}<p class="quran" style="margin:0;flex:1;font-size:24px;text-align:right">${s.teksHtml || escP(s.teks)}</p></div>` : `<p style="margin:0;font-size:12.5px;color:#5a5474">Susun dari kanan ke kiri.</p>`}
     </div>${isi}`, "tanyaKeluar()");
-  if (s.audio && s.jenis !== "lengkapi" && s.jenis !== "susun") setTimeout(() => putar(s.audio), 350);
+  if (s.audio) setTimeout(() => putar(s.audio, null, s.mulai || 0), 350);
   clearInterval(G.t);
-  G.t = setInterval(() => { G.sisa--; const el = $p("sisa"); if (el) el.textContent = G.sisa; const b = $p("bar-waktu"); if (b) b.style.width = (G.sisa / waktu) * 100 + "%"; if (G.sisa <= 0) { clearInterval(G.t); habisWaktu(); } }, 1000);
+  G.t = setInterval(() => { if (s.audio && G.audio && !G.audio.paused && !G.audio.ended) return; G.sisa--; const el = $p("sisa"); if (el) el.textContent = G.sisa; const b = $p("bar-waktu"); if (b) b.style.width = (G.sisa / waktu) * 100 + "%"; if (G.sisa <= 0) { clearInterval(G.t); habisWaktu(); } }, 1000);
 }
 function tanyaKeluar() { lembar("Keluar dari Permainan?", `<p style="margin-top:0;color:var(--tx)">Jawabanmu di sesi ini tidak akan disimpan.</p><div style="display:flex;gap:8px"><button class="tombol garis" style="flex:1" onclick="tutupLembar()">Lanjut Main</button><button class="tombol" style="flex:1" onclick="tutupLembar();clearInterval(G.t);hentikanAudio();lepasPenjaga();bukaMurojaah()">Keluar</button></div>`); }
 function habisWaktu() { if (G.kunci) return; toastP("Waktu habis"); const s = G.soal[G.i]; if (s.jenis === "susun") return nilaiSusun(true); jawab(-1); }

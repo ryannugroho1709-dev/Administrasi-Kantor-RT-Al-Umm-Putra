@@ -204,7 +204,7 @@ async function bukaSidik() {
   } catch (e) { if (e && e.name !== "NotAllowedError" && e.name !== "AbortError") kabarMasuk("gagal", e.message || "Sidik jari gagal"); }
 }
 function tawarSidik() {
-  lembar("Masuk Lebih Cepat", `<div style="text-align:center;padding:6px 0 4px"><span class="ic ic1 denyut" style="width:84px;height:84px;border-radius:28px">${svgP(D.jari, 42, 2)}</span><p style="color:var(--tx);font-size:14px">Aktifkan sidik jari supaya besok cukup tempel jari, tanpa mengetik PIN.</p></div><button class="tombol lebar" onclick="daftarSidik()">Aktifkan Sidik Jari</button><button class="tombol garis lebar" style="margin-top:8px" onclick="tutupLembar()">Nanti Saja</button>`);
+  lembar("Masuk Lebih Cepat", `<div style="text-align:center;padding:6px 0 4px"><span class="ic ic1 denyut" style="width:84px;height:84px;border-radius:28px">${svgP(D.jari, 42, 2)}</span><p style="color:var(--tx);font-size:14px">Aktifkan sidik jari supaya besok cukup tempel jari, tanpa mengetik PIN.</p>${semuaAkun().length > 1 ? `<p style="font-size:12.5px;color:#92400e;background:#fef3c7;border-radius:12px;padding:8px 10px;text-align:left">HP ini dipakai lebih dari satu santri. Sidik jari HP tidak bisa membedakan jari siapa: semua jari yang tersimpan di HP bisa membuka akun mana pun di HP ini. Untuk HP bersama, lebih aman memakai PIN masing-masing.</p>` : ""}</div><button class="tombol lebar" onclick="daftarSidik()">Aktifkan Sidik Jari</button><button class="tombol garis lebar" style="margin-top:8px" onclick="tutupLembar()">Nanti Saja</button>`);
 }
 async function daftarSidik() {
   try {

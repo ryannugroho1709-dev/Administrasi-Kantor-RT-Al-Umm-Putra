@@ -157,7 +157,7 @@ const _pwaLabel = (p) => { const [a, b] = p.split("-"); return (b === "1" ? "Gan
 function pwlGambarAsrama() {
   const d = PWA.d, el = qs("pwl-isi");
   if (!d || !d.ok) { el.innerHTML = `<div class="card empty-state">Belum bisa dimuat: ${_pwE((d && d.galat) || "")}</div>`; return; }
-  const H = d.hasil, JN = { sah: ["✓ Disahkan", "#15803d", "#dcfce7"], pasti: ["Cocok (nama + tgl lahir)", "#0369a1", "#e0f2fe"], nama: ["Nama saja, perlu cek", "#b45309", "#fef3c7"], belum: ["Belum ada pasangan", "#b91c1c", "#fee2e2"], hilang: ["Pasangan terhapus", "#b91c1c", "#fee2e2"] };
+  const H = d.hasil, JN = { sah: ["✓ Disahkan", "#15803d", "#dcfce7"], pasti: ["Cocok (nama + tgl lahir)", "#0369a1", "#e0f2fe"], nama: ["Cocok (nama lengkap sama)", "#0369a1", "#e0f2fe"], belum: ["Belum ada pasangan", "#b91c1c", "#fee2e2"], hilang: ["Pasangan terhapus", "#b91c1c", "#fee2e2"] };
   const n = (j) => H.filter((x) => x.jenis === j).length, rasr = (d.atur && d.atur.rasr) || "";
   const tampil = H.filter((x) => PWA.saring === "semua" || (PWA.saring === "perlu" ? x.jenis !== "sah" : x.jenis === PWA.saring));
   el.innerHTML = `<div class="card"><h3 style="margin-top:0">🏠 Sambungan ke Aplikasi Kesantrian</h3>
