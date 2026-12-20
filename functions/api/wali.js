@@ -6,6 +6,7 @@
 // ============================================================
 import { sb, json, kvAmbil, kvGabung, kodeWali, cekWali, cekAdmin, waAdminBawaan, semuaSantri, kodeWaliV, cekTautanV, hashPinWali, buatTokenWali, bacaTokenWali } from "../_wali.js";
 import { usulanPeta, cariPasangan, dataWaliKs } from "../_kesantrian.js";
+import { dataBayar, kirimBayar, cekKuitansi } from "../_bayar.js";
 // kv "wali:akun" { <siswaId>: { h: hashPIN, v: versi sesi, tv: versi tautan, gagal, kunci, t } }  ·  kv "wali:atur" { rasr: "2026-1" (rapor asrama terbit) }
 // Pemeriksaan "w": token sesi (t.xxx, setelah PIN) → akses penuh; tautan pribadi saja → hanya boleh buat/isi PIN.
 async function periksaW(env, w) {
@@ -68,6 +69,7 @@ export async function onRequestGet({ request, env }) {
       const [santri, peta, atur] = await Promise.all([semuaSantri(), kvAmbil("kesantrian:peta"), kvAmbil("wali:atur")]);
       return json({ ok: true, ...(await usulanPeta(env, santri, peta)), atur });
     }
+    if (bagian === "kuitansi") return json(await cekKuitansi(String(u.searchParams.get("id") || "").slice(0, 20))); // cek keaslian (QR)
     if (bagian === "umum") return json({ ok: true, ...(await dataUmum()) });
     if (bagian === "santri") return json({ ok: true, santri: (await semuaSantri()).map((s) => ({ id: s.id, nama: s.nama, kelas_id: s.kelas_id })) });
     // ── bagian pribadi: wajib tautan pribadi yang sah ──
@@ -77,6 +79,7 @@ export async function onRequestGet({ request, env }) {
     if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" }, 404);
     if (bagian === "saya") return json({ ok: true, sesi: p.sesi, punyaPin: !!p.akun.h, sv: p.sesi ? s.id + "." + (await kodeWali(env, s.id)) : null, santri: { id: s.id, nama: s.nama, kelas: s.kelas, kelas_id: s.kelas_id } }); // sv = kode untuk halaman Survei
     if (!p.sesi) return json({ ok: false, perluPin: true, punyaPin: !!p.akun.h, galat: "Masukkan PIN wali dulu" }, 401);
+    if (bagian === "bayar") return json({ ok: true, ...(await dataBayar(s, hariIni())) });
     if (bagian === "kesantrian") { // data asrama & tahfizh dari aplikasi Kesantrian (Putra)
       if (!env.TAHFIZH_KUNCI) return json({ ok: true, siap: false });
       const [peta, atur] = await Promise.all([kvAmbil("kesantrian:peta"), kvAmbil("wali:atur")]);
@@ -113,7 +116,7 @@ export async function onRequestGet({ request, env }) {
   } catch (e) { return json({ ok: false, galat: String(e.message || e) }, 500); }
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   const q = await request.json().catch(() => ({}));
   try {
     if (q.aksi === "verifikasi") { // wali tanpa tautan pribadi: cocokkan tanggal lahir ananda
@@ -143,6 +146,18 @@ export async function onRequestPost({ request, env }) {
       }
       await kvGabung("wali:akun", { [p.id]: { ...a, gagal: 0, kunci: null, t: Date.now() } });
       return json({ ok: true, token: await buatTokenWali(env, p.id, a.v || 0) });
+    }
+    if (q.aksi === "kirimBayar") { // wali mengirim bukti transfer: wajib sesi + PIN diulang
+      const p = await periksaW(env, q.w || ""); if (p.galat || !p.sesi) return json({ ok: false, galat: p.galat || "Masuk dengan PIN dulu", keluar: true }, 401);
+      const a = (await kvAmbil("wali:akun"))[p.id] || {};
+      if (a.kunci && a.kunci > Date.now()) return json({ ok: false, galat: "PIN terkunci sementara. Coba lagi nanti." }, 429);
+      if (!a.h || a.h !== (await hashPinWali(env, p.id, String(q.pin || "")))) {
+        const gagal = (a.gagal || 0) + 1; await kvGabung("wali:akun", { [p.id]: { ...a, gagal: gagal >= 5 ? 0 : gagal, kunci: gagal >= 5 ? Date.now() + 15 * 60000 : null } });
+        return json({ ok: false, galat: "PIN salah", pinSalah: true }, 403);
+      }
+      const s = (await semuaSantri()).find((x) => x.id === p.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" }, 404);
+      try { const id = await kirimBayar(env, s, q, hariIni(), { waitUntil }); return json({ ok: true, id }); }
+      catch (e) { return json({ ok: false, galat: String(e.message || e) }, 400); }
     }
     // ── aksi admin ──
     if (["resetPin", "cabut", "simpanPeta", "atur"].includes(q.aksi)) {

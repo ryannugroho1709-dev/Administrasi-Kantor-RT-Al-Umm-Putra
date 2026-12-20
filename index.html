@@ -61,7 +61,7 @@ function _logoAwal(){try{return localStorage.getItem("logoSekolahUrl")||"assets/
 <script>/* tautan Lupa Sandi dari email: simpan dulu, jangan sampai dibaca klien data */try{var _ph=location.hash,_pq=location.search;if(/type=(recovery|invite|signup)|error_code=/.test(_ph)||/[?&](code|token_hash)=/.test(_pq)){sessionStorage.setItem("pulihSandi",(_pq?_pq.slice(1)+"&":"")+_ph.slice(1));history.replaceState(null,"",location.pathname);}}catch(e){}</script>
 <script>try{var _rg=localStorage.getItem("ruangAktif")||"Pa";var _pw=localStorage.getItem(_rg==="Pa"?"paletWarna":"paletWarna:"+_rg)||{A:"hijau",Pa:"biru",Pi:"pink",Pg:"kuning"}[_rg]||"biru";if(_pw!=="klasik"){document.documentElement.classList.add("tema-elegan");document.documentElement.setAttribute("data-palet",_pw);}var _tc=document.querySelector('meta[name="theme-color"]');if(_tc)_tc.setAttribute("content",{klasik:"#1F8A5F",hijau:"#0b4a3c",biru:"#0b2a6b",maroon:"#5c1222",ungu:"#3b2566",pink:"#8f1f55",kuning:"#8a4b06"}[_pw]||"#0b2a6b");}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.106.2"></script>
-<script src="src/config.js?v=11"></script>
+<script src="src/config.js?v=12"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <!-- ExcelJS — khusus Ekspor Excel Data BOP yang perlu tampilan (warna header, border, logo): xlsx.js (di atas)
      adalah versi komunitas SheetJS yang TIDAK bisa menulis styling ke .xlsx, jadi dipakai cuma untuk baca
@@ -2047,6 +2047,7 @@ table.bop-table tfoot td{font-weight:800;background:var(--surface2);}
       <section class="page" id="page-ppdb"><div id="ppdb-root"></div></section>
       <section class="page" id="page-portal-santri"><div id="portal-santri-root"></div></section>
       <section class="page" id="page-survei-wali"><div id="portal-wali-root"></div></section>
+      <section class="page" id="page-bayar-wali"><div id="bayar-wali-root"></div></section>
       <section class="page" id="page-kas">
         <div id="kas-root"></div>
       </section>
@@ -2742,6 +2743,7 @@ const MENU = [
     { key: "bop-laporan", i18n: "menuBopLaporan", icon: "🧾", page: "page-bop-laporan", fase1: true, adminOnly: true },
     { key: "bop-data", i18n: "menuBopData", icon: "💰", page: "page-bop-data", fase1: true, adminOnly: true },
     { key: "kas", i18n: "menuKas", icon: "💼", page: "page-kas", fase1: true, adminOnly: true, bendaharaAllowed: true },
+    { key: "bayar-wali", i18n: "menuBayarWali", icon: "💳", page: "page-bayar-wali", fase1: true, adminOnly: true, bendaharaAllowed: true, ruangPa: true },
     { key: "ppdb", i18n: "menuPpdb", icon: "🎒", page: "page-ppdb", fase1: true, ppdbOnly: true },
   ]},
   { group: "Kepegawaian", items: [
@@ -3380,6 +3382,7 @@ function refreshCurrentPage() {
     "bop-laporan": renderBopLaporanInit,
     "bop-data": renderBopDataInit,
     "kas": () => renderKasInit(),
+    "bayar-wali": () => (typeof renderBayarWaliInit === "function" ? renderBayarWaliInit() : null),
     "ppdb": () => renderPpdbInit(),
     "portal-santri": () => (typeof renderPortalSantriInit === "function" ? renderPortalSantriInit() : null),
     "survei-wali": () => (typeof renderPortalWaliInit === "function" ? renderPortalWaliInit() : null),
@@ -16480,6 +16483,7 @@ async function handleImportSiswa(evt) {
 <link rel="stylesheet" href="src/survei-wali.css?v=2">
 <script src="src/survei-wali.js?v=4"></script>
 <script src="src/portal-wali.js?v=4"></script>
+<script src="src/bayar-wali.js?v=1"></script>
 <script src="src/portal-santri-admin.js?v=7"></script>
 <script src="src/kantor-mewah.js?v=8"></script>
 <script src="src/kantor-istirahat.js?v=4"></script>

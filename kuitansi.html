@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kuitansi Pembayaran · Rumah Tahfizh Al Umm Putra Barabai</title>
+<link rel="icon" href="assets/logo-pkbm-256.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:#eef1ef;color:#1f2328;-webkit-font-smoothing:antialiased}
+.wadah{max-width:640px;margin:24px auto;padding:0 14px}
+.kertas{background:#fff;border-radius:18px;box-shadow:0 10px 40px rgba(15,23,42,.08);padding:28px 30px;position:relative;overflow:hidden}
+.kop{display:flex;gap:14px;align-items:center;border-bottom:3px double #1f5a3d;padding-bottom:12px}
+.kop img{width:58px;height:58px;object-fit:contain}.kop .lbg{font-weight:800;letter-spacing:.12em;color:#1f5a3d;font-size:14px}.kop small{color:#5b6470;font-size:11.5px}
+h1{font-size:17px;color:#1b2a41;margin:18px 0 2px;letter-spacing:.04em}.no{color:#5b6470;font-size:13px;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}td{padding:8px 0;border-bottom:1px solid #e5e9e7;vertical-align:top}td:first-child{color:#5b6470;width:38%}
+.jumlah{display:flex;justify-content:space-between;align-items:center;background:#eef1ef;border-left:4px solid #1f5a3d;border-radius:10px;padding:12px 16px;margin:10px 0 18px}.jumlah b{font-size:22px;font-variant-numeric:tabular-nums}
+.bawah{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}.qr{width:110px;height:110px}.qr svg,.qr img{width:100%;height:100%}
+.ttd{text-align:center;font-size:13px}.ttd .nm{margin-top:42px;font-weight:700;border-top:1px solid #8c9792;padding-top:4px;min-width:170px}
+.cap{position:absolute;right:24px;top:110px;transform:rotate(-12deg);border:3px solid #15803d;color:#15803d;border-radius:10px;padding:4px 14px;font-weight:900;letter-spacing:.18em;font-size:20px;opacity:.75}
+.ket{font-size:11.5px;color:#5b6470;margin-top:14px;line-height:1.5}
+.aksi{display:flex;gap:8px;margin-top:14px}.aksi button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:700;cursor:pointer;background:#1f5a3d;color:#fff}.aksi button.dua{background:#fff;color:#1f5a3d;border:1.5px solid #1f5a3d}
+.palsu{text-align:center;padding:40px 10px}.palsu b{display:block;font-size:20px;color:#b91c1c;margin-bottom:8px}
+@media print{body{background:#fff}.wadah{margin:0;max-width:none}.kertas{box-shadow:none;border-radius:0;padding:12mm}.aksi{display:none}@page{size:A5 landscape;margin:0}}
+</style>
+</head>
+<body>
+<div class="wadah"><div class="kertas" id="k"><p style="text-align:center;color:#5b6470">Memeriksa kuitansi…</p></div>
+<div class="aksi" id="aksi" style="display:none"><button onclick="print()">Cetak / Simpan PDF</button><button class="dua" onclick="navigator.clipboard.writeText(location.href).then(()=>this.textContent='Tautan Tersalin')">Salin Tautan</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>
+const BLN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+const e = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const tgl = (t) => t ? `${+t.slice(8, 10)} ${BLN[+t.slice(5, 7) - 1]} ${t.slice(0, 4)}` : "-";
+const rp = (n) => "Rp" + Math.round(n || 0).toLocaleString("id-ID");
+function terbilang(n) {
+  const s = ["", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas"];
+  n = Math.floor(n); if (n < 12) return s[n]; if (n < 20) return terbilang(n - 10) + " belas"; if (n < 100) return terbilang(n / 10) + " puluh " + terbilang(n % 10);
+  if (n < 200) return "seratus " + terbilang(n - 100); if (n < 1000) return terbilang(n / 100) + " ratus " + terbilang(n % 100);
+  if (n < 2000) return "seribu " + terbilang(n - 1000); if (n < 1e6) return terbilang(n / 1000) + " ribu " + terbilang(n % 1000);
+  if (n < 1e9) return terbilang(n / 1e6) + " juta " + terbilang(n % 1e6); return terbilang(n / 1e9) + " miliar " + terbilang(n % 1e9);
+}
+(async () => {
+  const id = new URLSearchParams(location.search).get("id") || "", el = document.getElementById("k");
+  const d = id ? await fetch("/api/wali?bagian=kuitansi&id=" + encodeURIComponent(id)).then((r) => r.json()).catch(() => null) : null;
+  if (!d || !d.sah) { el.innerHTML = `<div class="palsu"><b>Kuitansi Tidak Ditemukan</b>Kuitansi ini tidak terdaftar atau pembayarannya belum dikonfirmasi bendahara.<br>Hubungi bendahara Rumah Tahfizh Al Umm Putra Barabai bila ragu.</div>`; return; }
+  const untuk = d.jenis === "spp" ? "SPP bulan " + (d.bulan || []).map((b) => BLN[+b.slice(5) - 1] + " " + b.slice(0, 4)).join(", ") : "Titipan uang saku santri";
+  el.innerHTML = `<div class="kop"><img src="assets/logo-pkbm-256.png" alt="Logo"><div><div class="lbg">RUMAH TAHFIZH AL UMM PUTRA BARABAI</div><small>PKBM Al-Umm Barabai · Paket B &amp; C Putra</small></div></div>
+    <div class="cap">LUNAS</div><h1>KUITANSI PEMBAYARAN</h1><div class="no">Nomor: ${e(d.nomor)}</div>
+    <table><tr><td>Telah terima dari</td><td>Wali santri ananda <b>${e(d.nama)}</b> (${e(d.kelas)})</td></tr><tr><td>Untuk pembayaran</td><td>${e(untuk)}</td></tr>
+    <tr><td>Tanggal transfer</td><td>${tgl(d.tgl)}</td></tr><tr><td>Dikonfirmasi</td><td>${tgl(d.tk)}</td></tr><tr><td>Terbilang</td><td style="font-style:italic;text-transform:capitalize">${e(terbilang(d.nominal).replace(/\s+/g, " ").trim())} rupiah</td></tr></table>
+    <div class="jumlah"><span>Jumlah</span><b>${rp(d.nominal)}</b></div>
+    <div class="bawah"><div><div class="qr" id="qr"></div><div style="font-size:10.5px;color:#5b6470;margin-top:4px">Pindai untuk cek keaslian</div></div>
+      <div class="ttd">Barabai, ${tgl(d.tk)}<br>Bendahara<div class="nm">${e(d.oleh)}</div></div></div>
+    <p class="ket">Kuitansi digital ini sah tanpa tanda tangan basah. Keasliannya dapat dicek dengan memindai kode QR, yang membuka halaman ini dari server sekolah. Jazakumullahu khairan atas amanahnya.</p>`;
+  try { const q = qrcode(0, "M"); q.addData(location.origin + "/kuitansi?id=" + encodeURIComponent(id)); q.make(); document.getElementById("qr").innerHTML = q.createSvgTag({ cellSize: 3, margin: 0, scalable: true }); } catch (x) {}
+  document.getElementById("aksi").style.display = "flex";
+})();
+</script>
+</body>
+</html>

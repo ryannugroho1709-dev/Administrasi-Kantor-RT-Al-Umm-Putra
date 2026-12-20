@@ -112,6 +112,10 @@ main{position:relative;z-index:2;margin-top:-74px;padding:0 14px}
 .kepala.hijau{background:linear-gradient(160deg,#064e3b,#059669 55%,#34d399)}
 .pin-baris{display:flex;justify-content:center;gap:12px;margin:4px 0 14px}.pin-baris i{width:14px;height:14px;border-radius:50%;background:#e2e8f0;display:block;transition:.15s}.pin-baris i.isi{background:linear-gradient(135deg,#10b981,#047857);transform:scale(1.15)}
 .pin-papan{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:280px;margin:0 auto 12px}.pin-papan button{height:56px;border-radius:18px;border:1px solid #e2e8f0;background:#fff;font:inherit;font-size:22px;font-weight:800;color:#0f172a;box-shadow:0 4px 10px rgba(15,23,42,.06)}.pin-papan button:active{transform:scale(.94);background:#f1f5f9}
+.byr-bln{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.byr-bln div{border-radius:12px;padding:8px 4px;text-align:center;font-size:12px;font-weight:700;border:1px solid #e2e8f0;background:#f8fafc;color:#64748b}.byr-bln div small{display:block;font-size:10px;font-weight:600;margin-top:2px}
+.byr-bln .lunas{background:#dcfce7;border-color:#86efac;color:#15803d}.byr-bln .tunggu{background:#fef3c7;border-color:#fcd34d;color:#92400e}.byr-bln .belum{background:#fee2e2;border-color:#fca5a5;color:#b91c1c}
+.byr-pilih{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.byr-pilih button{border-radius:12px;padding:9px 4px;border:1px solid #cbd5e1;background:#fff;font:inherit;font-size:12.5px;font-weight:700;color:#334155}.byr-pilih button.on{background:linear-gradient(135deg,#3b82f6,#1d4ed8);border-color:transparent;color:#fff}
+.rek{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#eff6ff,#e0e7ff);border-radius:16px;padding:12px;margin-bottom:8px}.rek b.no{font-family:ui-monospace,monospace;font-size:18px;letter-spacing:.06em;color:#1e3a8a}.rek button{margin-left:auto;border:0;border-radius:99px;padding:7px 12px;background:#1d4ed8;color:#fff;font:inherit;font-size:12px;font-weight:700}
 .ps-angka{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}.ps-angka div{background:#f1f5f9;border-radius:14px;padding:10px 6px;text-align:center}.ps-angka b{display:block;font-size:19px;color:#0f172a;font-variant-numeric:tabular-nums}.ps-angka small{font-size:10.5px;color:#64748b;font-weight:600}
 .ps-pekan{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:96px;margin:6px 0 4px}.ps-pekan div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}.ps-pekan i{display:block;width:70%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#34d399,#059669);min-height:4px}.ps-pekan i.nol{background:#e2e8f0}.ps-pekan small{font-size:10px;color:#64748b;font-weight:700}.ps-pekan em{font-style:normal;font-size:10px;color:#047857;font-weight:800}
 .ps-bar{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12.5px}.ps-bar span{flex:0 0 42%;font-weight:600;color:#334155}.ps-bar div{flex:1;height:8px;border-radius:99px;background:#e2e8f0;overflow:hidden}.ps-bar div i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#34d399,#059669)}.ps-bar b{flex:0 0 46px;text-align:right;font-variant-numeric:tabular-nums;color:#0f172a}
@@ -239,7 +243,7 @@ async function ambil(q) {
 const akunWali = () => { try { return JSON.parse(localStorage.getItem("wali_akun") || "[]"); } catch (x) { return []; } };
 function simpanAkunWali(a) { const l = akunWali().filter((x) => x.id !== a.id); l.unshift(a); localStorage.setItem("wali_akun", JSON.stringify(l.slice(0, 8))); localStorage.setItem("wali_w", a.tok); }
 function hapusAkunWali(id) { localStorage.setItem("wali_akun", JSON.stringify(akunWali().filter((x) => x.id !== id))); }
-function pakaiAnak(a) { W.w = a.tok; W.anak = { id: a.id, nama: a.nama, kelas: a.kelas, kelas_id: a.kelas_id }; W.kelasUjian = a.kelas_id || W.kelasUjian; W.hadir = {}; W.nilai = undefined; W.portal = {}; W.ks = undefined; localStorage.setItem("wali_w", a.tok); W.sv = ""; ambil("bagian=saya&w=" + encodeURIComponent(a.tok)).then((r) => { if (r.ok) W.sv = r.sv; }); }
+function pakaiAnak(a) { W.w = a.tok; W.anak = { id: a.id, nama: a.nama, kelas: a.kelas, kelas_id: a.kelas_id }; W.kelasUjian = a.kelas_id || W.kelasUjian; W.hadir = {}; W.nilai = undefined; W.portal = {}; W.ks = undefined; W.byr = undefined; localStorage.setItem("wali_w", a.tok); W.sv = ""; ambil("bagian=saya&w=" + encodeURIComponent(a.tok)).then((r) => { if (r.ok) W.sv = r.sv; }); }
 async function mulai() {
   const dariUrl = PRM.get("w");
   // pindahan dari versi lama (wali_w berisi tautan, bukan token): pakai sekali untuk membuat PIN
@@ -258,7 +262,7 @@ async function mulai() {
 }
 function gambar() {
   $("nav").innerHTML = TAB.map(([k, i, l]) => `<button class="${W.tab === k ? "on" : ""}" onclick="keTab('${k}')">${ik(i, 22, W.tab === k ? 2.3 : 1.9)}${l}</button>`).join("");
-  const f = { beranda, kalender, ujian, hadir, survei, nilai, portal, tahfizh, asrama }[W.tab] || beranda;
+  const f = { beranda, kalender, ujian, hadir, survei, nilai, portal, tahfizh, asrama, bayar }[W.tab] || beranda;
   const [atas, isi] = f();
   $("atas").innerHTML = atas; $("isi").innerHTML = isi;
   const bln = W.tab === "hadir" ? W.bulan || bulanIni() : bulanIni();
@@ -341,6 +345,7 @@ function beranda() {
   const nb = pengBaru();
   h += `<div class="kartu anim"><div class="judul-bag" style="margin-top:0"><h2>Layanan Wali</h2></div><div class="grid4">
     <button class="lay" onclick="lihatPengumuman()"><span class="ik" style="background:linear-gradient(135deg,#34d399,#059669)">${ik("toa", 24)}</span>Pengumuman${nb ? `<em>Baru</em>` : ""}</button>
+    <button class="lay" onclick="keTab('bayar')"><span class="ik" style="background:linear-gradient(135deg,#60a5fa,#1d4ed8)">${ik("kunci", 24)}</span>Pembayaran</button>
     <button class="lay" onclick="keTab('tahfizh')"><span class="ik" style="background:linear-gradient(135deg,#2dd4bf,#0f766e)">${ik("buku", 24)}</span>Hafalan &amp; Setoran</button>
     <button class="lay" onclick="keTab('asrama')"><span class="ik" style="background:linear-gradient(135deg,#818cf8,#4338ca)">${ik("rumah", 24)}</span>Asrama</button>
     <button class="lay" onclick="keTab('portal')"><span class="ik" style="background:linear-gradient(135deg,#34d399,#047857)">${ik("bintang", 24)}</span>Murojaah &amp; Adab</button>
@@ -518,6 +523,78 @@ function asrama() {
   const sh = Array.isArray(d.sehat) ? d.sehat : [];
   h += `<div class="kartu anim"><div class="judul-bag" style="margin-top:0"><h2>Kesehatan</h2></div>${galatKecil(d.sehat)}${sh.length ? sh.map((x) => `<div style="padding:8px 0;border-bottom:1px solid #eef2f7;font-size:13px"><b>${e(x.keluhan || "Pemeriksaan")}</b> <small style="color:#64748b">· ${x.tanggal ? tglPanjang(String(x.tanggal).slice(0, 10)) : ""}</small>${x.tindakan ? `<div style="color:#475569">Penanganan: ${e(x.tindakan)}</div>` : ""}${x.status ? `<small style="color:${/sembuh|selesai/i.test(x.status) ? "#047857" : "#b45309"};font-weight:700">${e(x.status)}</small>` : ""}</div>`).join("") : '<p style="margin:0;font-size:13.5px;color:#047857;font-weight:600">Alhamdulillah, tidak ada catatan sakit.</p>'}</div>`;
   return [atas, h];
+}
+// ── PEMBAYARAN (SPP & uang saku): kirim bukti transfer → dikonfirmasi bendahara → kuitansi ber-QR ──
+const blnPdk = (b) => BLN3[+b.slice(5, 7) - 1] + " " + b.slice(2, 4);
+const rpW = (n) => "Rp" + Math.round(n || 0).toLocaleString("id-ID");
+function bayar() {
+  const atas = kepala("Pembayaran", W.anak ? `${e(W.anak.nama)} · ${e(W.anak.kelas)}` : "Khusus wali santri", "biru");
+  if (!W.anak) return [atas, perluMasuk("Pembayaran ananda")];
+  if (W.byr === undefined) { W.byr = null; ambil("bagian=bayar&w=" + encodeURIComponent(W.w)).then((r) => { W.byr = r.ok ? r : { galat: r.galat || "Gagal memuat" }; if (W.tab === "bayar") gambar(); }); }
+  const d = W.byr;
+  if (!d) return [atas, `<div class="kartu anim"><div class="muat"></div><div class="muat"></div></div>`];
+  if (d.galat) return [atas, `<div class="kartu anim"><div class="galat">${e(d.galat)}</div></div>`];
+  const ST = { lunas: "Lunas", tunggu: "Dicek", belum: "Belum", nanti: "–" }, belum = d.bulan.filter((x) => x.st === "belum");
+  let h = `<div class="kartu anim"><div class="judul-bag" style="margin-top:0"><h2>SPP Tahun Ajaran Ini</h2></div>
+    <div class="persen" style="margin:0 0 10px"><div><div class="lbl">SPP per Bulan</div><div class="angka" style="font-size:24px">${rpW(d.nominalSpp)}</div></div>${!d.dicatat ? "" : `<div class="lbl" style="text-align:right">` + ( belum.length ? `<b style="color:#b91c1c">${belum.length} bulan belum</b>` : '<b style="color:#15803d">Tidak ada tunggakan</b>') + "</div>"}</div>
+    <div class="byr-bln">${d.bulan.map((x) => `<div class="${x.st}">${blnPdk(x.b)}<small>${ST[x.st]}</small></div>`).join("")}</div>
+    <button class="tombol" style="margin-top:14px" onclick="bukaKirimBayar()">${ik("kanan", 18)} Kirim Bukti Transfer</button>
+    <p class="keterangan">Lunas = sudah dikonfirmasi bendahara. Dicek = bukti sudah dikirim, menunggu konfirmasi. Untuk pembayaran tunai di sekolah, statusnya diperbarui bendahara.</p></div>`;
+  const rk = d.rekening, sama = rk.spp.nomor === rk.saku.nomor;
+  const kartuRek = (x, lbl) => x && x.nomor ? `<div class="rek"><div><small style="font-size:11px;color:#475569;font-weight:700">${lbl} · ${e(x.bank)}</small><div><b class="no">${e(x.nomor)}</b></div><small style="font-size:12px;color:#334155">a.n. ${e(x.nama)}</small></div><button onclick="navigator.clipboard.writeText('${e(x.nomor)}').then(()=>this.textContent='Tersalin ✓')">Salin</button></div>` : "";
+  h += `<div class="kartu anim"><div class="judul-bag" style="margin-top:0"><h2>Rekening Pembayaran</h2></div>${sama ? kartuRek(rk.spp, "SPP & Uang Saku") : kartuRek(rk.spp, "SPP") + kartuRek(rk.saku, "Uang Saku")}<p class="keterangan">Pastikan nama penerima sesuai sebelum transfer. Sekolah tidak pernah meminta transfer ke rekening lain lewat pesan pribadi.</p></div>`;
+  h += `<div class="kartu anim"><div class="judul-bag" style="margin-top:0"><h2>Riwayat Kiriman</h2></div>${d.kirim.length ? d.kirim.map((k) => { const w = { tunggu: ["Menunggu Konfirmasi", "#92400e", "#fef3c7"], terima: ["Diterima", "#15803d", "#dcfce7"], tolak: ["Ditolak", "#b91c1c", "#fee2e2"] }[k.status] || ["", "", ""];
+    return `<div style="padding:10px 0;border-bottom:1px solid #eef2f7"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:13.5px">${k.jenis === "spp" ? "SPP " + (k.bulan || []).map(blnPdk).join(", ") : "Uang Saku"}</b><b style="color:#0f172a">${rpW(k.nominal)}</b></div>
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:4px"><small style="color:#64748b">Transfer ${tglPanjang(k.tgl)}</small><span style="font-size:11px;font-weight:700;color:${w[1]};background:${w[2]};border-radius:99px;padding:2px 9px">${w[0]}</span></div>
+      ${k.status === "tolak" && k.alasan ? `<div style="font-size:12.5px;color:#b91c1c;margin-top:4px">Alasan: ${e(k.alasan)}</div>` : ""}
+      ${k.status === "terima" ? `<a class="tombol2" style="margin:8px 0 0;padding:8px" href="/kuitansi?id=${encodeURIComponent(k.id)}" target="_blank" rel="noopener">${ik("panduan", 16)} Lihat Kuitansi ${e(k.kuitansi || "")}</a>` : ""}</div>`; }).join("") : '<p class="keterangan">Belum ada kiriman bukti transfer.</p>'}</div>`;
+  return [atas, h];
+}
+const KB = { jenis: "spp", bulan: [], foto: "", pin: "" };
+function bukaKirimBayar() { Object.assign(KB, { jenis: "spp", bulan: [], foto: "", pin: "", nominal: "" }); bukaLembar("Kirim Bukti Transfer", "<div id='kb'></div>"); gambarKirim(); }
+const fmtRb = (v) => String(v || "").replace(/\D/g, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+function gambarKirim(galat) {
+  const el = $("kb"), d = W.byr; if (!el || !d) return;
+  const bisa = d.bulan.filter((x) => x.st === "belum" || x.st === "nanti");
+  if (KB.jenis === "spp" && !KB.nominalUbah) KB.nominal = String(KB.bulan.length * d.nominalSpp || "");
+  el.innerHTML = `<div class="byr-pilih" style="grid-template-columns:1fr 1fr;margin-bottom:12px">${[["spp", "SPP"], ["saku", "Uang Saku"]].map(([k, n]) => `<button class="${KB.jenis === k ? "on" : ""}" onclick="KB.jenis='${k}';KB.nominalUbah=false;KB.nominal='';gambarKirim()">${n}</button>`).join("")}</div>
+    ${KB.jenis === "spp" ? `<div class="label">Bulan yang Dibayar</div><div class="byr-pilih">${bisa.map((x) => `<button class="${KB.bulan.includes(x.b) ? "on" : ""}" onclick="pilihBulanKb('${x.b}')">${blnPdk(x.b)}</button>`).join("") || '<p class="keterangan">Semua bulan sudah lunas atau sedang dicek.</p>'}</div>` : ""}
+    <div class="label">Nominal Transfer</div><input id="kb-nom" class="isian" inputmode="numeric" placeholder="Contoh: 900.000" value="${fmtRb(KB.nominal)}" oninput="this.value=fmtRb(this.value);KB.nominal=this.value.replace(/\\D/g,'');KB.nominalUbah=true">
+    <div class="label">Tanggal Transfer</div><input id="kb-tgl" class="isian" type="date" max="${W.umum.hariIni}" value="${KB.tgl || W.umum.hariIni}" onchange="KB.tgl=this.value">
+    <div class="label">Nama Pengirim (di rekening)</div><input id="kb-pengirim" class="isian" maxlength="60" placeholder="Nama pemilik rekening pengirim" value="${e(KB.pengirim || "")}" oninput="KB.pengirim=this.value">
+    <div class="label">Foto Bukti Transfer</div><label class="tombol2" style="margin:0;cursor:pointer">${ik("panduan", 18)} ${KB.foto ? "Ganti Foto" : "Pilih / Ambil Foto"}<input type="file" accept="image/*" style="display:none" onchange="pilihFotoKb(this)"></label>
+    ${KB.foto ? `<img src="${KB.foto}" alt="Pratinjau bukti" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;margin-top:8px;background:#f1f5f9">` : ""}
+    <div class="label">Catatan (boleh kosong)</div><input class="isian" maxlength="200" placeholder="Mis. titipan untuk ananda" value="${e(KB.catatan || "")}" oninput="KB.catatan=this.value">
+    ${galat ? `<div class="galat">${e(galat)}</div>` : ""}
+    <button class="tombol" style="margin-top:14px" onclick="lanjutKirimKb()">Lanjut, Konfirmasi dengan PIN</button>`;
+}
+function pilihBulanKb(b) { KB.bulan = KB.bulan.includes(b) ? KB.bulan.filter((x) => x !== b) : [...KB.bulan, b].sort(); KB.nominalUbah = false; gambarKirim(); }
+function pilihFotoKb(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => { const m = 1400, k = Math.min(1, m / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); KB.foto = c.toDataURL("image/jpeg", 0.82); URL.revokeObjectURL(url); gambarKirim(); };
+  img.onerror = () => gambarKirim("Foto tidak bisa dibaca. Coba foto lain.");
+  img.src = url;
+}
+function lanjutKirimKb() {
+  if (KB.jenis === "spp" && !KB.bulan.length) return gambarKirim("Pilih bulan SPP yang dibayar.");
+  if (!(+KB.nominal >= 10000)) return gambarKirim("Isi nominal transfer.");
+  if (!KB.foto) return gambarKirim("Lampirkan foto bukti transfer.");
+  KB.pin = ""; gambarPinKb();
+}
+function gambarPinKb(galat) {
+  $("kb").innerHTML = `<div style="text-align:center;margin-bottom:10px"><div style="font-size:13px;color:#475569">${KB.jenis === "spp" ? "SPP " + KB.bulan.map(blnPdk).join(", ") : "Uang Saku"}</div><div style="font-size:26px;font-weight:800;color:#0f172a">${rpW(+KB.nominal)}</div><p style="margin:6px 0 0;font-size:13px;color:#475569">Masukkan PIN wali untuk mengirim.</p></div>
+    <div class="pin-baris">${[0, 1, 2, 3, 4, 5].map((i) => `<i class="${i < KB.pin.length ? "isi" : ""}"></i>`).join("")}</div>${galat ? `<div class="galat" style="text-align:center">${e(galat)}</div>` : ""}
+    <div class="pin-papan">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button onclick="pinKb('${n}')">${n}</button>`).join("")}<button onclick="pinKb('h')" aria-label="Hapus">⌫</button><button onclick="pinKb('0')">0</button><button onclick="gambarKirim()" aria-label="Kembali" style="font-size:14px">Ubah</button></div>`;
+}
+async function pinKb(k) {
+  if (k === "h") { KB.pin = KB.pin.slice(0, -1); return gambarPinKb(); }
+  if (KB.pin.length >= 6 || KB.kirim) return; KB.pin += k; gambarPinKb(); if (KB.pin.length < 6) return;
+  KB.kirim = true; $("kb").innerHTML = `<div style="text-align:center;padding:30px 0"><div class="muat"></div><p style="color:#475569;font-size:13px">Mengirim bukti transfer…</p></div>`;
+  const r = await fetch("/api/wali", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aksi: "kirimBayar", w: W.w, pin: KB.pin, jenis: KB.jenis, bulan: KB.bulan, nominal: +KB.nominal, tgl: KB.tgl || W.umum.hariIni, pengirim: KB.pengirim || "", catatan: KB.catatan || "", foto: KB.foto }) }).then((x) => x.json()).catch(() => ({ ok: false, galat: "Tidak tersambung. Coba lagi." }));
+  KB.kirim = false; KB.pin = "";
+  if (!r.ok) { if (r.pinSalah) return gambarPinKb("PIN salah. Coba lagi."); if (r.keluar) { tutupLembar(); return ambil("bagian=hadir&w=x"); } return gambarKirim(r.galat); }
+  $("kb").innerHTML = `<div style="text-align:center;padding:16px 0"><div style="width:72px;height:72px;margin:0 auto 10px;border-radius:50%;background:linear-gradient(135deg,#34d399,#059669);display:flex;align-items:center;justify-content:center;color:#fff">${ik("centang", 38, 3)}</div><b style="font-size:17px">Bukti Terkirim</b><p style="font-size:13px;color:#475569">Jazakumullahu khairan. Bendahara akan mengecek dan mengonfirmasi. Kuitansi tampil di Riwayat Kiriman setelah diterima.</p><button class="tombol" onclick="tutupLembar();W.byr=undefined;gambar()">Selesai</button></div>`;
 }
 // ── NILAI RAPOR (yang sudah diterbitkan sekolah di Portal Santri; sama dengan yang dilihat ananda) ──
 function nilai() {
