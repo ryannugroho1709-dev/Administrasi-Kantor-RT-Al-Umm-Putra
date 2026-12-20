@@ -352,7 +352,7 @@ renderSidebar = function () {
       const isi = g.items.map((item) => {
         if (fitur && !fitur.has(item.key) && !item.kuliahOnly) return null;
         if (rgKhususPengisi(item.key)) return { item, kunci: true, pesan: "Hanya Admin dan Admin Pendamping yang mengisi ini." };
-        const boleh = !item.adminOnly || adaAksesModul(item.key) || (item.kepsekAllowed && isKepsekOrTU()) || (item.bendaharaAllowed && typeof isBendahara === "function" && isBendahara());
+        const boleh = !item.adminOnly || adaAksesModul(item.key) || (item.kepsekAllowed && isKepsekOrTU()) || (item.bendaharaAllowed && typeof isBendahara === "function" && isBendahara()) || (item.kepalaAllowed && typeof isKepsek === "function" && isKepsek());
         if (boleh) return { item, kunci: false };
         return g.group === "Kepegawaian" ? { item, kunci: true } : null; // Kepegawaian tetap tampil, bergembok
       }).filter(Boolean);

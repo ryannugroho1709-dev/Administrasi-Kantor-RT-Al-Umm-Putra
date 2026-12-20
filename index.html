@@ -2743,7 +2743,7 @@ const MENU = [
     { key: "bop-laporan", i18n: "menuBopLaporan", icon: "🧾", page: "page-bop-laporan", fase1: true, adminOnly: true },
     { key: "bop-data", i18n: "menuBopData", icon: "💰", page: "page-bop-data", fase1: true, adminOnly: true },
     { key: "kas", i18n: "menuKas", icon: "💼", page: "page-kas", fase1: true, adminOnly: true, bendaharaAllowed: true },
-    { key: "bayar-wali", i18n: "menuBayarWali", icon: "💳", page: "page-bayar-wali", fase1: true, adminOnly: true, bendaharaAllowed: true, ruangPa: true },
+    { key: "bayar-wali", i18n: "menuBayarWali", icon: "💳", page: "page-bayar-wali", fase1: true, adminOnly: true, bendaharaAllowed: true, kepalaAllowed: true, ruangPa: true },
     { key: "ppdb", i18n: "menuPpdb", icon: "🎒", page: "page-ppdb", fase1: true, ppdbOnly: true },
   ]},
   { group: "Kepegawaian", items: [
@@ -2777,7 +2777,7 @@ function renderSidebar() {
     g.items.forEach((item) => {
       if (item.ppdbOnly && !(typeof ppdbBolehAkses === "function" && ppdbBolehAkses())) return;
       if (item.ruangPa && (STATE.ruang || "Pa") !== "Pa") return;
-      if (item.adminOnly && !adaAksesModul(item.key) && !(item.kepsekAllowed && isKepsekOrTU()) && !(item.bendaharaAllowed && typeof isBendahara === "function" && isBendahara())) return;
+      if (item.adminOnly && !adaAksesModul(item.key) && !(item.kepsekAllowed && isKepsekOrTU()) && !(item.bendaharaAllowed && typeof isBendahara === "function" && isBendahara()) && !(item.kepalaAllowed && typeof isKepsek === "function" && isKepsek())) return;
       const el = document.createElement("div");
       el.className = "nav-item" + (item.key === STATE.currentPage ? " active" : "") + (!item.fase1 ? " disabled" : "");
       const badgeAntrian = item.key === "kepsek" && STATE.kepsekAntrianCount > 0
@@ -2911,7 +2911,7 @@ function _renderHasilCari(q) {
     .filter((it) => !it.kuliahOnly || (typeof kulBolehAkses === "function" && kulBolehAkses()))
     .filter((it) => !it.ppdbOnly || (typeof ppdbBolehAkses === "function" && ppdbBolehAkses()))
     .filter((it) => !it.ruangPa || (STATE.ruang || "Pa") === "Pa")
-    .filter((it) => !it.adminOnly || adaAksesModul(it.key) || (it.kepsekAllowed && isKepsekOrTU()) || (it.bendaharaAllowed && typeof isBendahara === "function" && isBendahara()));
+    .filter((it) => !it.adminOnly || adaAksesModul(it.key) || (it.kepsekAllowed && isKepsekOrTU()) || (it.bendaharaAllowed && typeof isBendahara === "function" && isBendahara()) || (it.kepalaAllowed && typeof isKepsek === "function" && isKepsek()));
   const hasilMenu = menuBoleh.filter((m) => _cocokCari(t(m.i18n) + " " + m.grup, q)).slice(0, 8);
   const bolehLihatData = isAdmin() || isKepsekOrTU() || adaAksesModul("data-guru");
   const hasilGuru = q.trim() && bolehLihatData ? (LOOKUP.guruAll || []).filter((g) => g.status_aktif !== false && _cocokCari(g.nama, q)).slice(0, 6) : [];
@@ -16452,7 +16452,7 @@ async function handleImportSiswa(evt) {
 <script src="src/nilai-tempel.js?v=4"></script>
 <script src="src/dapodik.js?v=2"></script>
 <script src="src/modul-urut.js?v=1"></script>
-<script src="src/ruang.js?v=20"></script>
+<script src="src/ruang.js?v=21"></script>
 <script src="src/akun.js?v=12"></script>
 <script src="src/keamanan-admin.js?v=12"></script>
 <script src="src/siswa-tampil.js?v=5"></script>
@@ -16483,7 +16483,7 @@ async function handleImportSiswa(evt) {
 <link rel="stylesheet" href="src/survei-wali.css?v=2">
 <script src="src/survei-wali.js?v=4"></script>
 <script src="src/portal-wali.js?v=4"></script>
-<script src="src/bayar-wali.js?v=1"></script>
+<script src="src/bayar-wali.js?v=2"></script>
 <script src="src/portal-santri-admin.js?v=8"></script>
 <script src="src/kantor-mewah.js?v=8"></script>
 <script src="src/kantor-istirahat.js?v=4"></script>
@@ -16506,7 +16506,7 @@ async function handleImportSiswa(evt) {
 <script src="src/jadwal-susun.js?v=1"></script>
 <script src="src/impor-data.js?v=3"></script>
 <script src="src/nilai-cp.js?v=6"></script>
-<script src="src/cari-fitur.js?v=4"></script>
+<script src="src/cari-fitur.js?v=5"></script>
 <script src="src/sop-data.js?v=1"></script>
 <script src="src/sop.js?v=3"></script>
 <script src="src/kosp.js?v=3"></script>

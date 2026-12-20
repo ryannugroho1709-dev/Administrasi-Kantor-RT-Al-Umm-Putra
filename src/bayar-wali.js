@@ -11,13 +11,14 @@ const _BW_BLN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", 
 const _bwBln = (b) => _BW_BLN[+b.slice(5, 7) - 1] + " " + b.slice(0, 4);
 const _bwTgl = (t) => (t && /^\d{4}-\d{2}-\d{2}/.test(t) ? `${+t.slice(8, 10)} ${_BW_BLN[+t.slice(5, 7) - 1]} ${t.slice(0, 4)}` : t || "-");
 const _bwLabel = (k) => (k.jenis === "spp" ? "SPP " + (k.bulan || []).map(_bwBln).join(", ") : "Uang Saku");
-const BYW_ATUR0 = { rekening: { spp: { bank: "BSI", nomor: "7004378037", nama: "EVI AGUSTINA RAHAYU" }, saku: { bank: "BSI", nomor: "7004378037", nama: "EVI AGUSTINA RAHAYU" } }, spp: { bawaan: 900000, santri: {} }, mulai: "" };
+const BYW_ATUR0 = { rekening: { spp: { bank: "BSI", nomor: "7004378037", nama: "EVI AGUSTINA RAHAYU" }, saku: { bank: "BSI", nomor: "7004378037", nama: "EVI AGUSTINA RAHAYU" } }, spp: { bawaan: 850000, santri: {} }, mulai: "" };
 const _bwHari = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-function bywBoleh() { return (STATE.ruang || "Pa") === "Pa" && (typeof isBendahara === "function" ? isBendahara() : isAdmin()); }
+// yang boleh memeriksa bukti transfer: admin utama, bendahara, kepala sekolah
+function bywBoleh() { return (STATE.ruang || "Pa") === "Pa" && (isAdmin() || (typeof isBendahara === "function" && isBendahara()) || (typeof isKepsek === "function" && isKepsek())); }
 
 async function renderBayarWaliInit() {
   const root = qs("bayar-wali-root"); if (!root) return;
-  if (!bywBoleh()) { root.innerHTML = `<div class="card empty-state">🔒 Pembayaran Wali khusus Bendahara/Admin ruang Paket B &amp; C Putra.</div>`; return; }
+  if (!bywBoleh()) { root.innerHTML = `<div class="card empty-state">🔒 Pembayaran Wali khusus Admin, Bendahara, dan Kepala Sekolah ruang Paket B &amp; C Putra.</div>`; return; }
   root.innerHTML = loadingHTML();
   try {
     const [k, a, s, m] = await Promise.all([_kvAmbil("bayar:kirim", {}), _kvAmbil("bayar:atur", {}), supa.from("siswa").select("id,nama,kelas,status").order("nama"), _kvAmbil("bayar:manual", {})]);
@@ -138,7 +139,7 @@ async function bywTandaiTunai(sid, b) {
 // ── Pengaturan: rekening, besaran SPP per santri, bulan mulai ──
 function bywGambarAtur(el) {
   const a = BYW.atur, rek = (k, l) => `<div style="display:grid;grid-template-columns:110px 1fr 1fr;gap:8px;margin-bottom:8px"><input class="input" id="byw-${k}-bank" value="${_bwE(a.rekening[k].bank)}" placeholder="Bank"><input class="input" id="byw-${k}-nomor" value="${_bwE(a.rekening[k].nomor)}" placeholder="Nomor rekening ${l}" inputmode="numeric"><input class="input" id="byw-${k}-nama" value="${_bwE(a.rekening[k].nama)}" placeholder="Atas nama"></div>`;
-  const pilihan = [900000, 1000000, 1100000];
+  const pilihan = [850000, 950000, 1050000];
   el.innerHTML = `<div class="card"><h3 style="margin-top:0">🏦 Rekening Pembayaran (tampil di Portal Wali)</h3>
     <label class="redup" style="font-size:12px;font-weight:700">SPP</label>${rek("spp", "SPP")}<label class="redup" style="font-size:12px;font-weight:700">Uang Saku</label>${rek("saku", "uang saku")}
     <p class="redup" style="font-size:12.5px">Isian awal diambil dari halaman PSB Putra. Ubah bila rekening uang saku berbeda.</p></div>

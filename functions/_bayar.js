@@ -7,7 +7,7 @@
 //  otomatis tercatat di Kas Bendahara + kuitansi bernomor dengan QR (cek keaslian: /kuitansi?id=<idAcak>).
 // ============================================================
 import { sb, kvAmbil, kvGabung, SB, ANON } from "./_wali.js";
-export const ATUR_BAWAAN = { rekening: { spp: { bank: "BSI", nomor: "7004378037", nama: "EVI AGUSTINA RAHAYU" }, saku: { bank: "BSI", nomor: "7004378037", nama: "EVI AGUSTINA RAHAYU" } }, spp: { bawaan: 900000, santri: {} }, mulai: "" };
+export const ATUR_BAWAAN = { rekening: { spp: { bank: "BSI", nomor: "7004378037", nama: "EVI AGUSTINA RAHAYU" }, saku: { bank: "BSI", nomor: "7004378037", nama: "EVI AGUSTINA RAHAYU" } }, spp: { bawaan: 850000, santri: {} }, mulai: "" };
 const BLN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const acak = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
 export async function aturBayar() {

@@ -100,6 +100,23 @@ function kerangkaMasuk(judul, sub, isi) {
     <div class="kepala-masuk"><div class="logo-masuk"><img src="assets/logo-pkbm-256.png" alt="Logo PKBM Al Umm"></div><small>PKBM AL-UMM BARABAI${P.r ? " · " + RUANG_P[P.r].nama.toUpperCase() : ""}</small><b>Portal Santri</b><span>Murojaah, klasemen & semua kebutuhan santri</span></div>
     <div class="halaman"><p class="sub-masuk">${sub}</p><h2>${judul}</h2>${isi}</div></div></div>`;
 }
+// pesan berhasil/gagal langsung di kotak masuk (selain toast), supaya santri tahu hasilnya
+function kabarMasuk(jenis, teks) {
+  const h = document.querySelector(".panel-masuk .halaman"); if (!h) return toastP(teks);
+  let el = h.querySelector(".kabar-masuk"); if (!el) { el = document.createElement("div"); const j = h.querySelector("h2"); j ? j.after(el) : h.prepend(el); }
+  el.className = "kabar-masuk " + jenis; el.setAttribute("role", jenis === "ok" ? "status" : "alert");
+  el.innerHTML = `<span>${jenis === "ok" ? "✓" : "!"}</span><div><b>${jenis === "ok" ? "Berhasil" : "Gagal Masuk"}</b>${escP(teks)}</div>`;
+  if (jenis !== "ok") { const pn = document.querySelector(".panel-masuk"); if (pn) { pn.classList.remove("goyang"); void pn.offsetWidth; pn.classList.add("goyang"); } getar(140); }
+}
+const namaPanggil = (n) => String(n || "").trim().split(/\s+/).find((x) => !/^(muhammad|muhamad|moh\.?|m\.?|ahmad|abdul|abd\.?)$/i.test(x)) || String(n || "").trim().split(/\s+/)[0] || "";
+// ucapan salam sesudah berhasil masuk (sekali per buka aplikasi)
+function salamMasuk() {
+  if (!P.akun || sessionStorage.getItem("ps:salam") === P.akun.id) return; sessionStorage.setItem("ps:salam", P.akun.id);
+  const jam = +new Date(Date.now() + 8 * 3600e3).toISOString().slice(11, 13), waktu = jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam";
+  const el = document.createElement("div"); el.className = "salam-masuk"; el.setAttribute("role", "status");
+  el.innerHTML = `<div class="salam-kartu"><span class="salam-av">${avatarSVG(P.akun.av, P.akun.id, 76)}</span><small>${waktu}</small><b class="salam-arab">السَّلَامُ عَلَيْكُمْ</b><h3>Assalamu'alaikum, ${escP(namaPanggil(P.akun.nama))}!</h3><p>${escP(P.akun.nama)}${P.akun.kelas ? " · " + escP(P.akun.kelas) : ""}<br>Semangat murojaah hari ini, semoga Allah mudahkan.</p></div>`;
+  el.onclick = () => el.remove(); document.body.appendChild(el); setTimeout(() => el.classList.add("pergi"), 2600); setTimeout(() => el.remove(), 3200);
+}
 function layarAkun(akun) {
   kerangkaMasuk("Selamat datang kembali", "MASUK", `<div class="daftar-nama urut">${akun.map((a, i) => `<button class="baris-nama kaca pegas" onclick="pilihAkun(${i})"><span style="width:48px;height:48px;border-radius:16px;overflow:hidden;flex:0 0 48px">${avatarSVG(a.av, a.id, 48)}</span><span style="flex:1"><b>${escP(a.nama)}</b><small>${escP(a.kelas || "")}${a.cred ? " · Sidik Jari Aktif" : ""}</small></span>${svgP(a.cred ? D.jari : D.kunci, 22)}</button>`).join("")}</div>
     <button class="tombol garis lebar" style="margin-top:12px" onclick="layarKelas()">${svgP(D.orang, 18)} Masuk dengan Akun Lain</button>`);
@@ -142,8 +159,8 @@ async function cekTanggal() {
   const p2 = (n) => String(n).padStart(2, "0");
   M.tgl = `${$p("tg-t").value}-${p2($p("tg-b").value)}-${p2($p("tg-h").value)}`;
   const t = $p("tb-tgl"); t.disabled = true; t.textContent = "Memeriksa…";
-  try { const d = await kirim("cek", { r: P.r, siswa: M.siswa.id, tgl: M.tgl }); P.akun = null; layarPin(d.punyaPin); }
-  catch (e) { t.disabled = false; t.textContent = "Lanjut"; document.querySelector(".kotak-masuk").classList.add("goyang"); setTimeout(() => document.querySelector(".kotak-masuk")?.classList.remove("goyang"), 500); toastP(e.message); getar(120); }
+  try { const d = await kirim("cek", { r: P.r, siswa: M.siswa.id, tgl: M.tgl }); P.akun = null; layarPin(d.punyaPin); kabarMasuk("ok", `Tanggal lahir cocok. Assalamu'alaikum, ${namaPanggil(M.siswa.nama)}! ${d.punyaPin ? "Sekarang masukkan PIN-mu." : "Sekarang buat PIN rahasiamu."}`); getar(30); }
+  catch (e) { t.disabled = false; t.textContent = "Lanjut"; kabarMasuk("gagal", e.message); }
 }
 function layarPin(punya) {
   M.pin = ""; M.pin1 = null; M.mode = punya ? "masuk" : "buat";
@@ -159,9 +176,9 @@ function tekanPin(k) {
   document.querySelectorAll("#pin-titik i").forEach((i, n) => i.classList.toggle("terisi", n < M.pin.length));
 }
 async function selesaiPin() {
-  if (M.pin.length < 4) { toastP("PIN minimal 4 angka"); return; }
+  if (M.pin.length < 4) { kabarMasuk("gagal", "PIN minimal 4 angka"); return; }
   if (M.mode === "buat" && M.pin1 === null) { M.pin1 = M.pin; M.pin = ""; $p("pin-ket").textContent = "Ulangi PIN yang sama untuk memastikan"; document.querySelectorAll("#pin-titik i").forEach((i) => i.classList.remove("terisi")); return; }
-  if (M.mode === "buat" && M.pin1 !== M.pin) { toastP("PIN tidak sama, ulangi dari awal"); getar(120); return layarPin(false); }
+  if (M.mode === "buat" && M.pin1 !== M.pin) { layarPin(false); return kabarMasuk("gagal", "PIN kedua tidak sama dengan yang pertama. Ulangi dari awal."); }
   try {
     const d = await kirim("masuk", { r: P.r, siswa: M.siswa.id, pin: M.pin, tgl: M.tgl || undefined });
     const lama = semuaAkun().find((a) => a.id === M.siswa.id && a.r === P.r) || {};
@@ -172,7 +189,7 @@ async function selesaiPin() {
     if (!P.akun.cred && window.PublicKeyCredential) setTimeout(tawarSidik, 900);
   } catch (e) {
     M.pin = ""; document.querySelectorAll("#pin-titik i").forEach((i) => i.classList.remove("terisi"));
-    const k = document.querySelector(".kotak-masuk"); k.classList.add("goyang"); setTimeout(() => k.classList.remove("goyang"), 500); toastP(e.message); getar(150);
+    kabarMasuk("gagal", e.message);
   }
 }
 // ── sidik jari ──
@@ -184,7 +201,7 @@ async function bukaSidik() {
     const h = await navigator.credentials.get({ publicKey: { challenge: dariB64uP(tantangan), allowCredentials: [{ type: "public-key", id: dariB64uP(P.akun.cred), transports: ["internal"] }], userVerification: "required", timeout: 60000 } });
     const d = await kirim("sidikMasuk", { r: P.r, siswa: P.akun.id, credId: P.akun.cred, clientData: b64uP(h.response.clientDataJSON), authData: b64uP(h.response.authenticatorData), signature: b64uP(h.response.signature) });
     P.akun.tok = d.token; simpanAkun(P.akun); sessionStorage.setItem("ps:buka", "1"); getar(40); masukBeranda();
-  } catch (e) { if (e && e.name !== "NotAllowedError" && e.name !== "AbortError") toastP(e.message || "Sidik jari gagal"); }
+  } catch (e) { if (e && e.name !== "NotAllowedError" && e.name !== "AbortError") kabarMasuk("gagal", e.message || "Sidik jari gagal"); }
 }
 function tawarSidik() {
   lembar("Masuk Lebih Cepat", `<div style="text-align:center;padding:6px 0 4px"><span class="ic ic1 denyut" style="width:84px;height:84px;border-radius:28px">${svgP(D.jari, 42, 2)}</span><p style="color:var(--tx);font-size:14px">Aktifkan sidik jari supaya besok cukup tempel jari, tanpa mengetik PIN.</p></div><button class="tombol lebar" onclick="daftarSidik()">Aktifkan Sidik Jari</button><button class="tombol garis lebar" style="margin-top:8px" onclick="tutupLembar()">Nanti Saja</button>`);
@@ -209,7 +226,7 @@ async function masukBeranda() {
   P.akun.av = P.data.av; P.akun.kelas = P.data.santri.kelas; simpanAkun(P.akun);
   document.body.classList.toggle("mode-uji", !!P.data.uji); // pita "Mode Uji Coba" (portal.html)
   if (P.data.tutup) return layarTutup();
-  gambarUtama("beranda");
+  gambarUtama("beranda"); salamMasuk();
   if (!P.berita) api("berita").then((d) => { P.berita = d.berita; if (P.tab === "beranda") isiBerita(); }).catch(() => {});
 }
 function layarTutup() {

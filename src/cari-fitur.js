@@ -90,7 +90,7 @@ function _cfMenu(key) { for (const g of MENU) for (const it of g.items) if (it.k
 function _cfBolehMenu(it) {
   if (!it || !it.fase1) return false;
   if (it.kuliahOnly && !(typeof kulBolehAkses === "function" && kulBolehAkses())) return false;
-  if (it.adminOnly && !adaAksesModul(it.key) && !(it.kepsekAllowed && isKepsekOrTU()) && !(it.bendaharaAllowed && typeof isBendahara === "function" && isBendahara())) return false;
+  if (it.adminOnly && !adaAksesModul(it.key) && !(it.kepsekAllowed && isKepsekOrTU()) && !(it.bendaharaAllowed && typeof isBendahara === "function" && isBendahara()) && !(it.kepalaAllowed && typeof isKepsek === "function" && isKepsek())) return false;
   return true;
 }
 function _cfBoleh(e) {

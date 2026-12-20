@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--h1:#0f766e;--h2:#10b981;--h3:#34d399;--teks:#0f172a;--abu:#64748b;--garis:#e2e8f0;--latar:#f1f6f4;--merah:#e11d48}
 *{box-sizing:border-box}
@@ -387,6 +387,16 @@ body{background:radial-gradient(1000px 520px at 0% -10%,#c9f2df 0,transparent 60
 .hero .sub{max-width:215px}
 @media(max-width:360px){.lay .ik{width:50px;height:50px}.grid4{gap:12px 4px}.lay{font-size:10.5px}.hero h1{font-size:25px}.obj3d{transform:scale(.8);transform-origin:top right}}
 @media(hover:hover){.kartu:hover{box-shadow:0 1px 0 rgba(255,255,255,.95) inset,0 2px 3px rgba(6,78,59,.05),0 22px 36px -16px rgba(6,78,59,.32),0 44px 70px -40px rgba(23,37,84,.5)}}
+.kabar-ok{background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1px solid #6ee7b7;color:#065f46;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.5;margin:0 0 12px;animation:naik .35s both}.kabar-ok b{display:block;font-size:13.5px}
+.galat b{font-size:13.5px}
+.salam-wali{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 40%,rgba(4,120,87,.6),rgba(2,20,16,.82));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:salamMasuk .45s ease both;cursor:pointer}
+.salam-wali.pergi{animation:salamPergi .6s ease forwards}
+.salam-wali .salam-kartu{text-align:center;color:#fff;max-width:340px;animation:salamKartu .7s cubic-bezier(.2,.9,.3,1.25) both}
+.salam-wali .av{width:76px;height:76px;font-size:26px;border-radius:26px;margin:0 auto;box-shadow:0 0 0 3px rgba(214,183,121,.85),inset 0 2px 1px rgba(255,255,255,.55),0 18px 40px -10px rgba(0,0,0,.6)}
+.salam-wali small{display:block;margin-top:14px;font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.85;font-weight:800}
+.salam-arab{display:block;font-family:'Amiri','Amiri Quran',serif;font-size:34px;line-height:1.5;margin-top:4px;background:linear-gradient(90deg,#f3e3b5,#d6b779,#f3e3b5);-webkit-background-clip:text;background-clip:text;color:transparent}
+.salam-wali h3{margin:2px 0 6px;font-size:22px;font-weight:800}.salam-wali p{margin:0;font-size:13.5px;opacity:.92;line-height:1.6}
+@keyframes salamMasuk{from{opacity:0}to{opacity:1}}@keyframes salamPergi{to{opacity:0;visibility:hidden}}@keyframes salamKartu{from{opacity:0;transform:translateY(18px) scale(.9)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.kartu.timbul{opacity:1;transform:none}}
 </style>
 </head>
@@ -466,7 +476,7 @@ async function mulai() {
   else { if (sekarang && W.w === sekarang.tok) hapusAkunWali(sekarang.id); const lain = akunWali()[0]; W.w = ""; W.anak = null; localStorage.removeItem("wali_w"); if (lain && !dariUrl) { pakaiAnak(lain); } }
   if (dariUrl) history.replaceState(null, "", location.pathname + (W.tab !== "beranda" ? "?tab=" + W.tab : "")); // kode tidak tertinggal di alamat
   W.kelasUjian = (W.anak && W.anak.kelas_id) || (u.kelas.find((k) => /\b9\b/.test(k.nama)) || u.kelas[0] || {}).id || "";
-  gambar();
+  gambar(); salamWali();
 }
 function gambar() {
   $("nav").innerHTML = TAB.map(([k, i, l]) => `<button class="${W.tab === k ? "on" : ""}" onclick="keTab('${k}')">${ik(i, 22, W.tab === k ? 2.3 : 1.9)}${l}</button>`).join("");
@@ -507,18 +517,27 @@ if (_gerakHalus && matchMedia("(hover: hover) and (pointer: fine)").matches) {
   }, { passive: true });
   document.addEventListener("pointerleave", () => { if (_miring) { _miring.style.transform = ""; _miring = null; } });
 }
+// ucapan salam saat masuk (sekali per buka aplikasi, atau setiap kali baru memasukkan PIN)
+function salamWali(paksa) {
+  if (!W.anak || (!paksa && sessionStorage.getItem("wali_salam") === W.anak.id)) return; sessionStorage.setItem("wali_salam", W.anak.id);
+  const jam = +new Date(Date.now() + 8 * 3600e3).toISOString().slice(11, 13), waktu = jam < 11 ? "Selamat Pagi" : jam < 15 ? "Selamat Siang" : jam < 18 ? "Selamat Sore" : "Selamat Malam";
+  const el = document.createElement("div"); el.className = "salam-wali"; el.setAttribute("role", "status");
+  el.innerHTML = `<div class="salam-kartu"><span class="av">${inisial(W.anak.nama)}</span><small>${waktu}</small><b class="salam-arab">السَّلَامُ عَلَيْكُمْ</b><h3>Assalamu'alaikum, Bapak/Ibu</h3><p>Wali dari ananda <b>${e(W.anak.nama)}</b>${W.anak.kelas ? " · " + e(W.anak.kelas) : ""}<br>Selamat datang di Portal Wali Santri. Jazakumullahu khairan atas perhatiannya.</p></div>`;
+  el.onclick = () => el.remove(); document.body.appendChild(el); setTimeout(() => el.classList.add("pergi"), 2800); setTimeout(() => el.remove(), 3400);
+}
 function keTab(k) { W.tab = k; gambar(); scrollTo(0, 0); }
 function keluar() { if (W.anak) hapusAkunWali(W.anak.id); localStorage.removeItem("wali_w"); W.w = ""; W.anak = null; W.hadir = {}; W.nilai = undefined; W.portal = {}; W.ks = undefined; const lain = akunWali()[0]; if (lain) pakaiAnak(lain); tutupLembar(); gambar(); }
 // ── PIN wali (6 angka) ──
 const PN = { link: "", santri: null, baru: false, pin: "", pin1: null };
 function bukaPin(link, santri, punya) {
-  Object.assign(PN, { link, santri, baru: !punya, pin: "", pin1: null });
+  Object.assign(PN, { link, santri, baru: !punya, pin: "", pin1: null, kabar: PN.kabar || "" });
   bukaLembar(punya ? "Masukkan PIN Wali" : "Buat PIN Wali", "<div id='pin-wali'></div>"); gambarPin();
 }
 function gambarPin(galat) {
   const el = $("pin-wali"); if (!el) return;
   const ket = PN.baru ? (PN.pin1 === null ? "Buat PIN 6 angka untuk mengamankan data ananda. PIN ini dipakai setiap kali masuk di HP baru." : "Ulangi PIN yang sama untuk memastikan.") : "Masukkan PIN 6 angka yang Bapak/Ibu buat.";
   el.innerHTML = `<div class="anak-atas" style="margin:4px 0 10px"><span class="av">${inisial(PN.santri.nama)}</span><div><b>${e(PN.santri.nama)}</b><small>${e(PN.santri.kelas || "")}</small></div></div>
+    ${PN.kabar && !galat ? `<div class="kabar-ok" role="status"><b>Berhasil</b>${e(PN.kabar)}</div>` : ""}
     <p style="margin:0 0 12px;font-size:13px;color:#475569;text-align:center">${ket}</p>
     <div class="pin-baris">${[0, 1, 2, 3, 4, 5].map((i) => `<i class="${i < PN.pin.length ? "isi" : ""}"></i>`).join("")}</div>
     ${galat ? `<div class="galat" style="text-align:center">${e(galat)}</div>` : ""}
@@ -534,7 +553,7 @@ async function ketikPin(k) {
   const r = await fetch("/api/wali", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aksi: "pin", w: PN.link, pin: PN.pin, baru: PN.baru }) }).then((x) => x.json()).catch(() => ({ ok: false, galat: "Tidak tersambung. Coba lagi." }));
   PN.pin = "";
   if (!r.ok) { if (r.perluBuat) { PN.baru = true; PN.pin1 = null; } return gambarPin(r.galat); }
-  const a = { ...PN.santri, tok: r.token }; simpanAkunWali(a); pakaiAnak(a); tutupLembar(); gambar();
+  const a = { ...PN.santri, tok: r.token }; PN.kabar = ""; simpanAkunWali(a); pakaiAnak(a); tutupLembar(); gambar(); salamWali(true);
 }
 const bulanIni = () => W.umum.hariIni.slice(0, 7);
 const noAdmin = () => W.umum && W.umum.waAdmin;
@@ -914,9 +933,10 @@ function gambarMasuk(galat) {
       <select id="m-b" class="isian"><option value="">Bulan</option>${BLN.map((b, i) => `<option value="${i + 1}">${b}</option>`).join("")}</select>
       <select id="m-t" class="isian"><option value="">Tahun</option>${Array.from({ length: 18 }, (_, i) => new Date().getFullYear() - 5 - i).map((y) => `<option>${y}</option>`).join("")}</select></div>
       <button class="tombol" onclick="masuk()">${ik("kunci", 18)} Masuk</button>`;
-  if (galat) h += `<div class="galat">${e(galat)}</div>`;
+  if (galat) h += `<div class="galat" role="alert"><b style="display:block">Gagal Masuk</b>${e(galat)}</div>`;
   h += tombolWa(TEKS_MINTA, "Minta Tautan Pribadi ke Admin");
   el.innerHTML = h;
+  if (galat) { const g = el.querySelector(".galat"); g.scrollIntoView({ block: "nearest", behavior: "smooth" }); try { navigator.vibrate && navigator.vibrate(120); } catch (x) {} }
   if (p.siswa) { const s = el.querySelector(".santri.on"); if (s) s.scrollIntoView({ block: "nearest" }); }
 }
 async function masuk() {
@@ -926,6 +946,7 @@ async function masuk() {
   if (!r.ok) { gambarMasuk(r.galat); return; }
   const s = await ambil("bagian=saya&w=" + encodeURIComponent(r.w));
   if (!s.ok) { gambarMasuk(s.galat); return; }
+  PN.kabar = "Tanggal lahir cocok. " + (r.punyaPin ? "Silakan masukkan PIN Bapak/Ibu." : "Silakan buat PIN untuk mengamankan data ananda.");
   bukaPin(r.w, s.santri, r.punyaPin);
 }
 mulai();
