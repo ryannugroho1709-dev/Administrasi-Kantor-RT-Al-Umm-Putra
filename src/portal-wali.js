@@ -9,9 +9,10 @@ const _pwNoWa = (n) => { let d = String(n || "").replace(/\D/g, ""); if (d.start
 
 async function renderPortalWaliInit() {
   const root = qs("portal-wali-root"); if (!root) return;
-  if (!(typeof svwBolehAkses === "function" && svwBolehAkses())) { root.innerHTML = `<div class="card empty-state">🔒 Portal Wali Santri khusus admin ruang Paket B &amp; C Putra.</div>`; return; }
-  root.innerHTML = `<div class="pwl-tab">${[["tautan", "🔒 Tautan Pribadi"], ["asrama", "🏠 Sambungan Asrama"], ["pengumuman", "📢 Pengumuman"], ["survei", "🗳️ Survei"]].map(([k, l]) => `<button class="${PWL.tab === k ? "on" : ""}" onclick="pwlKeTab('${k}')">${l}</button>`).join("")}
-    <a class="btn btn-outline" style="margin-left:auto;padding:6px 12px;font-size:12px" href="/wali" target="_blank" rel="noopener">👁️ Lihat Portal</a></div><div id="pwl-isi"></div><div id="survei-wali-root"></div>`;
+  if (!(typeof isAdmin === "function" && isAdmin())) { root.innerHTML = `<div class="card empty-state">🔒 Portal Wali Santri khusus admin.</div>`; return; }
+  const pa = _pwR() === "Pa"; if (!pa && (PWL.tab === "asrama" || PWL.tab === "survei")) PWL.tab = "tautan"; // asrama (Kesantrian) & survei SMA baru untuk Putra
+  root.innerHTML = `<div class="pwl-tab">${[["tautan", "🔒 Tautan Pribadi"], ...(pa ? [["asrama", "🏠 Sambungan Asrama"]] : []), ["pengumuman", "📢 Pengumuman"], ...(pa ? [["survei", "🗳️ Survei"]] : [])].map(([k, l]) => `<button class="${PWL.tab === k ? "on" : ""}" onclick="pwlKeTab('${k}')">${l}</button>`).join("")}
+    <a class="btn btn-outline" style="margin-left:auto;padding:6px 12px;font-size:12px" href="/wali${_pwR() !== "Pa" ? "?r=" + _pwR() : ""}" target="_blank" rel="noopener">👁️ Lihat Portal</a></div><div id="pwl-isi"></div><div id="survei-wali-root"></div>`;
   if (PWL.tab === "survei") { qs("pwl-isi").innerHTML = ""; return renderSurveiWaliInit(); }
   qs("pwl-isi").innerHTML = loadingHTML();
   if (PWL.tab === "asrama") return pwlAsrama();
@@ -22,7 +23,7 @@ function pwlKeTab(k) { PWL.tab = k; renderPortalWaliInit(); }
 async function pwlMuat() {
   const tok = typeof _arsipToken === "function" ? await _arsipToken() : null;
   const [r, info, sw] = await Promise.all([
-    fetch("/api/wali?tautan=1", { headers: tok ? { Authorization: "Bearer " + tok } : {} }).then((x) => x.json()).catch(() => ({ ok: false, galat: "Server tidak membalas" })),
+    fetch("/api/wali?tautan=1&r=" + _pwR(), { headers: tok ? { Authorization: "Bearer " + tok } : {} }).then((x) => x.json()).catch(() => ({ ok: false, galat: "Server tidak membalas" })),
     supa.from("kuliah_pengaturan").select("nilai").eq("kunci", "wali:info").maybeSingle(),
     supa.from("siswa").select("id,nama_ayah,nama_ibu,no_wa_ayah,no_wa_ibu"),
   ]);
@@ -30,7 +31,10 @@ async function pwlMuat() {
   PWL.siswa = Object.fromEntries((sw.data || []).map((s) => [s.id, s]));
 }
 const PWL_DOMAIN = "https://pkbm.al-umm.or.id"; // domain resmi untuk tautan yang dibagikan ke wali
-const pwlUrl = (s) => `${PWL_DOMAIN}/wali?w=${s.id}.${s.kode}`;
+// Portal Wali semua jenjang: tautan membawa ruang (?r=A|Pi); Putra tanpa r supaya tautan lama tetap berlaku
+const _pwR = () => STATE.ruang || "Pa";
+const _pwRq = () => (_pwR() === "Pa" ? "" : "r=" + _pwR());
+const pwlUrl = (s) => `${PWL_DOMAIN}/wali?${_pwRq() ? _pwRq() + "&" : ""}w=${s.id}.${s.kode}`;
 function pwlPesan(s, untuk) {
   const x = PWL.siswa[s.id] || {}, nama = untuk === "Ayah" ? x.nama_ayah : x.nama_ibu;
   const survei = typeof svwAtur === "function" && String(s.kelas).toLowerCase() === String(svwAtur().kelas).toLowerCase();
@@ -53,7 +57,7 @@ function pwlGambarTautan() {
   h += `<div class="card pwl-cara"><details ${d.kunciSendiri ? "" : "open"}><summary><b>📖 Cara Membagikan Tautan Pribadi</b></summary><ol>
     <li>Pilih kelas di bawah.</li><li>Tekan <b>Kirim ke Ayah</b> atau <b>Kirim ke Ibu</b>. WhatsApp terbuka dengan nomor orang tua dan pesan yang sudah berisi tautan khusus ananda.</li><li>Di WhatsApp tekan <b>Kirim</b> ➤, lalu kembali ke aplikasi. Santri itu otomatis bertanda ✓ terkirim.</li><li>Ulangi untuk santri berikutnya. Kalau nomor WA belum ada, tekan <b>Salin</b> dan kirim manual, atau lengkapi nomornya di Data Siswa.</li>
     <li>Wali cukup membuka tautan itu sekali. Portal akan mengingat HP-nya.</li></ol>
-    <p style="margin:6px 0 0">⚠️ Setiap tautan berbeda untuk tiap santri. <b>Jangan kirim tautan pribadi ke grup.</b> Untuk grup, pakai tautan umum <b>${PWL_DOMAIN}/wali</b>; wali masuk dengan tanggal lahir ananda.</p></details></div>`;
+    <p style="margin:6px 0 0">⚠️ Setiap tautan berbeda untuk tiap santri. <b>Jangan kirim tautan pribadi ke grup.</b> Untuk grup, pakai tautan umum <b>${PWL_DOMAIN}/wali${_pwRq() ? "?" + _pwRq() : ""}</b>; wali masuk dengan tanggal lahir ananda.</p></details></div>`;
   h += `<div class="card"><div class="pwl-kepala"><div class="chip-baris">${kelasList.map((k) => `<button class="${PWL.kelas === k ? "on" : ""}" onclick="PWL.kelas='${_pwE(k)}';pwlGambarTautan()">${_pwE(k)}</button>`).join("")}</div><span class="pwl-hitung">✓ ${nKirim}/${list.length} terkirim</span>${d.kunciSendiri && nKirim < list.length ? `<button class="btn btn-accent" onclick="pwlBerurutan()">▶ Kirim Berurutan (${list.length - nKirim} belum)</button>` : ""}</div>
     <div class="pwl-daftar">${list.map((s) => { const x = PWL.siswa[s.id] || {}, tk = terkirim(s); const tb = (u, no) => { const n = _pwNoWa(no); return n && d.kunciSendiri ? `<a class="btn ${tk[u] ? "btn-outline" : "btn-accent"}" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(pwlPesan(s, u))}" onclick="pwlTandai('${s.id}','${u}')">${tk[u] ? "✓ " : ""}Kirim ke ${u}</a>` : `<span class="btn btn-outline pwl-mati" title="${n ? "Pasang kunci tautan dulu" : "Nomor WA " + u + " belum ada di Data Siswa"}">${u}: ${n ? "🔒" : "tanpa nomor"}</span>`; };
       return `<div class="pwl-baris"><div><b>${_pwE(s.nama)}${s.pin ? ' <span title="Wali sudah membuat PIN" style="font-size:11px;font-weight:700;color:#15803d;background:#dcfce7;border-radius:99px;padding:1px 8px">PIN ✓</span>' : ""}</b><small>${x.nama_ayah ? "Ayah: " + _pwE(x.nama_ayah) : ""}${x.nama_ibu ? " · Ibu: " + _pwE(x.nama_ibu) : ""}</small></div><div class="pwl-aksi">${tb("Ayah", x.no_wa_ayah)}${tb("Ibu", x.no_wa_ibu)}${d.kunciSendiri ? `<button class="btn btn-outline" onclick="pwlSalinPesan('${s.id}')">📋 Salin</button>` : ""}${s.pin ? `<button class="btn btn-outline" onclick="pwlAkunWali('${s.id}','resetPin')" title="Wali lupa PIN: PIN dihapus, semua HP wali keluar, tautan tetap">🔑 Reset PIN</button>` : ""}${d.kunciSendiri ? `<button class="btn btn-outline" style="color:#dc2626" onclick="pwlAkunWali('${s.id}','cabut')" title="Tautan lama tidak berlaku lagi (mis. HP wali hilang). Kirim tautan baru sesudahnya.">⛔ Cabut</button>` : ""}</div></div>`; }).join("") || '<div class="empty-state">Belum ada santri.</div>'}</div></div>`;
@@ -130,7 +134,7 @@ async function pwlAkunWali(id, aksi) {
   if (!(await konfirmasiTema(pesan, { judul: aksi === "cabut" ? "Cabut Tautan Wali" : "Reset PIN Wali", ikon: aksi === "cabut" ? "⛔" : "🔑", teksYa: aksi === "cabut" ? "Ya, Cabut" : "Ya, Reset" }))) return;
   try {
     const tok = typeof _arsipToken === "function" ? await _arsipToken() : null;
-    const r = await fetch("/api/wali", { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}) }, body: JSON.stringify({ aksi, siswa: id }) }).then((y) => y.json());
+    const r = await fetch("/api/wali", { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}) }, body: JSON.stringify({ aksi, siswa: id, r: _pwR() }) }).then((y) => y.json());
     if (!r.ok) throw new Error(r.galat || "Gagal");
     x.pin = false; if (aksi === "cabut") { x.kode = r.kode; await pwlTandaiBatal(id); }
     toast(aksi === "cabut" ? "Tautan lama dicabut. Silakan kirim tautan baru." : "PIN wali sudah di-reset", "success"); pwlGambarTautan();
@@ -143,7 +147,7 @@ async function pwlAsrama() {
   const el = qs("pwl-isi");
   try {
     const tok = typeof _arsipToken === "function" ? await _arsipToken() : null;
-    const r = await fetch("/api/wali?peta=1", { headers: tok ? { Authorization: "Bearer " + tok } : {} });
+    const r = await fetch("/api/wali?peta=1&r=Pa", { headers: tok ? { Authorization: "Bearer " + tok } : {} });
     PWA.d = r.headers.get("content-type")?.includes("json") ? await r.json() : { ok: false, galat: "Hanya bisa dibuka di situs online (pkbm.al-umm.or.id)" };
   } catch (e) { PWA.d = { ok: false, galat: e.message }; }
   PWA.ubah = {}; pwlGambarAsrama();

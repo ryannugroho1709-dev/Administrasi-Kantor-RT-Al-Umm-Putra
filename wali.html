@@ -410,7 +410,9 @@ body{background:radial-gradient(1000px 520px at 0% -10%,#c9f2df 0,transparent 60
 <div id="lapis"></div>
 <script>
 const PRM = new URLSearchParams(location.search);
-const W = { umum: null, w: "", anak: null, tab: PRM.get("tab") || "beranda", bulan: "", hadir: {}, kelasUjian: "", santri: null, pilih: {} };
+const NAMA_RUANG = { A: "Paket A", Pa: "Paket B & C Putra", Pi: "Paket B & C Putri" };
+const ruangOk = (r) => (NAMA_RUANG[r] ? r : "");
+const W = { umum: null, w: "", anak: null, r: "Pa", tab: PRM.get("tab") || "beranda", bulan: "", hadir: {}, kelasUjian: "", masuk: {}, pilih: {} };
 const $ = (id) => document.getElementById(id);
 const e = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const BLN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
@@ -451,7 +453,7 @@ const LANSKAP = `<svg class="lanskap" viewBox="0 0 470 120" preserveAspectRatio=
 const OBJ3D = `<div class="obj3d" aria-hidden="true"><svg class="bintang3d" viewBox="0 0 120 120"><defs><linearGradient id="b3e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf1d3"/><stop offset=".45" stop-color="#d6b779"/><stop offset="1" stop-color="#8a6a32"/></linearGradient><radialGradient id="b3z" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#6ee7b7"/><stop offset=".5" stop-color="#059669"/><stop offset="1" stop-color="#064e3b"/></radialGradient></defs><g transform="translate(60 66)" fill="#5c4520"><rect x="-32" y="-32" width="64" height="64" rx="7"/><rect x="-32" y="-32" width="64" height="64" rx="7" transform="rotate(45)"/></g><g transform="translate(60 60)" fill="url(#b3e)"><rect x="-32" y="-32" width="64" height="64" rx="7"/><rect x="-32" y="-32" width="64" height="64" rx="7" transform="rotate(45)"/></g><g transform="translate(60 60)" fill="none" stroke="#fff7e0" stroke-opacity=".55" stroke-width="1.4"><rect x="-25" y="-25" width="50" height="50" rx="5"/><rect x="-25" y="-25" width="50" height="50" rx="5" transform="rotate(45)"/></g><circle cx="60" cy="60" r="17" fill="url(#b3z)"/><ellipse cx="55" cy="52" rx="8" ry="4.5" fill="#fff" opacity=".45"/></svg><i class="bola3d emas"></i><i class="bola3d zamrud"></i><i class="kaca3d"></i></div>`;
 const TAB = [["beranda", "rumah", "Beranda"], ["kalender", "kalender", "Kalender"], ["ujian", "ujian", "Ujian"], ["hadir", "hadir", "Kehadiran"], ["survei", "survei", "Survei"]];
 async function ambil(q) {
-  const r = await fetch("/api/wali?" + q).then((x) => x.json()).catch(() => ({ ok: false, galat: "Tidak tersambung. Periksa internet lalu coba lagi." }));
+  const r = await fetch("/api/wali?" + q + "&r=" + W.r).then((x) => x.json()).catch(() => ({ ok: false, galat: "Tidak tersambung. Periksa internet lalu coba lagi." }));
   // sesi dicabut/di-reset admin → keluarkan akun anak ini dari HP
   if (r && r.keluar && W.anak && /bagian=(?!saya)/.test(q)) { hapusAkunWali(W.anak.id); W.anak = null; W.w = ""; localStorage.removeItem("wali_w"); setTimeout(gambar, 50); }
   return r;
@@ -461,19 +463,23 @@ async function ambil(q) {
 const akunWali = () => { try { return JSON.parse(localStorage.getItem("wali_akun") || "[]"); } catch (x) { return []; } };
 function simpanAkunWali(a) { const l = akunWali().filter((x) => x.id !== a.id); l.unshift(a); localStorage.setItem("wali_akun", JSON.stringify(l.slice(0, 8))); localStorage.setItem("wali_w", a.tok); }
 function hapusAkunWali(id) { localStorage.setItem("wali_akun", JSON.stringify(akunWali().filter((x) => x.id !== id))); }
-function pakaiAnak(a) { W.w = a.tok; W.anak = { id: a.id, nama: a.nama, kelas: a.kelas, kelas_id: a.kelas_id }; W.kelasUjian = a.kelas_id || W.kelasUjian; W.hadir = {}; W.nilai = undefined; W.portal = {}; W.ks = undefined; W.byr = undefined; localStorage.setItem("wali_w", a.tok); W.sv = ""; ambil("bagian=saya&w=" + encodeURIComponent(a.tok)).then((r) => { if (r.ok) W.sv = r.sv; }); }
+function pakaiAnak(a) { const rBaru = ruangOk(a.r) || "Pa", ganti = W.umum && W.umum.ruang && W.umum.ruang !== rBaru; W.r = rBaru; if (ganti) muatUmum(); W.w = a.tok; W.anak = { id: a.id, nama: a.nama, kelas: a.kelas, kelas_id: a.kelas_id }; W.kelasUjian = a.kelas_id || W.kelasUjian; W.hadir = {}; W.nilai = undefined; W.portal = {}; W.ks = undefined; W.byr = undefined; localStorage.setItem("wali_w", a.tok); W.sv = ""; ambil("bagian=saya&w=" + encodeURIComponent(a.tok)).then((r) => { if (r.ok) W.sv = r.sv; }); }
+// data umum (pengumuman, kalender, ujian, kelas) berbeda per jenjang → muat ulang saat ganti anak beda jenjang
+async function muatUmum() { const u = await ambil("bagian=umum"); if (u.ok) { W.umum = u; W.kelasUjian = (W.anak && W.anak.kelas_id) || (u.kelas.find((k) => /\b9\b/.test(k.nama)) || u.kelas[0] || {}).id || ""; gambar(); } }
 async function mulai() {
   const dariUrl = PRM.get("w");
   // pindahan dari versi lama (wali_w berisi tautan, bukan token): pakai sekali untuk membuat PIN
   const lama = localStorage.getItem("wali_w") || "", akun = akunWali();
   const sekarang = akun.find((a) => a.tok === lama) || akun[0];
   W.w = dariUrl || (sekarang ? sekarang.tok : lama.startsWith("t.") ? "" : lama);
+  W.r = ruangOk(PRM.get("r")) || (!dariUrl && sekarang && ruangOk(sekarang.r)) || "Pa";
   const [u, s] = await Promise.all([ambil("bagian=umum"), W.w ? ambil("bagian=saya&w=" + encodeURIComponent(W.w)) : Promise.resolve(null)]);
   if (!u.ok) { $("atas").innerHTML = heroHtml(); $("isi").innerHTML = `<div class="kartu"><div class="galat">${e(u.galat)}</div></div>`; return; }
   W.umum = u;
-  if (s && s.ok && s.sesi) { pakaiAnak({ ...s.santri, tok: W.w }); simpanAkunWali({ ...s.santri, tok: W.w }); W.sv = s.sv; }
-  else if (s && s.ok) { W.anak = null; const link = W.w; W.w = ""; setTimeout(() => bukaPin(link, s.santri, s.punyaPin), 300); }
-  else { if (sekarang && W.w === sekarang.tok) hapusAkunWali(sekarang.id); const lain = akunWali()[0]; W.w = ""; W.anak = null; localStorage.removeItem("wali_w"); if (lain && !dariUrl) { pakaiAnak(lain); } }
+  if (s && s.ok && s.sesi) { pakaiAnak({ ...s.santri, tok: W.w, r: s.ruang || W.r }); simpanAkunWali({ ...s.santri, tok: W.w, r: s.ruang || W.r }); W.sv = s.sv; }
+  else if (s && s.ok) { W.anak = null; const link = W.w; W.w = ""; PN.r = W.r; setTimeout(() => bukaPin(link, s.santri, s.punyaPin), 300); }
+  else { if (sekarang && W.w === sekarang.tok) hapusAkunWali(sekarang.id); const lain = akunWali()[0]; W.w = ""; W.anak = null; localStorage.removeItem("wali_w"); if (lain && !dariUrl) { pakaiAnak(lain); if (ruangOk(lain.r) && lain.r !== W.r) { W.r = lain.r; } } }
+  if (u.ruang && u.ruang !== W.r) { const u2 = await ambil("bagian=umum"); if (u2.ok) W.umum = u2; } // anak tersimpan beda jenjang dengan halaman
   if (dariUrl) history.replaceState(null, "", location.pathname + (W.tab !== "beranda" ? "?tab=" + W.tab : "")); // kode tidak tertinggal di alamat
   W.kelasUjian = (W.anak && W.anak.kelas_id) || (u.kelas.find((k) => /\b9\b/.test(k.nama)) || u.kelas[0] || {}).id || "";
   gambar(); salamWali();
@@ -528,7 +534,7 @@ function salamWali(paksa) {
 function keTab(k) { W.tab = k; gambar(); scrollTo(0, 0); }
 function keluar() { if (W.anak) hapusAkunWali(W.anak.id); localStorage.removeItem("wali_w"); W.w = ""; W.anak = null; W.hadir = {}; W.nilai = undefined; W.portal = {}; W.ks = undefined; const lain = akunWali()[0]; if (lain) pakaiAnak(lain); tutupLembar(); gambar(); }
 // ── PIN wali (6 angka) ──
-const PN = { link: "", santri: null, baru: false, pin: "", pin1: null };
+const PN = { link: "", santri: null, baru: false, pin: "", pin1: null, r: "Pa" };
 function bukaPin(link, santri, punya) {
   Object.assign(PN, { link, santri, baru: !punya, pin: "", pin1: null, kabar: PN.kabar || "" });
   bukaLembar(punya ? "Masukkan PIN Wali" : "Buat PIN Wali", "<div id='pin-wali'></div>"); gambarPin();
@@ -550,10 +556,10 @@ async function ketikPin(k) {
   if (PN.pin.length < 6) return;
   if (PN.baru && PN.pin1 === null) { PN.pin1 = PN.pin; PN.pin = ""; return setTimeout(gambarPin, 150); }
   if (PN.baru && PN.pin1 !== PN.pin) { PN.pin = ""; PN.pin1 = null; return gambarPin("PIN tidak sama. Ulangi dari awal."); }
-  const r = await fetch("/api/wali", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aksi: "pin", w: PN.link, pin: PN.pin, baru: PN.baru }) }).then((x) => x.json()).catch(() => ({ ok: false, galat: "Tidak tersambung. Coba lagi." }));
+  const r = await fetch("/api/wali", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aksi: "pin", w: PN.link, pin: PN.pin, baru: PN.baru, r: PN.r || W.r }) }).then((x) => x.json()).catch(() => ({ ok: false, galat: "Tidak tersambung. Coba lagi." }));
   PN.pin = "";
   if (!r.ok) { if (r.perluBuat) { PN.baru = true; PN.pin1 = null; } return gambarPin(r.galat); }
-  const a = { ...PN.santri, tok: r.token }; PN.kabar = ""; simpanAkunWali(a); pakaiAnak(a); tutupLembar(); gambar(); salamWali(true);
+  const a = { ...PN.santri, tok: r.token, r: r.r || PN.r || W.r }; PN.kabar = ""; simpanAkunWali(a); pakaiAnak(a); tutupLembar(); gambar(); salamWali(true);
 }
 const bulanIni = () => W.umum.hariIni.slice(0, 7);
 const noAdmin = () => W.umum && W.umum.waAdmin;
@@ -574,7 +580,7 @@ const pengBaru = () => W.umum.pengumuman.filter((p) => Date.now() - (p.t || 0) <
 function heroHtml() {
   const nb = W.umum ? pengBaru() : 0;
   return `<header class="hero"><div class="bintang"></div>${OBJ3D}${LANSKAP}
-    <div class="bar"><img src="assets/logo-pkbm-256.png" width="46" height="46" alt="Logo PKBM Al Umm Barabai"/><div class="nm"><b>PKBM Al Umm Barabai</b><small>Paket B &amp; C Putra</small></div>
+    <div class="bar"><img src="assets/logo-pkbm-256.png" width="46" height="46" alt="Logo PKBM Al Umm Barabai"/><div class="nm"><b>PKBM Al Umm Barabai</b><small>${e((W.umum && W.umum.namaRuang) || NAMA_RUANG[W.r])}</small></div>
       <button class="ikon-btn" onclick="lihatPengumuman()" aria-label="Pengumuman">${ik("lonceng", 20)}${nb ? `<i>${nb}</i>` : ""}</button></div>
     <h1>Portal Wali Santri</h1>
     <div class="sub">Pantau kegiatan, jadwal, dan kehadiran ananda dengan mudah dari genggaman.</div>
@@ -604,8 +610,8 @@ function beranda() {
   h += `<div class="kartu anim"><div class="judul-bag" style="margin-top:0"><h2>Layanan Wali</h2></div><div class="grid4">
     <button class="lay" onclick="lihatPengumuman()"><span class="ik i3d" style="${W3.zamrud}">${ik("toa", 24)}</span>Pengumuman${nb ? `<em>Baru</em>` : ""}</button>
     <button class="lay" onclick="keTab('bayar')"><span class="ik i3d" style="${W3.navy}">${ik("dompet", 24)}</span>Pembayaran</button>
-    <button class="lay" onclick="keTab('tahfizh')"><span class="ik i3d" style="${W3.tosca}">${ik("buku", 24)}</span>Hafalan &amp; Setoran</button>
-    <button class="lay" onclick="keTab('asrama')"><span class="ik i3d" style="${W3.nila}">${ik("rumah", 24)}</span>Asrama</button>
+    ${u.asrama !== false ? `<button class="lay" onclick="keTab('tahfizh')"><span class="ik i3d" style="${W3.tosca}">${ik("buku", 24)}</span>Hafalan &amp; Setoran</button>
+    <button class="lay" onclick="keTab('asrama')"><span class="ik i3d" style="${W3.nila}">${ik("rumah", 24)}</span>Asrama</button>` : ""}
     <button class="lay" onclick="keTab('portal')"><span class="ik i3d" style="${W3.mint}">${ik("bintang", 24)}</span>Murojaah &amp; Adab</button>
     <button class="lay" onclick="keTab('nilai')"><span class="ik i3d" style="${W3.emas}">${ik("ujian", 24)}</span>Nilai Rapor</button>
     <button class="lay" onclick="keTab('survei')"><span class="ik i3d" style="${W3.mawar}">${ik("survei", 24)}</span>Survei</button>
@@ -807,6 +813,7 @@ function bayar() {
   const d = W.byr;
   if (!d) return [atas, `<div class="kartu anim"><div class="muat"></div><div class="muat"></div></div>`];
   if (d.galat) return [atas, `<div class="kartu anim"><div class="galat">${e(d.galat)}</div></div>`];
+  if (!(d.rekening.spp || {}).nomor && !(d.rekening.saku || {}).nomor) return [atas, `<div class="kartu anim">${kosongHtml("dompet", "Pembayaran lewat Portal Wali untuk jenjang ini belum dibuka. Rekening dan bendahara sedang disiapkan sekolah.")}</div>`];
   const ST = { lunas: "Lunas", tunggu: "Dicek", belum: "Belum", nanti: "–" }, belum = d.bulan.filter((x) => x.st === "belum");
   let h = `<div class="kartu anim"><div class="judul-bag" style="margin-top:0"><h2>SPP Tahun Ajaran Ini</h2></div>
     <div class="persen" style="margin:0 0 10px"><div><div class="lbl">SPP per Bulan</div><div class="angka" style="font-size:24px">${rpW(d.nominalSpp)}</div></div>${!d.dicatat ? "" : `<div class="lbl" style="text-align:right">` + ( belum.length ? `<b style="color:#b91c1c">${belum.length} bulan belum</b>` : '<b style="color:#15803d">Tidak ada tunggakan</b>') + "</div>"}</div>
@@ -820,7 +827,7 @@ function bayar() {
     return `<div style="padding:10px 0;border-bottom:1px solid #eef2f7"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:13.5px">${k.jenis === "spp" ? "SPP " + (k.bulan || []).map(blnPdk).join(", ") : "Uang Saku"}</b><b style="color:#0f172a">${rpW(k.nominal)}</b></div>
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:4px"><small style="color:#64748b">Transfer ${tglPanjang(k.tgl)}</small><span style="font-size:11px;font-weight:700;color:${w[1]};background:${w[2]};border-radius:99px;padding:2px 9px">${w[0]}</span></div>
       ${k.status === "tolak" && k.alasan ? `<div style="font-size:12.5px;color:#b91c1c;margin-top:4px">Alasan: ${e(k.alasan)}</div>` : ""}
-      ${k.status === "terima" ? `<a class="tombol2" style="margin:8px 0 0;padding:8px" href="/kuitansi?id=${encodeURIComponent(k.id)}" target="_blank" rel="noopener">${ik("panduan", 16)} Lihat Kuitansi ${e(k.kuitansi || "")}</a>` : ""}</div>`; }).join("") : '<p class="keterangan">Belum ada kiriman bukti transfer.</p>'}</div>`;
+      ${k.status === "terima" ? `<a class="tombol2" style="margin:8px 0 0;padding:8px" href="/kuitansi?id=${encodeURIComponent(k.id)}${W.r !== "Pa" ? "&r=" + W.r : ""}" target="_blank" rel="noopener">${ik("panduan", 16)} Lihat Kuitansi ${e(k.kuitansi || "")}</a>` : ""}</div>`; }).join("") : '<p class="keterangan">Belum ada kiriman bukti transfer.</p>'}</div>`;
   return [atas, h];
 }
 const KB = { jenis: "spp", bulan: [], foto: "", pin: "" };
@@ -864,7 +871,7 @@ async function pinKb(k) {
   if (k === "h") { KB.pin = KB.pin.slice(0, -1); return gambarPinKb(); }
   if (KB.pin.length >= 6 || KB.kirim) return; KB.pin += k; gambarPinKb(); if (KB.pin.length < 6) return;
   KB.kirim = true; $("kb").innerHTML = `<div style="text-align:center;padding:30px 0"><div class="muat"></div><p style="color:#475569;font-size:13px">Mengirim bukti transfer…</p></div>`;
-  const r = await fetch("/api/wali", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aksi: "kirimBayar", w: W.w, pin: KB.pin, jenis: KB.jenis, bulan: KB.bulan, nominal: +KB.nominal, tgl: KB.tgl || W.umum.hariIni, pengirim: KB.pengirim || "", catatan: KB.catatan || "", foto: KB.foto }) }).then((x) => x.json()).catch(() => ({ ok: false, galat: "Tidak tersambung. Coba lagi." }));
+  const r = await fetch("/api/wali", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aksi: "kirimBayar", r: W.r, w: W.w, pin: KB.pin, jenis: KB.jenis, bulan: KB.bulan, nominal: +KB.nominal, tgl: KB.tgl || W.umum.hariIni, pengirim: KB.pengirim || "", catatan: KB.catatan || "", foto: KB.foto }) }).then((x) => x.json()).catch(() => ({ ok: false, galat: "Tidak tersambung. Coba lagi." }));
   KB.kirim = false; KB.pin = "";
   if (!r.ok) { if (r.pinSalah) return gambarPinKb("PIN salah. Coba lagi."); if (r.keluar) { tutupLembar(); return ambil("bagian=hadir&w=x"); } return gambarKirim(r.galat); }
   $("kb").innerHTML = `<div style="text-align:center;padding:16px 0"><div style="width:72px;height:72px;margin:0 auto 10px;border-radius:50%;background:linear-gradient(135deg,#34d399,#059669);display:flex;align-items:center;justify-content:center;color:#fff">${ik("centang", 38, 3)}</div><b style="font-size:17px">Bukti Terkirim</b><p style="font-size:13px;color:#475569">Jazakumullahu khairan. Bendahara akan mengecek dan mengonfirmasi. Kuitansi tampil di Riwayat Kiriman setelah diterima.</p><button class="tombol" onclick="tutupLembar();W.byr=undefined;gambar()">Selesai</button></div>`;
@@ -919,16 +926,22 @@ function bukaPanduan() {
 // ── MASUK (tanpa tautan pribadi): kelas → nama → tanggal lahir ──
 async function bukaMasuk() {
   W.pilih = {};
-  bukaLembar("Masuk sebagai Wali", `<div class="muat"></div><div class="muat"></div>`);
-  if (!W.santri) { const r = await ambil("bagian=santri"); W.santri = r.ok ? r.santri : []; }
-  gambarMasuk();
+  bukaLembar("Masuk sebagai Wali", `<div id="masuk-isi"><div class="muat"></div><div class="muat"></div></div>`);
+  await pilihJenjangMasuk(W.masuk.r || W.r);
+}
+async function pilihJenjangMasuk(r) {
+  W.pilih = {}; W.masuk = { r, santri: null, kelas: null }; gambarMasuk();
+  const d = await fetch("/api/wali?bagian=santri&r=" + r).then((x) => x.json()).catch(() => ({ ok: false }));
+  if (W.masuk.r !== r) return; W.masuk.santri = d.ok ? d.santri : []; W.masuk.kelas = d.ok ? d.kelas || [] : []; gambarMasuk(d.ok ? "" : "Daftar santri belum bisa dimuat. Periksa internet lalu coba lagi.");
 }
 function gambarMasuk(galat) {
-  const u = W.umum, p = W.pilih, el = $("lembar-isi"); if (!el) return;
+  const M = W.masuk, p = W.pilih, el = $("lembar-isi"); if (!el) return;
   let h = `<div class="info" style="margin-top:0">${ik("panduan", 18)}<span>Paling mudah: buka <b>tautan pribadi</b> dari sekolah. Atau masuk di sini.</span></div>
-    <div class="label">1. Kelas Ananda</div><div class="chip">${u.kelas.map((k) => `<button class="${p.kelas === k.id ? "on" : ""}" onclick="W.pilih={kelas:'${k.id}'};gambarMasuk()">${e(k.nama)}</button>`).join("")}</div>`;
-  if (p.kelas) h += `<div class="label">2. Nama Ananda</div><div class="daftar">${W.santri.filter((s) => s.kelas_id === p.kelas).map((s) => `<button class="santri ${p.siswa === s.id ? "on" : ""}" onclick="W.pilih.siswa='${s.id}';gambarMasuk()"><span class="av">${inisial(s.nama)}</span>${e(s.nama)}</button>`).join("") || kosongHtml("hadir", "Belum ada santri.")}</div>`;
-  if (p.siswa) h += `<div class="label">3. Tanggal Lahir Ananda</div><div style="display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:6px">
+    <div class="label">1. Jenjang Ananda</div><div class="chip">${Object.entries(NAMA_RUANG).map(([k, n]) => `<button class="${M.r === k ? "on" : ""}" onclick="pilihJenjangMasuk('${k}')">${n.replace("Paket B & C ", "B&amp;C ")}</button>`).join("")}</div>`;
+  if (!M.kelas) { el.innerHTML = h + `<div class="muat"></div><div class="muat" style="width:70%"></div>`; return; }
+  h += `<div class="label">2. Kelas Ananda</div><div class="chip">${M.kelas.map((k) => `<button class="${p.kelas === k.id ? "on" : ""}" onclick="W.pilih={kelas:'${k.id}'};gambarMasuk()">${e(k.nama)}</button>`).join("")}</div>`;
+  if (p.kelas) h += `<div class="label">3. Nama Ananda</div><div class="daftar">${M.santri.filter((s) => s.kelas_id === p.kelas).map((s) => `<button class="santri ${p.siswa === s.id ? "on" : ""}" onclick="W.pilih.siswa='${s.id}';gambarMasuk()"><span class="av">${inisial(s.nama)}</span>${e(s.nama)}</button>`).join("") || kosongHtml("hadir", "Belum ada santri.")}</div>`;
+  if (p.siswa) h += `<div class="label">4. Tanggal Lahir Ananda</div><div style="display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:6px">
       <select id="m-h" class="isian"><option value="">Tgl</option>${Array.from({ length: 31 }, (_, i) => `<option>${i + 1}</option>`).join("")}</select>
       <select id="m-b" class="isian"><option value="">Bulan</option>${BLN.map((b, i) => `<option value="${i + 1}">${b}</option>`).join("")}</select>
       <select id="m-t" class="isian"><option value="">Tahun</option>${Array.from({ length: 18 }, (_, i) => new Date().getFullYear() - 5 - i).map((y) => `<option>${y}</option>`).join("")}</select></div>
@@ -942,9 +955,10 @@ function gambarMasuk(galat) {
 async function masuk() {
   const h = $("m-h").value, b = $("m-b").value, t = $("m-t").value;
   if (!h || !b || !t) { gambarMasuk("Lengkapi tanggal, bulan, dan tahun lahir ananda."); return; }
-  const r = await fetch("/api/wali", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aksi: "verifikasi", siswa: W.pilih.siswa, tgl: `${t}-${String(b).padStart(2, "0")}-${String(h).padStart(2, "0")}` }) }).then((x) => x.json()).catch(() => ({ ok: false, galat: "Tidak tersambung" }));
+  const r = await fetch("/api/wali", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aksi: "verifikasi", r: W.masuk.r, siswa: W.pilih.siswa, tgl: `${t}-${String(b).padStart(2, "0")}-${String(h).padStart(2, "0")}` }) }).then((x) => x.json()).catch(() => ({ ok: false, galat: "Tidak tersambung" }));
   if (!r.ok) { gambarMasuk(r.galat); return; }
-  const s = await ambil("bagian=saya&w=" + encodeURIComponent(r.w));
+  const s = await fetch("/api/wali?bagian=saya&r=" + W.masuk.r + "&w=" + encodeURIComponent(r.w)).then((x) => x.json()).catch(() => ({ ok: false, galat: "Tidak tersambung" }));
+  PN.r = W.masuk.r;
   if (!s.ok) { gambarMasuk(s.galat); return; }
   PN.kabar = "Tanggal lahir cocok. " + (r.punyaPin ? "Silakan masukkan PIN Bapak/Ibu." : "Silakan buat PIN untuk mengamankan data ananda.");
   bukaPin(r.w, s.santri, r.punyaPin);

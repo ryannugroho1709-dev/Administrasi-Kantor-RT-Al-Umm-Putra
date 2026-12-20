@@ -41,11 +41,13 @@ function terbilang(n) {
   if (n < 1e9) return terbilang(n / 1e6) + " juta " + terbilang(n % 1e6); return terbilang(n / 1e9) + " miliar " + terbilang(n % 1e9);
 }
 (async () => {
-  const id = new URLSearchParams(location.search).get("id") || "", el = document.getElementById("k");
-  const d = id ? await fetch("/api/wali?bagian=kuitansi&id=" + encodeURIComponent(id)).then((r) => r.json()).catch(() => null) : null;
-  if (!d || !d.sah) { el.innerHTML = `<div class="palsu"><b>Kuitansi Tidak Ditemukan</b>Kuitansi ini tidak terdaftar atau pembayarannya belum dikonfirmasi bendahara.<br>Hubungi bendahara Rumah Tahfizh Al Umm Putra Barabai bila ragu.</div>`; return; }
+  const prm = new URLSearchParams(location.search), id = prm.get("id") || "", el = document.getElementById("k");
+  const R = { A: "Paket A", Pa: "Paket B &amp; C Putra", Pi: "Paket B &amp; C Putri" }, r = R[prm.get("r")] ? prm.get("r") : "Pa";
+  const lembaga = r === "Pa" ? "RUMAH TAHFIZH AL UMM PUTRA BARABAI" : "PKBM AL-UMM BARABAI";
+  const d = id ? await fetch("/api/wali?bagian=kuitansi&r=" + r + "&id=" + encodeURIComponent(id)).then((r) => r.json()).catch(() => null) : null;
+  if (!d || !d.sah) { el.innerHTML = `<div class="palsu"><b>Kuitansi Tidak Ditemukan</b>Kuitansi ini tidak terdaftar atau pembayarannya belum dikonfirmasi bendahara.<br>Hubungi bendahara ${r === "Pa" ? "Rumah Tahfizh Al Umm Putra Barabai" : "PKBM Al-Umm Barabai " + R[r]} bila ragu.</div>`; return; }
   const untuk = d.jenis === "spp" ? "SPP bulan " + (d.bulan || []).map((b) => BLN[+b.slice(5) - 1] + " " + b.slice(0, 4)).join(", ") : "Titipan uang saku santri";
-  el.innerHTML = `<div class="kop"><img src="assets/logo-pkbm-256.png" alt="Logo"><div><div class="lbg">RUMAH TAHFIZH AL UMM PUTRA BARABAI</div><small>PKBM Al-Umm Barabai · Paket B &amp; C Putra</small></div></div>
+  el.innerHTML = `<div class="kop"><img src="assets/logo-pkbm-256.png" alt="Logo"><div><div class="lbg">${lembaga}</div><small>PKBM Al-Umm Barabai · ${R[r]}</small></div></div>
     <div class="cap">LUNAS</div><h1>KUITANSI PEMBAYARAN</h1><div class="no">Nomor: ${e(d.nomor)}</div>
     <table><tr><td>Telah terima dari</td><td>Wali santri ananda <b>${e(d.nama)}</b> (${e(d.kelas)})</td></tr><tr><td>Untuk pembayaran</td><td>${e(untuk)}</td></tr>
     <tr><td>Tanggal transfer</td><td>${tgl(d.tgl)}</td></tr><tr><td>Dikonfirmasi</td><td>${tgl(d.tk)}</td></tr><tr><td>Terbilang</td><td style="font-style:italic;text-transform:capitalize">${e(terbilang(d.nominal).replace(/\s+/g, " ").trim())} rupiah</td></tr></table>
@@ -53,7 +55,7 @@ function terbilang(n) {
     <div class="bawah"><div><div class="qr" id="qr"></div><div style="font-size:10.5px;color:#5b6470;margin-top:4px">Pindai untuk cek keaslian</div></div>
       <div class="ttd">Barabai, ${tgl(d.tk)}<br>Bendahara<div class="nm">${e(d.oleh)}</div></div></div>
     <p class="ket">Kuitansi digital ini sah tanpa tanda tangan basah. Keasliannya dapat dicek dengan memindai kode QR, yang membuka halaman ini dari server sekolah. Jazakumullahu khairan atas amanahnya.</p>`;
-  try { const q = qrcode(0, "M"); q.addData(location.origin + "/kuitansi?id=" + encodeURIComponent(id)); q.make(); document.getElementById("qr").innerHTML = q.createSvgTag({ cellSize: 3, margin: 0, scalable: true }); } catch (x) {}
+  try { const q = qrcode(0, "M"); q.addData(location.origin + "/kuitansi?id=" + encodeURIComponent(id) + (r !== "Pa" ? "&r=" + r : "")); q.make(); document.getElementById("qr").innerHTML = q.createSvgTag({ cellSize: 3, margin: 0, scalable: true }); } catch (x) {}
   document.getElementById("aksi").style.display = "flex";
 })();
 </script>

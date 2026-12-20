@@ -12,18 +12,21 @@ const _bwBln = (b) => _BW_BLN[+b.slice(5, 7) - 1] + " " + b.slice(0, 4);
 const _bwTgl = (t) => (t && /^\d{4}-\d{2}-\d{2}/.test(t) ? `${+t.slice(8, 10)} ${_BW_BLN[+t.slice(5, 7) - 1]} ${t.slice(0, 4)}` : t || "-");
 const _bwLabel = (k) => (k.jenis === "spp" ? "SPP " + (k.bulan || []).map(_bwBln).join(", ") : "Uang Saku");
 const BYW_ATUR0 = { rekening: { spp: { bank: "BSI", nomor: "7004378037", nama: "EVI AGUSTINA RAHAYU" }, saku: { bank: "BSI", nomor: "7004378037", nama: "EVI AGUSTINA RAHAYU" } }, spp: { bawaan: 850000, santri: {} }, mulai: "" };
+// tiap jenjang punya rekening & bendahara sendiri (kv bayar:* per ruang); isian awal rekening hanya Putra (PSB)
+const _bwRuang = () => STATE.ruang || "Pa";
 const _bwHari = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 // yang boleh memeriksa bukti transfer: admin utama, bendahara, kepala sekolah
-function bywBoleh() { return (STATE.ruang || "Pa") === "Pa" && (isAdmin() || (typeof isBendahara === "function" && isBendahara()) || (typeof isKepsek === "function" && isKepsek())); }
+function bywBoleh() { return (isAdmin() || (typeof isBendahara === "function" && isBendahara()) || (typeof isKepsek === "function" && isKepsek())); }
 
 async function renderBayarWaliInit() {
   const root = qs("bayar-wali-root"); if (!root) return;
-  if (!bywBoleh()) { root.innerHTML = `<div class="card empty-state">🔒 Pembayaran Wali khusus Admin, Bendahara, dan Kepala Sekolah ruang Paket B &amp; C Putra.</div>`; return; }
+  if (!bywBoleh()) { root.innerHTML = `<div class="card empty-state">🔒 Pembayaran Wali khusus Admin, Bendahara, dan Kepala Sekolah.</div>`; return; }
   root.innerHTML = loadingHTML();
   try {
     const [k, a, s, m] = await Promise.all([_kvAmbil("bayar:kirim", {}), _kvAmbil("bayar:atur", {}), supa.from("siswa").select("id,nama,kelas,status").order("nama"), _kvAmbil("bayar:manual", {})]);
     BYW.manual = m || {};
-    BYW.kirim = k || {}; BYW.atur = { rekening: { ...BYW_ATUR0.rekening, ...((a || {}).rekening || {}) }, spp: { ...BYW_ATUR0.spp, ...((a || {}).spp || {}) }, mulai: (a || {}).mulai || "" };
+    BYW.kirim = k || {}; const B0 = _bwRuang() === "Pa" ? BYW_ATUR0 : { rekening: { spp: { bank: "", nomor: "", nama: "" }, saku: { bank: "", nomor: "", nama: "" } }, spp: { bawaan: 0, santri: {} } };
+    BYW.atur = { rekening: { ...B0.rekening, ...((a || {}).rekening || {}) }, spp: { ...B0.spp, ...((a || {}).spp || {}) }, mulai: (a || {}).mulai || "" };
     BYW.siswa = (s.data || []).filter((x) => !x.status || /aktif/i.test(x.status));
   } catch (e) { root.innerHTML = `<div class="card empty-state">Gagal memuat: ${_bwE(e.message)}</div>`; return; }
   bywGambar();
@@ -66,7 +69,7 @@ function bywBuka(id) {
     ${k.status === "tunggu" ? `${k.jenis === "spp" ? `<div><label class="redup" style="font-size:12px;font-weight:700">Masuk ke Akun Kas</label><select id="byw-akun" class="input" style="width:100%">${akun.length ? akun.map((a) => `<option value="${a.id}" ${a.jenis !== "tunai" ? "selected" : ""}>${_bwE(a.nama)}</option>`).join("") : `<option value="">(memuat akun kas…)</option>`}</select></div>`
         : `<div style="font-size:13px;background:#fffbeb;border-radius:10px;padding:10px">👛 Uang saku adalah titipan santri, bukan pemasukan sekolah, jadi <b>tidak dicatat di Kas Bendahara</b>. Setelah diterima, tambahkan saldonya di aplikasi Kesantrian (menu Uang Saku).</div>`}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" style="flex:1" onclick="bywTerima('${id}')">✅ Terima</button><button class="btn btn-outline" style="flex:1;color:#b91c1c" onclick="bywTolakForm('${id}')">✖️ Tolak</button></div><div id="byw-tolak"></div>`
-      : `<div style="font-size:13px">${k.status === "terima" ? `✅ Diterima ${_bwTgl(k.tk)} oleh ${_bwE(k.oleh)} · Kuitansi <b>${_bwE(k.kuitansi)}</b>${k.kas ? " · tercatat di Kas" : ""}<div style="margin-top:8px"><a class="btn btn-outline" href="/kuitansi?id=${encodeURIComponent(id)}" target="_blank" rel="noopener">🧾 Lihat / Cetak Kuitansi</a></div>` : `✖️ Ditolak oleh ${_bwE(k.oleh)}: ${_bwE(k.alasan)}`}</div>`}
+      : `<div style="font-size:13px">${k.status === "terima" ? `✅ Diterima ${_bwTgl(k.tk)} oleh ${_bwE(k.oleh)} · Kuitansi <b>${_bwE(k.kuitansi)}</b>${k.kas ? " · tercatat di Kas" : ""}<div style="margin-top:8px"><a class="btn btn-outline" href="/kuitansi?id=${encodeURIComponent(id)}${_bwRuang() !== "Pa" ? "&r=" + _bwRuang() : ""}" target="_blank" rel="noopener">🧾 Lihat / Cetak Kuitansi</a></div>` : `✖️ Ditolak oleh ${_bwE(k.oleh)}: ${_bwE(k.alasan)}`}</div>`}
   </div>`;
   openModal(`<h3 style="margin:0 0 12px">💳 Bukti Transfer Wali</h3>` + isi);
   if (k.status === "tunggu" && k.jenis === "spp" && !akun.length && typeof kasMuatMaster === "function") kasMuatMaster().then(() => { if (qs("byw-akun")) bywBuka(id); }).catch(() => {});
@@ -91,7 +94,8 @@ async function bywTerima(id) {
     if (k.jenis === "spp") {
       if (typeof kasMuatMaster === "function" && !(KAS.kategori || []).length) await kasMuatMaster();
       const akunId = qs("byw-akun")?.value || ((KAS.akun || []).find((a) => a.jenis !== "tunai") || (KAS.akun || [])[0] || {}).id;
-      if (!akunId) throw new Error("Akun Kas belum ada. Buat dulu di menu Kas Bendahara.");
+      if (!akunId && _bwRuang() === "Pa") throw new Error("Akun Kas belum ada. Buat dulu di menu Kas Bendahara.");
+      if (akunId) {
       const kat = (KAS.kategori || []).find((c) => c.jenis === "masuk" && /spp/i.test(c.nama)) || (KAS.kategori || []).find((c) => c.jenis === "masuk");
       const ym = k.tgl.slice(0, 7), awal = `KM/${ym.replace("-", "")}/`;
       const { data: akhir } = await supa.from("kas_transaksi").select("nomor_bukti").like("nomor_bukti", awal + "%").order("nomor_bukti", { ascending: false }).limit(1);
@@ -100,6 +104,7 @@ async function bywTerima(id) {
         pihak: k.pengirim || ("Wali " + k.nama), keterangan: `${_bwLabel(k)} — ${k.nama} (${k.kelas}) · Portal Wali · ${kuitansi}`, metode: "Transfer",
         bukti_url: k.bukti || null, dicatat_oleh: STATE.guruId || null, dihapus: false, nomor_bukti: awal + String(urut).padStart(3, "0") });
       kasId = row && row.id;
+      }
     }
     await _kvGabung("bayar:kirim", { [id]: { ...kini, status: "terima", tk: hari, oleh: _bwNama(), kuitansi, kas: kasId } });
     BYW.kirim[id] = { ...kini, status: "terima", tk: hari, oleh: _bwNama(), kuitansi, kas: kasId };

@@ -2,6 +2,9 @@
 export const SB = "https://izvsypocfpaerahfpgrk.supabase.co";
 export const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml6dnN5cG9jZnBhZXJhaGZwZ3JrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc0MjI2ODQsImV4cCI6MjEwMjk5ODY4NH0.bU2mSuh0S0rbcgp6xQ4A5ZZzb2o4T-p1ylbl9DlVqJ0";
 export const RUANG = "Pa";
+// Portal Wali untuk semua jenjang: setiap permintaan membawa ruang (A / Pa / Pi); token sesi menyimpan ruangnya.
+export const NAMA_RUANG = { A: "Paket A", Pa: "Paket B & C Putra", Pi: "Paket B & C Putri" };
+export const ruangDari = (r) => (NAMA_RUANG[r] ? r : RUANG);
 export async function sb(path, opt = {}, ruang = RUANG) {
   const r = await fetch(SB + "/rest/v1/" + path, { ...opt, headers: { apikey: ANON, Authorization: "Bearer " + ANON, "x-ruang": ruang, "Content-Type": "application/json", ...(opt.headers || {}) } });
   const t = await r.text();
@@ -9,8 +12,8 @@ export async function sb(path, opt = {}, ruang = RUANG) {
   return t ? JSON.parse(t) : null;
 }
 export const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json;charset=utf-8", "Cache-Control": "no-store" } });
-export async function kvAmbil(kunci) { const r = await sb(`kuliah_pengaturan?kunci=eq.${encodeURIComponent(kunci)}&select=nilai`); return (r && r[0] && r[0].nilai) || {}; }
-export const kvGabung = (kunci, isi) => sb("rpc/kv_gabung", { method: "POST", body: JSON.stringify({ p_kunci: kunci, p_isi: isi }) });
+export async function kvAmbil(kunci, ruang = RUANG) { const r = await sb(`kuliah_pengaturan?kunci=eq.${encodeURIComponent(kunci)}&select=nilai`, {}, ruang); return (r && r[0] && r[0].nilai) || {}; }
+export const kvGabung = (kunci, isi, ruang = RUANG) => sb("rpc/kv_gabung", { method: "POST", body: JSON.stringify({ p_kunci: kunci, p_isi: isi }) }, ruang);
 
 // Kode tautan pribadi = HMAC(rahasia, siswaId) — tidak disimpan di database, tidak bisa ditebak.
 // Rahasia: secret Cloudflare WALI_KUNCI (cadangan: TG_TOKEN). Mengganti WALI_KUNCI = semua tautan lama tidak berlaku.
@@ -36,14 +39,14 @@ const _b64 = (b) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(
 export async function kodeWaliV(env, siswaId, tv) { return kodeWali(env, tv ? siswaId + ":" + tv : siswaId); }
 export async function cekTautanV(env, siswaId, kode, tv) { const b = await kodeWaliV(env, siswaId, tv); return !!(b && kode && b === kode); }
 export async function hashPinWali(env, id, pin) { return _b64((await _hmac(env, "pin:" + id + ":" + pin)).slice(0, 24)); }
-export async function buatTokenWali(env, id, v) {
-  const isi = _b64(new TextEncoder().encode(JSON.stringify({ s: id, v: v || 0, e: Date.now() + 90 * 864e5 })));
+export async function buatTokenWali(env, id, v, ruang = RUANG) {
+  const isi = _b64(new TextEncoder().encode(JSON.stringify({ s: id, v: v || 0, r: ruangDari(ruang), e: Date.now() + 90 * 864e5 })));
   return "t." + isi + "." + _b64((await _hmac(env, "tok:" + isi)).slice(0, 18));
 }
 export async function bacaTokenWali(env, tok) {
   const [t, isi, sig] = String(tok || "").split(".");
   if (t !== "t" || !isi || !sig || _b64((await _hmac(env, "tok:" + isi)).slice(0, 18)) !== sig) return null;
-  try { const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(isi.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)))); return o.e > Date.now() ? o : null; } catch (e) { return null; }
+  try { const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(isi.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)))); return o.e > Date.now() ? { ...o, r: ruangDari(o.r) } : null; } catch (e) { return null; }
 }
 // Admin aplikasi: akun Supabase → baris guru → nama admin
 export async function cekAdmin(request) {
@@ -64,8 +67,8 @@ export async function waAdminBawaan() {
   return d.length >= 10 ? d : "";
 }
 // Semua santri aktif ruang ini (+ nama kelas)
-export async function semuaSantri() {
-  const [kelas, siswa] = await Promise.all([sb("kelas?select=id,nama_kelas"), sb("siswa?select=id,nama,kelas_id,status_aktif,tanggal_lahir&order=nama")]);
+export async function semuaSantri(ruang = RUANG) {
+  const [kelas, siswa] = await Promise.all([sb("kelas?select=id,nama_kelas", {}, ruang), sb("siswa?select=id,nama,kelas_id,status_aktif,tanggal_lahir&order=nama", {}, ruang)]);
   const nk = Object.fromEntries((kelas || []).map((k) => [k.id, k.nama_kelas]));
   return (siswa || []).filter((s) => s.status_aktif !== false && nk[s.kelas_id]).map((s) => ({ id: s.id, nama: s.nama, kelas_id: s.kelas_id, kelas: nk[s.kelas_id], lahir: s.tanggal_lahir || "" }));
 }

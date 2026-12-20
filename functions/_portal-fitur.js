@@ -74,14 +74,17 @@ export async function fiturGet(b, x) {
     const kat = u.searchParams.get("kat") === "diniyyah" ? "diniyyah" : "umum", jj = jenjangDariKelas(s.kelas);
     const [bank, rekap, santri] = await Promise.all([kv(ses.r, "olimpiade:soal"), kv(ses.r, "olimpiade:rekap"), daftarSantri(ses.r)]);
     const cocok = Object.entries(bank).filter(([, v]) => v && v.kat === kat && (!v.jj || v.jj === jj || v.jj === "semua"));
+    const hariOl = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10), sy = (rekap[ses.id] || {})[kat] || {}, mainHariIni = sy.hari === hariOl ? sy.hn || 0 : 0;
+    if (u.searchParams.get("main") && mainHariIni >= OL_BATAS) return json({ ok: false, galat: `Olimpiade ${kat === "diniyyah" ? "Diniyyah" : "Mapel Umum"} sudah ${OL_BATAS} kali hari ini. Lanjut besok ya, insyaAllah.` }, 429);
     const ambil = u.searchParams.get("main") ? cocok.sort(() => Math.random() - 0.5).slice(0, 10).map(([id, v]) => ({ id, mapel: v.mapel || "", tanya: v.tanya, opsi: v.opsi })) : [];
     const nm = Object.fromEntries(santri.map((x) => [x.id, x]));
     const peringkat = Object.entries(rekap).map(([id, v]) => ({ id, nama: (nm[id] || {}).nama, kelas: (nm[id] || {}).kelas, p: +((v[kat] || {}).p) || 0 })).filter((v) => v.nama && v.p > 0).sort((p, q) => q.p - p.p).slice(0, 10);
-    return json({ ok: true, kat, jenjang: jj, jumlahSoal: cocok.length, soal: ambil, saya: (rekap[ses.id] || {})[kat] || null, peringkat });
+    return json({ ok: true, kat, jenjang: jj, batas: OL_BATAS, sisaHariIni: Math.max(0, OL_BATAS - mainHariIni), jumlahSoal: cocok.length, soal: ambil, saya: (rekap[ses.id] || {})[kat] || null, peringkat });
   }
   return null;
 }
 
+const OL_BATAS = 3; // olimpiade: maksimal 3 kali per kategori per hari (kunci jawaban tampil di akhir, jadi tidak boleh diulang tanpa batas)
 export async function fiturPost(q, x) {
   const { ses, kv, kvGabung, daftarSantri, json } = x;
   if (q.aksi === "duelBuat") {
@@ -109,8 +112,9 @@ export async function fiturPost(q, x) {
     const [bank, rekap] = await Promise.all([kv(ses.r, "olimpiade:soal"), kv(ses.r, "olimpiade:rekap")]);
     const hasil = ids.map((id) => { const s = bank[id]; return s ? { id, benar: +jawab[id] === +s.kunci, kunci: +s.kunci, bahas: s.bahas || "" } : null; }).filter(Boolean);
     const b = hasil.filter((h) => h.benar).length, gugur = !!q.gugur, p = gugur ? 0 : b * 10 + (b === hasil.length ? 20 : 0);
-    const rk = rekap[ses.id] || {}, lama = rk[kat] || {};
-    await kvGabung(ses.r, "olimpiade:rekap", { [ses.id]: { ...rk, [kat]: { p: (lama.p || 0) + p, m: (lama.m || 0) + 1, b: (lama.b || 0) + b, n: (lama.n || 0) + hasil.length, t: Date.now() } } });
+    const rk = rekap[ses.id] || {}, lama = rk[kat] || {}, hariOl = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10), hn = lama.hari === hariOl ? lama.hn || 0 : 0;
+    if (hn >= OL_BATAS) return json({ ok: false, galat: `Batas ${OL_BATAS} kali sehari sudah tercapai. Hasil ini tidak dihitung.` }, 429);
+    await kvGabung(ses.r, "olimpiade:rekap", { [ses.id]: { ...rk, [kat]: { p: (lama.p || 0) + p, m: (lama.m || 0) + 1, b: (lama.b || 0) + b, n: (lama.n || 0) + hasil.length, t: Date.now(), hari: hariOl, hn: hn + 1 } } });
     return json({ ok: true, hasil, b, n: hasil.length, poin: p });
   }
   return null;
