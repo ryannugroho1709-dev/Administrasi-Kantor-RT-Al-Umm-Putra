@@ -38,8 +38,8 @@ function psaGambar() {
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" onclick="psaSalin()">📋 Salin Link</button><button class="btn btn-outline" onclick="psaBagikan()">💬 Bagikan WA</button><a class="btn btn-accent" href="/portal?r=${_psaRuang()}" target="_blank" rel="noopener">👁️ Lihat Portal</a><button class="btn btn-outline" onclick="psaUjiCoba()" title="Masuk sebagai santri maya untuk mencoba semua fitur. Tidak ada data yang tersimpan.">🧪 Akun Uji Coba</button></div></div>
     <div class="psa-stat-grid">
       ${[["Sudah Masuk", masuk, s.length, "🔓", "--a:#6ee7b7;--b:#059669;--c:#064e3b"], ["Murojaah Hari Ini", main, s.length, "📖", "--a:#f3e3b5;--b:#d6b779;--c:#8a6a32"], ["Sidik Jari Aktif", sidik, masuk, "👆", "--a:#bfdbfe;--b:#3b82f6;--c:#172554"]].map(([n, a, b, i, w]) => `<div class="card psa-stat"><span class="psa-i3d" style="${w}">${i}</span><div><div class="psa-kecil">${n}</div><div class="psa-angka">${a}<span> / ${b}</span></div><div class="psa-pita"><i style="width:${b ? Math.round((a / b) * 100) : 0}%;background:linear-gradient(90deg,var(--b),var(--a))" ></i></div></div></div>`).join("")}${_psaRuang() === "Pa" ? `<div class="card psa-stat" style="cursor:pointer" onclick="psaInfoTahfizh()" title="Sambungan ke aplikasi tahfizh (menu Hafalan Saya)"><span class="psa-i3d" style="--a:#c7d2fe;--b:#6366f1;--c:#312e81">🔗</span><div><div class="psa-kecil">Sambungan Tahfizh</div><div id="psa-tfz" style="font-size:15px;font-weight:800;margin-top:6px">${_psaTfzRingkas()}</div></div></div>` : ""}</div>
-    <div class="pwl-tab">${[["santri", "🎓 Santri"], ["nilai", "📊 Nilai"], ["olimpiade", "🏅 Olimpiade"], ["amal", "🤲 Indikator Mutaba'ah"], ["atur", "⏰ Jam Buka"]].map(([k, l]) => `<button class="${PSA.tab === k ? "on" : ""}" onclick="PSA.tab='${k}';psaGambar()">${l}</button>`).join("")}</div>
-    ${PSA.tab === "atur" ? psaHtmlAtur() : PSA.tab === "amal" ? psaHtmlAmal() : PSA.tab === "nilai" ? `<div id="psa-nilai" class="card">${loadingHTML()}</div>` : PSA.tab === "olimpiade" ? `<div id="psa-ol">${loadingHTML()}</div>` : `${psaHtmlSantri(s, hariIni, kelasList)}`}`;
+    <div class="pwl-tab">${[["santri", "🎓 Santri"], ["nilai", "📊 Nilai"], ["olimpiade", "🏅 Olimpiade"], ["peta", "🗺️ Peta Hafalan"], ["amal", "🤲 Indikator Mutaba'ah"], ["atur", "⏰ Jam Buka"]].map(([k, l]) => `<button class="${PSA.tab === k ? "on" : ""}" onclick="PSA.tab='${k}';psaGambar()">${l}</button>`).join("")}</div>
+    ${PSA.tab === "atur" ? psaHtmlAtur() : PSA.tab === "amal" ? psaHtmlAmal() : PSA.tab === "nilai" ? `<div id="psa-nilai" class="card">${loadingHTML()}</div>` : PSA.tab === "olimpiade" ? `<div id="psa-ol">${loadingHTML()}</div>` : PSA.tab === "peta" ? `<div id="psa-peta">${loadingHTML()}</div>` : `${psaHtmlSantri(s, hariIni, kelasList)}`}`;
 }
 // ── daftar santri: kartu per santri (rapi di HP maupun laptop) ──
 const PSA_WK = { 1: "#db2777", 2: "#ea580c", 3: "#ca8a04", 4: "#16a34a", 5: "#0891b2", 6: "#4f46e5", 7: "#0284c7", 8: "#15803d", 9: "#d97706", 10: "#9333ea", 11: "#dc2626", 12: "#334155" };
@@ -198,7 +198,7 @@ function psaSalinBelum() {
 
 // ── tab Nilai & Olimpiade (diisi setelah psaGambar) ──
 const _psaGambarDasar = psaGambar;
-psaGambar = function () { _psaGambarDasar(); if (PSA.tab === "nilai") psaNilaiIsi(); if (PSA.tab === "olimpiade") psaOlIsi(); };
+psaGambar = function () { _psaGambarDasar(); if (PSA.tab === "nilai") psaNilaiIsi(); if (PSA.tab === "olimpiade") psaOlIsi(); if (PSA.tab === "peta") psaPetaIsi(); };
 
 // NILAI: salinan nilai rapor resmi (hitungNilaiAkhir + penyesuaian/katrol) → kv "portal:nilai", dibaca santri di portal
 async function psaNilaiIsi() {
@@ -267,4 +267,38 @@ async function psaOlSimpan() {
 async function psaOlHapus(id) {
   if (!(await konfirmasiTema("Soal ini akan dihapus dari bank soal olimpiade.", { judul: "Hapus Soal", ikon: "🗑️", teksYa: "Ya, Hapus" }))) return;
   try { await _kvGabung("olimpiade:soal", { [id]: null }); toast("Soal dihapus", "success"); psaOlIsi(); } catch (e) { toast("Gagal: " + e.message, "error"); }
+}
+
+// ── PETA HAFALAN (untuk ustadz halaqah): dari kv "muroj:peta" yang diisi Portal Santri (murojaah, ulang ayat, ziyadah) ──
+let _psaSurah = null;
+const _psaNmSurah = (n) => (_psaSurah && _psaSurah[n] ? _psaSurah[n][1] : "Surah " + n);
+const _psaTgl = (n) => { const d = new Date(Date.now() + 8 * 3600e3 - n * 864e5); return d.toISOString().slice(0, 10); };
+function _psaRingkasPeta(p) {
+  p = p || {}; const hari = _psaTgl(0), batas = _psaTgl(6);
+  const lemah = Object.entries(p.ps || {}).filter(([, v]) => v[1] >= 3).map(([k, v]) => ({ s: +k, b: v[0], n: v[1], p: Math.round((v[0] / v[1]) * 100) })).sort((a, b) => a.p - b.p || b.n - a.n);
+  return { lemah, zy7: Object.entries(p.zy || {}).filter(([t]) => t >= batas).reduce((a, [, n]) => a + (+n || 0), 0), zyHari: +(p.zy || {})[hari] || 0, zt: +p.zt || 0, tz: +p.tz || 3, ul: (p.ul || []).length, ulJatuh: (p.ul || []).filter((u) => u[2] <= hari).length };
+}
+async function psaPetaIsi() {
+  const el = qs("psa-peta"); if (!el) return;
+  try {
+    const [peta, sj] = await Promise.all([_psaKv("muroj:peta"), _psaSurah ? null : fetch("assets/quran/surah.json").then((r) => r.json()).catch(() => null)]);
+    if (sj) _psaSurah = sj; PSA.peta = peta;
+    const daftar = PSA.siswa.filter((x) => !PSA.kelas || x.kelas === PSA.kelas).map((x) => ({ ...x, r: _psaRingkasPeta(peta[x.id]) }));
+    const agg = {}; daftar.forEach((x) => Object.entries((peta[x.id] || {}).ps || {}).forEach(([k, v]) => { const a = agg[k] || [0, 0, 0]; agg[k] = [a[0] + v[0], a[1] + v[1], a[2] + 1]; }));
+    const sulit = Object.entries(agg).filter(([, v]) => v[1] >= 5).map(([k, v]) => ({ s: +k, p: Math.round((v[0] / v[1]) * 100), n: v[1], o: v[2] })).sort((a, b) => a.p - b.p).slice(0, 10);
+    const warna = (p) => (p >= 85 ? "#16a34a" : p >= 60 ? "#d97706" : "#dc2626");
+    const kelasList = [...new Set(PSA.siswa.map((x) => x.kelas))].sort((a, b) => (parseInt(a.replace(/\D/g, "")) || 0) - (parseInt(b.replace(/\D/g, "")) || 0));
+    const aktif = daftar.filter((x) => x.r.lemah.length || x.r.zt || x.r.ul);
+    el.innerHTML = `<div class="card"><div class="psa-kls"><button class="${!PSA.kelas ? "on" : ""}" style="${!PSA.kelas ? "background:var(--accent,#1546a8)" : ""}" onclick="PSA.kelas='';psaGambar()">Semua Kelas</button>${kelasList.map((k) => `<button class="${PSA.kelas === k ? "on" : ""}" style="${PSA.kelas === k ? "background:" + _psaWk(k) : ""}" onclick="PSA.kelas='${_psaE(k)}';psaGambar()"><i style="background:${PSA.kelas === k ? "#fff" : _psaWk(k)}"></i>${_psaE(k)}</button>`).join("")}</div>
+      <p style="margin:6px 0 0;font-size:13px;color:var(--text-secondary)">Diisi otomatis dari Portal Santri: persentase benar murojaah per surah, ayat yang pernah salah (diulang 1, 3, 7 hari), dan ziyadah (hafalan baru) yang dicatat santri sendiri. Ziyadah di sini catatan latihan, bukan pengganti setoran ke ustadz.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-outline" onclick="psaSalinPeta()">📋 Salin Laporan untuk Ustadz</button></div></div>
+    <div class="card"><h3 style="margin:0 0 8px">Surah Paling Sering Salah${PSA.kelas ? " · " + _psaE(PSA.kelas) : ""}</h3>${sulit.length ? sulit.map((x) => `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border-color,#e5e7eb)"><b style="flex:1">${_psaE(_psaNmSurah(x.s))}</b><small style="color:var(--text-secondary)">${x.o} santri · ${x.n} soal</small><div style="width:110px;height:8px;border-radius:9px;background:#eef2f7;overflow:hidden"><i style="display:block;height:100%;width:${x.p}%;background:${warna(x.p)}"></i></div><b style="width:42px;text-align:right;color:${warna(x.p)}">${x.p}%</b></div>`).join("") : '<p style="margin:0;color:var(--text-secondary)">Belum cukup data (minimal 5 soal per surah).</p>'}</div>
+    <div class="card"><h3 style="margin:0 0 8px">Per Santri · ${aktif.length} dari ${daftar.length} sudah ada data</h3>${aktif.length ? aktif.map((x) => `<div class="psa-row"><div class="psa-av" style="--w:${_psaWk(x.kelas)}">${_psaE(x.nama.trim()[0] || "?")}</div><div class="psa-nm"><b>${_psaE(x.nama)}</b><small>${x.r.lemah.slice(0, 3).map((l) => `<span class="psa-chip" style="background:${warna(l.p)}1a;color:${warna(l.p)}">${_psaE(_psaNmSurah(l.s))} ${l.p}%</span>`).join("") || '<span class="psa-chip">Belum ada surah lemah</span>'}</small></div>
+      <div class="psa-st"><span><b>${x.r.zyHari}/${x.r.tz}</b><small>Ziyadah Hari Ini</small></span><span><b>${x.r.zy7}</b><small>Ayat 7 Hari</small></span><span><b>${x.r.ulJatuh}/${x.r.ul}</b><small>Ayat Diulang</small></span></div></div>`).join("") : '<p style="margin:0;color:var(--text-secondary)">Belum ada santri yang memakai fitur ini.</p>'}</div>`;
+  } catch (e) { el.innerHTML = `<div class="card">Gagal memuat: ${_psaE(e.message)}</div>`; }
+}
+function psaSalinPeta() {
+  const peta = PSA.peta || {}, daftar = PSA.siswa.filter((x) => !PSA.kelas || x.kelas === PSA.kelas).map((x) => ({ ...x, r: _psaRingkasPeta(peta[x.id]) })).filter((x) => x.r.lemah.length || x.r.zt);
+  const teks = `Laporan Peta Hafalan Portal Santri (${_psaTgl(0)})${PSA.kelas ? " - " + PSA.kelas : ""}\n\n` + daftar.map((x, i) => `${i + 1}. ${x.nama} (${x.kelas})\n   Ziyadah 7 hari: ${x.r.zy7} ayat, ayat perlu diulang: ${x.r.ulJatuh}\n   Perlu diperkuat: ${x.r.lemah.slice(0, 3).map((l) => _psaNmSurah(l.s) + " " + l.p + "%").join(", ") || "-"}`).join("\n") + "\n\nPersentase = jawaban benar murojaah per surah.";
+  navigator.clipboard.writeText(teks).then(() => toast(`Laporan ${daftar.length} santri disalin`, "success")).catch(() => toast("Gagal menyalin", "error"));
 }

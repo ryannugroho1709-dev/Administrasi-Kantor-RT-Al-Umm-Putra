@@ -1,0 +1,172 @@
+// ============================================================
+//  PORTAL SANTRI — Murojaah lanjutan (portal.html, sesudah portal-murojaah.js)
+//  • Target Hari Ini: Tantangan Harian + Ulang Ayat jatuh tempo + Ziyadah (ayat baru) → terlihat juga oleh orang tua (Portal Wali)
+//  • Ulang Ayat (ulang berjarak): ayat yang pernah salah muncul lagi 1, 3, 7 hari kemudian (server: functions/_muroj-peta.js)
+//  • Peta Hafalan: persentase benar per surah, surah terlemah bisa langsung dilatih (Latihan Surah)
+//  • Ziyadah (hafalan baru): dengar berulang → tutup sebagian → huruf awal → tanpa teks → rangkai semua ayat
+//    Ziyadah boleh sambil melihat mushaf (belajar, bukan ujian), tidak memberi poin klasemen.
+// ============================================================
+// juz tempat surah berada (dari berkas assets/quran/juz-N.json): angka = satu juz, [a,b] = juz a sampai b
+const SURAH_JUZ = [1,[1,3],[3,4],[4,6],[6,7],[7,8],[8,9],[9,10],[10,11],11,[11,12],[12,13],13,13,14,14,15,[15,16],16,16,17,17,18,18,[18,19],19,[19,20],20,[20,21],21,21,21,[21,22],22,22,[22,23],23,23,[23,24],24,[24,25],25,25,25,25,26,26,26,26,26,[26,27],27,27,27,27,27,27,28,28,28,28,28,28,28,28,28,29,29,29,29,29,29,29,29,29,29,29,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30];
+const juzSurah = (s) => { const x = SURAH_JUZ[s - 1]; return Array.isArray(x) ? [...Array(x[1] - x[0] + 1)].map((_, i) => x[0] + i) : [x]; };
+MODE.fokus = { n: "Latihan Surah", s: "Soal dari satu surah", ik: "quran", k: 2 };
+const petaP = () => (P.data && P.data.peta) || { ps: {}, ul: [], ulTotal: 0, zy: {}, zt: 0, zl: null, tz: 3 };
+const ziyadahHariIni = () => +(petaP().zy || {})[P.data.hariIni] || 0;
+
+// ── Target Hari Ini (di tab Harian) ──
+function kartuTarget() {
+  const pt = petaP(), harian = (P.data.harianSelesai || []).length > 0, ul = pt.ul.length, zy = ziyadahHariIni(), tz = pt.tz || 3;
+  const butir = [
+    [harian, "Tantangan Harian", harian ? "Selesai" : "Belum", D.bintang, 3, "aturanMulai(+lsP.get('ps:juz', 30))"],
+    [!ul, "Ulang Ayat", ul ? `${ul} ayat menunggu` : pt.ulTotal ? "Tuntas hari ini" : "Tidak ada", D.ulang, 1, ul ? "mulaiUlang()" : ""],
+    [zy >= tz, "Ziyadah", `${zy}/${tz} ayat baru`, D.quran, 4, "pilihBagian('ziyadah')"],
+  ];
+  const n = butir.filter((b) => b[0]).length, persen = Math.round((n / 3) * 100);
+  return `<div class="kartu kaca masuk target-hari" style="animation-delay:.06s"><div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
+      <div style="width:58px;height:58px;border-radius:50%;flex:0 0 58px;background:conic-gradient(var(--c4b) 0 ${persen}%,rgba(0,0,0,.08) ${persen}% 100%);display:flex;align-items:center;justify-content:center"><div style="width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--tx)">${n}/3</div></div>
+      <div style="flex:1"><b style="font-size:14.5px;color:var(--tx)">Target Hari Ini</b><p style="margin:2px 0 0;font-size:11.5px;color:#5a5474">${n === 3 ? "MasyaAllah, semua target hari ini tercapai." : "Orang tua bisa melihat capaian ini di Portal Wali."}</p></div>
+      <button class="pegas" onclick="bukaPeta()" style="border:0;border-radius:14px;padding:8px 10px;background:linear-gradient(150deg,var(--c2a),var(--c2b));color:#fff;font-size:11.5px;font-weight:800">${svgP(D.grafik, 14)} Peta</button></div>
+    ${butir.map(([ok, j, k, ik, w, aksi]) => `<button class="pegas" ${aksi ? `onclick="${aksi}"` : "disabled"} style="width:100%;display:flex;gap:10px;align-items:center;border:0;background:${ok ? "linear-gradient(100deg,rgba(34,197,94,.12),rgba(255,255,255,.6))" : "rgba(255,255,255,.75)"};border-radius:16px;padding:9px 10px;margin-top:7px;text-align:left">${icP(ik, w, 34, 12, 16)}<span style="flex:1"><b style="display:block;font-size:13px;color:var(--tx)">${j}</b><small style="color:#5a5474">${k}</small></span><span style="width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;${ok ? "background:#22c55e;color:#fff" : "background:rgba(0,0,0,.06);color:#94a3b8"}">${ok ? "✓" : "›"}</span></button>`).join("")}</div>`;
+}
+
+// ── Ulang Ayat ──
+function mulaiUlang() {
+  const ul = petaP().ul; if (!ul.length) return toastP("Tidak ada ayat yang perlu diulang hari ini");
+  G.mode = "ulang"; G.fokus = 0; aturanMulai(ul[0][1]);
+}
+async function siapkanUlang() {
+  const ul = petaP().ul.slice(0, 10), rnd = Math.random;
+  await Promise.all([...new Set(ul.map((u) => u[1]))].map((j) => muatJuz(j)));
+  const soal = [];
+  ul.forEach(([no, j]) => {
+    const a = G.juzData[j], i = a.findIndex((x) => x[0] === no); if (i < 0) return;
+    const bisaSambung = i > 0 && a[i - 1][1] === a[i][1];
+    const x = (bisaSambung && rnd() < 0.5 ? PEMBUAT.sambung(rnd, a, i - 1) : null) || PEMBUAT.lengkapi(rnd, a, i) || (bisaSambung ? PEMBUAT.sambung(rnd, a, i - 1) : null);
+    if (x && x.ref[0] === no) { x.juz = j; x.info += ` · Juz ${j}`; soal.push(x); }
+  });
+  G.juz = ul[0] ? ul[0][1] : G.juz;
+  return soal;
+}
+
+// ── Latihan Surah (dari Peta Hafalan) ──
+async function latihSurah(s) {
+  const jz = juzSurah(s); G.fokus = s; G.mode = "fokus"; tutupLembar();
+  aturanMulai(jz[0]);
+}
+
+// ── Peta Hafalan ──
+async function bukaPeta() {
+  if (!G.surah) try { G.surah = await (await fetch("assets/quran/surah.json")).json(); } catch (e) {}
+  const pt = petaP(), daftar = Object.entries(pt.ps || {}).map(([s, v]) => ({ s: +s, b: v[0], n: v[1], p: Math.round((v[0] / v[1]) * 100) })).sort((a, b) => a.s - b.s);
+  const lemah = daftar.filter((x) => x.n >= 3).sort((a, b) => a.p - b.p || b.n - a.n).slice(0, 5);
+  const warna = (p) => (p >= 85 ? ["#22c55e", "#15803d"] : p >= 60 ? ["#fbbf24", "#d97706"] : ["#fb7185", "#e11d48"]);
+  const juzList = [...Array(30)].map((_, i) => 30 - i).map((j) => { const di = daftar.filter((x) => juzSurah(x.s).includes(j)), n = di.reduce((t, x) => t + x.n, 0), b = di.reduce((t, x) => t + x.b, 0); return { j, n, p: n ? Math.round((b / n) * 100) : null }; });
+  kerangkaGame("Peta Hafalan", "KEKUATAN HAFALAN PER JUZ & SURAH", `
+    <div class="kartu kaca masuk" style="text-align:center"><div class="ringkas-ujian"><div><b>${daftar.length}</b><small>Surah Terlatih</small></div><div><b>${pt.ulTotal || 0}</b><small>Ayat Diulang</small></div><div><b>${pt.zt || 0}</b><small>Ayat Ziyadah</small></div></div>
+      <p style="margin:10px 0 0;font-size:11.5px;color:#5a5474;text-align:center">Hijau ≥ 85% benar, kuning 60–84%, merah di bawah 60%. Dihitung dari semua soal murojaah sejak fitur ini aktif.</p></div>
+    ${lemah.length ? `<div class="kartu kaca masuk" style="animation-delay:.05s"><p class="judul-bag" style="margin:0 0 8px">Perlu Diperkuat</p>${lemah.map((x) => `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(0,0,0,.05)"><span class="ic" style="width:40px;height:40px;border-radius:14px;flex:0 0 40px;background:linear-gradient(150deg,${warna(x.p).join(",")});font-size:12px;font-weight:800">${x.p}%</span><span style="flex:1;min-width:0"><b style="display:block;font-size:13.5px;color:var(--tx)">${escP(namaSurah(x.s))} <span class="quran" style="font-size:15px;opacity:.7">${escP(namaSurahAr(x.s))}</span></b><small style="color:#5a5474">${x.b} benar dari ${x.n} soal · Juz ${juzSurah(x.s).join("–")}</small></span><button class="pegas" onclick="latihSurah(${x.s})" style="border:0;border-radius:12px;padding:8px 10px;font-size:12px;font-weight:800;color:#fff;background:linear-gradient(150deg,var(--c1a),var(--c1b))">Latih</button></div>`).join("")}</div>` : ""}
+    <div class="kartu kaca masuk" style="animation-delay:.1s"><p class="judul-bag" style="margin:0 0 8px">Per Juz</p><div class="peta-juz">${juzList.map((x) => `<span title="Juz ${x.j}" style="${x.p == null ? "background:rgba(0,0,0,.05);color:#94a3b8" : `background:linear-gradient(150deg,${warna(x.p).join(",")});color:#fff`}"><b>${x.j}</b><small>${x.p == null ? "–" : x.p + "%"}</small></span>`).join("")}</div></div>
+    <div class="kartu kaca masuk" style="animation-delay:.15s"><p class="judul-bag" style="margin:0 0 8px">Per Surah</p>${daftar.length ? `<div class="peta-surah">${daftar.map((x) => `<button class="pegas" onclick="latihSurah(${x.s})" style="background:linear-gradient(150deg,${warna(x.p).join(",")})"><b>${escP(namaSurah(x.s))}</b><small>${x.p}% · ${x.n} soal</small></button>`).join("")}</div>` : `<p style="margin:0;color:#5a5474;font-size:13px">Belum ada data. Mainkan murojaah dulu, peta akan terisi otomatis.</p>`}</div>
+    <button class="tombol garis lebar masuk" onclick="bukaMurojaah()">Kembali ke Murojaah</button>`, "bukaMurojaah()");
+}
+
+// ════════════ ZIYADAH (hafalan baru) ════════════
+const ZY = { s: lsP.get("ps:zyS", 78), a1: lsP.get("ps:zyA1", 1), a2: lsP.get("ps:zyA2", 3), ulang: lsP.get("ps:zyUlang", 3), ks: undefined };
+const TAHAP = [["Dengarkan & Baca", "Dengarkan berulang sambil membaca teksnya."], ["Tutup Sebagian", "Separuh kata ditutup. Ketuk kata yang lupa untuk membukanya."], ["Huruf Awal", "Hanya huruf awal tiap kata. Coba baca lengkap dari hafalan."], ["Tanpa Teks", "Baca dari hafalan. Ketuk kotak bila perlu mengintip."]];
+function halamanZiyadah(tabB) {
+  G.mode = "ziyadah";
+  if (!G.surah) { fetch("assets/quran/surah.json").then((r) => r.json()).then((x) => { G.surah = x; if (G.bagian === "ziyadah") bukaMurojaah(); }); }
+  if (ZY.ks === undefined) { ZY.ks = null; api("hafalan").then((d) => { ZY.ks = d && d.siap && d.ada ? d.data : false; if (G.bagian === "ziyadah" && $p("zy-ks")) $p("zy-ks").outerHTML = htmlKs(); }).catch(() => { ZY.ks = false; }); }
+  const pt = petaP(), zy = ziyadahHariIni(), tz = pt.tz || 3, jmlAyat = G.surah && G.surah[ZY.s] ? G.surah[ZY.s][2] : 286;
+  ZY.a1 = Math.min(ZY.a1, jmlAyat); ZY.a2 = Math.min(Math.max(ZY.a2, ZY.a1), jmlAyat, ZY.a1 + 19);
+  const opsiAyat = (dari, sampai, pilih) => [...Array(Math.max(0, sampai - dari + 1))].map((_, i) => `<option value="${dari + i}" ${dari + i === pilih ? "selected" : ""}>${dari + i}</option>`).join("");
+  const lanjut = pt.zl ? `<button class="tombol2-p pegas" onclick="ZY.s=${pt.zl.s};ZY.a1=${pt.zl.a2 + 1};ZY.a2=${pt.zl.a2 + Math.max(1, tz)};simpanZy();bukaMurojaah()">${svgP(D.kanan || D.putar, 14)} Lanjut dari terakhir: ${escP(namaSurahP(pt.zl.s))} ayat ${pt.zl.a2 + 1}</button>` : "";
+  kerangkaGame("Murojaah", "30 JUZ · ZIYADAH (HAFALAN BARU)", `<div class="kartu kaca masuk" style="padding:6px;display:flex;gap:4px">${tabBagian(tabB)}</div>
+    <div class="kartu kaca masuk" style="animation-delay:.04s"><div style="display:flex;gap:12px;align-items:center">${icP(D.quran, 4, 46, 16, 22)}<div style="flex:1"><b style="font-size:14px;color:var(--tx)">Hafalan Baru Hari Ini</b><p style="margin:2px 0 0;font-size:12px;color:#5a5474">${zy} dari ${tz} ayat · total ${pt.zt || 0} ayat</p></div></div>
+      <div class="bar" style="background:rgba(0,0,0,.07);height:10px;margin:10px 0 8px"><i style="width:${Math.min(100, Math.round((zy / tz) * 100))}%;background:linear-gradient(90deg,var(--c4a),var(--c4b))"></i></div>
+      <p class="judul-bag" style="margin:6px 0 6px">Target Ayat per Hari</p><div class="pil-ujian">${[1, 2, 3, 5, 7, 10].map((x) => `<button class="pegas ${x === tz ? "on" : ""}" onclick="aturTargetZy(${x})"><b>${x}</b><small>Ayat</small></button>`).join("")}</div></div>
+    ${htmlKs()}
+    <div class="kartu kaca masuk" style="animation-delay:.08s"><p class="judul-bag" style="margin:0 0 8px">Ayat yang Akan Dihafal</p>
+      <label class="lbl" style="margin:0">Surah<select class="isian" onchange="ZY.s=+this.value;ZY.a1=1;ZY.a2=3;simpanZy();bukaMurojaah()">${[...Array(114)].map((_, i) => `<option value="${114 - i}" ${ZY.s === 114 - i ? "selected" : ""}>${114 - i}. ${escP(namaSurahP(114 - i))}</option>`).join("")}</select></label>
+      <div class="grid2" style="margin-top:8px"><label class="lbl" style="margin:0">Dari Ayat<select class="isian" onchange="ZY.a1=+this.value;ZY.a2=Math.max(ZY.a2,ZY.a1);simpanZy();bukaMurojaah()">${opsiAyat(1, jmlAyat, ZY.a1)}</select></label>
+      <label class="lbl" style="margin:0">Sampai Ayat<select class="isian" onchange="ZY.a2=+this.value;simpanZy();bukaMurojaah()">${opsiAyat(ZY.a1, Math.min(jmlAyat, ZY.a1 + 19), ZY.a2)}</select></label></div>
+      <label class="lbl" style="margin:8px 0 0">Dengar Tiap Ayat<select class="isian" onchange="ZY.ulang=+this.value;simpanZy()">${[1, 3, 5, 7].map((n) => `<option value="${n}" ${ZY.ulang === n ? "selected" : ""}>${n} kali</option>`).join("")}</select></label>
+      ${lanjut}</div>
+    <div class="kartu kaca masuk" style="animation-delay:.12s"><p class="judul-bag" style="margin:0 0 8px">Cara Menghafal</p>${TAHAP.map(([j, k], i) => `<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">${icP(D.quran, (i % 4) + 1, 32, 11, 15)}<div><b style="font-size:13px;color:var(--tx)">${i + 1}. ${j}</b><small style="display:block;color:#5a5474">${k}</small></div></div>`).join("")}<div style="display:flex;gap:10px;align-items:center">${icP(D.piala, 3, 32, 11, 15)}<div><b style="font-size:13px;color:var(--tx)">5. Rangkai</b><small style="display:block;color:#5a5474">Sambung semua ayat tanpa teks dari awal sampai akhir.</small></div></div></div>
+    <button class="tombol lebar masuk" onclick="mulaiZiyadah()">${svgP(D.quran, 18)} Mulai Menghafal ${escP(namaSurahP(ZY.s))} ${ZY.a1}${ZY.a2 > ZY.a1 ? "–" + ZY.a2 : ""}</button>
+    <p style="text-align:center;font-size:11.5px;color:#5a5474;margin:8px 0 0">Ziyadah adalah latihan, boleh sambil melihat mushaf. Setorkan hafalan ke ustadz seperti biasa.</p>`);
+}
+const namaSurahP = (no) => (G.surah && G.surah[no] ? G.surah[no][1] : "Surah " + no);
+function simpanZy() { lsP.set("ps:zyS", ZY.s); lsP.set("ps:zyA1", ZY.a1); lsP.set("ps:zyA2", ZY.a2); lsP.set("ps:zyUlang", ZY.ulang); }
+function htmlKs() {
+  const k = ZY.ks; if (!k || !k.terakhir) return `<div id="zy-ks"></div>`;
+  return `<div id="zy-ks" class="kartu kaca masuk" style="display:flex;gap:10px;align-items:center;animation-delay:.06s">${icP(D.ceklis, 2, 38, 13, 17)}<div style="flex:1"><small style="color:#5a5474;font-weight:800">SETORAN TERAKHIR KE USTADZ</small><b style="display:block;font-size:13.5px;color:var(--tx)">${escP(k.terakhir)}${k.ayat ? " ayat " + escP(k.ayat) : ""}</b>${k.tglSetor ? `<small style="color:#5a5474">${tglIndo(String(k.tglSetor).slice(0, 10))}</small>` : ""}</div></div>`;
+}
+async function aturTargetZy(n) {
+  getar(10);
+  try { const d = await kirim("targetZiyadah", { tz: n }); if (d.peta) P.data.peta = d.peta; } catch (e) { return toastP(e.message); }
+  bukaMurojaah();
+}
+async function mulaiZiyadah() {
+  kerangkaGame("Ziyadah", "MENYIAPKAN AYAT", `<div class="kartu kaca" style="text-align:center;padding:40px 14px"><span class="ic ic4 denyut" style="width:64px;height:64px;border-radius:22px">${svgP(D.quran, 28)}</span><p style="color:#5a5474;font-weight:700">Menyiapkan ayat…</p></div>`, "bukaMurojaah()");
+  try { await Promise.all(juzSurah(ZY.s).map((j) => muatJuz(j))); } catch (e) { toastP("Gagal memuat teks Al-Qur'an. Periksa internet."); return bukaMurojaah(); }
+  const sudah = new Set(), ayat = [];
+  juzSurah(ZY.s).forEach((j) => G.juzData[j].forEach((x) => { if (x[1] === ZY.s && x[2] >= ZY.a1 && x[2] <= ZY.a2 && !sudah.has(x[0])) { sudah.add(x[0]); ayat.push(x); } }));
+  if (!ayat.length) { toastP("Ayat tidak ditemukan"); return bukaMurojaah(); }
+  Object.assign(ZY, { ayat: ayat.sort((a, b) => a[0] - b[0]), i: 0, tahap: 0, rangkai: false, buka: {} });
+  gambarZiyadah(true);
+}
+function teksTahap(t, tahap, kunci) {
+  return kata(t).map((w, n) => {
+    const id = kunci + "-" + n, tutup = !ZY.buka[id] && (tahap === 3 || (tahap === 1 && n % 2 === 1) || tahap === 2);
+    if (!tutup) return `<span class="zw">${escP(w)}</span>`;
+    if (tahap === 2) { const h = polos(w)[0] || ""; return `<span class="zw zw-awal" onclick="ZY.buka['${id}']=1;this.textContent=this.dataset.w;this.className='zw zw-buka'" data-w="${escP(w)}">${escP(h.slice(0, 1))}ـ</span>`; }
+    return `<span class="zw zw-tutup" onclick="ZY.buka['${id}']=1;this.className='zw zw-buka'">${escP(w)}</span>`;
+  }).join(" ");
+}
+function gambarZiyadah(putarOtomatis) {
+  hentikanAudio();
+  if (ZY.rangkai) return gambarRangkai();
+  const x = ZY.ayat[ZY.i], [jt, kt] = TAHAP[ZY.tahap], n = ZY.ayat.length;
+  kerangkaGame(`${namaSurahP(x[1])} : ${x[2]}`, `ZIYADAH · AYAT ${ZY.i + 1} DARI ${n}`, `<div class="kartu kaca masuk">
+      <div style="display:flex;gap:4px;margin-bottom:12px">${TAHAP.map((_, t) => `<i style="flex:1;height:6px;border-radius:6px;background:${t < ZY.tahap ? "var(--c4b)" : t === ZY.tahap ? "var(--c1b)" : "rgba(0,0,0,.08)"}"></i>`).join("")}</div>
+      <div style="display:flex;gap:10px;align-items:center"><span class="chip" style="background:linear-gradient(150deg,var(--c1a),var(--c1b))">Tahap ${ZY.tahap + 1}/4</span><b style="color:var(--tx);font-size:14px">${jt}</b></div>
+      <p style="margin:6px 0 0;font-size:12px;color:#5a5474">${kt}</p></div>
+    <div class="kartu kaca masuk zy-teks"><p class="quran" style="margin:0;font-size:27px;line-height:2.25;text-align:right">${teksTahap(x[3], ZY.tahap, x[0])} <span class="no-ayat">﴿${ANGKA_AR(x[2])}﴾</span></p></div>
+    <div class="kartu kaca masuk" style="display:flex;gap:10px;align-items:center"><button class="ic ic1 pegas" id="zy-putar" style="width:54px;height:54px;border-radius:18px;border:0" aria-label="Putar ayat" onclick="putarZy(${x[0]}, ${ZY.tahap === 0 ? ZY.ulang : 1})">${svgP(D.putar, 22)}</button><div style="flex:1"><b style="font-size:13px;color:var(--tx)">${ZY.tahap === 0 ? `Dengar ${ZY.ulang} kali` : "Cocokkan dengan bacaan qari"}</b><small id="zy-status" style="display:block;color:#5a5474">${QARI[G.qari] || ""}</small></div></div>
+    <div class="grid2">${ZY.tahap > 0 ? `<button class="tombol garis" onclick="ZY.tahap--;ZY.buka={};gambarZiyadah()">Tahap Sebelumnya</button>` : `<button class="tombol garis" onclick="${ZY.i > 0 ? "ZY.i--;ZY.tahap=0;ZY.buka={};gambarZiyadah(true)" : "bukaMurojaah()"}">${ZY.i > 0 ? "Ayat Sebelumnya" : "Kembali"}</button>`}
+      ${ZY.tahap < 3 ? `<button class="tombol" onclick="ZY.tahap++;ZY.buka={};gambarZiyadah()">Tahap Berikutnya</button>` : `<button class="tombol" onclick="ayatZyBerikut()">${ZY.i + 1 < n ? "Sudah Hafal, Lanjut" : "Sudah Hafal, Rangkai"}</button>`}</div>`, "hentikanAudio();bukaMurojaah()");
+  if (putarOtomatis) setTimeout(() => putarZy(x[0], ZY.ulang), 400);
+}
+function ayatZyBerikut() { getar(15); if (ZY.i + 1 < ZY.ayat.length) { ZY.i++; ZY.tahap = 0; ZY.buka = {}; gambarZiyadah(true); } else { ZY.rangkai = true; ZY.buka = {}; gambarZiyadah(); } }
+// putar ayat berulang (atau beberapa ayat berurutan untuk Rangkai)
+function putarZy(no, kali, daftar) {
+  hentikanAudio(); const antre = daftar ? daftar.slice() : Array(kali).fill(no); let ke = 0;
+  const st = () => $p("zy-status"), jalan = () => {
+    if (!antre.length) { if (st()) st().textContent = "Selesai diputar"; return; }
+    const n = antre.shift(); ke++; if (st()) st().textContent = daftar ? `Ayat ${ke} dari ${daftar.length}` : `Putaran ${ke} dari ${kali}`;
+    G.audio = new Audio(audioUrl(n)); G.audio.onended = () => setTimeout(jalan, daftar ? 250 : 700);
+    G.audio.play().catch(() => { if (st()) st().textContent = "Ketuk tombol putar untuk mendengar"; });
+  };
+  jalan();
+}
+function gambarRangkai() {
+  const n = ZY.ayat.length, x0 = ZY.ayat[0];
+  kerangkaGame(`Rangkai ${namaSurahP(x0[1])}`, `ZIYADAH · AYAT ${ZY.a1}${n > 1 ? "–" + ZY.ayat[n - 1][2] : ""}`, `<div class="kartu kaca masuk"><b style="color:var(--tx);font-size:14px">Baca semua ayat dari hafalan</b><p style="margin:4px 0 0;font-size:12px;color:#5a5474">Ketuk kotak untuk mengintip kata yang lupa. Putar qari untuk mencocokkan.</p></div>
+    <div class="kartu kaca masuk zy-teks"><p class="quran" style="margin:0;font-size:25px;line-height:2.3;text-align:right">${ZY.ayat.map((x) => `${teksTahap(x[3], 3, x[0])} <span class="no-ayat">﴿${ANGKA_AR(x[2])}﴾</span>`).join(" ")}</p></div>
+    <div class="kartu kaca masuk" style="display:flex;gap:10px;align-items:center"><button class="ic ic1 pegas" style="width:54px;height:54px;border-radius:18px;border:0" aria-label="Putar semua ayat" onclick="putarZy(0, 1, ZY.ayat.map((x) => x[0]))">${svgP(D.putar, 22)}</button><div style="flex:1"><b style="font-size:13px;color:var(--tx)">Putar semua ayat</b><small id="zy-status" style="display:block;color:#5a5474">${QARI[G.qari] || ""}</small></div></div>
+    <div class="grid2"><button class="tombol garis" onclick="ZY.rangkai=false;ZY.i=0;ZY.tahap=0;ZY.buka={};gambarZiyadah(true)">Ulangi dari Awal</button><button class="tombol" onclick="selesaiZiyadah()">Alhamdulillah, Selesai</button></div>`, "hentikanAudio();bukaMurojaah()");
+}
+async function selesaiZiyadah() {
+  hentikanAudio(); const n = ZY.ayat.length, s = ZY.ayat[0][1], a1 = ZY.ayat[0][2], a2 = ZY.ayat[n - 1][2];
+  let galat = "";
+  try { const d = await kirim("ziyadah", { s, a1, a2 }); if (d.peta) P.data.peta = d.peta; } catch (e) { galat = e.message; }
+  const zy = ziyadahHariIni(), tz = petaP().tz || 3;
+  ZY.a1 = a2 + 1; ZY.a2 = a2 + Math.max(1, Math.min(tz, 10)); simpanZy();
+  kerangkaGame("Ziyadah Selesai", `${namaSurahP(s).toUpperCase()} ${a1}${a2 > a1 ? "–" + a2 : ""}`, `<div class="kartu kaca masuk" style="text-align:center;padding:24px 14px">${icP(D.piala, 3, 72, 24, 32)}
+      <h3 style="margin:14px 0 4px;color:var(--tx)">Barakallahu fiik</h3><p style="margin:0;color:#5a5474;font-size:13px">${n} ayat baru dari ${escP(namaSurahP(s))} sudah kamu hafalkan hari ini.</p>
+      ${galat ? `<p style="color:#e11d48;font-size:12px">Belum tercatat: ${escP(galat)}</p>` : `<p style="margin:10px 0 0;font-weight:800;color:${zy >= tz ? "#16a34a" : "var(--c1b)"}">${zy >= tz ? "Target ziyadah hari ini tercapai" : `Hari ini ${zy} dari ${tz} ayat`}</p>`}
+      <p style="margin:10px 0 0;font-size:12px;color:#5a5474">Jangan lupa setorkan ke ustadz dan ulangi besok sebelum menambah ayat baru.</p></div>
+    <button class="tombol lebar" onclick="bukaMurojaah()">Kembali ke Murojaah</button>`);
+  if (!galat) { konfeti(110); bunyi(true); }
+}

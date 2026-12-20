@@ -6,11 +6,13 @@
 //    "portal:akun"      { <siswaId>: { h, v, gagal, kunci, sj:[{id,spki,alg,rp}], av, t } }  h = HMAC(rahasia, id:pin)
 //    "muroj:rekap"      { <siswaId>: { p, m, b, n, s, th, jz:{<juz>:p} } }   (poin, main, benar, soal, streak, tgl harian terakhir)
 //    "muroj:h:<tgl>"    { "<siswaId>|<juz>": { p, b, n, d, mode, t } }      (tantangan harian, sekali per juz per hari)
+//    "muroj:peta"       { <siswaId>: { ps, ul, zy, zt, zl, tz } }   peta per surah, ayat ulang berjarak, ziyadah (lihat _muroj-peta.js)
 //    "portal:atur"      { tutup:[["21:00","04:00"]], ... }                  (diatur admin di aplikasi utama)
 //  Rahasia: secret Cloudflare WALI_KUNCI (cadangan TG_TOKEN) — tanpa rahasia, hash PIN di kv tidak berguna.
 // ============================================================
 import { sb, json, cekAdmin } from "../_wali.js";
 import { fiturGet, fiturPost, cekTahfizh } from "../_portal-fitur.js";
+import { perbaruiPeta, catatZiyadah, petaSantri } from "../_muroj-peta.js";
 
 const RUANG = { A: "Paket A", Pa: "Paket B & C Putra", Pi: "Paket B & C Putri" };
 const HARI90 = 90 * 864e5;
@@ -172,14 +174,14 @@ export async function onRequestGet(ctx) {
     const ses = await sesi(env, request);
     if (!ses) return json({ ok: false, galat: "Sesi habis, silakan masuk lagi", keluar: true }, 401);
     if (b === "beranda") {
-      const [santri, rekap, atur, kt, hariIniKv] = await Promise.all([daftarSantri(ses.r), kv(ses.r, "muroj:rekap"), kv(ses.r, "portal:atur"), null, kv(ses.r, "muroj:h:" + hariIni())]);
+      const [santri, rekap, atur, petaKv, hariIniKv] = await Promise.all([daftarSantri(ses.r), kv(ses.r, "muroj:rekap"), kv(ses.r, "portal:atur"), kv(ses.r, "muroj:peta"), kv(ses.r, "muroj:h:" + hariIni())]);
       const s = santri.find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan", keluar: true }, 404);
       const rk = rekap[ses.id] || {};
       const urut = Object.entries(rekap).sort((a, b) => (+b[1].p || 0) - (+a[1].p || 0)).map((x) => x[0]);
       const selesai = Object.keys(hariIniKv).filter((k) => k.startsWith(ses.id + "|")).map((k) => +k.split("|")[1]);
       return json({ ok: true, ruang: ses.r, hariIni: hariIni(), santri: { id: s.id, nama: s.nama, kelas: s.kelas, jk: ses.akun.jk || "" }, av: ses.akun.av || null, sidik: (ses.akun.sj || []).map((x) => x.id),
         rekap: { p: rk.p || 0, m: rk.m || 0, s: rk.th === hariIni() || rk.th === tglMundur(1) ? rk.s || 0 : 0, jz: rk.jz || {}, lj: rk.lj || [], kk: rk.kk || 0, b: rk.b || 0, n: rk.n || 0, sp: rk.sp || 0, sm: rk.sm || 0, peringkat: rk.p ? urut.indexOf(ses.id) + 1 : 0, dari: urut.length },
-        harianSelesai: selesai, tutup: ses.uji ? false : sedangTutup(atur), uji: !!ses.uji, jamTutup: atur.tutup || [["21:00", "04:00"]], kontak: await kontak(ses.r, ses.akun.jk || "") });
+        harianSelesai: selesai, peta: petaSantri(petaKv[ses.id], hariIni()), tutup: ses.uji ? false : sedangTutup(atur), uji: !!ses.uji, jamTutup: atur.tutup || [["21:00", "04:00"]], kontak: await kontak(ses.r, ses.akun.jk || "") });
     }
     if (b === "klasemen") {
       const lingkup = u.searchParams.get("l") === "pekan" ? "pekan" : "semua", juz = Math.min(30, Math.max(0, +u.searchParams.get("juz") || 0));
@@ -332,7 +334,8 @@ export async function onRequestPost(ctx) {
       const juz = Math.round(+q.juz), n = Math.round(+q.n), bnr = Math.round(+q.b), d = Math.round(+q.d), mode = String(q.mode || "").slice(0, 20);
       // gugur = keluar aplikasi 2 kali saat murojaah → tidak dapat poin, tantangan harian juz itu dianggap terpakai
       const gugur = !!q.gugur, keluar = Math.max(0, Math.min(5, Math.round(+q.k || 0)));
-      if (!(juz >= 1 && juz <= 30) || !(n >= 5 && n <= 20) || !(bnr >= 0 && bnr <= n) || (!gugur && !(d >= n * 2))) return json({ ok: false, galat: "Data permainan tidak sah" }, 400);
+      const ulang = mode === "ulang" || mode === "fokus";
+      if (!(juz >= 1 && juz <= 30) || !(n >= (ulang ? 1 : 5) && n <= 20) || !(bnr >= 0 && bnr <= n) || (!gugur && !(d >= n * 2))) return json({ ok: false, galat: "Data permainan tidak sah" }, 400);
       const tgl = hariIni(), kunciH = "muroj:h:" + tgl, kh = ses.id + "|" + juz;
       const harian = !!q.harian, h = harian ? await kv(ses.r, kunciH) : {};
       const sudah = harian && h[kh];
@@ -340,6 +343,7 @@ export async function onRequestPost(ctx) {
       const cepat = Math.max(0, Math.min(5, Math.round((n * 15 - d) / n / 2)));
       let p = bnr * 10 + (bnr === n ? 20 : 0) + bnr * cepat;
       if (!harian || sudah) p = Math.min(50, Math.round(p / 2));
+      if (mode === "ulang") p = Math.min(p, bnr * 5); // ulang ayat: poin kecil, yang dikejar ayatnya kuat
       if (gugur) p = 0;
       const rekap = await kv(ses.r, "muroj:rekap"), rk = rekap[ses.id] || {};
       let s = rk.s || 0, th = rk.th || "";
@@ -353,7 +357,17 @@ export async function onRequestPost(ctx) {
       const baru = { ...rk, uj, p: (rk.p || 0) + p, m: (rk.m || 0) + 1, b: (rk.b || 0) + bnr, n: (rk.n || 0) + n, s, th, jz, lj, kk: (rk.kk || 0) + keluar, sp: (rk.sp || 0) + (!gugur && bnr === n ? 1 : 0), sm: Math.max(rk.sm || 0, s), t: Date.now() };
       await kvG(ses.r, "muroj:rekap", { [ses.id]: baru });
       if (harian && !sudah) await kvG(ses.r, kunciH, { [kh]: { p, b: bnr, n, d, mode, k: keluar, g: gugur ? 1 : 0, t: Date.now() } });
-      return json({ ok: true, poin: p, harianBaru: harian && !sudah, total: baru.p, streak: s, lj, tuntasBaru, gugur, uj });
+      let peta = null;
+      if (!gugur && Array.isArray(q.ay) && q.ay.length) { const pk = await kv(ses.r, "muroj:peta"), pb = perbaruiPeta(pk[ses.id], q.ay, tgl); await kvG(ses.r, "muroj:peta", { [ses.id]: pb }); peta = petaSantri(pb, tgl); }
+      return json({ ok: true, poin: p, harianBaru: harian && !sudah, total: baru.p, streak: s, lj, tuntasBaru, gugur, uj, peta });
+    }
+    if (q.aksi === "ziyadah" || q.aksi === "targetZiyadah") { // Ziyadah (hafalan baru) tidak memberi poin klasemen: hanya catatan & target harian
+      const pk = await kv(ses.r, "muroj:peta"), tgl = hariIni();
+      let pb;
+      if (q.aksi === "targetZiyadah") { const tz = Math.round(+q.tz); if (![1, 2, 3, 5, 7, 10].includes(tz)) return json({ ok: false, galat: "Target tidak sah" }, 400); pb = { ...(pk[ses.id] || {}), tz }; }
+      else { pb = catatZiyadah(pk[ses.id], q, tgl); if (!pb) return json({ ok: false, galat: "Data ayat tidak sah" }, 400); }
+      await kvG(ses.r, "muroj:peta", { [ses.id]: pb });
+      return json({ ok: true, peta: petaSantri(pb, tgl) });
     }
     const f = await fiturPost(q, { ses, kv, kvGabung: kvG, daftarSantri, json }); if (f) return f;
     return json({ ok: false, galat: "Aksi tidak dikenal" }, 400);

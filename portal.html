@@ -189,6 +189,17 @@ body.mode-uji::before{content:"MODE UJI COBA · tidak ada data yang tersimpan";p
 .salam-kartu h3{margin:2px 0 6px;font-size:22px;font-weight:800}.salam-kartu p{margin:0;font-size:13.5px;opacity:.9;line-height:1.6}
 @keyframes salamMasuk{from{opacity:0}to{opacity:1}}@keyframes salamPergi{to{opacity:0;visibility:hidden}}@keyframes salamKartu{from{opacity:0;transform:translateY(18px) scale(.9)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.kabar-masuk,.salam-masuk,.salam-kartu{animation:none!important}}
+/* murojaah lanjutan: ziyadah, peta hafalan, kata demi kata */
+.zy-teks .zw{display:inline-block;border-radius:10px;padding:0 2px;transition:background .25s,color .25s}
+.zy-teks .zw-tutup{color:transparent;background:linear-gradient(150deg,rgba(0,0,0,.06),rgba(0,0,0,.12));cursor:pointer;user-select:none}
+.zy-teks .zw-awal{color:var(--c1b);background:rgba(0,0,0,.05);min-width:40px;text-align:center;cursor:pointer}
+.zy-teks .zw-buka{background:rgba(250,204,21,.25)}
+.no-ayat{font-size:.8em;color:var(--c2b);white-space:nowrap}
+.kedip-kata{color:var(--c1b);animation:kedipK 1s steps(2) infinite}@keyframes kedipK{50%{opacity:0}}
+.peta-juz{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.peta-juz span{border-radius:12px;padding:6px 0;display:flex;flex-direction:column;align-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}.peta-juz b{font-size:14px;line-height:1.1}.peta-juz small{font-size:9.5px;font-weight:800;opacity:.9}
+.peta-surah{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.peta-surah button{border:0;border-radius:14px;padding:9px 10px;text-align:left;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 14px -10px rgba(0,0,0,.4)}.peta-surah b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.peta-surah small{font-size:10.5px;font-weight:700;opacity:.92}
+.tombol2-p{width:100%;margin-top:10px;border:0;border-radius:14px;padding:10px 12px;font-size:12.5px;font-weight:800;color:var(--c1b);background:linear-gradient(150deg,#fff,var(--g3));box-shadow:0 0 0 1.5px var(--c1a);text-align:left}
+.target-hari button:disabled{cursor:default}
 </style>
 </head>
 <body>
@@ -199,7 +210,8 @@ body.mode-uji::before{content:"MODE UJI COBA · tidak ada data yang tersimpan";p
 <canvas id="konfeti"></canvas>
 <script src="src/portal-avatar.js?v=1"></script>
 <script src="src/portal-santri.js?v=8"></script>
-<script src="src/portal-murojaah.js?v=5"></script>
+<script src="src/portal-murojaah.js?v=6"></script>
+<script src="src/portal-murojaah2.js?v=1"></script>
 <script src="src/portal-fitur.js?v=3"></script>
 <script src="src/portal-fitur2.js?v=2"></script>
 </body>
