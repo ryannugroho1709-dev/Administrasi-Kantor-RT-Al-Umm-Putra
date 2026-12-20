@@ -250,8 +250,9 @@ function gambarUtama(tab, mundur) {
 }
 function gambarNav() {
   const n = $p("nav"); n.hidden = false;
-  const t = [["beranda", "Beranda", D.rumah], ["tahfizh", "Tahfizh", D.quran], ["fab"], ["akademik", "Akademik", D.topi], ["layanan", "Layanan", D.chat], ["profil", "Profil", D.orang]];
-  n.innerHTML = `<div>${t.map(([k, l, ik]) => k === "fab" ? `<button class="ic ic2 fab denyut pegas" aria-label="Murojaah" onclick="bukaMurojaah()">${svgP(D.quran, 26, 2.3)}</button>` : `<button class="${P.tab === k ? "on" : ""}" onclick="${k === "profil" ? "bukaProfil()" : `pindahTab('${k}')`}">${svgP(ik, 21, 2.3)}<span>${l}</span><i></i></button>`).join("")}</div>`;
+  // Tahfizh = tombol besar di tengah (2 kiri, 2 kanan) supaya bar tetap seimbang
+  const t = [["beranda", "Beranda", D.rumah], ["akademik", "Akademik", D.topi], ["fab"], ["layanan", "Layanan", D.chat], ["profil", "Profil", D.orang]];
+  n.innerHTML = `<div>${t.map(([k, l, ik]) => k === "fab" ? `<button class="fab-wadah ${P.tab === "tahfizh" ? "on" : ""}" aria-label="Tahfizh" onclick="pindahTab('tahfizh')"><span class="ic ic2 fab pegas">${svgP(D.quran, 26, 2.3)}</span><span>Tahfizh</span></button>` : `<button class="${P.tab === k ? "on" : ""}" onclick="${k === "profil" ? "bukaProfil()" : `pindahTab('${k}')`}">${svgP(ik, 21, 2.3)}<span>${l}</span><i></i></button>`).join("")}</div>`;
 }
 const URUT_TAB = ["beranda", "tahfizh", "akademik", "layanan"];
 function pindahTab(k) { if (k === P.tab) return; getar(10); gambarUtama(k, URUT_TAB.indexOf(k) < URUT_TAB.indexOf(P.tab)); }

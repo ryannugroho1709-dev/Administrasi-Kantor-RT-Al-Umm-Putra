@@ -381,7 +381,7 @@ export async function onRequestPost(ctx) {
       const atur = await kv(ses.r, "portal:atur");
       if (!ses.uji && sedangTutup(atur)) return json({ ok: false, galat: "Portal sedang tutup. Hasil tidak disimpan." }, 403);
       const juz = Math.round(+q.juz), n = Math.round(+q.n), b = Math.round(+q.b), t = Math.round(+q.t), d = Math.round(+q.d);
-      if (!(juz >= 1 && juz <= 30) || !(n >= 1 && n <= 10) || !(t >= 1 && t <= 600) || !(b >= 0 && b <= t) || !(d >= n * 3)) return json({ ok: false, galat: "Data setoran tidak sah" }, 400);
+      if (!(juz >= 1 && juz <= 30) || !(n >= 1 && n <= 286) || !(t >= 1 && t <= 20000) || !(b >= 0 && b <= t) || !(d >= n * 3)) return json({ ok: false, galat: "Data setoran tidak sah" }, 400);
       const tgl = hariIni(), kunciH = "muroj:h:" + tgl, h = await kv(ses.r, kunciH);
       const ke = Object.keys(h).filter((k) => { const x = k.split("|"); return x[0] === ses.id && (x[2] || "")[0] === "s"; }).length; // setoran berpoin hari ini
       // poin: sampai 4 per ayat sesuai ketepatan + 10 bila ≥ 90%; maks 3 setoran berpoin per hari

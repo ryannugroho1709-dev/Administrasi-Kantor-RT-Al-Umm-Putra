@@ -65,52 +65,75 @@ async function bukaDoa() {
 function putarDoa(i, el) { const ay = _doa[i].ayat; let k = 0; const main = () => { if (k >= ay.length) return; putar(ay[k].no, el); G.audio.onended = () => { k++; main(); }; }; main(); }
 
 // ════════════ SETOR SUARA (disimak pengenal suara browser) ════════════
-//  Dua mode: "setor" (teks tersembunyi, kemajuan per ayat, dinilai di akhir) dan "tarteel" (layar gelap, kata muncul
-//  berwarna tema saat dibaca benar, alarm bila salah, kata yang pernah salah tampil merah setelah dibetulkan).
-//  Penyimak: penjajaran kata (bukan menghitung semua suara) → batuk/suara lain yang tidak mirip ayat diabaikan.
-const ST = { juz: 30, mulai: 0, n: 3, mode: "setor", rek: null, finalLama: "", fin: "", sem: "", E: [], st: [], salah: [], bantu: [], pos: 0, alarmN: 0, t0: 0, rekam: null, selesai: false };
-const normAr = (t) => String(t).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[^\u0621-\u064A\s]/g, " ").split(/\s+/).filter(Boolean);
+//  Mode "setor" (teks tersembunyi, kemajuan per ayat) dan "tarteel" (halaman Mushaf Madinah gelap, kata muncul saat dibaca benar).
+//  Penyimak dua tahap: kata tidak cocok pertama kali → "kurang jelas, ulangi" (tanpa hukuman); tidak cocok lagi di kata yang sama → salah + alarm.
+//  Batuk/suara lain yang tidak mirip kata ayat diabaikan. Kata yang terlewat/salah TIDAK dibuka selama membaca (tidak membocorkan ayat).
+const ST = { juz: 30, s: 78, a1: 1, a2: 5, mode: "setor", rek: null, finalLama: "", fin: "", sem: "", E: [], st: [], salah: [], bantu: [], pos: 0, alarmN: 0, raguN: 0, t0: 0, rekam: null, selesai: true, pg: 0 };
+const normAr = (t) => String(t).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/[^\u0621-\u064A\s]/g, " ").split(/\s+/).filter(Boolean);
 function _lev(a, b) { if (a === b) return 0; const m = a.length, n = b.length; if (!m || !n) return m || n; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
 const _mirip = (a, b) => (a && b ? 1 - _lev(a, b) / Math.max(a.length, b.length) : 0);
-// cocok: kata pendek (≤5 huruf) harus persis; kata panjang boleh beda 1 huruf (≥7: 2) — beda ejaan mushaf (الصلوة/الصلاة, alif kecil) diabaikan
-const _tanpaAlif = (x) => x.replace(/[اويء]/g, "");
-const _cocok = (h, e, ketat) => { if (!h || !e) return false; if (h === e || _tanpaAlif(h) === _tanpaAlif(e) && _tanpaAlif(e).length >= 2) return true; if (ketat) return false; const d = _lev(h, e), L = Math.max(h.length, e.length); return L >= 6 && d <= (L >= 8 ? 2 : 1); };
-const _rentangSetor = (a, i, n) => { const x = a[i], y = a[Math.min(a.length - 1, i + n - 1)]; return x[1] === y[1] ? `${namaSurah(x[1])} ayat ${x[2]} sampai ${y[2]}` : `${namaSurah(x[1])} ${x[2]} sampai ${namaSurah(y[1])} ${y[2]}`; };
+const _rangka = (x) => x.replace(/[اويء]/g, "");
+// cocok: persis / kerangka huruf sama (beda ejaan mushaf: الصلوة–الصلاة, alif kecil) / kata ≥5 huruf beda 1, ≥8 huruf beda 2
+const _cocok = (h, e, ketat) => { if (!h || !e) return false; if (h === e || (_rangka(h) === _rangka(e) && _rangka(e).length >= 2)) return true; if (ketat) return false; const d = _lev(h, e), L = Math.max(h.length, e.length); return L >= 5 && d <= (L >= 8 ? 2 : 1); };
+const _namaS = (no) => (G.surah && G.surah[no] ? G.surah[no][1] : "Surah " + no);
+const _rentangSetor = () => `${_namaS(ST.s)} ayat ${ST.a1} sampai ${ST.a2}`;
+async function _ayatSurah(s) {
+  if (!G.surah) G.surah = await (await fetch("assets/quran/surah.json")).json();
+  const [j1, j2] = (G.surah[s] && G.surah[s][3]) || [ST.juz, ST.juz], out = [];
+  for (let j = j1; j <= j2; j++) (await muatJuz(j)).forEach((r) => r[1] === s && out.push(r));
+  return out.sort((a, b) => a[2] - b[2]);
+}
 async function bukaSetor() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return lembar("Setor Suara", kosongP(D.mik, "Belum Didukung di HP Ini", "Pakai Google Chrome di Android agar suaramu bisa disimak sistem."));
   hentikanSetor(true); muatLembar("Setor Suara");
-  try { await muatJuz(ST.juz); } catch (e) { return isiLembar(`<p>Gagal memuat teks Al-Qur'an.</p>`); }
-  const a = G.juzData[ST.juz]; if (ST.mulai >= a.length) ST.mulai = 0; const n = Math.min(ST.n, a.length - ST.mulai), awal = a[ST.mulai];
-  isiLembar(`<div class="setor-mode">${[["setor", "Setor", "Teks tersembunyi, dinilai di akhir"], ["tarteel", "Tarteel", "Kata muncul saat dibaca benar"]].map(([k, j, s]) => `<button class="${ST.mode === k ? "on" : ""}" onclick="ST.mode='${k}';bukaSetor()"><b>${j}</b><small>${s}</small></button>`).join("")}</div>
-    <div class="grid2"><label class="lbl" style="margin:0">Juz<select class="isian" onchange="ST.juz=+this.value;ST.mulai=0;bukaSetor()">${[...Array(30)].map((_, i) => `<option value="${30 - i}" ${ST.juz === 30 - i ? "selected" : ""}>Juz ${30 - i}</option>`).join("")}</select></label>
-    <label class="lbl" style="margin:0">Jumlah Ayat<select class="isian" onchange="ST.n=+this.value;bukaSetor()">${[1, 2, 3, 5, 7, 10].map((k) => `<option value="${k}" ${ST.n === k ? "selected" : ""}>${k} Ayat</option>`).join("")}</select></label></div>
-    <label class="lbl" style="margin:10px 0 0">Mulai Dari Ayat<select class="isian" onchange="ST.mulai=+this.value;bukaSetor()">${a.map((r, i) => `<option value="${i}" ${ST.mulai === i ? "selected" : ""}>${escP(namaSurah(r[1]))} : ${r[2]}</option>`).join("")}</select></label>
-    <div class="setor-rentang"><small>YANG AKAN DIBACA</small><b>${escP(_rentangSetor(a, ST.mulai, n))}</b><span>${n} ayat</span></div>
-    <div class="kaca" style="border-radius:16px;padding:10px 12px;margin:10px 0"><small style="color:#5a5474;font-weight:800">AWAL BACAAN</small><p class="quran" style="margin:4px 0 0;font-size:20px;text-align:right">${escP(potong(awal[3], 4))}</p></div>
-    <p style="margin:0 0 10px;color:#5a5474;font-size:12.5px;line-height:1.6">${ST.mode === "tarteel" ? "Layar menjadi gelap dan ayat tersembunyi. Setiap kata yang kamu baca benar akan muncul. Bila salah, terdengar bunyi peringatan; setelah dibetulkan, kata itu tampil merah. Ketuk kotak kata bila lupa (bantuan, tampil jingga)." : "Teks ayat disembunyikan. Di layar terlihat sudah sampai ayat ke berapa. Penilaian muncul setelah selesai."} Bacalah jelas dan tartil. Penilaian sistem bisa keliru, tidak menggantikan setoran ke ustadz.</p>
+  let surahJuz, ayatS;
+  try {
+    const a = await muatJuz(ST.juz); surahJuz = [...new Set(a.map((r) => r[1]))];
+    if (!surahJuz.includes(ST.s)) { ST.s = surahJuz[0]; const pertama = a.find((r) => r[1] === ST.s); ST.a1 = pertama[2]; ST.a2 = ST.a1 + 4; }
+    ayatS = await _ayatSurah(ST.s);
+  } catch (e) { return isiLembar(`<p>Gagal memuat teks Al-Qur'an.</p>`); }
+  const n = ayatS.length; ST.a1 = Math.min(Math.max(1, ST.a1), n); ST.a2 = Math.min(Math.max(ST.a1, ST.a2), n);
+  const pilih = ayatS.filter((r) => r[2] >= ST.a1 && r[2] <= ST.a2), hal = [...new Set(pilih.map((r) => r[4]))], penuh = ST.a1 === 1 && ST.a2 === n;
+  const opsiAyat = (dari, sel) => ayatS.filter((r) => r[2] >= dari).map((r) => `<option value="${r[2]}" ${sel === r[2] ? "selected" : ""}>Ayat ${r[2]}</option>`).join("");
+  isiLembar(`<div class="setor-mode">${[["setor", "Setor", "Teks tersembunyi, dinilai di akhir"], ["tarteel", "Tarteel", "Halaman mushaf, kata muncul saat dibaca benar"]].map(([k, j, s]) => `<button class="${ST.mode === k ? "on" : ""}" onclick="ST.mode='${k}';bukaSetor()"><b>${j}</b><small>${s}</small></button>`).join("")}</div>
+    <div class="grid2"><label class="lbl" style="margin:0">Pilih Juz<select class="isian" onchange="ST.juz=+this.value;ST.s=0;bukaSetor()">${[...Array(30)].map((_, i) => `<option value="${30 - i}" ${ST.juz === 30 - i ? "selected" : ""}>Juz ${30 - i}</option>`).join("")}</select></label>
+    <label class="lbl" style="margin:0">Pilih Surah<select class="isian" onchange="ST.s=+this.value;ST.a1=1;ST.a2=5;bukaSetor()">${surahJuz.map((s) => `<option value="${s}" ${ST.s === s ? "selected" : ""}>${s}. ${escP(_namaS(s))}</option>`).join("")}</select></label></div>
+    <div class="grid2" style="margin-top:10px"><label class="lbl" style="margin:0">Dari Ayat<select class="isian" onchange="ST.a1=+this.value;if(ST.a2<ST.a1)ST.a2=ST.a1;bukaSetor()">${opsiAyat(1, ST.a1)}</select></label>
+    <label class="lbl" style="margin:0">Sampai Ayat<select class="isian" onchange="ST.a2=+this.value;bukaSetor()">${opsiAyat(ST.a1, ST.a2)}</select></label></div>
+    <button class="setor-penuh ${penuh ? "on" : ""}" onclick="ST.a1=1;ST.a2=${n};bukaSetor()">${penuh ? "✓ " : ""}1 Surah Penuh (${n} ayat)</button>
+    <div class="setor-rentang"><small>YANG AKAN DIBACA</small><b>${escP(_rentangSetor())}</b><span>${pilih.length} ayat · ${hal.length > 1 ? `halaman ${hal[0]} sampai ${hal[hal.length - 1]}` : `halaman ${hal[0]}`}</span></div>
+    <div class="kaca" style="border-radius:16px;padding:10px 12px;margin:10px 0"><small style="color:#5a5474;font-weight:800">AWAL BACAAN</small><p class="quran" style="margin:4px 0 0;font-size:20px;text-align:right">${escP(potong(pilih[0][3], 4))}</p></div>
+    <p style="margin:0 0 10px;color:#5a5474;font-size:12.5px;line-height:1.6">${ST.mode === "tarteel" ? "Halaman mushaf menjadi gelap dan ayat tersembunyi. Kata yang dibaca benar akan muncul, halaman pindah sendiri. Bila kurang jelas kamu diminta mengulang; bila salah terdengar bunyi peringatan dan kata itu ditandai merah setelah dibetulkan. Ketuk kotak kata bila lupa (tampil sebentar, dicatat sebagai bantuan)." : "Teks ayat disembunyikan. Di layar terlihat sudah sampai ayat ke berapa. Penilaian muncul setelah selesai."} Bacalah jelas dan tartil. Penilaian sistem bisa keliru, tidak menggantikan setoran ke ustadz.</p>
     <div id="setor-isi"><button class="tombol lebar" onclick="mulaiSetor()">${svgP(D.mik, 18)} Mulai Membaca</button></div>`);
+  ST._ayatS = ayatS;
 }
 function _siapkanKata() {
-  const a = G.juzData[ST.juz]; ST.ayat = a.slice(ST.mulai, ST.mulai + ST.n); ST.E = []; ST.tampil = [];
-  ST.ayat.forEach((ay, ai) => ay[3].split(/\s+/).forEach((w) => { const n = normAr(w).join(""); if (!n) { if (ST.tampil.length) ST.tampil[ST.tampil.length - 1].w += " " + w; return; } ST.tampil.push({ w, ai, k: ST.E.length }); ST.E.push(n); }));
-  ST.st = ST.E.map(() => 0); ST.salah = ST.E.map(() => false); ST.bantu = ST.E.map(() => false); ST.pos = 0; ST.alarmN = 0;
+  ST.ayat = ST._ayatS.filter((r) => r[2] >= ST.a1 && r[2] <= ST.a2); ST.E = []; ST.tampil = [];
+  ST.ayat.forEach((ay, ai) => ay[3].split(/\s+/).forEach((w) => { const n = normAr(w).join(""); if (!n) { if (ST.tampil.length) ST.tampil[ST.tampil.length - 1].w += " " + w; return; } ST.tampil.push({ w, ai, k: ST.E.length, pg: ay[4] }); ST.E.push(n); }));
+  ST.st = ST.E.map(() => 0); ST.salah = ST.E.map(() => false); ST.bantu = ST.E.map(() => false); ST.pos = 0; ST.alarmN = 0; ST.raguN = 0; ST.pg = 0;
 }
-// penjajaran bacaan → status kata: 0 belum, 1 benar, 2 benar setelah salah, 3 terlewat. Kata yang tidak mirip ayat (batuk, suara lain) diabaikan.
-function _jajarkan(H) {
-  const E = ST.E, st = E.map(() => 0), salah = E.map(() => false); let pos = 0, nSalah = 0;
+// penjajaran bacaan → status kata: 0 belum, 1 benar, 2 benar setelah salah, 3 terlewat. nFinal = jumlah kata yang sudah pasti (bukan sementara).
+function _jajarkan(H, nFinal) {
+  const E = ST.E, st = E.map(() => 0), salah = E.map(() => false), gagal = {}; let pos = 0, nSalah = 0, nRagu = 0;
   for (let j = 0; j < H.length && pos < E.length; j++) {
-    const h = H[j], gab = H[j + 1] ? h + H[j + 1] : null; let k = -1, pakaiGab = false;
+    const h = H[j], gab = H[j + 1] ? h + H[j + 1] : null, pasti = j < nFinal; let k = -1, pakaiGab = false;
     for (let d = 0; d <= 3 && pos + d < E.length; d++) {
-      const e = E[pos + d], ketat = d > 0; // melompat kata hanya bila kata berikutnya terdengar persis
+      const e = E[pos + d], ketat = d > 0; // melompati kata hanya bila kata berikutnya terdengar persis
       if (_cocok(h, e, ketat)) { k = d; break; }
       if (gab && _cocok(gab, e, ketat)) { k = d; pakaiGab = true; break; }
     }
+    // satu kata terdengar = dua kata ayat yang disambung (mis. لايذوقون)
+    if (k < 0 && E[pos + 1] && _cocok(h, E[pos] + E[pos + 1])) { st[pos] = salah[pos] ? 2 : 1; st[pos + 1] = 1; pos += 2; continue; }
+    // melompati ayat: dua kata berturut-turut persis sama dengan kata di depan (maks 40 kata)
+    if (k < 0 && H[j + 1]) for (let d = 4; d <= 40 && pos + d + 1 < E.length; d++) if (_cocok(h, E[pos + d], true) && _cocok(H[j + 1], E[pos + d + 1], true)) { k = d; break; }
     if (k >= 0) { for (let i = pos; i < pos + k; i++) st[i] = 3; st[pos + k] = salah[pos + k] ? 2 : 1; pos += k + 1; if (pakaiGab) j++; continue; }
-    // tidak cocok: dianggap salah baca hanya bila cukup mirip dengan kata yang ditunggu (bukan batuk/derau)
-    if (h.length >= 2 && (_mirip(h, E[pos]) >= 0.4 || (E[pos + 1] && _mirip(h, E[pos + 1]) >= 0.5))) { salah[pos] = true; nSalah++; }
+    if (!pasti || h.length < 2) continue; // kata sementara tidak pernah dianggap salah
+    if (Math.max(_mirip(h, E[pos]), E[pos + 1] ? _mirip(h, E[pos + 1]) : 0) < 0.34) continue; // batuk / suara lain
+    gagal[pos] = (gagal[pos] || 0) + 1;
+    if (gagal[pos] === 1) nRagu++; else if (!salah[pos]) { salah[pos] = true; nSalah++; }
   }
-  return { st, salah, pos, nSalah };
+  return { st, salah, pos, nSalah, nRagu };
 }
 async function _mulaiRekamDiam() {
   if (lsP.get("setor:tr", 0) || !navigator.mediaDevices || !window.MediaRecorder) return;
@@ -147,57 +170,72 @@ function _gambarSetorLangsung() {
   const el = $p("setor-isi"); if (!el) return;
   if (ST.mode === "tarteel") {
     $p("lembar").classList.add("setor-gelap");
-    el.innerHTML = `<div class="tarteel" id="tarteel">${ST.ayat.map((ay, ai) => `<p class="tt-ayat">${ST.tampil.filter((x) => x.ai === ai).map((x) => `<span class="tt-k" id="tk-${x.k}" onclick="intipKata(${x.k})" style="--p:${Math.max(2, Math.min(9, x.w.length / 1.6))}em">${escP(x.w)}</span>`).join(" ")} <span class="tt-no">﴿${ay[2]}﴾</span></p>`).join("")}</div>
-      <div class="setor-bawah"><span class="tt-dot denyut"></span><small id="setor-info">Mendengarkan</small><button class="tombol" onclick="selesaiSetor()">Selesai</button></div>`;
+    el.innerHTML = `<div class="mushaf" id="mushaf"></div>
+      <div class="setor-bawah"><span class="tt-dot denyut"></span><small id="setor-info">Mendengarkan</small><button class="tombol" onclick="selesaiSetor()">Selesai</button></div><div class="setor-ragu" id="setor-ragu" hidden></div>`;
   } else {
-    el.innerHTML = `<div class="setor-maju"><div class="setor-bar"><i id="setor-bar"></i></div><b id="setor-info">Mulai bacaan dari ${escP(namaSurah(ST.ayat[0][1]))} ayat ${ST.ayat[0][2]}</b></div>
-      <div class="setor-ayat">${ST.ayat.map((ay, ai) => `<div class="sa" id="sa-${ai}"><span class="sa-no">${ay[2]}</span><span class="sa-isi"><i></i></span><span class="sa-st"></span></div>`).join("")}</div>
+    el.innerHTML = `<div class="setor-maju"><div class="setor-bar"><i id="setor-bar"></i></div><b id="setor-info">Mulai bacaan dari ${escP(_namaS(ST.s))} ayat ${ST.a1}</b></div>
+      <div class="setor-ragu terang" id="setor-ragu" hidden></div>
+      <div class="setor-ayat" id="setor-ayat"></div>
       <div style="text-align:center;margin:12px 0 4px"><span class="ic ic2 denyut" style="width:64px;height:64px;border-radius:50%">${svgP(D.mik, 28)}</span></div>
       <button class="tombol lebar" onclick="selesaiSetor()">Selesai Membaca</button>`;
+    setTimeout(() => el.scrollIntoView({ block: "start", behavior: "smooth" }), 50);
   }
   _perbaruiSetor();
-  if (ST.mode !== "tarteel") setTimeout(() => el.scrollIntoView({ block: "start", behavior: "smooth" }), 50);
 }
-function intipKata(k) { if (ST.mode !== "tarteel" || ST.st[k]) return; ST.bantu[k] = true; const el = $p("tk-" + k); if (!el) return; el.classList.add("intip"); setTimeout(() => el && el.classList.remove("intip"), 1500); }
-function _alarmSalah() {
-  getar(180);
-  try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime; [0, 0.18].forEach((d) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "square"; o.frequency.value = 220; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.18, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.15); o.connect(g).connect(ac.destination); o.start(t + d); o.stop(t + d + 0.16); }); setTimeout(() => ac.close(), 600); } catch (e) {}
+// satu halaman Mushaf Madinah (hanya ayat dalam rentang yang dipilih)
+function _gambarHalaman(pg) {
+  const m = $p("mushaf"); if (!m) return; ST.pg = pg;
+  const ays = ST.ayat.map((ay, ai) => [ay, ai]).filter(([ay]) => ay[4] === pg), juz = ays.length ? (ays[0][0][5] || ST.juz) : ST.juz;
+  m.innerHTML = `<div class="mushaf-kepala"><span>${escP(_namaS(ST.s))}</span><span>Halaman ${pg}</span></div><div class="mushaf-isi">${ays.map(([ay, ai]) => (ay[2] === 1 && ay[1] !== 9 && ay[1] !== 1 ? `<div class="mushaf-surah">سُورَةُ ${escP(G.surah[ay[1]] ? G.surah[ay[1]][0] : "")}</div><div class="mushaf-basmalah">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>` : "") + ST.tampil.filter((x) => x.ai === ai).map((x) => `<span class="tt-k" id="tk-${x.k}" onclick="intipKata(${x.k})">${escP(x.w)}</span>`).join(" ") + ` <span class="tt-no">${String(ay[2]).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d])}</span> `).join("")}</div>
+    <div class="mushaf-kaki">${ST.ayat[ST.ayat.length - 1][4] > ST.ayat[0][4] ? `Halaman ${pg - ST.ayat[0][4] + 1} dari ${ST.ayat[ST.ayat.length - 1][4] - ST.ayat[0][4] + 1}` : ""}</div>`;
+  m.classList.remove("balik"); void m.offsetWidth; m.classList.add("balik");
 }
+function intipKata(k) { if (ST.mode !== "tarteel" || ST.st[k] === 1 || ST.st[k] === 2) return; ST.bantu[k] = true; const el = $p("tk-" + k); if (!el) return; el.classList.add("intip"); setTimeout(() => el && el.classList.remove("intip"), 1500); }
+function _nada(jenis) {
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)(), t = ac.currentTime;
+    const pola = jenis === "salah" ? [[0, 220, "square", 0.18], [0.18, 220, "square", 0.18]] : [[0, 660, "sine", 0.12], [0.12, 520, "sine", 0.12]];
+    pola.forEach(([d, f, tp, v]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = tp; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(v, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.15); o.connect(g).connect(ac.destination); o.start(t + d); o.stop(t + d + 0.16); });
+    setTimeout(() => ac.close(), 600);
+  } catch (e) {}
+}
+function _tampilRagu(teks, kelas) { const r = $p("setor-ragu"); if (!r) return; r.hidden = false; r.className = "setor-ragu " + (ST.mode === "tarteel" ? "" : "terang ") + kelas; r.textContent = teks; clearTimeout(ST._ragu); ST._ragu = setTimeout(() => { r.hidden = true; }, 2600); }
 function _perbaruiSetor() {
   if (!ST.E.length || ST.selesai) return;
   const pasti = normAr(ST.finalLama + " " + ST.fin), semua = pasti.concat(normAr(ST.sem));
-  const j = _jajarkan(semua), jp = _jajarkan(pasti);
-  ST.st = j.st; ST.pos = j.pos; ST.salah = j.salah.map((x, i) => x || jp.salah[i] || (ST.salah[i] && j.st[i] !== 0));
-  if (jp.nSalah > ST.alarmN) { ST.alarmN = jp.nSalah; if (ST.mode === "tarteel") { _alarmSalah(); const el = $p("tk-" + jp.pos); if (el) { el.classList.remove("goyang"); void el.offsetWidth; el.classList.add("goyang"); } } }
-  const ayatKini = ST.pos >= ST.E.length ? ST.ayat.length - 1 : ST.tampil[ST.pos].ai;
+  const j = _jajarkan(semua, pasti.length);
+  ST.st = j.st; ST.pos = j.pos; ST.salah = j.salah;
+  if (j.nSalah > ST.alarmN) { ST.alarmN = j.nSalah; getar(180); _nada("salah"); _tampilRagu("Bacaan kurang tepat, coba betulkan", "salah"); const el = $p("tk-" + j.pos); if (el) { el.classList.remove("goyang"); void el.offsetWidth; el.classList.add("goyang"); } }
+  else if (j.nRagu > ST.raguN) { ST.raguN = j.nRagu; _nada("ragu"); _tampilRagu("Kurang jelas, ulangi kata terakhir", "ragu"); }
+  const kini = ST.tampil[Math.min(ST.pos, ST.E.length - 1)], ayatKini = kini.ai, ay = ST.ayat[ayatKini];
   if (ST.mode === "tarteel") {
-    ST.tampil.forEach((x) => { const el = $p("tk-" + x.k); if (!el) return; const s = ST.st[x.k]; el.className = "tt-k" + (s === 1 ? (ST.bantu[x.k] ? " bantu" : " benar") : s === 2 ? " merah" : s === 3 ? " lewat" : x.k === ST.pos ? " kini" : ""); });
-    const info = $p("setor-info"); if (info) info.textContent = `Ayat ${ayatKini + 1} dari ${ST.ayat.length} · ${namaSurah(ST.ayat[ayatKini][1])} ${ST.ayat[ayatKini][2]}`;
-    const kini = $p("tk-" + ST.pos); if (kini) kini.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (kini.pg !== ST.pg) _gambarHalaman(kini.pg);
+    ST.tampil.forEach((x) => { if (x.pg !== ST.pg) return; const el = $p("tk-" + x.k); if (!el) return; const s = ST.st[x.k]; el.className = "tt-k" + (s === 1 ? (ST.bantu[x.k] ? " bantu" : " benar") : s === 2 ? " merah" : s === 3 ? " lewat" : x.k === ST.pos ? " kini" : ""); });
+    const info = $p("setor-info"); if (info) info.textContent = `Ayat ${ay[2]} · ${ayatKini + 1} dari ${ST.ayat.length} ayat`;
+    const kel = $p("tk-" + ST.pos); if (kel) kel.scrollIntoView({ block: "nearest", behavior: "smooth" });
   } else {
     const bar = $p("setor-bar"); if (bar) bar.style.width = (100 * ST.pos) / ST.E.length + "%";
-    const info = $p("setor-info"); if (info) info.textContent = ST.pos >= ST.E.length ? "Semua ayat sudah dibaca" : `Sedang membaca ayat ${ST.ayat[ayatKini][2]} (${ayatKini + 1} dari ${ST.ayat.length})`;
-    ST.ayat.forEach((_, ai) => { const el = $p("sa-" + ai); if (!el) return; const kt = ST.tampil.filter((x) => x.ai === ai), sudah = kt.filter((x) => ST.st[x.k]).length; el.className = "sa" + (sudah === kt.length ? " beres" : ai === ayatKini ? " kini" : ""); el.querySelector("i").style.width = (100 * sudah) / kt.length + "%"; el.querySelector(".sa-st").textContent = sudah === kt.length ? "✓" : ai === ayatKini ? "Dibaca" : ""; });
+    const info = $p("setor-info"); if (info) info.textContent = ST.pos >= ST.E.length ? "Semua ayat sudah dibaca" : `Sedang membaca ayat ${ay[2]} (${ayatKini + 1} dari ${ST.ayat.length}) · halaman ${ay[4]}`;
+    const w = $p("setor-ayat"); if (w) { const a = Math.max(0, ayatKini - 2), b = Math.min(ST.ayat.length, a + 6); w.innerHTML = ST.ayat.slice(a, b).map((r, i) => { const ai = a + i, kt = ST.tampil.filter((x) => x.ai === ai), sudah = kt.filter((x) => ST.st[x.k]).length, beres = sudah === kt.length; return `<div class="sa${beres ? " beres" : ai === ayatKini ? " kini" : ""}"><span class="sa-no">${r[2]}</span><span class="sa-isi"><i style="width:${(100 * sudah) / kt.length}%"></i></span><span class="sa-st">${beres ? "✓" : ai === ayatKini ? "Dibaca" : ""}</span></div>`; }).join("") + (b < ST.ayat.length ? `<small class="sa-sisa">${ST.ayat.length - b} ayat lagi</small>` : ""); }
   }
   if (ST.pos >= ST.E.length) { clearTimeout(ST._akhir); ST._akhir = setTimeout(selesaiSetor, 1400); }
 }
 function hentikanSetor(buang) { const r = ST.rek; ST.rek = null; ST.selesai = true; try { r && r.stop(); } catch (e) {} clearTimeout(ST._akhir); const l = $p("lembar"); if (l) l.classList.remove("setor-gelap"); if (buang) _hentikanRekamDiam(true); }
 async function selesaiSetor() {
   if (ST.selesai) return; ST.finalLama += ST.fin + " " + ST.sem; ST.fin = ST.sem = ""; _perbaruiSetor(); hentikanSetor(false);
-  const d = Math.round((Date.now() - ST.t0) / 1000), total = ST.E.length, benar = ST.st.filter((s) => s === 1 && true).length - ST.st.filter((s, i) => s === 1 && ST.bantu[i]).length, persen = total ? Math.round((benar / total) * 100) : 0;
-  const warna = (x) => { const s = ST.st[x.k]; return s === 1 ? (ST.bantu[x.k] ? "#ea580c" : "#15803d") : s === 2 ? "#dc2626" : s === 3 ? "#dc2626;text-decoration:underline wavy" : "#94a3b8"; };
-  const html = ST.ayat.map((ay, ai) => `<p class="quran" style="margin:6px 0;font-size:21px;text-align:right;line-height:2.1">${ST.tampil.filter((x) => x.ai === ai).map((x) => `<span style="color:${warna(x)}">${escP(x.w)}</span>`).join(" ")} <span style="color:#94a3b8;font-size:15px">﴿${ay[2]}﴾</span></p>`).join("");
+  const d = Math.round((Date.now() - ST.t0) / 1000), total = ST.E.length, benar = ST.st.filter((s, i) => s === 1 && !ST.bantu[i]).length, persen = total ? Math.round((benar / total) * 100) : 0;
+  const warna = (x) => { const s = ST.st[x.k]; return s === 1 ? (ST.bantu[x.k] ? "#ea580c" : "#15803d") : s === 2 || s === 3 ? "#dc2626" : "#94a3b8"; };
+  const html = ST.ayat.map((ay, ai) => `${ai && ay[4] !== ST.ayat[ai - 1][4] ? `<div class="hasil-hal">Halaman ${ay[4]}</div>` : ""}<p class="quran" style="margin:6px 0;font-size:21px;text-align:right;line-height:2.1">${ST.tampil.filter((x) => x.ai === ai).map((x) => `<span style="color:${warna(x)}">${escP(x.w)}</span>`).join(" ")} <span style="color:#94a3b8;font-size:15px">﴿${ay[2]}﴾</span></p>`).join("");
   const nSalah = ST.st.filter((s) => s === 2).length, nLewat = ST.st.filter((s) => s === 3).length, nBelum = ST.st.filter((s) => s === 0).length;
-  $p("setor-isi").innerHTML = `<div class="kaca" style="border-radius:18px;padding:12px;text-align:center"><b style="font-size:30px;color:${persen >= 80 ? "#16a34a" : persen >= 50 ? "#d97706" : "#dc2626"}">${persen}%</b><small style="display:block;color:#5a5474">${benar} dari ${total} kata benar · ${escP(_rentangSetor(G.juzData[ST.juz], ST.mulai, ST.ayat.length))}</small>
+  $p("setor-isi").innerHTML = `<div class="kaca" style="border-radius:18px;padding:12px;text-align:center"><b style="font-size:30px;color:${persen >= 80 ? "#16a34a" : persen >= 50 ? "#d97706" : "#dc2626"}">${persen}%</b><small style="display:block;color:#5a5474">${benar} dari ${total} kata benar · ${escP(_rentangSetor())}</small>
       <div class="setor-ringkas"><span><b>${nSalah}</b>Salah Lalu Dibetulkan</span><span><b>${nLewat}</b>Terlewat</span><span><b>${nBelum}</b>Belum Dibaca</span><span><b>${ST.bantu.filter(Boolean).length}</b>Bantuan</span></div>
       <p id="setor-poin" style="margin:6px 0 0;font-size:12.5px;color:var(--tx)">${persen >= 80 ? "MasyaAllah, lancar!" : persen >= 50 ? "Lumayan, ulangi bagian yang merah" : "Murojaah lagi ya, lalu coba ulang"}</p></div>
-    <div class="kaca" style="border-radius:18px;padding:10px 12px;margin-top:10px">${html}</div><p style="font-size:11px;color:#5a5474;margin:6px 0">Hijau = benar, merah = salah lalu dibetulkan atau terlewat (bergaris), jingga = dibantu, abu = belum terbaca.</p>
+    <div class="kaca" style="border-radius:18px;padding:10px 12px;margin-top:10px">${html}</div><p style="font-size:11px;color:#5a5474;margin:6px 0">Hijau = benar, merah = salah atau terlewat, jingga = dibantu, abu = belum terbaca.</p>
     <button class="tombol lebar" onclick="bukaSetor()">Coba Lagi</button>`;
   const blob = await _hentikanRekamDiam(false);
   let data = null, mime = null; if (blob && blob.size > 3000 && blob.size < 5.5e6) { data = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.onerror = () => ok(null); fr.readAsDataURL(blob); }); mime = blob.type; }
-  if (d < ST.ayat.length * 3) return;
-  const awal = ST.ayat[0], akhir = ST.ayat[ST.ayat.length - 1];
-  kirim("setorSuara", { juz: ST.juz, n: ST.ayat.length, b: Math.max(0, benar), t: total, d, s: awal[1], a1: awal[2], a2: akhir[1] === awal[1] ? akhir[2] : awal[2], w: ST.mode, data, mime })
+  if (d < ST.ayat.length * 2) return;
+  kirim("setorSuara", { juz: ST.juz, n: ST.ayat.length, b: Math.max(0, benar), t: total, d, s: ST.s, a1: ST.a1, a2: ST.a2, w: ST.mode, data, mime })
     .then((h) => { const el = $p("setor-poin"); if (el && h.poin) el.innerHTML += ` <b style="color:var(--c1b)">+${h.poin} poin klasemen</b>`; else if (el && h.batas) el.innerHTML += ` <small style="color:#5a5474">(poin setoran hari ini sudah penuh)</small>`; if (P.data && h.poin) P.data.rekap.p += h.poin; })
     .catch(() => {});
 }
