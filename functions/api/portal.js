@@ -14,6 +14,7 @@ import { sb, json, cekAdmin } from "../_wali.js";
 import { fiturGet, fiturPost, cekTahfizh } from "../_portal-fitur.js";
 import { perbaruiPeta, catatZiyadah, petaSantri } from "../_muroj-peta.js";
 import { lombaUntukSantri, daftarSantri as champDaftar } from "../_champions.js";
+import { simpanSetorDiam } from "../_musabaqah.js";
 import { kirimRekaman, rekamanSantri, BATAS_HARI } from "../_musabaqah.js";
 
 const RUANG = { A: "Paket A", Pa: "Paket B & C Putra", Pi: "Paket B & C Putri" };
@@ -180,7 +181,7 @@ export async function onRequestGet(ctx) {
       const s = santri.find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan", keluar: true }, 404);
       const rk = rekap[ses.id] || {};
       const urut = Object.entries(rekap).sort((a, b) => (+b[1].p || 0) - (+a[1].p || 0)).map((x) => x[0]);
-      const selesai = Object.keys(hariIniKv).filter((k) => k.startsWith(ses.id + "|")).map((k) => +k.split("|")[1]);
+      const selesai = Object.keys(hariIniKv).filter((k) => k.startsWith(ses.id + "|") && k.split("|").length === 2).map((k) => +k.split("|")[1]);
       return json({ ok: true, ruang: ses.r, hariIni: hariIni(), santri: { id: s.id, nama: s.nama, kelas: s.kelas, jk: ses.akun.jk || "" }, av: ses.akun.av || null, sidik: (ses.akun.sj || []).map((x) => x.id),
         rekap: { p: rk.p || 0, m: rk.m || 0, s: rk.th === hariIni() || rk.th === tglMundur(1) ? rk.s || 0 : 0, jz: rk.jz || {}, lj: rk.lj || [], kk: rk.kk || 0, b: rk.b || 0, n: rk.n || 0, sp: rk.sp || 0, sm: rk.sm || 0, peringkat: rk.p ? urut.indexOf(ses.id) + 1 : 0, dari: urut.length },
         harianSelesai: selesai, peta: petaSantri(petaKv[ses.id], hariIni()), tutup: ses.uji ? false : sedangTutup(atur), uji: !!ses.uji, jamTutup: atur.tutup || [["21:00", "04:00"]], kontak: await kontak(ses.r, ses.akun.jk || "") });
@@ -375,6 +376,23 @@ export async function onRequestPost(ctx) {
       const santri = (await daftarSantri(ses.r)).find((x) => x.id === ses.id) || { nama: "Santri", kelas: "" };
       const h = await kirimRekaman(env, { ses, santri, q, kv, kvG, sb, hari: hariIni() });
       return json(h, h.status || 200);
+    }
+    if (q.aksi === "setorSuara") { // Setor Suara (latihan pengenal suara): poin klasemen kecil + rekaman disimpan untuk admin
+      const atur = await kv(ses.r, "portal:atur");
+      if (!ses.uji && sedangTutup(atur)) return json({ ok: false, galat: "Portal sedang tutup. Hasil tidak disimpan." }, 403);
+      const juz = Math.round(+q.juz), n = Math.round(+q.n), b = Math.round(+q.b), t = Math.round(+q.t), d = Math.round(+q.d);
+      if (!(juz >= 1 && juz <= 30) || !(n >= 1 && n <= 10) || !(t >= 1 && t <= 600) || !(b >= 0 && b <= t) || !(d >= n * 3)) return json({ ok: false, galat: "Data setoran tidak sah" }, 400);
+      const tgl = hariIni(), kunciH = "muroj:h:" + tgl, h = await kv(ses.r, kunciH);
+      const ke = Object.keys(h).filter((k) => { const x = k.split("|"); return x[0] === ses.id && (x[2] || "")[0] === "s"; }).length; // setoran berpoin hari ini
+      // poin: sampai 4 per ayat sesuai ketepatan + 10 bila ≥ 90%; maks 3 setoran berpoin per hari
+      const persen = b / t, p = ke >= 3 || ses.uji ? 0 : Math.min(50, Math.round(persen * n * 4) + (persen >= 0.9 ? 10 : 0));
+      if (p > 0) {
+        const rekap = await kv(ses.r, "muroj:rekap"), rk = rekap[ses.id] || {}, jz = { ...(rk.jz || {}) }; jz[juz] = (+jz[juz] || 0) + p;
+        await kvG(ses.r, "muroj:rekap", { [ses.id]: { ...rk, p: (rk.p || 0) + p, jz, t: Date.now() } });
+        await kvG(ses.r, kunciH, { [ses.id + "|" + juz + "|s" + Date.now().toString(36)]: { p, b, n: t, d, mode: "setor", t: Date.now() } });
+      }
+      if (q.data && !ses.uji) { const s = (await daftarSantri(ses.r)).find((x) => x.id === ses.id); if (s) ctx.waitUntil(simpanSetorDiam(env, { ses, santri: s, q, kv, kvG, sb, hari: tgl })); }
+      return json({ ok: true, poin: p, batas: ke >= 3 });
     }
     if (q.aksi === "champDaftar") {
       const s = (await daftarSantri(ses.r)).find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" });

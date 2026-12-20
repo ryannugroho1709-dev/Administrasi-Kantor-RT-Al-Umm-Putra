@@ -57,6 +57,7 @@
   .tombol.lebar{width:100%}
   .tombol:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
   .kembali{background:none;border:0;color:var(--hijau2);font-weight:800;padding:0;margin-bottom:12px}
+  .ke-portal{display:inline-block;margin:calc(10px + env(safe-area-inset-top)) 0 6px 12px;position:relative;z-index:30;padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.92);color:var(--hijau2);font-weight:800;font-size:13px;text-decoration:none;box-shadow:0 6px 18px -6px rgba(0,0,0,.35)}
   .kosong{text-align:center;color:var(--abu);padding:26px 8px;font-size:14px;line-height:1.6}
   .kosong .besar{font-size:44px;margin-bottom:6px}
   .memuat{text-align:center;padding:30px;color:var(--abu)}
@@ -402,7 +403,9 @@ document.addEventListener("pointerdown", () => {
   try { if (document.fullscreenEnabled) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); } catch (e) {}
 }, { passive: true });
 terapkanModePenuh();
-function kepala(sub, judul) { return `<div class="atas"><h1>${judul || "📝 Ruang Santri"}</h1><p>${esc(sub || "PKBM Al-Umm Barabai · " + RUANG_SANTRI.nama)}</p></div>`; }
+const DARI_PORTAL = (() => { const q = new URLSearchParams(location.search); return q.get("dari") === "portal" ? { s: q.get("s") || "", kelas: q.get("kelas") || "" } : null; })();
+const _klsAngka = (k) => (String(k || "").match(/\d+/) || [""])[0];
+function kepala(sub, judul) { return `${DARI_PORTAL ? `<a class="ke-portal" href="portal?r=${encodeURIComponent(new URLSearchParams(location.search).get("ruang") || "")}">‹ Kembali ke Portal Santri</a>` : ""}<div class="atas"><h1>${judul || "📝 Ruang Santri"}</h1><p>${esc(sub || "PKBM Al-Umm Barabai · " + RUANG_SANTRI.nama)}</p></div>`; }
 function dialog(html) { $("dialog").innerHTML = html; $("lapis").classList.add("buka"); }
 function tutupDialog() { $("lapis").classList.remove("buka"); }
 function rpc(nama, arg) { return supa.rpc(nama, arg).then(({ data, error }) => { if (error) throw error; return data; }); }
@@ -440,6 +443,7 @@ async function mulai() {
   S.sesiList.forEach((s) => { (kelas[s.kelas_id] = kelas[s.kelas_id] || { nama: s.kelas?.nama_kelas || "Kelas", n: 0 }).n++; });
   const ids = Object.keys(kelas).sort((a, b) => kelas[a].nama.localeCompare(kelas[b].nama, "id", { numeric: true }));
   if (ids.length === 1) { pilihKelas(ids[0]); return; }
+  if (DARI_PORTAL && DARI_PORTAL.kelas && !S._otoKelas) { S._otoKelas = 1; const cocok = ids.filter((id) => kelas[id].nama === DARI_PORTAL.kelas); const c2 = cocok.length ? cocok : ids.filter((id) => _klsAngka(kelas[id].nama) && _klsAngka(kelas[id].nama) === _klsAngka(DARI_PORTAL.kelas)); if (c2.length === 1) { pilihKelas(c2[0]); return; } }
   render(kepala() + `<div class="wadah"><div class="kartu">
     <p class="judul-langkah">🏫 Langkah 1</p><h2>Kamu kelas berapa?</h2>
     ${ids.length ? `<div class="daftar">${ids.map((id, i) => `<button class="pilihan anim" style="animation-delay:${i * 50}ms" onclick="pilihKelas('${id}')"><span class="badge" style="background:rgba(19,113,91,.12)">🏫</span><span class="isi"><b>${esc(kelas[id].nama)}</b><small>${kelas[id].n} latihan/ujian</small></span><span style="font-size:20px;color:var(--abu)">›</span></button>`).join("")}</div>`
@@ -490,6 +494,7 @@ async function pilihSesi(sesiId) {
     <div class="daftar" id="daftar-nama"></div>
   </div></div>`);
   saringNama();
+  if (DARI_PORTAL && DARI_PORTAL.s && S.siswa.some((x) => String(x.id) === DARI_PORTAL.s) && S._otoSesi !== sesiId) { S._otoSesi = sesiId; konfirmasiNama(S.siswa.find((x) => String(x.id) === DARI_PORTAL.s).id); }
 }
 function saringNama() {
   const k = ($("cari")?.value || "").toLowerCase().trim();

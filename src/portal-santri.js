@@ -38,7 +38,7 @@ function hashP(s) { let h = 2166136261; for (const c of String(s)) { h ^= c.char
 let _toastT;
 function toastP(pesan) { const t = $p("toast"); t.textContent = pesan; t.classList.add("on"); clearTimeout(_toastT); _toastT = setTimeout(() => t.classList.remove("on"), 3200); }
 function lembar(judul, html) { $p("lembar").innerHTML = `<div class="pegangan"><h3>${judul}</h3><button class="tutup-x pegas" aria-label="Tutup" onclick="tutupLembar()">✕</button></div><div class="urut">${html}</div>`; $p("lapis").classList.add("buka"); }
-function tutupLembar() { $p("lapis").classList.remove("buka"); }
+function tutupLembar() { $p("lapis").classList.remove("buka"); if (typeof hentikanSetor === "function" && typeof ST !== "undefined" && ST.rek) hentikanSetor(true); }
 function konfeti(n = 140) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const c = $p("konfeti"), x = c.getContext("2d"), W = (c.width = innerWidth), H = (c.height = innerHeight), warna = ["#fbbf24", "#f472b6", "#a78bfa", "#34d399", "#60a5fa", "#fb7185"];
@@ -250,8 +250,8 @@ function gambarUtama(tab, mundur) {
 }
 function gambarNav() {
   const n = $p("nav"); n.hidden = false;
-  const t = [["beranda", "Beranda", D.rumah], ["tahfizh", "Tahfizh", D.quran], ["fab"], ["akademik", "Akademik", D.topi], ["layanan", "Layanan", D.chat]];
-  n.innerHTML = `<div>${t.map(([k, l, ik]) => k === "fab" ? `<button class="ic ic2 fab denyut pegas" aria-label="Murojaah" onclick="bukaMurojaah()">${svgP(D.quran, 26, 2.3)}</button>` : `<button class="${P.tab === k ? "on" : ""}" onclick="pindahTab('${k}')">${svgP(ik, 21, 2.3)}<span>${l}</span><i></i></button>`).join("")}</div>`;
+  const t = [["beranda", "Beranda", D.rumah], ["tahfizh", "Tahfizh", D.quran], ["fab"], ["akademik", "Akademik", D.topi], ["layanan", "Layanan", D.chat], ["profil", "Profil", D.orang]];
+  n.innerHTML = `<div>${t.map(([k, l, ik]) => k === "fab" ? `<button class="ic ic2 fab denyut pegas" aria-label="Murojaah" onclick="bukaMurojaah()">${svgP(D.quran, 26, 2.3)}</button>` : `<button class="${P.tab === k ? "on" : ""}" onclick="${k === "profil" ? "bukaProfil()" : `pindahTab('${k}')`}">${svgP(ik, 21, 2.3)}<span>${l}</span><i></i></button>`).join("")}</div>`;
 }
 const URUT_TAB = ["beranda", "tahfizh", "akademik", "layanan"];
 function pindahTab(k) { if (k === P.tab) return; getar(10); gambarUtama(k, URUT_TAB.indexOf(k) < URUT_TAB.indexOf(P.tab)); }
@@ -280,7 +280,7 @@ function isiBerita() {
 const GRUP = {
   tahfizh: { judul: "Tahfizh", ket: "Hafalan, murojaah dan ibadah harian", isi: [["Murojaah", "30 Juz · Ziyadah", D.quran, 1, "bukaMurojaah()"], ["Klasemen", "Per Juz & Pekan", D.piala, 3, "bukaKlasemen()"], ["Hafalan Saya", "Dari Ustadz", D.ceklis, 2, "bukaHafalan()"], ["Setor Suara", "Disimak Sistem", D.mik, 4, "bukaSetor()"], ["Mutaba'ah", "Ibadah Harian", D.jam, 2, "bukaMutabaah()"], ["Lencana", "Prestasi Murojaah", D.medali, 1, "bukaLencana()"], ["Duel", "Tantang Teman", D.piala, 4, "bukaDuel()"], ["Doa Al-Qur'an", "Dengan Audio", D.quran, 3, "bukaDoa()"], ["Musabaqah", "Rekam, Dinilai Ustadz", D.mik, 2, "bukaMusabaqah()"], ["Metode Hafalan", "Menghafal & Murojaah", D.lampu, 4, "bukaMetode()"]] },
   akademik: { judul: "Akademik", ket: "Pelajaran umum dan diniyyah", isi: [["Ujian", "Latihan & Ujian", D.ceklis, 1, "bukaUjian()"], ["Kehadiran", "Rekap Saya", D.kal, 2, "bukaHadir()"], ["Nilai", "Resmi dari Sekolah", D.grafik, 3, "bukaNilai()"], ["Materi", "Dari Jurnal Guru", D.topi, 4, "bukaMateri()"], ["Jadwal", "Pelajaran", D.jam, 1, "bukaJadwal()"], ["Olimpiade", "Umum & Diniyyah", D.medali, 3, "bukaOlimpiade()"], ["Al Umm Champions", "Lomba Tahfizh & Arab", D.piala, 2, "bukaChampions()"]] },
-  layanan: { judul: "Layanan", ket: "Terkirim lewat WhatsApp ke petugas jenjangmu", isi: [["Konsultasi BK", "Pribadi", D.hati, 2, "bukaLayanan('bk')"], ["Lapor Kendala", "Termasuk Lupa PIN", D.bug, 1, "bukaLayanan('lapor')"], ["Saran Fitur", "Ide & Tampilan", D.lampu, 3, "bukaLayanan('saran')"], ["Profil", "Avatar, PIN, Sidik Jari", D.orang, 4, "bukaProfil()"], ["Kalender", "Hijriah & Kaldik", D.kal, 1, "bukaKalender()"]] },
+  layanan: { judul: "Layanan", ket: "Terkirim lewat WhatsApp ke petugas jenjangmu", isi: [["Konsultasi BK", "Pribadi", D.hati, 2, "bukaLayanan('bk')"], ["Lapor Kendala", "Termasuk Lupa PIN", D.bug, 1, "bukaLayanan('lapor')"], ["Saran Fitur", "Ide & Tampilan", D.lampu, 3, "bukaLayanan('saran')"], ["Kalender", "Hijriah & Kaldik", D.kal, 1, "bukaKalender()"]] },
 };
 function htmlGrup(k) {
   const g = GRUP[k];
@@ -314,7 +314,8 @@ function bukaLencana() {
     <div class="grid3">${L.map(([n, k, nilai, target, ik, w]) => { const ok = nilai >= target, pr = Math.min(100, Math.round((nilai / target) * 100)); return `<div style="text-align:center;padding:10px 4px;border-radius:18px;background:${ok ? "linear-gradient(150deg,#fff,var(--g3))" : "rgba(0,0,0,.03)"}"><span style="display:inline-block;${ok ? "" : "filter:grayscale(1);opacity:.45"}">${icP(ik, w, 52, 18, 24)}</span><b style="display:block;font-size:11.5px;color:var(--tx);margin-top:6px;line-height:1.2">${n}</b><small style="display:block;font-size:10px;color:#5a5474">${ok ? "Diraih" : k}</small>${ok ? "" : `<span class="bar" style="display:block;background:rgba(0,0,0,.08);height:5px;margin:5px 8px 0"><i style="width:${pr}%;background:var(--c2b)"></i></span>`}</div>`; }).join("")}</div>`);
 }
 function segera(n) { toastP(`${n} sedang disiapkan, insyaAllah segera hadir`); }
-function bukaUjian() { location.href = "santri.html?ruang=" + P.r; }
+// Ujian: langsung ke kelas & nama santri ini (tetap konfirmasi "Benar ini kamu?"), dengan tombol kembali ke Portal Santri
+function bukaUjian() { const s = (P.data && P.data.santri) || {}; location.href = "santri.html?" + new URLSearchParams({ ruang: P.r, dari: "portal", s: s.id || "", kelas: s.kelas || "" }); }
 async function bukaHadir(bln) {
   const now = new Date(Date.now() + 8 * 3600e3), b = bln || now.toISOString().slice(0, 7);
   lembar("Kehadiran Saya", `<p style="text-align:center;color:#5a5474">Memuat…</p>`);

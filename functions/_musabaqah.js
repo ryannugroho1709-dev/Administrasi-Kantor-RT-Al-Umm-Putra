@@ -36,3 +36,23 @@ export async function kirimRekaman(env, { ses, santri, q, kv, kvG, sb, hari }) {
 export function rekamanSantri(semua, sid, n = 20) {
   return Object.entries(semua || {}).filter(([, x]) => x && x.sid === sid).map(([rid, x]) => ({ rid, s: x.s, a1: x.a1, a2: x.a2, t: x.t, tgl: x.tgl, d: x.d, n: x.n || null })).sort((a, b) => b.t - a.t).slice(0, n);
 }
+
+// ── SETOR SUARA (latihan dengan pengenal suara): rekaman disimpan diam-diam untuk admin saja ──
+//    kv "muroj:setor" { rid: { sid, nama, kelas, s, a1, a2, juz, n, b, t (kata cocok/total), tgl, w, f, d } } — tidak ditampilkan ke santri/wali.
+//    Drive: Arsip PKBM/11 Portal Santri/Setor Suara/<jenjang>/<kelas>/<nama>. Maks 5 rekaman per santri per hari (selebihnya dilewati tanpa pesan).
+export const BATAS_SETOR = 5;
+export async function simpanSetorDiam(env, { ses, santri, q, kv, kvG, sb, hari }) {
+  try {
+    const data = String(q.data || ""); if (ses.uji || !env.ARSIP_KUNCI || data.length < 2000 || data.length > 6 * 1024 * 1024 * 1.37) return false;
+    const semua = await kv(ses.r, "muroj:setor"); if (Object.values(semua).filter((x) => x && x.sid === ses.id && x.tgl === hari).length >= BATAS_SETOR) return false;
+    const [row] = (await sb("kuliah_pengaturan?kunci=eq.bosp:arsip-drive&ruang_id=eq.*&select=nilai", {}, ses.r).catch(() => [])) || [];
+    const url = row && row.nilai && row.nilai.url; if (!url) return false;
+    const mime = /^audio\/[a-z0-9.+-]+/.test(String(q.mime || "")) ? String(q.mime).split(";")[0] : "audio/webm", ext = mime.includes("mp4") || mime.includes("aac") ? "m4a" : mime.includes("ogg") ? "ogg" : "webm";
+    const s = Math.round(+q.s) || 0, a1 = Math.round(+q.a1) || 0, a2 = Math.round(+q.a2) || 0;
+    const r = await fetch(url, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ aksi: "rekamSantri", sub: "Setor Suara", kunci: env.ARSIP_KUNCI, nama: `${hari}_${santri.nama}_Surah ${s} ayat ${a1}-${a2}.${ext}`, mime, data, jalur: [NAMA_JENJANG[ses.r] || ses.r, santri.kelas || "Tanpa Kelas", santri.nama], ket: `Setor Suara · Surah ${s} ayat ${a1}-${a2} · ${q.b}/${q.t} kata cocok` }) });
+    const j = await r.json().catch(() => ({})); if (!j.ok) return false;
+    await kvG(ses.r, "muroj:setor", { [ses.id + "-" + Date.now().toString(36)]: { sid: ses.id, nama: santri.nama, kelas: santri.kelas, s, a1, a2, juz: +q.juz || 0, n: +q.n || 0, b: +q.b || 0, t: +q.t || 0, w: q.w === "tarteel" ? "tarteel" : "setor", tgl: hari, f: j.id, d: Math.round(+q.d) || null } });
+    return true;
+  } catch (e) { return false; }
+}

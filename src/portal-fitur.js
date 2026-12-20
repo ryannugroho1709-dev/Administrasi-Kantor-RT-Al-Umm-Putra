@@ -12,7 +12,7 @@ function hijriP(t) {
   try { const p = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", { timeZone: "Asia/Makassar", day: "numeric", month: "numeric", year: "numeric" }).formatToParts(new Date(t + "T12:00:00+08:00"));
     const a = (k) => +p.find((x) => x.type === k).value; return `${a("day")} ${BULAN_H[a("month") - 1]} ${a("year")} H`; } catch (e) { return ""; }
 }
-const isiLembar = (html) => { const el = $p("lembar") && $p("lembar").querySelector(".urut"); if (el) el.innerHTML = html; };
+const isiLembar = (html, diam) => { const el = $p("lembar") && $p("lembar").querySelector(".urut"); if (el) { el.classList.toggle("diam", !!diam); el.innerHTML = html; } }; // diam: tanpa animasi masuk (untuk pembaruan kecil)
 
 // ════════════════════ JADWAL PELAJARAN ════════════════════
 const JDW = { data: null, hari: "" };
@@ -65,9 +65,9 @@ async function bukaMutabaah(tgl) {
   MTB.tgl = tgl || tglWita(); const bln = MTB.tgl.slice(0, 7);
   if (!tgl) lembar("Mutaba'ah Harian", `<p style="text-align:center;color:#5a5474">Memuat…</p>`);
   if (MTB.bulan !== bln || !tgl) { try { const d = await api("mutabaah", { bulan: bln }); MTB.isi = d.isi || {}; MTB.bulan = bln; AMAL = d.amal && d.amal.length ? d.amal : AMAL_BAWAAN; } catch (e) { return isiLembar(`<p>${escP(e.message)}</p>`); } }
-  gambarMutabaah();
+  gambarMutabaah(!!tgl);
 }
-function gambarMutabaah() {
+function gambarMutabaah(diam) {
   const boleh = [tglWita(), tglWita(-1), tglWita(-2)], m = +MTB.isi[MTB.tgl.slice(8, 10)] || 0, n = hitungBit(m), persen = Math.round((n / AMAL.length) * 100);
   const [y, bl] = MTB.bulan.split("-").map(Number), akhir = new Date(y, bl, 0).getDate();
   let total = 0, hariIsi = 0; for (let t = 1; t <= akhir; t++) { const v = +MTB.isi[String(t).padStart(2, "0")] || 0; if (v) { hariIsi++; total += hitungBit(v); } }
@@ -80,14 +80,14 @@ function gambarMutabaah() {
       <div class="grid2">${[[false, "2 Jam atau Kurang"], [true, "Lebih dari 2 Jam"]].map(([lebih, n]) => { const pilih = (m & 4096) && !!(m & 8192) === lebih; return `<button class="pegas" onclick="pilihHp(${lebih})" style="border:0;border-radius:14px;padding:11px 8px;font-size:12.5px;font-weight:800;${pilih ? `color:#fff;background:linear-gradient(150deg,${lebih ? "#fb923c,#ea580c" : "var(--c4a),var(--c4b)"})` : "background:#fff;color:var(--tx)"}">${pilih ? "✓ " : ""}${n}</button>`; }).join("")}</div>
       ${m & 4096 && m & 8192 ? `<p style="margin:8px 0 0;font-size:12px;color:#9a3412">Terima kasih sudah jujur. Besok coba kurangi ya, ganti dengan murojaah atau membaca.</p>` : ""}
       <div style="margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.04)"><p class="quran" style="margin:0;font-size:19px;text-align:right;line-height:2">وَإِيَّاكُمْ وَالْكَذِبَ، فَإِنَّ الْكَذِبَ يَهْدِي إِلَى الْفُجُورِ، وَإِنَّ الْفُجُورَ يَهْدِي إِلَى النَّارِ</p><p style="margin:4px 0 0;font-size:12px;color:var(--tx)">"Jauhilah dusta, karena dusta membawa kepada kejahatan, dan kejahatan membawa ke neraka. Seseorang terus berdusta dan memilih dusta hingga dicatat di sisi Allah sebagai pendusta."</p><small style="color:#5a5474">HR. Bukhari no. 6094 dan Muslim no. 2607, dari Ibnu Mas'ud radhiyallahu 'anhu</small></div></div>
-    <div class="kaca" style="border-radius:18px;padding:12px;margin-top:12px;display:flex;justify-content:space-around;text-align:center"><div><b style="font-size:18px;color:var(--c1b)">${hariIsi}</b><small style="display:block;color:#5a5474;font-size:11px">Hari Terisi</small></div><div><b style="font-size:18px;color:var(--c4b)">${total}</b><small style="display:block;color:#5a5474;font-size:11px">Amal Bulan Ini</small></div><div><b style="font-size:18px;color:var(--c3b)">${hariIsi ? Math.round((total / (hariIsi * AMAL.length)) * 100) : 0}%</b><small style="display:block;color:#5a5474;font-size:11px">Rata-rata</small></div></div>`);
+    <div class="kaca" style="border-radius:18px;padding:12px;margin-top:12px;display:flex;justify-content:space-around;text-align:center"><div><b style="font-size:18px;color:var(--c1b)">${hariIsi}</b><small style="display:block;color:#5a5474;font-size:11px">Hari Terisi</small></div><div><b style="font-size:18px;color:var(--c4b)">${total}</b><small style="display:block;color:#5a5474;font-size:11px">Amal Bulan Ini</small></div><div><b style="font-size:18px;color:var(--c3b)">${hariIsi ? Math.round((total / (hariIsi * AMAL.length)) * 100) : 0}%</b><small style="display:block;color:#5a5474;font-size:11px">Rata-rata</small></div></div>`, diam);
 }
 const _mtbT = {};
-function simpanMtb(m) { const k = MTB.tgl.slice(8, 10); MTB.isi[k] = m; gambarMutabaah(); const tgl = MTB.tgl; clearTimeout(_mtbT[tgl]); _mtbT[tgl] = setTimeout(() => kirim("mutabaah", { tgl, m }).catch((e) => toastP("Belum tersimpan: " + e.message)), 700); }
+function simpanMtb(m) { const k = MTB.tgl.slice(8, 10); MTB.isi[k] = m; gambarMutabaah(true); const tgl = MTB.tgl; clearTimeout(_mtbT[tgl]); _mtbT[tgl] = setTimeout(() => kirim("mutabaah", { tgl, m }).catch((e) => toastP("Belum tersimpan: " + e.message)), 700); }
 function pilihHp(lebih) { const m = ((+MTB.isi[MTB.tgl.slice(8, 10)] || 0) & ~HP_BIT) | 4096 | (lebih ? 8192 : 0); getar(12); simpanMtb(m); }
 function ubahAmal(i) {
   const k = MTB.tgl.slice(8, 10), m = (+MTB.isi[k] || 0) ^ (1 << i); MTB.isi[k] = m; getar(12);
-  if (hitungBit(m) === AMAL.length) konfeti(80);
-  gambarMutabaah();
+  if (hitungBit(m) === AMAL.length) toastP("MasyaAllah, amal hari ini lengkap");
+  gambarMutabaah(true);
   const tgl = MTB.tgl; clearTimeout(_mtbT[tgl]); _mtbT[tgl] = setTimeout(() => kirim("mutabaah", { tgl, m }).catch((e) => toastP("Belum tersimpan: " + e.message)), 700);
 }

@@ -64,41 +64,142 @@ async function bukaDoa() {
 }
 function putarDoa(i, el) { const ay = _doa[i].ayat; let k = 0; const main = () => { if (k >= ay.length) return; putar(ay[k].no, el); G.audio.onended = () => { k++; main(); }; }; main(); }
 
-// ════════════ SETOR SUARA (disimak pengenal suara browser, uji coba) ════════════
-const ST = { juz: 30, mulai: 0, n: 3, rek: null, teks: "" };
+// ════════════ SETOR SUARA (disimak pengenal suara browser) ════════════
+//  Dua mode: "setor" (teks tersembunyi, kemajuan per ayat, dinilai di akhir) dan "tarteel" (layar gelap, kata muncul
+//  berwarna tema saat dibaca benar, alarm bila salah, kata yang pernah salah tampil merah setelah dibetulkan).
+//  Penyimak: penjajaran kata (bukan menghitung semua suara) → batuk/suara lain yang tidak mirip ayat diabaikan.
+const ST = { juz: 30, mulai: 0, n: 3, mode: "setor", rek: null, finalLama: "", fin: "", sem: "", E: [], st: [], salah: [], bantu: [], pos: 0, alarmN: 0, t0: 0, rekam: null, selesai: false };
 const normAr = (t) => String(t).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[^\u0621-\u064A\s]/g, " ").split(/\s+/).filter(Boolean);
+function _lev(a, b) { if (a === b) return 0; const m = a.length, n = b.length; if (!m || !n) return m || n; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
+const _mirip = (a, b) => (a && b ? 1 - _lev(a, b) / Math.max(a.length, b.length) : 0);
+// cocok: kata pendek (≤5 huruf) harus persis; kata panjang boleh beda 1 huruf (≥7: 2) — beda ejaan mushaf (الصلوة/الصلاة, alif kecil) diabaikan
+const _tanpaAlif = (x) => x.replace(/[اويء]/g, "");
+const _cocok = (h, e, ketat) => { if (!h || !e) return false; if (h === e || _tanpaAlif(h) === _tanpaAlif(e) && _tanpaAlif(e).length >= 2) return true; if (ketat) return false; const d = _lev(h, e), L = Math.max(h.length, e.length); return L >= 6 && d <= (L >= 8 ? 2 : 1); };
+const _rentangSetor = (a, i, n) => { const x = a[i], y = a[Math.min(a.length - 1, i + n - 1)]; return x[1] === y[1] ? `${namaSurah(x[1])} ayat ${x[2]} sampai ${y[2]}` : `${namaSurah(x[1])} ${x[2]} sampai ${namaSurah(y[1])} ${y[2]}`; };
 async function bukaSetor() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return lembar("Setor Suara", kosongP(D.mik, "Belum Didukung di HP Ini", "Pakai Google Chrome di Android agar suaramu bisa disimak sistem."));
-  muatLembar("Setor Suara");
+  hentikanSetor(true); muatLembar("Setor Suara");
   try { await muatJuz(ST.juz); } catch (e) { return isiLembar(`<p>Gagal memuat teks Al-Qur'an.</p>`); }
-  const a = G.juzData[ST.juz], awal = a[ST.mulai] || a[0];
-  isiLembar(`<p style="margin:0 0 10px;color:#5a5474;font-size:13px">Pilih ayat awal, lalu tekan Mulai dan baca ${ST.n} ayat dari hafalanmu. Teks ayat disembunyikan selama membaca. <b>Uji coba</b>: penilaian sistem bisa keliru, tidak menggantikan setoran ke ustadz.</p>
+  const a = G.juzData[ST.juz]; if (ST.mulai >= a.length) ST.mulai = 0; const n = Math.min(ST.n, a.length - ST.mulai), awal = a[ST.mulai];
+  isiLembar(`<div class="setor-mode">${[["setor", "Setor", "Teks tersembunyi, dinilai di akhir"], ["tarteel", "Tarteel", "Kata muncul saat dibaca benar"]].map(([k, j, s]) => `<button class="${ST.mode === k ? "on" : ""}" onclick="ST.mode='${k}';bukaSetor()"><b>${j}</b><small>${s}</small></button>`).join("")}</div>
     <div class="grid2"><label class="lbl" style="margin:0">Juz<select class="isian" onchange="ST.juz=+this.value;ST.mulai=0;bukaSetor()">${[...Array(30)].map((_, i) => `<option value="${30 - i}" ${ST.juz === 30 - i ? "selected" : ""}>Juz ${30 - i}</option>`).join("")}</select></label>
-    <label class="lbl" style="margin:0">Jumlah Ayat<select class="isian" onchange="ST.n=+this.value;bukaSetor()">${[1, 2, 3, 5, 7, 10].map((n) => `<option ${ST.n === n ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>
+    <label class="lbl" style="margin:0">Jumlah Ayat<select class="isian" onchange="ST.n=+this.value;bukaSetor()">${[1, 2, 3, 5, 7, 10].map((k) => `<option value="${k}" ${ST.n === k ? "selected" : ""}>${k} Ayat</option>`).join("")}</select></label></div>
     <label class="lbl" style="margin:10px 0 0">Mulai Dari Ayat<select class="isian" onchange="ST.mulai=+this.value;bukaSetor()">${a.map((r, i) => `<option value="${i}" ${ST.mulai === i ? "selected" : ""}>${escP(namaSurah(r[1]))} : ${r[2]}</option>`).join("")}</select></label>
+    <div class="setor-rentang"><small>YANG AKAN DIBACA</small><b>${escP(_rentangSetor(a, ST.mulai, n))}</b><span>${n} ayat</span></div>
     <div class="kaca" style="border-radius:16px;padding:10px 12px;margin:10px 0"><small style="color:#5a5474;font-weight:800">AWAL BACAAN</small><p class="quran" style="margin:4px 0 0;font-size:20px;text-align:right">${escP(potong(awal[3], 4))}</p></div>
+    <p style="margin:0 0 10px;color:#5a5474;font-size:12.5px;line-height:1.6">${ST.mode === "tarteel" ? "Layar menjadi gelap dan ayat tersembunyi. Setiap kata yang kamu baca benar akan muncul. Bila salah, terdengar bunyi peringatan; setelah dibetulkan, kata itu tampil merah. Ketuk kotak kata bila lupa (bantuan, tampil jingga)." : "Teks ayat disembunyikan. Di layar terlihat sudah sampai ayat ke berapa. Penilaian muncul setelah selesai."} Bacalah jelas dan tartil. Penilaian sistem bisa keliru, tidak menggantikan setoran ke ustadz.</p>
     <div id="setor-isi"><button class="tombol lebar" onclick="mulaiSetor()">${svgP(D.mik, 18)} Mulai Membaca</button></div>`);
 }
-function mulaiSetor() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, a = G.juzData[ST.juz];
-  const ayat = a.slice(ST.mulai, ST.mulai + ST.n); ST.ayat = ayat; ST.teks = "";
-  const r = new SR(); ST.rek = r; r.lang = "ar-SA"; r.continuous = true; r.interimResults = true;
-  r.onresult = (e) => { let s = ""; for (let i = 0; i < e.results.length; i++) s += e.results[i][0].transcript + " "; ST.teks = s; const el = $p("setor-dengar"); if (el) el.textContent = normAr(s).length + " kata terdengar"; };
-  r.onerror = (e) => { toastP(e.error === "not-allowed" ? "Izinkan mikrofon dulu" : "Suara terputus, coba lagi"); };
-  r.onend = () => { if (ST.rek === r && $p("setor-dengar")) try { r.start(); } catch (e) {} };
-  try { r.start(); } catch (e) { return toastP("Mikrofon tidak bisa dibuka"); }
-  $p("setor-isi").innerHTML = `<div style="text-align:center;padding:10px 0"><span class="ic ic2 denyut" style="width:84px;height:84px;border-radius:50%">${svgP(D.mik, 36)}</span><p style="color:var(--tx);font-weight:800;margin:12px 0 2px">Bacalah dengan tartil…</p><small id="setor-dengar" style="color:#5a5474">Menunggu suara</small></div><button class="tombol lebar" onclick="selesaiSetor()">Selesai Membaca</button>`;
+function _siapkanKata() {
+  const a = G.juzData[ST.juz]; ST.ayat = a.slice(ST.mulai, ST.mulai + ST.n); ST.E = []; ST.tampil = [];
+  ST.ayat.forEach((ay, ai) => ay[3].split(/\s+/).forEach((w) => { const n = normAr(w).join(""); if (!n) { if (ST.tampil.length) ST.tampil[ST.tampil.length - 1].w += " " + w; return; } ST.tampil.push({ w, ai, k: ST.E.length }); ST.E.push(n); }));
+  ST.st = ST.E.map(() => 0); ST.salah = ST.E.map(() => false); ST.bantu = ST.E.map(() => false); ST.pos = 0; ST.alarmN = 0;
 }
-function selesaiSetor() {
-  const r = ST.rek; ST.rek = null; try { r && r.stop(); } catch (e) {}
-  const dengar = normAr(ST.teks), sisa = dengar.slice(); let benar = 0, total = 0;
-  const html = ST.ayat.map((ay) => `<p class="quran" style="margin:6px 0;font-size:21px;text-align:right;line-height:2.1">${ay[3].split(/\s+/).map((w) => { const n = normAr(w).join(""); if (!n) return escP(w); total++; const k = sisa.findIndex((x) => x === n || (n.length > 3 && (x.includes(n) || n.includes(x)) && Math.abs(x.length - n.length) <= 2)); const ok = k >= 0 && k < 6; if (ok) { benar++; sisa.splice(0, k + 1); } return `<span style="color:${ok ? "#15803d" : "#dc2626"}">${escP(w)}</span>`; }).join(" ")}</p>`).join("");
-  const persen = total ? Math.round((benar / total) * 100) : 0;
-  $p("setor-isi").innerHTML = `<div class="kaca" style="border-radius:18px;padding:12px;text-align:center"><b style="font-size:30px;color:${persen >= 80 ? "#16a34a" : persen >= 50 ? "#d97706" : "#dc2626"}">${persen}%</b><small style="display:block;color:#5a5474">${benar} dari ${total} kata cocok</small><p style="margin:6px 0 0;font-size:12.5px;color:var(--tx)">${persen >= 80 ? "MasyaAllah, lancar!" : persen >= 50 ? "Lumayan, ulangi bagian yang merah" : "Murojaah lagi ya, lalu coba ulang"}</p></div>
-    <div class="kaca" style="border-radius:18px;padding:10px 12px;margin-top:10px">${html}</div><p style="font-size:11px;color:#5a5474;margin:6px 0">Hijau = terdengar cocok, merah = belum terdengar. Bacaan pelan dan jelas membantu sistem menyimak.</p>
+// penjajaran bacaan → status kata: 0 belum, 1 benar, 2 benar setelah salah, 3 terlewat. Kata yang tidak mirip ayat (batuk, suara lain) diabaikan.
+function _jajarkan(H) {
+  const E = ST.E, st = E.map(() => 0), salah = E.map(() => false); let pos = 0, nSalah = 0;
+  for (let j = 0; j < H.length && pos < E.length; j++) {
+    const h = H[j], gab = H[j + 1] ? h + H[j + 1] : null; let k = -1, pakaiGab = false;
+    for (let d = 0; d <= 3 && pos + d < E.length; d++) {
+      const e = E[pos + d], ketat = d > 0; // melompat kata hanya bila kata berikutnya terdengar persis
+      if (_cocok(h, e, ketat)) { k = d; break; }
+      if (gab && _cocok(gab, e, ketat)) { k = d; pakaiGab = true; break; }
+    }
+    if (k >= 0) { for (let i = pos; i < pos + k; i++) st[i] = 3; st[pos + k] = salah[pos + k] ? 2 : 1; pos += k + 1; if (pakaiGab) j++; continue; }
+    // tidak cocok: dianggap salah baca hanya bila cukup mirip dengan kata yang ditunggu (bukan batuk/derau)
+    if (h.length >= 2 && (_mirip(h, E[pos]) >= 0.4 || (E[pos + 1] && _mirip(h, E[pos + 1]) >= 0.5))) { salah[pos] = true; nSalah++; }
+  }
+  return { st, salah, pos, nSalah };
+}
+async function _mulaiRekamDiam() {
+  if (lsP.get("setor:tr", 0) || !navigator.mediaDevices || !window.MediaRecorder) return;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    const tipe = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
+    const mr = new MediaRecorder(stream, tipe ? { mimeType: tipe, audioBitsPerSecond: 24000 } : undefined), ch = [];
+    mr.ondataavailable = (e) => e.data && e.data.size && ch.push(e.data); mr.start(1000);
+    ST.rekam = { mr, ch, stream, tipe: mr.mimeType || tipe || "audio/webm" };
+  } catch (e) { ST.rekam = null; }
+}
+function _hentikanRekamDiam(buang) {
+  const r = ST.rekam; if (!r) return Promise.resolve(null); ST.rekam = null;
+  return new Promise((ok) => { const akhir = () => { r.stream.getTracks().forEach((t) => t.stop()); ok(buang || !r.ch.length ? null : new Blob(r.ch, { type: r.tipe })); }; if (r.mr.state === "inactive") return akhir(); r.mr.onstop = akhir; try { r.mr.stop(); } catch (e) { akhir(); } });
+}
+async function mulaiSetor() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  _siapkanKata(); ST.finalLama = ""; ST.fin = ""; ST.sem = ""; ST.selesai = false; ST.t0 = Date.now();
+  await _mulaiRekamDiam();
+  const jalankan = () => {
+    const r = new SR(); ST.rek = r; r.lang = "ar-SA"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+    r.onresult = (e) => { let f = "", s = ""; for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (f += e.results[i][0].transcript + " ") : (s += e.results[i][0].transcript + " ")); ST.fin = f; ST.sem = s; _perbaruiSetor(); };
+    r.onerror = (e) => {
+      if (e.error === "audio-capture" && ST.rekam) { lsP.set("setor:tr", 1); _hentikanRekamDiam(true).then(() => { if (ST.rek === r) { ST.rek = null; jalankan(); } }); return; } // HP tidak bisa dua pemakai mikrofon
+      if (e.error === "not-allowed") { toastP("Izinkan mikrofon dulu"); hentikanSetor(true); bukaSetor(); }
+    };
+    r.onend = () => { ST.finalLama += ST.fin; ST.fin = ""; ST.sem = ""; if (ST.rek === r && !ST.selesai) try { r.start(); } catch (e) {} };
+    try { r.start(); } catch (e) { toastP("Mikrofon tidak bisa dibuka"); }
+  };
+  jalankan();
+  _gambarSetorLangsung();
+}
+function _gambarSetorLangsung() {
+  const el = $p("setor-isi"); if (!el) return;
+  if (ST.mode === "tarteel") {
+    $p("lembar").classList.add("setor-gelap");
+    el.innerHTML = `<div class="tarteel" id="tarteel">${ST.ayat.map((ay, ai) => `<p class="tt-ayat">${ST.tampil.filter((x) => x.ai === ai).map((x) => `<span class="tt-k" id="tk-${x.k}" onclick="intipKata(${x.k})" style="--p:${Math.max(2, Math.min(9, x.w.length / 1.6))}em">${escP(x.w)}</span>`).join(" ")} <span class="tt-no">﴿${ay[2]}﴾</span></p>`).join("")}</div>
+      <div class="setor-bawah"><span class="tt-dot denyut"></span><small id="setor-info">Mendengarkan</small><button class="tombol" onclick="selesaiSetor()">Selesai</button></div>`;
+  } else {
+    el.innerHTML = `<div class="setor-maju"><div class="setor-bar"><i id="setor-bar"></i></div><b id="setor-info">Mulai bacaan dari ${escP(namaSurah(ST.ayat[0][1]))} ayat ${ST.ayat[0][2]}</b></div>
+      <div class="setor-ayat">${ST.ayat.map((ay, ai) => `<div class="sa" id="sa-${ai}"><span class="sa-no">${ay[2]}</span><span class="sa-isi"><i></i></span><span class="sa-st"></span></div>`).join("")}</div>
+      <div style="text-align:center;margin:12px 0 4px"><span class="ic ic2 denyut" style="width:64px;height:64px;border-radius:50%">${svgP(D.mik, 28)}</span></div>
+      <button class="tombol lebar" onclick="selesaiSetor()">Selesai Membaca</button>`;
+  }
+  _perbaruiSetor();
+  if (ST.mode !== "tarteel") setTimeout(() => el.scrollIntoView({ block: "start", behavior: "smooth" }), 50);
+}
+function intipKata(k) { if (ST.mode !== "tarteel" || ST.st[k]) return; ST.bantu[k] = true; const el = $p("tk-" + k); if (!el) return; el.classList.add("intip"); setTimeout(() => el && el.classList.remove("intip"), 1500); }
+function _alarmSalah() {
+  getar(180);
+  try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime; [0, 0.18].forEach((d) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "square"; o.frequency.value = 220; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.18, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.15); o.connect(g).connect(ac.destination); o.start(t + d); o.stop(t + d + 0.16); }); setTimeout(() => ac.close(), 600); } catch (e) {}
+}
+function _perbaruiSetor() {
+  if (!ST.E.length || ST.selesai) return;
+  const pasti = normAr(ST.finalLama + " " + ST.fin), semua = pasti.concat(normAr(ST.sem));
+  const j = _jajarkan(semua), jp = _jajarkan(pasti);
+  ST.st = j.st; ST.pos = j.pos; ST.salah = j.salah.map((x, i) => x || jp.salah[i] || (ST.salah[i] && j.st[i] !== 0));
+  if (jp.nSalah > ST.alarmN) { ST.alarmN = jp.nSalah; if (ST.mode === "tarteel") { _alarmSalah(); const el = $p("tk-" + jp.pos); if (el) { el.classList.remove("goyang"); void el.offsetWidth; el.classList.add("goyang"); } } }
+  const ayatKini = ST.pos >= ST.E.length ? ST.ayat.length - 1 : ST.tampil[ST.pos].ai;
+  if (ST.mode === "tarteel") {
+    ST.tampil.forEach((x) => { const el = $p("tk-" + x.k); if (!el) return; const s = ST.st[x.k]; el.className = "tt-k" + (s === 1 ? (ST.bantu[x.k] ? " bantu" : " benar") : s === 2 ? " merah" : s === 3 ? " lewat" : x.k === ST.pos ? " kini" : ""); });
+    const info = $p("setor-info"); if (info) info.textContent = `Ayat ${ayatKini + 1} dari ${ST.ayat.length} · ${namaSurah(ST.ayat[ayatKini][1])} ${ST.ayat[ayatKini][2]}`;
+    const kini = $p("tk-" + ST.pos); if (kini) kini.scrollIntoView({ block: "center", behavior: "smooth" });
+  } else {
+    const bar = $p("setor-bar"); if (bar) bar.style.width = (100 * ST.pos) / ST.E.length + "%";
+    const info = $p("setor-info"); if (info) info.textContent = ST.pos >= ST.E.length ? "Semua ayat sudah dibaca" : `Sedang membaca ayat ${ST.ayat[ayatKini][2]} (${ayatKini + 1} dari ${ST.ayat.length})`;
+    ST.ayat.forEach((_, ai) => { const el = $p("sa-" + ai); if (!el) return; const kt = ST.tampil.filter((x) => x.ai === ai), sudah = kt.filter((x) => ST.st[x.k]).length; el.className = "sa" + (sudah === kt.length ? " beres" : ai === ayatKini ? " kini" : ""); el.querySelector("i").style.width = (100 * sudah) / kt.length + "%"; el.querySelector(".sa-st").textContent = sudah === kt.length ? "✓" : ai === ayatKini ? "Dibaca" : ""; });
+  }
+  if (ST.pos >= ST.E.length) { clearTimeout(ST._akhir); ST._akhir = setTimeout(selesaiSetor, 1400); }
+}
+function hentikanSetor(buang) { const r = ST.rek; ST.rek = null; ST.selesai = true; try { r && r.stop(); } catch (e) {} clearTimeout(ST._akhir); const l = $p("lembar"); if (l) l.classList.remove("setor-gelap"); if (buang) _hentikanRekamDiam(true); }
+async function selesaiSetor() {
+  if (ST.selesai) return; ST.finalLama += ST.fin + " " + ST.sem; ST.fin = ST.sem = ""; _perbaruiSetor(); hentikanSetor(false);
+  const d = Math.round((Date.now() - ST.t0) / 1000), total = ST.E.length, benar = ST.st.filter((s) => s === 1 && true).length - ST.st.filter((s, i) => s === 1 && ST.bantu[i]).length, persen = total ? Math.round((benar / total) * 100) : 0;
+  const warna = (x) => { const s = ST.st[x.k]; return s === 1 ? (ST.bantu[x.k] ? "#ea580c" : "#15803d") : s === 2 ? "#dc2626" : s === 3 ? "#dc2626;text-decoration:underline wavy" : "#94a3b8"; };
+  const html = ST.ayat.map((ay, ai) => `<p class="quran" style="margin:6px 0;font-size:21px;text-align:right;line-height:2.1">${ST.tampil.filter((x) => x.ai === ai).map((x) => `<span style="color:${warna(x)}">${escP(x.w)}</span>`).join(" ")} <span style="color:#94a3b8;font-size:15px">﴿${ay[2]}﴾</span></p>`).join("");
+  const nSalah = ST.st.filter((s) => s === 2).length, nLewat = ST.st.filter((s) => s === 3).length, nBelum = ST.st.filter((s) => s === 0).length;
+  $p("setor-isi").innerHTML = `<div class="kaca" style="border-radius:18px;padding:12px;text-align:center"><b style="font-size:30px;color:${persen >= 80 ? "#16a34a" : persen >= 50 ? "#d97706" : "#dc2626"}">${persen}%</b><small style="display:block;color:#5a5474">${benar} dari ${total} kata benar · ${escP(_rentangSetor(G.juzData[ST.juz], ST.mulai, ST.ayat.length))}</small>
+      <div class="setor-ringkas"><span><b>${nSalah}</b>Salah Lalu Dibetulkan</span><span><b>${nLewat}</b>Terlewat</span><span><b>${nBelum}</b>Belum Dibaca</span><span><b>${ST.bantu.filter(Boolean).length}</b>Bantuan</span></div>
+      <p id="setor-poin" style="margin:6px 0 0;font-size:12.5px;color:var(--tx)">${persen >= 80 ? "MasyaAllah, lancar!" : persen >= 50 ? "Lumayan, ulangi bagian yang merah" : "Murojaah lagi ya, lalu coba ulang"}</p></div>
+    <div class="kaca" style="border-radius:18px;padding:10px 12px;margin-top:10px">${html}</div><p style="font-size:11px;color:#5a5474;margin:6px 0">Hijau = benar, merah = salah lalu dibetulkan atau terlewat (bergaris), jingga = dibantu, abu = belum terbaca.</p>
     <button class="tombol lebar" onclick="bukaSetor()">Coba Lagi</button>`;
-  if (persen >= 80) konfeti(90);
+  const blob = await _hentikanRekamDiam(false);
+  let data = null, mime = null; if (blob && blob.size > 3000 && blob.size < 5.5e6) { data = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.onerror = () => ok(null); fr.readAsDataURL(blob); }); mime = blob.type; }
+  if (d < ST.ayat.length * 3) return;
+  const awal = ST.ayat[0], akhir = ST.ayat[ST.ayat.length - 1];
+  kirim("setorSuara", { juz: ST.juz, n: ST.ayat.length, b: Math.max(0, benar), t: total, d, s: awal[1], a1: awal[2], a2: akhir[1] === awal[1] ? akhir[2] : awal[2], w: ST.mode, data, mime })
+    .then((h) => { const el = $p("setor-poin"); if (el && h.poin) el.innerHTML += ` <b style="color:var(--c1b)">+${h.poin} poin klasemen</b>`; else if (el && h.batas) el.innerHTML += ` <small style="color:#5a5474">(poin setoran hari ini sudah penuh)</small>`; if (P.data && h.poin) P.data.rekap.p += h.poin; })
+    .catch(() => {});
 }
 
 // ════════════ DUEL (tantang teman, soal sama) ════════════
