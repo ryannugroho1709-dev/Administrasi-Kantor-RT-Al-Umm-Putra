@@ -22,7 +22,7 @@
   }, { passive: true });
 
   // Kartu angka & tombol cepat miring sedikit mengikuti kursor (hanya tetikus, bukan HP)
-  const MIRING = ".card.stat-tile, .quick-action-card";
+  const MIRING = ".card.stat-tile, .quick-action-card, .dash-hero";
   let aktif = null;
   document.addEventListener("pointermove", (ev) => {
     if (ev.pointerType !== "mouse" || kurangiGerak()) return;
@@ -32,7 +32,8 @@
     aktif = el;
     const k = el.getBoundingClientRect();
     const x = (ev.clientX - k.left) / k.width - 0.5, y = (ev.clientY - k.top) / k.height - 0.5;
-    el.style.transform = `perspective(700px) translateY(-3px) rotateX(${(-y * 7).toFixed(2)}deg) rotateY(${(x * 9).toFixed(2)}deg)`;
+    const f = Math.min(1, 420 / k.width); // kartu lebar (kepala dasbor) miring lebih sedikit
+    el.style.transform = `perspective(${k.width > 700 ? 1600 : 700}px) translateY(-3px) rotateX(${(-y * 7 * Math.max(f, 0.35)).toFixed(2)}deg) rotateY(${(x * 9 * f).toFixed(2)}deg)`;
   }, { passive: true });
   document.documentElement.addEventListener("mouseleave", () => { if (aktif) { aktif.style.transform = ""; aktif = null; } });
 })();

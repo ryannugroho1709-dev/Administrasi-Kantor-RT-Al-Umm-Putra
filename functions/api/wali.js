@@ -6,6 +6,7 @@
 // ============================================================
 import { sb, json, kvAmbil, kvGabung, kodeWali, cekWali, cekAdmin, waAdminBawaan, semuaSantri, kodeWaliV, cekTautanV, hashPinWali, buatTokenWali, bacaTokenWali, ruangDari, NAMA_RUANG } from "../_wali.js";
 import { usulanPeta, cariPasangan, dataWaliKs } from "../_kesantrian.js";
+import { daftarKeluarga, aksiAdminKeluarga, infoKeluarga, pinKeluarga } from "../_keluarga.js";
 import { dataBayar, kirimBayar, cekKuitansi } from "../_bayar.js";
 // kv "wali:akun" { <siswaId>: { h: hashPIN, v: versi sesi, tv: versi tautan, gagal, kunci, t } }  ·  kv "wali:atur" { rasr: "2026-1" (rapor asrama terbit) }
 // Pemeriksaan "w": token sesi (t.xxx, setelah PIN) → akses penuh; tautan pribadi saja → hanya boleh buat/isi PIN.
@@ -64,6 +65,11 @@ export async function onRequestGet({ request, env }) {
       for (const s of santri) { const a = akun[s.id] || {}; s.kode = await kodeWaliV(env, s.id, a.tv || 0); s.terkirim = info["k:" + s.id] || null; s.pin = !!a.h; s.masuk = a.t || null; delete s.lahir; }
       return json({ ok: true, kunciSendiri: !!env.WALI_KUNCI, santri });
     }
+    if (u.searchParams.get("keluarga")) { // hubungan keluarga (lintas jenjang) — khusus admin, data di ruang Pa
+      if (!(await cekAdmin(request))) return json({ ok: false, galat: "Khusus admin" }, 403);
+      return json({ ok: true, ...(await daftarKeluarga(env)) });
+    }
+    if (bagian === "keluarga") { try { return json({ ok: true, ...(await infoKeluarga(env, u.searchParams.get("f"))) }); } catch (e) { return json({ ok: false, galat: e.message, keluar: true }, e.status || 400); } }
     if (u.searchParams.get("peta")) { // usulan pasangan santri PKBM ↔ Kesantrian — khusus admin
       if (!(await cekAdmin(request))) return json({ ok: false, galat: "Khusus admin" }, 403);
       if (rq !== "Pa") return json({ ok: false, galat: "Sambungan aplikasi Kesantrian baru untuk Paket B & C Putra." }, 400);
@@ -120,6 +126,13 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env, waitUntil }) {
   const q = await request.json().catch(() => ({})), rq = ruangDari(q.r);
   try {
+    if (q.aksi === "pinKeluarga") { // orang tua membuka tautan keluarga: buat/isi PIN → sesi untuk semua anaknya
+      try { return json({ ok: true, ...(await pinKeluarga(env, q)) }); } catch (e) { return json({ ok: false, galat: e.message, perluBuat: e.perluBuat }, e.status || 400); }
+    }
+    if (["simpanKeluarga", "hapusKeluarga", "resetPinKeluarga", "cabutKeluarga"].includes(q.aksi)) {
+      if (!(await cekAdmin(request))) return json({ ok: false, galat: "Khusus admin" }, 403);
+      try { return json({ ok: true, ...(await aksiAdminKeluarga(env, q)) }); } catch (e) { return json({ ok: false, galat: e.message }, 400); }
+    }
     if (q.aksi === "verifikasi") { // wali tanpa tautan pribadi: cocokkan tanggal lahir ananda
       const s = (await semuaSantri(rq)).find((x) => x.id === q.siswa);
       if (!s) return json({ ok: false, galat: "Nama santri tidak ditemukan" }, 400);

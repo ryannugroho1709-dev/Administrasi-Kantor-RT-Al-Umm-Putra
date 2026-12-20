@@ -476,6 +476,8 @@ async function mulai() {
   const [u, s] = await Promise.all([ambil("bagian=umum"), W.w ? ambil("bagian=saya&w=" + encodeURIComponent(W.w)) : Promise.resolve(null)]);
   if (!u.ok) { $("atas").innerHTML = heroHtml(); $("isi").innerHTML = `<div class="kartu"><div class="galat">${e(u.galat)}</div></div>`; return; }
   W.umum = u;
+  const dariF = PRM.get("f");
+  if (dariF) { history.replaceState(null, "", location.pathname); setTimeout(() => bukaKeluarga(dariF), 300); }
   if (s && s.ok && s.sesi) { pakaiAnak({ ...s.santri, tok: W.w, r: s.ruang || W.r }); simpanAkunWali({ ...s.santri, tok: W.w, r: s.ruang || W.r }); W.sv = s.sv; }
   else if (s && s.ok) { W.anak = null; const link = W.w; W.w = ""; PN.r = W.r; setTimeout(() => bukaPin(link, s.santri, s.punyaPin), 300); }
   else { if (sekarang && W.w === sekarang.tok) hapusAkunWali(sekarang.id); const lain = akunWali()[0]; W.w = ""; W.anak = null; localStorage.removeItem("wali_w"); if (lain && !dariUrl) { pakaiAnak(lain); if (ruangOk(lain.r) && lain.r !== W.r) { W.r = lain.r; } } }
@@ -535,20 +537,31 @@ function keTab(k) { W.tab = k; gambar(); scrollTo(0, 0); }
 function keluar() { if (W.anak) hapusAkunWali(W.anak.id); localStorage.removeItem("wali_w"); W.w = ""; W.anak = null; W.hadir = {}; W.nilai = undefined; W.portal = {}; W.ks = undefined; const lain = akunWali()[0]; if (lain) pakaiAnak(lain); tutupLembar(); gambar(); }
 // ── PIN wali (6 angka) ──
 const PN = { link: "", santri: null, baru: false, pin: "", pin1: null, r: "Pa" };
+// ── tautan KELUARGA (?f=): satu tautan & satu PIN untuk semua anak (lintas jenjang) ──
+async function bukaKeluarga(f) {
+  bukaLembar("Portal Wali Keluarga", "<div id='pin-wali'><div class='muat'></div><div class='muat'></div></div>");
+  const d = await fetch("/api/wali?bagian=keluarga&f=" + encodeURIComponent(f)).then((x) => x.json()).catch(() => ({ ok: false, galat: "Tidak tersambung. Periksa internet lalu coba lagi." }));
+  if (!d.ok) { $("pin-wali").innerHTML = `<div class="galat"><b>Gagal Masuk</b><br>${e(d.galat)}</div>${tombolWa(TEKS_MINTA, "Minta Tautan Baru ke Admin")}`; return; }
+  Object.assign(PN, { kel: { f, nama: d.nama, anak: d.anak }, link: "", santri: { nama: d.nama, kelas: d.anak.length + " anak" }, baru: !d.punyaPin, pin: "", pin1: null, kabar: "" });
+  $("lembar-isi").previousElementSibling.querySelector("h2").textContent = d.punyaPin ? "Masukkan PIN Keluarga" : "Buat PIN Keluarga";
+  gambarPin();
+}
 function bukaPin(link, santri, punya) {
+  PN.kel = null;
   Object.assign(PN, { link, santri, baru: !punya, pin: "", pin1: null, kabar: PN.kabar || "" });
   bukaLembar(punya ? "Masukkan PIN Wali" : "Buat PIN Wali", "<div id='pin-wali'></div>"); gambarPin();
 }
 function gambarPin(galat) {
   const el = $("pin-wali"); if (!el) return;
-  const ket = PN.baru ? (PN.pin1 === null ? "Buat PIN 6 angka untuk mengamankan data ananda. PIN ini dipakai setiap kali masuk di HP baru." : "Ulangi PIN yang sama untuk memastikan.") : "Masukkan PIN 6 angka yang Bapak/Ibu buat.";
+  const ket = PN.kel && PN.baru && PN.pin1 === null ? "Buat satu PIN 6 angka untuk semua anak di atas. PIN ini dipakai setiap kali masuk dan saat mengirim bukti pembayaran." : PN.baru ? (PN.pin1 === null ? "Buat PIN 6 angka untuk mengamankan data ananda. PIN ini dipakai setiap kali masuk di HP baru." : "Ulangi PIN yang sama untuk memastikan.") : "Masukkan PIN 6 angka yang Bapak/Ibu buat.";
   el.innerHTML = `<div class="anak-atas" style="margin:4px 0 10px"><span class="av">${inisial(PN.santri.nama)}</span><div><b>${e(PN.santri.nama)}</b><small>${e(PN.santri.kelas || "")}</small></div></div>
+    ${PN.kel ? `<div class="daftar" style="margin:0 0 10px">${PN.kel.anak.map((a) => `<div class="santri" style="cursor:default"><span class="av">${inisial(a.nama)}</span>${e(a.nama)} · ${e(a.kelas || "")}<small style="margin-left:auto;font-size:11px;color:#64748b">${e(a.jenjang)}</small></div>`).join("")}</div>` : ""}
     ${PN.kabar && !galat ? `<div class="kabar-ok" role="status"><b>Berhasil</b>${e(PN.kabar)}</div>` : ""}
     <p style="margin:0 0 12px;font-size:13px;color:#475569;text-align:center">${ket}</p>
     <div class="pin-baris">${[0, 1, 2, 3, 4, 5].map((i) => `<i class="${i < PN.pin.length ? "isi" : ""}"></i>`).join("")}</div>
     ${galat ? `<div class="galat" style="text-align:center">${e(galat)}</div>` : ""}
     <div class="pin-papan">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button onclick="ketikPin('${n}')">${n}</button>`).join("")}<button onclick="ketikPin('h')" aria-label="Hapus">⌫</button><button onclick="ketikPin('0')">0</button><span></span></div>
-    ${PN.baru ? "" : tombolWa(`Assalamu'alaikum, saya wali dari ananda ${PN.santri.nama} (${PN.santri.kelas || ""}). Saya lupa PIN Portal Wali, mohon dibantu reset.`, "Lupa PIN? Hubungi Admin")}`;
+    ${PN.baru ? "" : PN.kel ? tombolWa(`Assalamu'alaikum, saya orang tua (${PN.kel.nama}). Saya lupa PIN Keluarga Portal Wali, mohon dibantu reset.`, "Lupa PIN? Hubungi Admin") : tombolWa(`Assalamu'alaikum, saya wali dari ananda ${PN.santri.nama} (${PN.santri.kelas || ""}). Saya lupa PIN Portal Wali, mohon dibantu reset.`, "Lupa PIN? Hubungi Admin")}`;
 }
 async function ketikPin(k) {
   if (k === "h") { PN.pin = PN.pin.slice(0, -1); return gambarPin(); }
@@ -556,6 +569,15 @@ async function ketikPin(k) {
   if (PN.pin.length < 6) return;
   if (PN.baru && PN.pin1 === null) { PN.pin1 = PN.pin; PN.pin = ""; return setTimeout(gambarPin, 150); }
   if (PN.baru && PN.pin1 !== PN.pin) { PN.pin = ""; PN.pin1 = null; return gambarPin("PIN tidak sama. Ulangi dari awal."); }
+  if (PN.kel) { // PIN keluarga → simpan semua anak di HP ini
+    const k = await fetch("/api/wali", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aksi: "pinKeluarga", f: PN.kel.f, pin: PN.pin, baru: PN.baru }) }).then((x) => x.json()).catch(() => ({ ok: false, galat: "Tidak tersambung. Coba lagi." }));
+    PN.pin = "";
+    if (!k.ok) { if (k.perluBuat) { PN.baru = true; PN.pin1 = null; } return gambarPin(k.galat); }
+    if (!k.anak.length) return gambarPin("Belum ada data anak di keluarga ini. Hubungi admin.");
+    k.anak.slice().reverse().forEach((a) => simpanAkunWali({ id: a.id, nama: a.nama, kelas: a.kelas, kelas_id: a.kelas_id, tok: a.tok, r: a.r }));
+    const a0 = k.anak[0]; PN.kel = null; pakaiAnak({ id: a0.id, nama: a0.nama, kelas: a0.kelas, kelas_id: a0.kelas_id, tok: a0.tok, r: a0.r }); tutupLembar(); gambar(); salamWali(true);
+    return;
+  }
   const r = await fetch("/api/wali", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aksi: "pin", w: PN.link, pin: PN.pin, baru: PN.baru, r: PN.r || W.r }) }).then((x) => x.json()).catch(() => ({ ok: false, galat: "Tidak tersambung. Coba lagi." }));
   PN.pin = "";
   if (!r.ok) { if (r.perluBuat) { PN.baru = true; PN.pin1 = null; } return gambarPin(r.galat); }

@@ -10,12 +10,13 @@ const _pwNoWa = (n) => { let d = String(n || "").replace(/\D/g, ""); if (d.start
 async function renderPortalWaliInit() {
   const root = qs("portal-wali-root"); if (!root) return;
   if (!(typeof isAdmin === "function" && isAdmin())) { root.innerHTML = `<div class="card empty-state">🔒 Portal Wali Santri khusus admin.</div>`; return; }
-  const pa = _pwR() === "Pa"; if (!pa && (PWL.tab === "asrama" || PWL.tab === "survei")) PWL.tab = "tautan"; // asrama (Kesantrian) & survei SMA baru untuk Putra
-  root.innerHTML = `<div class="pwl-tab">${[["tautan", "🔒 Tautan Pribadi"], ...(pa ? [["asrama", "🏠 Sambungan Asrama"]] : []), ["pengumuman", "📢 Pengumuman"], ...(pa ? [["survei", "🗳️ Survei"]] : [])].map(([k, l]) => `<button class="${PWL.tab === k ? "on" : ""}" onclick="pwlKeTab('${k}')">${l}</button>`).join("")}
+  const pa = _pwR() === "Pa"; if (!pa && (PWL.tab === "asrama" || PWL.tab === "survei" || PWL.tab === "keluarga")) PWL.tab = "tautan"; // asrama (Kesantrian) & survei SMA baru untuk Putra
+  root.innerHTML = `<div class="pwl-tab">${[["tautan", "🔒 Tautan Pribadi"], ...(pa ? [["asrama", "🏠 Sambungan Asrama"], ["keluarga", "👨‍👩‍👧‍👦 Keluarga"]] : []), ["pengumuman", "📢 Pengumuman"], ...(pa ? [["survei", "🗳️ Survei"]] : [])].map(([k, l]) => `<button class="${PWL.tab === k ? "on" : ""}" onclick="pwlKeTab('${k}')">${l}</button>`).join("")}
     <a class="btn btn-outline" style="margin-left:auto;padding:6px 12px;font-size:12px" href="/wali${_pwR() !== "Pa" ? "?r=" + _pwR() : ""}" target="_blank" rel="noopener">👁️ Lihat Portal</a></div><div id="pwl-isi"></div><div id="survei-wali-root"></div>`;
   if (PWL.tab === "survei") { qs("pwl-isi").innerHTML = ""; return renderSurveiWaliInit(); }
   qs("pwl-isi").innerHTML = loadingHTML();
   if (PWL.tab === "asrama") return pwlAsrama();
+  if (PWL.tab === "keluarga") return pwlKeluarga();
   try { await pwlMuat(); PWL.tab === "tautan" ? pwlGambarTautan() : pwlGambarPengumuman(); }
   catch (e) { console.error(e); qs("pwl-isi").innerHTML = `<div class="card empty-state">Gagal memuat: ${_pwE(e.message)}</div>`; }
 }
@@ -178,3 +179,76 @@ async function pwaSimpan() {
   try { await _pwaKirim({ aksi: "simpanPeta", isi: PWA.ubah }); toast(n + " pasangan tersimpan", "success"); pwlAsrama(); } catch (e) { toast("Gagal menyimpan: " + e.message, "error"); }
 }
 async function pwaTerbit() { const v = qs("pwa-rasr").value; try { await _pwaKirim({ aksi: "atur", rasr: v }); PWA.d.atur = { ...(PWA.d.atur || {}), rasr: v }; toast(v ? "Rapor asrama " + _pwaLabel(v) + " terbit untuk wali" : "Rapor asrama ditarik dari Portal Wali", "success"); pwlGambarAsrama(); } catch (e) { toast("Gagal: " + e.message, "error"); } }
+
+// ============================================================
+//  KELUARGA — satu tautan orang tua untuk semua anaknya (Paket A, Putra, Putri). Khusus admin, data di ruang Pa.
+//  Server: functions/_keluarga.js (kv "wali:keluarga"). Wali: /wali?f=<fid>.<kode> → satu PIN untuk semua anak.
+// ============================================================
+const PWK = { d: null, cari: "", form: null };
+const _pwkJenjang = { A: "Paket A", Pa: "B&C Putra", Pi: "B&C Putri" };
+const _pwkUrl = (k) => `${PWL_DOMAIN}/wali?f=${k.fid}.${k.kode}`;
+async function _pwkApi(isi) {
+  const tok = typeof _arsipToken === "function" ? await _arsipToken() : null;
+  const r = await fetch("/api/wali", { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}) }, body: JSON.stringify(isi) }).then((y) => y.json()).catch(() => ({ ok: false, galat: "Server tidak membalas" }));
+  if (!r.ok) throw new Error(r.galat || "Gagal");
+  return r;
+}
+async function pwlKeluarga() {
+  const el = qs("pwl-isi");
+  try {
+    const tok = typeof _arsipToken === "function" ? await _arsipToken() : null;
+    const r = await fetch("/api/wali?keluarga=1", { headers: tok ? { Authorization: "Bearer " + tok } : {} });
+    PWK.d = r.headers.get("content-type")?.includes("json") ? await r.json() : { ok: false, galat: "Hanya bisa dibuka di situs online (pkbm.al-umm.or.id)" };
+  } catch (e) { PWK.d = { ok: false, galat: e.message }; }
+  pwkGambar();
+}
+const _pwkNamaAnak = (a) => { const s = (PWK.d.santri || []).find((x) => x.r === a.r && x.id === a.id); return s ? `${s.nama} · ${s.kelas || ""} · ${_pwkJenjang[a.r]}` : `(santri tidak aktif · ${_pwkJenjang[a.r]})`; };
+function pwkGambar() {
+  const el = qs("pwl-isi"), d = PWK.d;
+  if (!d || !d.ok) { el.innerHTML = `<div class="card empty-state">Belum bisa dimuat: ${_pwE((d && d.galat) || "")}</div>`; return; }
+  const q = PWK.cari.toLowerCase(), daftar = d.keluarga.filter((k) => !q || k.nama.toLowerCase().includes(q) || k.anak.some((a) => _pwkNamaAnak(a).toLowerCase().includes(q)));
+  el.innerHTML = `<div class="card"><h3 style="margin-top:0">👨‍👩‍👧‍👦 Hubungan Keluarga</h3>
+    <p style="font-size:13px;color:var(--text-secondary);margin-top:0">Satu tautan untuk orang tua yang anaknya lebih dari satu (boleh beda jenjang: Paket A, Putra, Putri). Orang tua membuat <b>satu PIN</b>, lalu semua anaknya tersimpan di HP. Data ini hanya terlihat oleh admin.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="input" style="flex:1;min-width:180px" placeholder="Cari nama keluarga atau anak" value="${_pwE(PWK.cari)}" oninput="PWK.cari=this.value;pwkGambar();this.focus();this.setSelectionRange(this.value.length,this.value.length)"><button class="btn btn-accent" onclick="pwkForm()">➕ Tambah Keluarga</button></div></div>
+    ${daftar.length ? daftar.map((k) => `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap"><div><b style="font-size:14.5px">${_pwE(k.nama)}</b>
+      <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">${k.pin ? "🔐 PIN sudah dibuat" + (k.masuk ? " · terakhir masuk " + new Date(k.masuk).toLocaleDateString("id-ID") : "") : "Belum membuka tautan"}${k.wa ? " · WA " + _pwE(k.wa) : ""}</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost" onclick="pwkSalin('${k.fid}')">📋 Salin Tautan</button>${k.wa ? `<button class="btn btn-wa" onclick="pwkWa('${k.fid}')">💬 Kirim WA</button>` : ""}<button class="btn btn-outline" onclick="pwkForm('${k.fid}')">✏️ Ubah</button></div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${k.anak.map((a) => `<span class="badge badge-blue">${_pwE(_pwkNamaAnak(a))}</span>`).join("")}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;font-size:12px"><button class="btn btn-ghost" style="padding:6px 10px" onclick="pwkAksi('resetPinKeluarga','${k.fid}')">Reset PIN</button><button class="btn btn-ghost" style="padding:6px 10px" onclick="pwkAksi('cabutKeluarga','${k.fid}')">Cabut Tautan</button><button class="btn btn-ghost" style="padding:6px 10px;color:#b91c1c" onclick="pwkAksi('hapusKeluarga','${k.fid}')">Hapus</button></div></div>`).join("")
+      : `<div class="card empty-state">${d.keluarga.length ? "Tidak ada yang cocok dengan pencarian." : "Belum ada data keluarga. Tekan Tambah Keluarga."}</div>`}`;
+}
+function pwkForm(fid) {
+  const k = fid ? PWK.d.keluarga.find((x) => x.fid === fid) : null;
+  PWK.form = { fid: fid || "", nama: k ? k.nama : "", wa: k ? k.wa : "", anak: k ? k.anak.map((a) => ({ ...a })) : [], cari: "" };
+  pwkGambarForm();
+}
+function pwkGambarForm() {
+  const F = PWK.form, q = F.cari.trim().toLowerCase();
+  const pilih = q.length >= 2 ? PWK.d.santri.filter((s) => s.nama.toLowerCase().includes(q) && !F.anak.some((a) => a.r === s.r && a.id === s.id)).slice(0, 12) : [];
+  openModal(`<h3>${F.fid ? "Ubah" : "Tambah"} Keluarga</h3>
+    <label class="form-label">Nama Keluarga / Orang Tua</label><input id="pwk-nama" class="input" placeholder="Contoh: Keluarga Bapak Ahmad" value="${_pwE(F.nama)}" oninput="PWK.form.nama=this.value">
+    <label class="form-label" style="margin-top:10px">No. WhatsApp Orang Tua (boleh kosong)</label><input id="pwk-wa" class="input" inputmode="tel" placeholder="08…" value="${_pwE(F.wa)}" oninput="PWK.form.wa=this.value">
+    <label class="form-label" style="margin-top:10px">Anak (${F.anak.length})</label>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${F.anak.length ? F.anak.map((a, i) => `<span class="badge badge-blue" style="gap:6px">${_pwE(_pwkNamaAnak(a))}<b style="cursor:pointer" onclick="PWK.form.anak.splice(${i},1);pwkGambarForm()" aria-label="Lepas">✕</b></span>`).join("") : `<small style="color:var(--text-secondary)">Belum ada anak dipilih.</small>`}</div>
+    <input id="pwk-cari" class="input" placeholder="Ketik nama anak (semua jenjang)…" value="${_pwE(F.cari)}" oninput="PWK.form.cari=this.value;pwkGambarForm()">
+    <div style="max-height:220px;overflow:auto;margin-top:6px">${pilih.map((s) => `<button class="btn btn-ghost" style="display:flex;width:100%;justify-content:space-between;margin-bottom:4px" onclick="PWK.form.anak.push({r:'${s.r}',id:'${s.id}'});PWK.form.cari='';pwkGambarForm()"><span>${_pwE(s.nama)} · ${_pwE(s.kelas || "")}</span><small>${_pwkJenjang[s.r]}</small></button>`).join("") || (q.length >= 2 ? `<small style="color:var(--text-secondary)">Tidak ada nama yang cocok.</small>` : "")}</div>
+    <button class="btn btn-accent" style="width:100%;margin-top:12px" onclick="pwkSimpan(this)">💾 Simpan</button>`);
+  const c = qs("pwk-cari"); if (c && F.cari) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); }
+}
+async function pwkSimpan(btn) {
+  const F = PWK.form; if (btn) { btn.disabled = true; btn.textContent = "Menyimpan…"; }
+  try { await _pwkApi({ aksi: "simpanKeluarga", fid: F.fid, nama: F.nama, wa: F.wa, anak: F.anak }); closeModal(); toast("Data keluarga tersimpan", "ok"); pwlKeluarga(); }
+  catch (e) { toast(e.message, "err"); if (btn) { btn.disabled = false; btn.textContent = "💾 Simpan"; } }
+}
+async function pwkAksi(aksi, fid) {
+  const k = PWK.d.keluarga.find((x) => x.fid === fid); if (!k) return;
+  const pesan = { resetPinKeluarga: `PIN keluarga "${k.nama}" dihapus. Orang tua membuat PIN baru saat membuka tautan yang sama.`, cabutKeluarga: `Tautan lama "${k.nama}" tidak bisa dipakai lagi. Kirim tautan baru setelah ini.`, hapusKeluarga: `Data keluarga "${k.nama}" dihapus. Akun Portal Wali setiap anak tetap ada.` }[aksi];
+  if (!(await konfirmasiTema(pesan, { judul: { resetPinKeluarga: "Reset PIN Keluarga", cabutKeluarga: "Cabut Tautan Keluarga", hapusKeluarga: "Hapus Data Keluarga" }[aksi] }))) return;
+  try { await _pwkApi({ aksi, fid }); toast("Selesai", "ok"); pwlKeluarga(); } catch (e) { toast(e.message, "err"); }
+}
+function _pwkTeks(k) {
+  const anak = k.anak.map((a) => "- " + _pwkNamaAnak(a).split(" · ").slice(0, 2).join(" (") + ")").join("\n");
+  return `Assalamu'alaikum warahmatullahi wabarakatuh.\n\nYth. Bapak/Ibu ${k.nama.replace(/^keluarga\s+/i, "")},\n\nBerikut tautan Portal Wali Santri PKBM Al Umm Barabai untuk putra-putri Bapak/Ibu:\n${anak}\n\n${_pwkUrl(k)}\n\nCukup buat satu PIN 6 angka, lalu semua anak bisa dilihat dari satu HP. Mohon tautan ini tidak dibagikan ke orang lain.\n\nJazakumullahu khairan.`;
+}
+function pwkSalin(fid) { const k = PWK.d.keluarga.find((x) => x.fid === fid); navigator.clipboard.writeText(_pwkTeks(k)).then(() => toast("Pesan & tautan disalin", "ok")).catch(() => toast("Gagal menyalin", "err")); }
+function pwkWa(fid) { const k = PWK.d.keluarga.find((x) => x.fid === fid), no = _pwNoWa(k.wa); if (!no) return toast("Nomor WA belum benar", "err"); window.open(`https://wa.me/${no}?text=${encodeURIComponent(typeof waAmanKomputer === "function" ? waAmanKomputer(_pwkTeks(k)) : _pwkTeks(k))}`, "_blank", "noopener"); }

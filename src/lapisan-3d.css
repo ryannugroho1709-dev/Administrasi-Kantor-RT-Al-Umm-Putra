@@ -90,3 +90,34 @@ html.tema-elegan .nav-item.active{box-shadow:inset 0 1px 0 rgba(255,255,255,.45)
   .page.show > *,.stat-tile-icon,.quick-action-icon{animation:none!important}
   .card,.btn,.badge{box-shadow:none!important}
 }
+
+/* ============================================================
+   PENGUATAN 3D (v2) — efek dibuat jelas terlihat:
+   kartu punya "ketebalan" (lempeng), ikon jadi ubin timbul tebal,
+   angka timbul, kepala dasbor melayang dengan bayangan dalam.
+   ============================================================ */
+/* kartu = lempeng: tepi bawah tebal + bayangan jatuh */
+html .card,html.tema-elegan .card{box-shadow:inset 0 2px 0 rgba(255,255,255,.95),inset 0 -2px 0 rgba(20,31,58,.05),0 1px 0 rgba(20,31,58,.06),0 5px 0 -1px rgba(20,31,58,.07),0 22px 34px -20px rgba(20,31,58,.45)}
+html .card:hover,html.tema-elegan .card:hover{box-shadow:inset 0 2px 0 #fff,inset 0 -2px 0 rgba(20,31,58,.05),0 1px 0 rgba(20,31,58,.06),0 7px 0 -1px rgba(20,31,58,.08),0 28px 40px -20px rgba(20,31,58,.5)}
+html.dark .card,html.tema-elegan.dark .card{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 5px 0 -1px rgba(0,0,0,.45),0 22px 34px -18px rgba(0,0,0,.7)}
+/* tombol cepat: lempeng berwarna sesuai garis atasnya */
+html.tema-elegan .quick-action-card,html .quick-action-card{box-shadow:inset 0 2px 0 #fff,0 6px 0 -1px rgba(20,31,58,.09),0 24px 30px -18px rgba(20,31,58,.5)}
+html.tema-elegan .quick-action-card:hover,html .quick-action-card:hover{box-shadow:inset 0 2px 0 #fff,0 9px 0 -1px rgba(20,31,58,.1),0 30px 36px -18px rgba(20,31,58,.55)}
+/* ikon = ubin timbul tebal dengan kilau besar & bayangan di lantai */
+html .stat-tile-icon,html .quick-action-icon{transform-style:preserve-3d;
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.95),inset 0 -6px 8px -2px rgba(0,0,0,.14),inset 6px 0 10px -6px rgba(255,255,255,.7),0 5px 0 -1px rgba(0,0,0,.13),0 14px 16px -8px rgba(0,0,0,.45);
+  animation:l3Melayang2 3.6s ease-in-out infinite;font-size:22px;filter:saturate(1.15)}
+html .stat-tile-icon::before,html .quick-action-icon::before{left:8%;right:8%;top:4%;height:46%;background:linear-gradient(rgba(255,255,255,.95),rgba(255,255,255,.05))}
+html .stat-tile-icon,html .quick-action-icon{text-shadow:0 4px 3px rgba(0,0,0,.28)}
+@keyframes l3Melayang2{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-4px) rotate(-3deg)}65%{transform:translateY(-2px) rotate(2deg)}}
+/* angka timbul */
+html .stat-tile-value{text-shadow:0 1px 0 #fff,0 3px 0 rgba(20,31,58,.12),0 6px 10px rgba(20,31,58,.18)}
+html.dark .stat-tile-value{text-shadow:0 3px 0 rgba(0,0,0,.4)}
+/* kepala dasbor: melayang dengan tepi emas tebal */
+html .dash-hero{box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 0 -1px rgba(212,166,74,.55),0 30px 40px -22px rgba(11,42,107,.75)!important;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+html .dash-hero-pill{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px -6px rgba(0,0,0,.45)}
+/* judul bagian & ikon kecil ikut timbul */
+html .card h3{text-shadow:0 1px 0 #fff}
+html.dark .card h3{text-shadow:none}
+@media (prefers-reduced-motion:reduce){html .stat-tile-icon,html .quick-action-icon{animation:none!important}}
+@media print{html .card,html .quick-action-card,html .dash-hero{box-shadow:none!important}html .stat-tile-value{text-shadow:none}}
