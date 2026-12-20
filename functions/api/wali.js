@@ -61,6 +61,11 @@ export async function onRequestGet({ request, env }) {
       const rows = (await sb(`rekap_kehadiran_harian_siswa?select=tanggal,status_harian&siswa_id=eq.${id}&tanggal=gte.${bln}-01&tanggal=lte.${bln}-${String(akhir).padStart(2, "0")}&order=tanggal`)) || [];
       return json({ ok: true, bulan: bln, hari: rows.map((r) => ({ t: r.tanggal, s: r.status_harian })) });
     }
+    if (bagian === "nilai") { // nilai rapor yang sudah DITERBITKAN admin (menu Portal Santri → Nilai), sama dengan yang dilihat santri
+      const n = await kvAmbil("portal:nilai");
+      const d = n && n.sem && n.s ? n.s[id] : null;
+      return json({ ok: true, sem: n && n.sem ? n.sem : null, t: (n && n.t) || null, mapel: Array.isArray(d) ? d : null });
+    }
     return json({ ok: false, galat: "Bagian tidak dikenal" }, 400);
   } catch (e) { return json({ ok: false, galat: String(e.message || e) }, 500); }
 }

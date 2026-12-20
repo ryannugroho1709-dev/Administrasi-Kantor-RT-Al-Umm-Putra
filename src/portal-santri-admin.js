@@ -6,7 +6,10 @@
 //    muroj:rekap  (poin, streak) · muroj:h:<tgl> (tantangan harian) · portal:atur (jam tutup)
 // ============================================================
 const PSA = { tab: "santri", akun: {}, rekap: {}, hari: {}, atur: {}, mtb: {}, siswa: [], kelas: "" };
-const _psaBit = (m) => { let n = 0; for (let i = 0; i < 12; i++) if (m & (1 << i)) n++; return n; };
+const PSA_AMAL_BAWAAN = ["Sholat Subuh", "Sholat Dzuhur", "Sholat Ashar", "Sholat Maghrib", "Sholat Isya", "Tilawah Al-Qur'an", "Murojaah Hafalan", "Dzikir Pagi", "Dzikir Petang", "Sholat Dhuha", "Qiyamul Lail", "Berbakti & Membantu"].map((n, b) => ({ b, n }));
+const _psaAmal = () => (Array.isArray(PSA.atur.amal) && PSA.atur.amal.length ? PSA.atur.amal : PSA_AMAL_BAWAAN);
+const _psaAmalAktif = () => _psaAmal().filter((x) => !x.mati);
+const _psaBit = (m) => _psaAmalAktif().filter((a) => m & (1 << a.b)).length;
 const _psaE = (s) => (typeof escapeHtml === "function" ? escapeHtml(String(s ?? "")) : String(s ?? ""));
 const PSA_DOMAIN = "https://pkbm.al-umm.or.id";
 const _psaRuang = () => STATE.ruang || "Pa";
@@ -32,16 +35,16 @@ function psaGambar() {
   const kelasList = [...new Set(s.map((x) => x.kelas))].sort((a, b) => (parseInt(a.replace(/\D/g, "")) || 0) - (parseInt(b.replace(/\D/g, "")) || 0));
   root.innerHTML = `<div class="card" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
       <div><div style="font-size:12px;color:var(--text-secondary)">Link Portal Santri ${_psaNamaRuang()}</div><div style="font-weight:800;font-size:15px;word-break:break-all">${_psaLink()}</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" onclick="psaSalin()">📋 Salin Link</button><button class="btn btn-outline" onclick="psaBagikan()">💬 Bagikan WA</button><a class="btn btn-accent" href="/portal?r=${_psaRuang()}" target="_blank" rel="noopener">👁️ Lihat Portal</a></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" onclick="psaSalin()">📋 Salin Link</button><button class="btn btn-outline" onclick="psaBagikan()">💬 Bagikan WA</button><a class="btn btn-accent" href="/portal?r=${_psaRuang()}" target="_blank" rel="noopener">👁️ Lihat Portal</a><button class="btn btn-outline" onclick="psaUjiCoba()" title="Masuk sebagai santri maya untuk mencoba semua fitur. Tidak ada data yang tersimpan.">🧪 Akun Uji Coba</button></div></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0">
       ${[["Sudah Masuk", masuk, s.length], ["Murojaah Hari Ini", main, s.length], ["Sidik Jari Aktif", sidik, masuk]].map(([n, a, b]) => `<div class="card" style="margin:0"><div style="font-size:12px;color:var(--text-secondary)">${n}</div><div style="font-size:24px;font-weight:800">${a}<span style="font-size:13px;color:var(--text-secondary)"> / ${b}</span></div></div>`).join("")}</div>
-    <div class="pwl-tab">${[["santri", "🎓 Santri"], ["nilai", "📊 Nilai"], ["olimpiade", "🏅 Olimpiade"], ["atur", "⏰ Jam Buka"]].map(([k, l]) => `<button class="${PSA.tab === k ? "on" : ""}" onclick="PSA.tab='${k}';psaGambar()">${l}</button>`).join("")}</div>
-    ${PSA.tab === "atur" ? psaHtmlAtur() : PSA.tab === "nilai" ? `<div id="psa-nilai" class="card">${loadingHTML()}</div>` : PSA.tab === "olimpiade" ? `<div id="psa-ol">${loadingHTML()}</div>` : `<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><select class="form-control" style="max-width:200px" onchange="PSA.kelas=this.value;psaGambar()"><option value="">Semua Kelas</option>${kelasList.map((k) => `<option ${PSA.kelas === k ? "selected" : ""}>${_psaE(k)}</option>`).join("")}</select>
+    <div class="pwl-tab">${[["santri", "🎓 Santri"], ["nilai", "📊 Nilai"], ["olimpiade", "🏅 Olimpiade"], ["amal", "🤲 Indikator Mutaba'ah"], ["atur", "⏰ Jam Buka"]].map(([k, l]) => `<button class="${PSA.tab === k ? "on" : ""}" onclick="PSA.tab='${k}';psaGambar()">${l}</button>`).join("")}</div>
+    ${PSA.tab === "atur" ? psaHtmlAtur() : PSA.tab === "amal" ? psaHtmlAmal() : PSA.tab === "nilai" ? `<div id="psa-nilai" class="card">${loadingHTML()}</div>` : PSA.tab === "olimpiade" ? `<div id="psa-ol">${loadingHTML()}</div>` : `<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><select class="form-control" style="max-width:200px" onchange="PSA.kelas=this.value;psaGambar()"><option value="">Semua Kelas</option>${kelasList.map((k) => `<option ${PSA.kelas === k ? "selected" : ""}>${_psaE(k)}</option>`).join("")}</select>
       <button class="btn btn-outline" onclick="psaSalinBelum()">📋 Salin Daftar Belum Murojaah Hari Ini</button></div>
       <div style="overflow-x:auto"><table class="table"><thead><tr><th>Nama</th><th>Kelas</th><th>Status</th><th>Hari Ini</th><th style="text-align:right">Poin</th><th>Streak</th><th>Juz Tuntas</th><th title="Berapa kali keluar aplikasi saat murojaah">Keluar Aplikasi</th><th title="Mutaba'ah bulan ini: hari terisi · rata-rata amal (dari 12)">Mutaba'ah</th><th></th></tr></thead><tbody>
       ${s.filter((x) => !PSA.kelas || x.kelas === PSA.kelas).map((x) => { const a = PSA.akun[x.id] || {}, r = PSA.rekap[x.id] || {}; return `<tr><td>${_psaE(x.nama)}</td><td>${_psaE(x.kelas)}</td>
         <td>${a.h ? `<span style="color:#16a34a;font-weight:700">Aktif</span>${(a.sj || []).length ? " · Sidik Jari" : ""}${a.kunci && a.kunci > Date.now() ? ' · <span style="color:#dc2626">Terkunci</span>' : ""}` : '<span style="color:var(--text-secondary)">Belum Masuk</span>'}</td>
-        <td>${hariIni.has(x.id) ? "✅" : "—"}</td><td style="text-align:right">${Number(r.p || 0).toLocaleString("id-ID")}</td><td>${r.s || 0}</td><td>${(r.lj || []).length}/30</td><td>${r.kk ? `<span style="color:#dc2626;font-weight:700">${r.kk}x</span>` : "0"}</td><td>${(() => { const v = Object.values(PSA.mtb[x.id] || {}).filter(Boolean); const hp = v.filter((m) => m & 8192).length; return v.length ? `${v.length} hari · ${Math.round(v.reduce((a, m) => a + _psaBit(m & 4095), 0) / v.length)}/12${hp ? ` · <span style="color:#ea580c" title="Hari dengan HP lebih dari 2 jam">HP&gt;2j ${hp}x</span>` : ""}` : "—"; })()}</td>
+        <td>${hariIni.has(x.id) ? "✅" : "—"}</td><td style="text-align:right">${Number(r.p || 0).toLocaleString("id-ID")}</td><td>${r.s || 0}</td><td>${(r.lj || []).length}/30</td><td>${r.kk ? `<span style="color:#dc2626;font-weight:700">${r.kk}x</span>` : "0"}</td><td>${(() => { const v = Object.values(PSA.mtb[x.id] || {}).filter(Boolean); const hp = v.filter((m) => m & 8192).length; return v.length ? `${v.length} hari · ${Math.round(v.reduce((a, m) => a + _psaBit(m), 0) / v.length)}/${_psaAmalAktif().length}${hp ? ` · <span style="color:#ea580c" title="Hari dengan HP lebih dari 2 jam">HP&gt;2j ${hp}x</span>` : ""}` : "—"; })()}</td>
         <td>${a.h || a.kunci ? `<button class="btn btn-sm btn-outline" onclick="psaReset('${x.id}')">Reset PIN</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div></div>`}`;
 }
 function psaHtmlAtur() {
@@ -59,6 +62,36 @@ function psaBacaJam() { return [...document.querySelectorAll("#psa-jam .psa-bari
 async function psaSimpanAtur() {
   try { const tutup = psaBacaJam(); await _kvGabung("portal:atur", { tutup }); PSA.atur.tutup = tutup; toast("Jam buka portal disimpan", "success"); psaGambar(); }
   catch (e) { toast("Gagal menyimpan: " + e.message, "error"); }
+}
+// ── Indikator Mutaba'ah (adab & ibadah harian) — bit tidak pernah dipakai ulang supaya catatan lama tidak tertukar ──
+function psaHtmlAmal() {
+  const a = _psaAmal();
+  return `<div class="card"><p style="margin-top:0;font-size:13px;color:var(--text-secondary)">Daftar amal yang dicentang santri setiap hari di menu Mutaba'ah. Indikator yang disembunyikan tidak tampil di HP santri, tetapi catatan lamanya tetap aman. Maksimal 16 indikator tambahan.</p>
+    <div id="psa-amal">${a.map((x) => `<div class="psa-amal" data-b="${x.b}" style="display:flex;gap:8px;align-items:center;margin-bottom:8px;padding:8px 10px;border:1px solid var(--border);border-radius:12px;${x.mati ? "opacity:.55" : ""}">
+      <input class="form-control" maxlength="40" value="${_psaE(x.n)}" style="flex:1">
+      <label style="font-size:12px;display:flex;gap:4px;align-items:center;white-space:nowrap"><input type="checkbox" ${x.mati ? "" : "checked"}> Tampil</label></div>`).join("")}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" onclick="psaTambahAmal()">➕ Tambah Indikator</button><button class="btn btn-accent" onclick="psaSimpanAmal()">💾 Simpan</button></div></div>`;
+}
+function _psaBacaAmal() { return [...document.querySelectorAll("#psa-amal .psa-amal")].map((el) => ({ b: +el.dataset.b, n: el.querySelector('input.form-control').value.trim(), mati: !el.querySelector('input[type="checkbox"]').checked })).filter((x) => x.n).map((x) => (x.mati ? x : { b: x.b, n: x.n })); }
+function psaTambahAmal() {
+  const l = _psaBacaAmal(), pakai = new Set(_psaAmal().map((x) => x.b).concat(l.map((x) => x.b))); let b = 14; while (pakai.has(b) && b < 30) b++;
+  if (b >= 30) { toast("Indikator tambahan sudah penuh (16). Sembunyikan atau ganti nama yang tidak dipakai.", "error"); return; }
+  PSA.atur = { ...PSA.atur, amal: [...l, { b, n: "Indikator Baru" }] }; psaGambar();
+  const el = document.querySelector('#psa-amal .psa-amal:last-child input.form-control'); if (el) { el.focus(); el.select(); }
+}
+async function psaSimpanAmal() {
+  const amal = _psaBacaAmal(); if (!amal.filter((x) => !x.mati).length) { toast("Minimal satu indikator harus tampil", "error"); return; }
+  try { await _kvGabung("portal:atur", { amal }); PSA.atur = { ...PSA.atur, amal }; toast("Indikator Mutaba'ah tersimpan", "success"); psaGambar(); } catch (e) { toast("Gagal menyimpan: " + e.message, "error"); }
+}
+// ── Akun Uji Coba: token santri maya dari server (khusus admin), dibuka di tab baru; tidak ada data yang tersimpan ──
+async function psaUjiCoba() {
+  const w = window.open("about:blank", "_blank");
+  try {
+    const { data } = await supa.auth.getSession(), tok = data && data.session && data.session.access_token;
+    const r = await fetch("/api/portal", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ aksi: "ujiToken", r: _psaRuang() }) });
+    const d = await r.json(); if (!d.ok) throw new Error(d.galat || "Gagal");
+    const url = `/portal?r=${_psaRuang()}#uji=${encodeURIComponent(d.token)}`; if (w) w.location = url; else location.href = url;
+  } catch (e) { if (w) w.close(); toast("Akun uji coba gagal dibuka: " + e.message, "error"); }
 }
 async function psaReset(id) {
   const x = PSA.siswa.find((s) => s.id === id); if (!x) return;

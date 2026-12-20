@@ -125,6 +125,35 @@ label.lbl{display:block;font-size:12.5px;font-weight:800;color:var(--tx);margin:
 .potongan{border:0;border-radius:16px;padding:10px 14px;font-size:22px}
 #konfeti{position:fixed;inset:0;pointer-events:none;z-index:80}
 .tutup-portal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,var(--g2),var(--g1));color:#fff;text-align:center}
+/* ── layar masuk gaya gelap (senada dengan Masuk Akun Guru) ── */
+.masuk-gelap{position:fixed;inset:0;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:28px 14px 40px;background:radial-gradient(900px 520px at 10% -10%,color-mix(in srgb,var(--c1b) 55%,#000) 0%,transparent 60%),radial-gradient(800px 520px at 110% 110%,color-mix(in srgb,var(--c2b) 45%,#000) 0%,transparent 55%),linear-gradient(160deg,#071a2b,#050d1a 60%,#0a0716)}
+.masuk-gelap .latar-foto{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:.16;filter:blur(2px) saturate(120%);pointer-events:none}
+.masuk-gelap .cahaya{position:fixed;inset:0;pointer-events:none;background:radial-gradient(240px 240px at 18% 22%,color-mix(in srgb,var(--c1a) 40%,transparent),transparent 70%),radial-gradient(240px 240px at 82% 18%,color-mix(in srgb,var(--c2a) 35%,transparent),transparent 70%),radial-gradient(240px 240px at 78% 86%,color-mix(in srgb,var(--c3a) 30%,transparent),transparent 70%),radial-gradient(220px 220px at 20% 88%,color-mix(in srgb,var(--c4a) 28%,transparent),transparent 70%);filter:blur(10px);animation:aurora 14s ease-in-out infinite alternate}
+.panel-masuk{position:relative;width:100%;max-width:420px;border-radius:28px;padding:26px 18px 20px;color:#eef3f8;background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.17);box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);animation:masuk .6s cubic-bezier(.2,.9,.3,1.15) both}
+.kepala-masuk{text-align:center;margin-bottom:16px}
+.logo-masuk{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#fff,rgba(255,255,255,.82));box-shadow:0 0 0 6px rgba(255,255,255,.08),0 0 44px color-mix(in srgb,var(--c1a) 55%,transparent)}
+.logo-masuk img{width:66px;height:66px;object-fit:contain}
+.kepala-masuk small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.14em;color:var(--c1a)}
+.kepala-masuk b{display:block;font-size:23px;margin:2px 0 3px}
+.kepala-masuk span{font-size:12.5px;color:rgba(238,243,248,.72)}
+.panel-masuk .sub-masuk{margin:0;font-size:10.5px;font-weight:800;letter-spacing:.12em;color:var(--c1a)}
+.panel-masuk h2{margin:3px 0 14px;font-size:19px;color:#fff}
+.panel-masuk .kaca{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.14);box-shadow:none;color:#eef3f8}
+.panel-masuk .kaca b,.panel-masuk .baris-nama b,.panel-masuk .bento b{color:#fff}
+.panel-masuk small,.panel-masuk .bento small,.panel-masuk .baris-nama small{color:rgba(238,243,248,.62)!important}
+.panel-masuk p{color:rgba(238,243,248,.8)}
+.panel-masuk .isian{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff}
+.panel-masuk .isian::placeholder{color:rgba(238,243,248,.5)}
+.panel-masuk select.isian option{color:#111}
+.panel-masuk .lbl{color:rgba(238,243,248,.8)}
+.panel-masuk .tombol.garis{background:transparent;color:#eef3f8;border:1px solid rgba(255,255,255,.3);box-shadow:none}
+.panel-masuk .papan button{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.14);box-shadow:none}
+.panel-masuk .papan button.ok{background:linear-gradient(150deg,var(--c1a),var(--c1b));border:0}
+.panel-masuk .pin-titik i{background:rgba(255,255,255,.22)}
+.panel-masuk .pin-titik i.terisi{background:linear-gradient(150deg,#fff,var(--c1a))}
+.panel-masuk .bento{border-bottom-width:4px!important}
+.panel-masuk [style*="color:var(--tx)"],.panel-masuk b{color:#fff!important}.panel-masuk [style*="#5a5474"]{color:rgba(238,243,248,.7)!important}
+body.mode-uji::before{content:"MODE UJI COBA · tidak ada data yang tersimpan";position:fixed;top:0;left:0;right:0;z-index:9999;text-align:center;font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:3px 6px;color:#422006;background:repeating-linear-gradient(135deg,#fde047 0 14px,#facc15 14px 28px);pointer-events:none}
 </style>
 </head>
 <body>
@@ -133,9 +162,10 @@ label.lbl{display:block;font-size:12.5px;font-weight:800;color:var(--tx);margin:
 <div class="lapis-lembar" id="lapis" onclick="if(event.target===this)return"><div class="lembar" id="lembar"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <canvas id="konfeti"></canvas>
-<script src="src/portal-santri.js?v=4"></script>
+<script src="src/portal-avatar.js?v=1"></script>
+<script src="src/portal-santri.js?v=6"></script>
 <script src="src/portal-murojaah.js?v=3"></script>
-<script src="src/portal-fitur.js?v=2"></script>
+<script src="src/portal-fitur.js?v=3"></script>
 <script src="src/portal-fitur2.js?v=1"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@
 //    "portal:atur"      { tutup:[["21:00","04:00"]], ... }                  (diatur admin di aplikasi utama)
 //  Rahasia: secret Cloudflare WALI_KUNCI (cadangan TG_TOKEN) — tanpa rahasia, hash PIN di kv tidak berguna.
 // ============================================================
-import { sb, json } from "../_wali.js";
+import { sb, json, cekAdmin } from "../_wali.js";
 import { fiturGet, fiturPost } from "../_portal-fitur.js";
 
 const RUANG = { A: "Paket A", Pa: "Paket B & C Putra", Pi: "Paket B & C Putri" };
@@ -37,7 +37,11 @@ const kvGabung = (r, kunci, isi) => sb("rpc/kv_gabung", { method: "POST", body: 
 async function daftarSantri(r) {
   const [kelas, siswa] = await Promise.all([sb("kelas?select=id,nama_kelas", {}, r), sb("siswa?select=id,nama,kelas_id,status_aktif,tanggal_lahir&order=nama", {}, r)]);
   const nk = Object.fromEntries((kelas || []).map((k) => [k.id, k.nama_kelas]));
-  return (siswa || []).filter((s) => s.status_aktif !== false && nk[s.kelas_id]).map((s) => ({ id: s.id, nama: s.nama, kelas_id: s.kelas_id, kelas: nk[s.kelas_id], lahir: s.tanggal_lahir || "" }));
+  const d = (siswa || []).filter((s) => s.status_aktif !== false && nk[s.kelas_id]).map((s) => ({ id: s.id, nama: s.nama, kelas_id: s.kelas_id, kelas: nk[s.kelas_id], lahir: s.tanggal_lahir || "" }));
+  // Akun Uji Coba (untuk admin melihat isi portal): santri maya di kelas pertama, tidak tampil di daftar nama, tidak menyimpan data
+  const k1 = d.map((s) => s.kelas).sort((a, b) => (parseInt(a.replace(/\D/g, "")) || 0) - (parseInt(b.replace(/\D/g, "")) || 0))[0];
+  if (k1) d.push({ id: "uji-" + r, nama: "Santri Uji Coba", kelas_id: (d.find((s) => s.kelas === k1) || {}).kelas_id, kelas: k1, lahir: "", uji: true });
+  return d;
 }
 
 // ── token sesi: base64url(json) . HMAC ──
@@ -55,6 +59,7 @@ async function bacaToken(env, tok) {
 async function sesi(env, request) {
   const o = await bacaToken(env, (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""));
   if (!o) return null;
+  if (String(o.s).startsWith("uji-")) return { r: o.r, id: o.s, akun: {}, uji: true };
   const akun = await kv(o.r, "portal:akun"), a = akun[o.s];
   if (!a || !a.h || (a.v || 0) !== (o.v || 0)) return null;
   return { r: o.r, id: o.s, akun: a };
@@ -155,7 +160,7 @@ export async function onRequestGet(ctx) {
       const r = u.searchParams.get("r"); if (!RUANG[r]) return json({ ok: false, galat: "Jenjang tidak dikenal" }, 400);
       const [s, akun] = await Promise.all([daftarSantri(r), kv(r, "portal:akun")]);
       const kt = await kontak(r, "");
-      return json({ ok: true, ruang: RUANG[r], kontak: kt.lapor, santri: s.map((x) => ({ id: x.id, nama: x.nama, kelas: x.kelas, pin: !!(akun[x.id] && akun[x.id].h) })) });
+      return json({ ok: true, ruang: RUANG[r], kontak: kt.lapor, santri: s.filter((x) => !x.uji).map((x) => ({ id: x.id, nama: x.nama, kelas: x.kelas, pin: !!(akun[x.id] && akun[x.id].h) })) });
     }
     if (b === "berita") return json({ ok: true, berita: await berita(ctx) });
     if (b === "tantangan") return json({ ok: true, tantangan: await buatTantangan(env) });
@@ -169,7 +174,7 @@ export async function onRequestGet(ctx) {
       const selesai = Object.keys(hariIniKv).filter((k) => k.startsWith(ses.id + "|")).map((k) => +k.split("|")[1]);
       return json({ ok: true, ruang: ses.r, hariIni: hariIni(), santri: { id: s.id, nama: s.nama, kelas: s.kelas, jk: ses.akun.jk || "" }, av: ses.akun.av || null, sidik: (ses.akun.sj || []).map((x) => x.id),
         rekap: { p: rk.p || 0, m: rk.m || 0, s: rk.th === hariIni() || rk.th === tglMundur(1) ? rk.s || 0 : 0, jz: rk.jz || {}, lj: rk.lj || [], kk: rk.kk || 0, b: rk.b || 0, n: rk.n || 0, sp: rk.sp || 0, sm: rk.sm || 0, peringkat: rk.p ? urut.indexOf(ses.id) + 1 : 0, dari: urut.length },
-        harianSelesai: selesai, tutup: sedangTutup(atur), jamTutup: atur.tutup || [["21:00", "04:00"]], kontak: await kontak(ses.r, ses.akun.jk || "") });
+        harianSelesai: selesai, tutup: ses.uji ? false : sedangTutup(atur), uji: !!ses.uji, jamTutup: atur.tutup || [["21:00", "04:00"]], kontak: await kontak(ses.r, ses.akun.jk || "") });
     }
     if (b === "klasemen") {
       const lingkup = u.searchParams.get("l") === "pekan" ? "pekan" : "semua", juz = Math.min(30, Math.max(0, +u.searchParams.get("juz") || 0));
@@ -206,8 +211,10 @@ export async function onRequestGet(ctx) {
     // Mutaba'ah ibadah harian (diisi santri sendiri): kv "mutabaah:<YYYY-MM>" { <siswaId>: { <tgl 01-31>: bitmask } }
     if (b === "mutabaah") {
       const bln = /^\d{4}-\d{2}$/.test(u.searchParams.get("bulan") || "") ? u.searchParams.get("bulan") : hariIni().slice(0, 7);
-      const d = await kv(ses.r, "mutabaah:" + bln);
-      return json({ ok: true, bulan: bln, hariIni: hariIni(), isi: d[ses.id] || {} });
+      const [d, atur] = await Promise.all([kv(ses.r, "mutabaah:" + bln), kv(ses.r, "portal:atur")]);
+      // indikator bisa ditambah admin: portal:atur.amal = [{b:bit, n:nama, mati?}] — bit 0-11 bawaan, 12-13 HP, 14-29 tambahan
+      const amal = Array.isArray(atur.amal) && atur.amal.length ? atur.amal.filter((x) => !x.mati && x.b >= 0 && x.b < 30 && x.b !== 12 && x.b !== 13).map((x) => ({ b: x.b, n: String(x.n || "").slice(0, 40) })) : null;
+      return json({ ok: true, bulan: bln, hariIni: hariIni(), isi: d[ses.id] || {}, amal });
     }
     const f = await fiturGet(b, { ses, u, env, ctx, kv, daftarSantri, hariIni, json }); if (f) return f;
     return json({ ok: false, galat: "Bagian tidak dikenal" }, 400);
@@ -222,7 +229,7 @@ export async function onRequestPost(ctx) {
     if (q.aksi === "cek" || q.aksi === "masuk") {
       const r = q.r; if (!RUANG[r]) return json({ ok: false, galat: "Jenjang tidak dikenal" }, 400);
       const s = (await daftarSantri(r)).find((x) => x.id === q.siswa);
-      if (!s) return json({ ok: false, galat: "Nama tidak ditemukan" }, 400);
+      if (!s || s.uji) return json({ ok: false, galat: "Nama tidak ditemukan" }, 400);
       const akun = await kv(r, "portal:akun"), a = akun[s.id] || {};
       if (a.kunci && a.kunci > Date.now()) return json({ ok: false, galat: `Terlalu banyak salah. Coba lagi ${Math.ceil((a.kunci - Date.now()) / 60000)} menit lagi, atau lapor ke petugas untuk reset.` }, 429);
       const pakaiTgl = q.aksi === "cek" || !a.h || q.tgl; // masuk ulang di HP yang sama cukup PIN
@@ -266,9 +273,17 @@ export async function onRequestPost(ctx) {
       if (!sah) return json({ ok: false, galat: "Sidik jari tidak cocok" }, 401);
       return json({ ok: true, token: await buatToken(env, r, q.siswa, a.v || 0) });
     }
+    // ── Akun Uji Coba: hanya admin (Ryan Nugroho) dari aplikasi guru ──
+    if (q.aksi === "ujiToken") {
+      if (!RUANG[q.r]) return json({ ok: false, galat: "Jenjang tidak dikenal" }, 400);
+      if (!(await cekAdmin(request))) return json({ ok: false, galat: "Khusus admin" }, 403);
+      const s = (await daftarSantri(q.r)).find((x) => x.uji);
+      return json({ ok: true, token: await buatToken(env, q.r, "uji-" + q.r, 0), santri: { id: s.id, nama: s.nama, kelas: s.kelas } });
+    }
     // ── selanjutnya wajib sesi ──
     const ses = await sesi(env, request);
     if (!ses) return json({ ok: false, galat: "Sesi habis, silakan masuk lagi", keluar: true }, 401);
+    const kvG = ses.uji ? async () => null : kvGabung; // akun uji coba tidak menyimpan apa pun
     const a = ses.akun;
     if (q.aksi === "sidikDaftar") {
       const { tantangan, rp } = bacaClientData(q.clientData, "webauthn.create");
@@ -276,38 +291,39 @@ export async function onRequestPost(ctx) {
       const credId = String(q.credId || "").slice(0, 400), spki = String(q.spki || "").slice(0, 1200), alg = Number(q.alg);
       if (!credId || !spki || ![-7, -257].includes(alg)) return json({ ok: false, galat: "Data sidik jari tidak lengkap" }, 400);
       const sj = (a.sj || []).filter((x) => x.id !== credId).slice(-3).concat([{ id: credId, spki, alg, rp, t: Date.now() }]);
-      await kvGabung(ses.r, "portal:akun", { [ses.id]: { ...a, sj } });
+      await kvG(ses.r, "portal:akun", { [ses.id]: { ...a, sj } });
       return json({ ok: true });
     }
-    if (q.aksi === "sidikHapus") { await kvGabung(ses.r, "portal:akun", { [ses.id]: { ...a, sj: (a.sj || []).filter((x) => x.id !== q.credId) } }); return json({ ok: true }); }
+    if (q.aksi === "sidikHapus") { await kvG(ses.r, "portal:akun", { [ses.id]: { ...a, sj: (a.sj || []).filter((x) => x.id !== q.credId) } }); return json({ ok: true }); }
     if (q.aksi === "gantiPin") {
       if ((await hashPin(env, ses.id, String(q.lama || ""))) !== a.h) return json({ ok: false, galat: "PIN lama salah" }, 403);
       if (!/^\d{4,8}$/.test(String(q.baru || ""))) return json({ ok: false, galat: "PIN baru harus 4 sampai 8 angka" }, 400);
       const v = (a.v || 0) + 1; // semua HP lain otomatis keluar
-      await kvGabung(ses.r, "portal:akun", { [ses.id]: { ...a, h: await hashPin(env, ses.id, String(q.baru)), v } });
+      await kvG(ses.r, "portal:akun", { [ses.id]: { ...a, h: await hashPin(env, ses.id, String(q.baru)), v } });
       return json({ ok: true, token: await buatToken(env, ses.r, ses.id, v) });
     }
     if (q.aksi === "jk") { // Paket A: santri memilih sendiri (untuk Konsultasi BK)
       const jk = q.jk === "P" ? "P" : q.jk === "L" ? "L" : "";
-      await kvGabung(ses.r, "portal:akun", { [ses.id]: { ...a, jk } });
+      await kvG(ses.r, "portal:akun", { [ses.id]: { ...a, jk } });
       return json({ ok: true, kontak: await kontak(ses.r, jk) });
     }
     if (q.aksi === "avatar") {
-      const av = q.av && typeof q.av === "object" ? { h: +q.av.h % 12 | 0, w: +q.av.w % 12 | 0, k: +q.av.k % 8 | 0 } : null;
-      await kvGabung(ses.r, "portal:akun", { [ses.id]: { ...a, av } });
+      const N = { j: 16, w: 16, e: 8, m: 6, p: 5, k: 13, b: 12 };
+      const av = q.av && typeof q.av === "object" ? Object.fromEntries([["v", 2], ...Object.entries(N).map(([k, n]) => [k, Math.abs(Math.round(+q.av[k] || 0)) % n])]) : null;
+      await kvG(ses.r, "portal:akun", { [ses.id]: { ...a, av } });
       return json({ ok: true });
     }
     if (q.aksi === "mutabaah") {
       // hanya hari ini dan 2 hari sebelumnya yang boleh diisi/diubah
       const tgl = String(q.tgl || ""), m = Math.round(+q.m);
-      if (![hariIni(), tglMundur(1), tglMundur(2)].includes(tgl) || !(m >= 0 && m < 16384)) return json({ ok: false, galat: "Tanggal atau isian tidak sah" }, 400);
+      if (![hariIni(), tglMundur(1), tglMundur(2)].includes(tgl) || !(m >= 0 && m < 1073741824)) return json({ ok: false, galat: "Tanggal atau isian tidak sah" }, 400);
       const kunciM = "mutabaah:" + tgl.slice(0, 7), lama = (await kv(ses.r, kunciM))[ses.id] || {};
-      await kvGabung(ses.r, kunciM, { [ses.id]: { ...lama, [tgl.slice(8, 10)]: m } });
+      await kvG(ses.r, kunciM, { [ses.id]: { ...lama, [tgl.slice(8, 10)]: m } });
       return json({ ok: true });
     }
     if (q.aksi === "murojaah") {
       const atur = await kv(ses.r, "portal:atur");
-      if (sedangTutup(atur)) return json({ ok: false, galat: "Portal sedang tutup (jam istirahat / belajar). Hasil tidak disimpan." }, 403);
+      if (!ses.uji && sedangTutup(atur)) return json({ ok: false, galat: "Portal sedang tutup (jam istirahat / belajar). Hasil tidak disimpan." }, 403);
       const juz = Math.round(+q.juz), n = Math.round(+q.n), bnr = Math.round(+q.b), d = Math.round(+q.d), mode = String(q.mode || "").slice(0, 20);
       // gugur = keluar aplikasi 2 kali saat murojaah → tidak dapat poin, tantangan harian juz itu dianggap terpakai
       const gugur = !!q.gugur, keluar = Math.max(0, Math.min(5, Math.round(+q.k || 0)));
@@ -327,11 +343,11 @@ export async function onRequestPost(ctx) {
       // juz tuntas (Perjalanan 30 Juz): nilai ≥ 70% dari 10 soal, tanpa gugur
       const lj = [...(rk.lj || [])]; const tuntasBaru = !gugur && n >= 10 && bnr / n >= 0.7 && !lj.includes(juz); if (tuntasBaru) lj.push(juz);
       const baru = { ...rk, p: (rk.p || 0) + p, m: (rk.m || 0) + 1, b: (rk.b || 0) + bnr, n: (rk.n || 0) + n, s, th, jz, lj, kk: (rk.kk || 0) + keluar, sp: (rk.sp || 0) + (!gugur && bnr === n ? 1 : 0), sm: Math.max(rk.sm || 0, s), t: Date.now() };
-      await kvGabung(ses.r, "muroj:rekap", { [ses.id]: baru });
-      if (harian && !sudah) await kvGabung(ses.r, kunciH, { [kh]: { p, b: bnr, n, d, mode, k: keluar, g: gugur ? 1 : 0, t: Date.now() } });
+      await kvG(ses.r, "muroj:rekap", { [ses.id]: baru });
+      if (harian && !sudah) await kvG(ses.r, kunciH, { [kh]: { p, b: bnr, n, d, mode, k: keluar, g: gugur ? 1 : 0, t: Date.now() } });
       return json({ ok: true, poin: p, harianBaru: harian && !sudah, total: baru.p, streak: s, lj, tuntasBaru, gugur });
     }
-    const f = await fiturPost(q, { ses, kv, kvGabung, daftarSantri, json }); if (f) return f;
+    const f = await fiturPost(q, { ses, kv, kvGabung: kvG, daftarSantri, json }); if (f) return f;
     return json({ ok: false, galat: "Aksi tidak dikenal" }, 400);
   } catch (e) { return json({ ok: false, galat: String(e.message || e) }, 500); }
 }

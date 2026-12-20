@@ -237,14 +237,14 @@ async function mulai() {
 }
 function gambar() {
   $("nav").innerHTML = TAB.map(([k, i, l]) => `<button class="${W.tab === k ? "on" : ""}" onclick="keTab('${k}')">${ik(i, 22, W.tab === k ? 2.3 : 1.9)}${l}</button>`).join("");
-  const f = { beranda, kalender, ujian, hadir, survei }[W.tab] || beranda;
+  const f = { beranda, kalender, ujian, hadir, survei, nilai }[W.tab] || beranda;
   const [atas, isi] = f();
   $("atas").innerHTML = atas; $("isi").innerHTML = isi;
   const bln = W.tab === "hadir" ? W.bulan || bulanIni() : bulanIni();
   if ((W.tab === "hadir" || W.tab === "beranda") && W.anak && !(bln in W.hadir)) muatHadir(bln);
 }
 function keTab(k) { W.tab = k; gambar(); scrollTo(0, 0); }
-function keluar() { localStorage.removeItem("wali_w"); W.w = ""; W.anak = null; W.hadir = {}; tutupLembar(); gambar(); }
+function keluar() { localStorage.removeItem("wali_w"); W.w = ""; W.anak = null; W.hadir = {}; W.nilai = undefined; tutupLembar(); gambar(); }
 const bulanIni = () => W.umum.hariIni.slice(0, 7);
 const noAdmin = () => W.umum && W.umum.waAdmin;
 const waUrl = (teks) => `https://wa.me/${noAdmin()}?text=${encodeURIComponent(teks)}`;
@@ -283,7 +283,7 @@ function beranda() {
       <div class="bar-hadir"><span style="width:${n.persen || 0}%"></span></div>
       <div class="mini3"><div><span class="ik s-hadir">${ik("centang", 16, 2.6)}</span><span><b>${siap ? n.hadir : "-"}</b>Hadir</span></div><div><span class="ik s-izin">${ik("jam", 16)}</span><span><b>${siap ? n.izin + n.sakit : "-"}</b>Izin/Sakit</span></div><div><span class="ik s-alpha">${ik("silang", 16, 2.6)}</span><span><b>${siap ? n.alpha : "-"}</b>Alpha</span></div></div></div>`;
   } else {
-    h += `<div class="kartu anim"><div class="kunci-kartu"><div class="gbr" style="color:#b45309">${ik("kunci", 30)}</div><div><b>Assalamu'alaikum, Bapak/Ibu</b><p>Masuk untuk melihat kehadiran ananda dan mengisi survei.</p></div></div>
+    h += `<div class="kartu anim"><div class="kunci-kartu"><div class="gbr" style="color:#b45309">${ik("kunci", 30)}</div><div><b>Assalamu'alaikum, Bapak/Ibu</b><p>Masuk untuk melihat kehadiran, nilai rapor ananda, dan mengisi survei.</p></div></div>
       <button class="tombol" onclick="bukaMasuk()">${ik("kunci", 18)} Masuk sebagai Wali Santri</button></div>`;
   }
   h += `<div class="ubin3 anim">
@@ -293,6 +293,7 @@ function beranda() {
   const nb = pengBaru();
   h += `<div class="kartu anim"><div class="judul-bag" style="margin-top:0"><h2>Layanan Wali</h2></div><div class="grid4">
     <button class="lay" onclick="lihatPengumuman()"><span class="ik" style="background:linear-gradient(135deg,#34d399,#059669)">${ik("toa", 24)}</span>Pengumuman${nb ? `<em>Baru</em>` : ""}</button>
+    <button class="lay" onclick="keTab('nilai')"><span class="ik" style="background:linear-gradient(135deg,#fbbf24,#d97706)">${ik("ujian", 24)}</span>Nilai Rapor</button>
     <button class="lay" onclick="keTab('survei')"><span class="ik" style="background:linear-gradient(135deg,#f472b6,#db2777)">${ik("survei", 24)}</span>Survei</button>
     ${noAdmin() ? `<a class="lay" target="_blank" rel="noopener" href="${waUrl(`Assalamu'alaikum, saya wali ${sapaAnak()}. `)}"><span class="ik" style="background:linear-gradient(135deg,#4ade80,#16a34a)">${ik("chat", 24)}</span>Chat Admin</a>` : ""}
     <button class="lay" onclick="bukaPanduan()"><span class="ik" style="background:linear-gradient(135deg,#60a5fa,#4f46e5)">${ik("panduan", 24)}</span>Panduan</button></div></div>`;
@@ -374,6 +375,23 @@ function hadir() {
   for (let i = 1; i <= akhir; i++) { const t = `${bln}-${String(i).padStart(2, "0")}`, k = per[t]; h += `<div class="d ${k ? "s-" + k : ""} ${t === W.umum.hariIni ? "ini" : ""}">${i}${k ? `<i>${{ hadir: "H", izin: "I", sakit: "S", alpha: "A" }[k]}</i>` : ""}</div>`; }
   h += `</div><p class="keterangan">H = Hadir · I = Izin · S = Sakit · A = Alpha (tanpa keterangan). Tanggal tanpa warna berarti libur atau belum ada data.</p></div>`;
   if (n.alpha) h += `<div class="kartu anim">${tombolWa(`Assalamu'alaikum, saya wali ${sapaAnak()}. Saya ingin menanyakan/mengonfirmasi kehadiran ananda bulan ${BLN[m - 1]} ${y}.`, "Konfirmasi Kehadiran ke Admin").replace('class="tombol2"', 'class="tombol2" style="margin:0"')}</div>`;
+  return [atas, h];
+}
+// ── NILAI RAPOR (yang sudah diterbitkan sekolah di Portal Santri; sama dengan yang dilihat ananda) ──
+function nilai() {
+  const atas = kepala("Nilai Rapor Ananda", W.anak ? `${e(W.anak.nama)} · ${e(W.anak.kelas)}` : "Khusus wali santri", "oranye");
+  if (!W.anak) return [atas, perluMasuk("Nilai rapor ananda")];
+  const d = W.nilai;
+  if (d === undefined) { W.nilai = null; ambil("bagian=nilai&w=" + encodeURIComponent(W.w)).then((r) => { W.nilai = r.ok ? r : { galat: r.galat || "Gagal memuat" }; if (W.tab === "nilai") gambar(); }); }
+  if (!d) return [atas, `<div class="kartu anim"><div class="muat"></div><div class="muat"></div><div class="muat" style="width:60%"></div></div>`];
+  if (d.galat) return [atas, `<div class="kartu anim"><div class="galat">${e(d.galat)}</div></div>`];
+  if (!d.sem || !d.mapel || !d.mapel.length) return [atas, `<div class="kartu anim">${kosongHtml("ujian", "Nilai semester ini belum diterbitkan sekolah. Nilai akan tampil di sini setelah rapor selesai diolah.")}</div>`];
+  const [ta, sm] = String(d.sem).split("|"), rata = d.mapel.reduce((a, x) => a + (+x[1] || 0), 0) / d.mapel.length;
+  const warna = (v) => (v >= 85 ? "#047857" : v >= 75 ? "#1d4ed8" : "#b45309");
+  let h = `<div class="kartu anim"><div class="persen" style="margin:0 0 12px"><div><div class="lbl">Rata-rata Semester ${e(sm || "")} ${e(ta || "")}</div><div class="angka">${rata.toLocaleString("id-ID", { maximumFractionDigits: 1 })}</div></div><div class="lbl" style="text-align:right">${d.mapel.length} mata pelajaran</div></div>`;
+  h += d.mapel.map(([m, v]) => `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #eef2f7"><span style="flex:1;font-weight:600">${e(m)}</span><b style="font-size:17px;color:${warna(+v)};font-variant-numeric:tabular-nums">${e((+v).toLocaleString("id-ID"))}</b></div>`).join("");
+  h += `<p class="keterangan">Nilai akhir rapor yang sudah diterbitkan sekolah${d.t ? " (" + tglPanjang(new Date(+d.t + 8 * 3600e3).toISOString().slice(0, 10)) + ")" : ""}. Untuk pertanyaan nilai, silakan hubungi wali kelas atau admin.</p></div>`;
+  h += `<div class="kartu anim">${tombolWa(`Assalamu'alaikum, saya wali ${sapaAnak()}. Saya ingin bertanya tentang nilai rapor ananda semester ${sm || ""} ${ta || ""}.`, "Tanya Nilai ke Admin").replace('class="tombol2"', 'class="tombol2" style="margin:0"')}</div>`;
   return [atas, h];
 }
 function geserBulan(n) { const [y, m] = (W.bulan || bulanIni()).split("-").map(Number); const d = new Date(y, m - 1 + n, 1); W.bulan = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; gambar(); }

@@ -31,27 +31,8 @@ const D = {
 const svgP = (d, n = 22, w = 2.2) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const icP = (d, k = 1, n = 54, r = 18, s = 24) => `<span class="ic ic${k}" style="width:${n}px;height:${n}px;border-radius:${r}px">${svgP(d, s)}</span>`;
 
-// ── avatar 3D unik: hewan × warna × aksesoris (bawaan dari id santri) ──
-const AV_WARNA = [["#ffd6b5", "#f08a4b"], ["#c4a3ff", "#7c3aed"], ["#ffb0d8", "#e5338f"], ["#6fdcff", "#0b7cc2"], ["#7beaa4", "#15a046"], ["#ffe585", "#d99a06"], ["#b3c4ff", "#5b6cf0"], ["#fda4af", "#e11d48"], ["#99f6e4", "#0d9488"], ["#d9f99d", "#65a30d"], ["#fdba74", "#c2410c"], ["#e9d5ff", "#9333ea"]];
-const AV_HEWAN = ["Kucing", "Kelinci", "Beruang", "Panda", "Rubah", "Burung Hantu"];
-const AV_AKS = ["Tanpa Aksesoris", "Peci", "Kacamata", "Mahkota", "Syal", "Bintang", "Bunga", "Headphone"];
+// ── hash (dipakai avatar: src/portal-avatar.js) ──
 function hashP(s) { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
-function avatarBawaan(id) { const h = hashP(id); return { h: h % 6, w: (h >>> 4) % 12, k: (h >>> 9) % 8 }; }
-function avatarSVG(av, id, n = 64) {
-  const a = av && typeof av === "object" ? av : avatarBawaan(id), [w1, w2] = AV_WARNA[a.w % 12], hw = a.h % 6, k = a.k % 8, g = "g" + hashP(id + JSON.stringify(a)).toString(36);
-  const telinga = [`<path d="M14 24 10 6l14 10M50 24l4-18-14 10" fill="url(#${g})"/>`, `<ellipse cx="22" cy="12" rx="6" ry="15" fill="url(#${g})"/><ellipse cx="42" cy="12" rx="6" ry="15" fill="url(#${g})"/><ellipse cx="22" cy="13" rx="3" ry="10" fill="#fff" opacity=".55"/><ellipse cx="42" cy="13" rx="3" ry="10" fill="#fff" opacity=".55"/>`,
-    `<circle cx="15" cy="18" r="8" fill="url(#${g})"/><circle cx="49" cy="18" r="8" fill="url(#${g})"/>`, `<circle cx="15" cy="18" r="8" fill="#2a2140"/><circle cx="49" cy="18" r="8" fill="#2a2140"/>`,
-    `<path d="M12 28 8 6l16 12M52 28l4-22-16 12" fill="url(#${g})"/><path d="M13 22 11 11l7 6M51 22l2-11-7 6" fill="#fff" opacity=".6"/>`, `<path d="M16 20 12 8l10 8M48 20l4-12-10 8" fill="url(#${g})"/>`][hw];
-  const muka = hw === 3 ? `<ellipse cx="23" cy="34" rx="7" ry="8" fill="#2a2140" transform="rotate(-15 23 34)"/><ellipse cx="41" cy="34" rx="7" ry="8" fill="#2a2140" transform="rotate(15 41 34)"/>` : hw === 5 ? `<circle cx="23" cy="33" r="9" fill="#fff"/><circle cx="41" cy="33" r="9" fill="#fff"/>` : "";
-  const mata = `<circle cx="23" cy="34" r="3.2" fill="${hw === 3 ? "#fff" : "#2a2140"}"/><circle cx="41" cy="34" r="3.2" fill="${hw === 3 ? "#fff" : "#2a2140"}"/><circle cx="24.2" cy="32.8" r="1.1" fill="#fff"/><circle cx="42.2" cy="32.8" r="1.1" fill="#fff"/>`;
-  const mulut = hw === 5 ? `<path d="M29 40l3 4 3-4z" fill="#f59e0b"/>` : `<ellipse cx="32" cy="41" rx="2.6" ry="1.8" fill="#2a2140"/><path d="M28 44q4 3 8 0" stroke="#2a2140" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
-  const pipi = `<circle cx="17" cy="42" r="3.2" fill="#ff8fb1" opacity=".7"/><circle cx="47" cy="42" r="3.2" fill="#ff8fb1" opacity=".7"/>`;
-  const aks = ["", `<path d="M18 19q14-9 28 0v-6q-14-6-28 0z" fill="#1f2937"/><path d="M20 15q12-5 24 0" stroke="#fbbf24" stroke-width="1.6" fill="none"/>`, `<circle cx="23" cy="34" r="7" fill="none" stroke="#1f2937" stroke-width="2.4"/><circle cx="41" cy="34" r="7" fill="none" stroke="#1f2937" stroke-width="2.4"/><path d="M30 34h4" stroke="#1f2937" stroke-width="2.4"/>`,
-    `<path d="M20 16l4-10 4 7 4-9 4 9 4-7 4 10z" fill="#fbbf24" stroke="#d97706" stroke-width="1.2"/>`, `<path d="M14 52q18 8 36 0l-2 8q-16 6-32 0z" fill="#ef4444"/><path d="M40 55l4 8 4-2-3-7" fill="#dc2626"/>`,
-    `<path d="M50 10l2 5 5 .5-4 3.5 1 5-4-2.5-4 2.5 1-5-4-3.5 5-.5z" fill="#fde047" stroke="#eab308"/>`, `<circle cx="46" cy="14" r="3" fill="#fde047"/><circle cx="46" cy="9" r="3.4" fill="#f9a8d4"/><circle cx="50.5" cy="12.5" r="3.4" fill="#f9a8d4"/><circle cx="49" cy="17.5" r="3.4" fill="#f9a8d4"/><circle cx="43" cy="17.5" r="3.4" fill="#f9a8d4"/><circle cx="41.5" cy="12.5" r="3.4" fill="#f9a8d4"/>`,
-    `<path d="M12 34a20 20 0 0 1 40 0" stroke="#1f2937" stroke-width="3.5" fill="none"/><rect x="7" y="30" width="8" height="12" rx="4" fill="#ef4444"/><rect x="49" y="30" width="8" height="12" rx="4" fill="#ef4444"/>`][k];
-  return `<svg width="${n}" height="${n}" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="${g}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="${w1}"/><stop offset="1" stop-color="${w2}"/></radialGradient><linearGradient id="${g}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${w1}"/><stop offset="1" stop-color="${w2}"/></linearGradient></defs><rect width="64" height="64" fill="url(#${g}b)"/>${telinga}<circle cx="32" cy="36" r="19" fill="url(#${g})"/><ellipse cx="26" cy="25" rx="7" ry="4" fill="#fff" opacity=".5"/>${muka}${mata}${pipi}${mulut}${aks}</svg>`;
-}
 
 // ── alat tampilan ──
 let _toastT;
@@ -109,14 +90,15 @@ async function mulaiPortal() {
   layarKelas();
 }
 function layarPilihJenjang() {
-  pasangTema("Pa");
-  $p("app").innerHTML = `<div class="layar-masuk">${kepalaFoto(`<div style="position:relative;padding:22px 18px;color:#fff">${lencanaSekolah()}<h1 style="margin:26px 0 4px;font-size:30px">Portal Santri</h1><p style="margin:0;opacity:.92">Pilih jenjangmu</p></div>`)}
-    <div class="kotak-masuk kaca urut">${Object.entries(RUANG_P).map(([k, v], i) => `<button class="baris-nama kaca pegas" style="margin-bottom:8px" onclick="location.search='?r=${k}'">${icP(D.topi, i + 1, 46, 16, 22)}<span><b>${v.nama}</b></span></button>`).join("")}</div></div>`;
+  pasangTema("Pa"); const r = P.r; P.r = "";
+  kerangkaMasuk("Pilih jenjangmu", "SELAMAT DATANG", `<div class="urut">${Object.entries(RUANG_P).map(([k, v], i) => `<button class="baris-nama kaca pegas" style="margin-bottom:8px" onclick="location.search='?r=${k}'">${icP(D.topi, i + 1, 46, 16, 22)}<span><b>${v.nama}</b></span></button>`).join("")}</div>`); P.r = r;
 }
 function kerangkaMasuk(judul, sub, isi) {
   $p("nav").hidden = true;
-  $p("app").innerHTML = `<div class="layar-masuk">${kepalaFoto(`<div style="position:relative;padding:20px 18px;color:#fff">${lencanaSekolah()}<h1 style="margin:28px 0 4px;font-size:30px;letter-spacing:-.5px">Portal Santri</h1><p style="margin:0;opacity:.92;font-weight:600">Murojaah, klasemen & semua kebutuhan santri</p></div>`)}
-    <div class="kotak-masuk kaca halaman"><p style="margin:0;font-size:11px;font-weight:800;letter-spacing:1px;color:var(--c1b)">${sub}</p><h2 style="margin:4px 0 14px;font-size:21px;color:var(--tx)">${judul}</h2>${isi}</div></div>`;
+  // gaya gelap kaca, senada dengan layar Masuk Akun Guru; warna cahaya mengikuti tema jenjang
+  $p("app").innerHTML = `<div class="masuk-gelap">${P.r ? `<img class="latar-foto" src="${RUANG_P[P.r].foto}" alt="">` : ""}<div class="cahaya"></div><div class="panel-masuk">
+    <div class="kepala-masuk"><div class="logo-masuk"><img src="assets/logo-pkbm-256.png" alt="Logo PKBM Al Umm"></div><small>PKBM AL-UMM BARABAI${P.r ? " · " + RUANG_P[P.r].nama.toUpperCase() : ""}</small><b>Portal Santri</b><span>Murojaah, klasemen & semua kebutuhan santri</span></div>
+    <div class="halaman"><p class="sub-masuk">${sub}</p><h2>${judul}</h2>${isi}</div></div></div>`;
 }
 function layarAkun(akun) {
   kerangkaMasuk("Selamat datang kembali", "MASUK", `<div class="daftar-nama urut">${akun.map((a, i) => `<button class="baris-nama kaca pegas" onclick="pilihAkun(${i})"><span style="width:48px;height:48px;border-radius:16px;overflow:hidden;flex:0 0 48px">${avatarSVG(a.av, a.id, 48)}</span><span style="flex:1"><b>${escP(a.nama)}</b><small>${escP(a.kelas || "")}${a.cred ? " · Sidik Jari Aktif" : ""}</small></span>${svgP(a.cred ? D.jari : D.kunci, 22)}</button>`).join("")}</div>
@@ -130,11 +112,14 @@ function pilihAkun(i) {
   layarPin(true);
 }
 async function ambilDaftar() { if (!P.daftar) P.daftar = await api("santri", { r: P.r }); return P.daftar; }
+// warna khas tiap kelas (sama dengan warna kelas di aplikasi guru: 7 biru langit, 8 hijau, 9 kuning, 10 ungu, 11 merah, 12 abu)
+const WARNA_KELAS = { 1: ["#f9a8d4", "#db2777"], 2: ["#fdba74", "#ea580c"], 3: ["#fde047", "#ca8a04"], 4: ["#86efac", "#16a34a"], 5: ["#67e8f9", "#0891b2"], 6: ["#a5b4fc", "#4f46e5"], 7: ["#7dd3fc", "#0284c7"], 8: ["#86efac", "#15803d"], 9: ["#fcd34d", "#d97706"], 10: ["#d8b4fe", "#9333ea"], 11: ["#fca5a5", "#dc2626"], 12: ["#cbd5e1", "#334155"] };
+function ikonKelas(k, n = 46) { const a = parseInt(String(k).replace(/\D/g, "")) || 0, [w1, w2] = WARNA_KELAS[a] || ["#c4b5fd", "#7c3aed"]; return `<span class="ic" style="width:${n}px;height:${n}px;border-radius:${n / 3}px;background:linear-gradient(150deg,${w1},${w2});--sh:${w2};font-size:${n * 0.45}px;font-weight:800">${a || "?"}</span>`; }
 async function layarKelas() {
   kerangkaMasuk("Kamu kelas berapa?", "LANGKAH 1 DARI 3", `<div style="text-align:center;padding:20px;color:#5a5474">Memuat…</div>`);
   try {
     const d = await ambilDaftar(), kelas = [...new Set(d.santri.map((s) => s.kelas))].sort((a, b) => (parseInt(a.replace(/\D/g, "")) || 0) - (parseInt(b.replace(/\D/g, "")) || 0));
-    kerangkaMasuk("Kamu kelas berapa?", "LANGKAH 1 DARI 3", `<div class="grid2 urut">${kelas.map((k, i) => `<button class="bento kaca pegas" onclick="layarNama('${escP(k)}')">${icP(D.topi, (i % 4) + 1, 42, 14, 20)}<b>${escP(k)}</b><small>${d.santri.filter((s) => s.kelas === k).length} santri</small></button>`).join("")}</div>${semuaAkun().filter((a) => a.r === P.r).length ? `<button class="tombol garis lebar" style="margin-top:12px" onclick="mulaiPortal()">Kembali</button>` : ""}`);
+    kerangkaMasuk("Kamu kelas berapa?", "LANGKAH 1 DARI 3", `<div class="grid2 urut">${kelas.map((k, i) => `<button class="bento kaca pegas" onclick="layarNama('${escP(k)}')" style="border-bottom:4px solid ${(WARNA_KELAS[parseInt(k.replace(/\D/g, "")) || 0] || ["", "#7c3aed"])[1]}">${ikonKelas(k)}<b>${escP(k)}</b><small>${d.santri.filter((s) => s.kelas === k).length} santri</small></button>`).join("")}</div>${semuaAkun().filter((a) => a.r === P.r).length ? `<button class="tombol garis lebar" style="margin-top:12px" onclick="mulaiPortal()">Kembali</button>` : ""}`);
   } catch (e) { kerangkaMasuk("Gagal memuat", "MASUK", `<p>${escP(e.message)}</p><button class="tombol lebar" onclick="layarKelas()">Coba Lagi</button>`); }
 }
 function layarNama(kelas) {
@@ -222,6 +207,7 @@ async function masukBeranda() {
   try { P.data = await api("beranda"); }
   catch (e) { if (e.keluar) { toastP(e.message); return mulaiPortal(); } toastP(e.message); return; }
   P.akun.av = P.data.av; P.akun.kelas = P.data.santri.kelas; simpanAkun(P.akun);
+  document.body.classList.toggle("mode-uji", !!P.data.uji); // pita "Mode Uji Coba" (portal.html)
   if (P.data.tutup) return layarTutup();
   gambarUtama("beranda");
   if (!P.berita) api("berita").then((d) => { P.berita = d.berita; if (P.tab === "beranda") isiBerita(); }).catch(() => {});
@@ -380,18 +366,6 @@ function bukaProfil() {
     ${baris(D.ganti, 2, "Ganti Akun", "Kakak/adik di HP yang sama", "gantiAkun()")}
     ${baris(D.keluar, 3, "Keluar", "Hapus akun ini dari HP", "keluarAkun()")}</div>`);
 }
-function bukaAvatar() {
-  P._av = { ...(P.data.av || avatarBawaan(P.akun.id)) };
-  const gambar = () => {
-    const a = P._av;
-    $p("lembar").querySelector(".urut").innerHTML = `<div style="display:flex;justify-content:center;margin-bottom:12px"><span class="letup" style="width:120px;height:120px;border-radius:38px;overflow:hidden;box-shadow:0 18px 30px -12px rgba(0,0,0,.4)">${avatarSVG(a, P.akun.id, 120)}</span></div>
-      <label class="lbl">Hewan</label><div style="display:flex;gap:8px;overflow:auto;padding:4px 2px 10px">${AV_HEWAN.map((n, i) => `<button class="pegas" aria-label="${n}" onclick="P._av.h=${i};P._gAv()" style="border:0;padding:0;border-radius:18px;overflow:hidden;flex:0 0 56px;height:56px;${i === a.h ? "box-shadow:0 0 0 3px var(--c1b)" : ""}">${avatarSVG({ ...a, h: i, k: 0 }, P.akun.id, 56)}</button>`).join("")}</div>
-      <label class="lbl">Warna</label><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${AV_WARNA.map(([w1, w2], i) => `<button class="pegas" aria-label="Warna ${i + 1}" onclick="P._av.w=${i};P._gAv()" style="width:38px;height:38px;border-radius:13px;border:0;background:linear-gradient(150deg,${w1},${w2});${i === a.w ? "box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c1b)" : "box-shadow:inset 0 2px 1px rgba(255,255,255,.5)"}"></button>`).join("")}</div>
-      <label class="lbl">Aksesoris</label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">${AV_AKS.map((n, i) => `<button class="pegas" onclick="P._av.k=${i};P._gAv()" style="border:0;border-radius:99px;padding:8px 12px;font-size:12px;font-weight:800;${i === a.k ? "color:#fff;background:linear-gradient(150deg,var(--c1a),var(--c1b))" : "background:#fff;color:var(--tx)"}">${n}</button>`).join("")}</div>
-      <button class="tombol lebar" onclick="simpanAvatar()">Simpan Avatar</button>`;
-  };
-  P._gAv = gambar; lembar("Avatar Saya", ""); gambar();
-}
 async function simpanAvatar() { try { await kirim("avatar", { av: P._av }); P.data.av = { ...P._av }; P.akun.av = P.data.av; simpanAkun(P.akun); tutupLembar(); konfeti(50); gambarUtama(P.tab); } catch (e) { toastP(e.message); } }
 function bukaGantiPin() {
   lembar("Ganti PIN", `<label class="lbl" for="gp-l">PIN Lama</label><input class="isian" id="gp-l" type="password" inputmode="numeric" maxlength="8" style="margin-bottom:10px"><label class="lbl" for="gp-b">PIN Baru (4–8 angka)</label><input class="isian" id="gp-b" type="password" inputmode="numeric" maxlength="8" style="margin-bottom:10px"><label class="lbl" for="gp-u">Ulangi PIN Baru</label><input class="isian" id="gp-u" type="password" inputmode="numeric" maxlength="8" style="margin-bottom:14px"><button class="tombol lebar" onclick="simpanPinBaru()">Simpan PIN</button>`);
@@ -408,6 +382,10 @@ async function pasangAplikasi() { if (!P.pasang) return; P.pasang.prompt(); awai
 
 // ── mulai ──
 (function () {
+  // Akun Uji Coba dari menu admin: /portal?r=Pa#uji=<token> (tidak menyimpan data apa pun)
+  const uji = (location.hash.match(/uji=([^&]+)/) || [])[1], ru = new URLSearchParams(location.search).get("r");
+  if (uji && RUANG_P[ru]) { history.replaceState(null, "", location.pathname + location.search); pasangTema(ru); P.akun = { r: ru, id: "uji-" + ru, nama: "Santri Uji Coba", kelas: "", tok: decodeURIComponent(uji) }; simpanAkun(P.akun); sessionStorage.setItem("ps:buka", "1"); }
+  if (P.akun && String(P.akun.id).startsWith("uji-") || semuaAkun().some((x) => String(x.id).startsWith("uji-") && x.r === ru)) document.body.classList.add("ada-uji");
   // HP yang sama dibuka lagi dalam sesi yang sama (belum ditutup) → langsung beranda tanpa sidik jari ulang
   const r = new URLSearchParams(location.search).get("r") || lsP.get("ps:r", null);
   const a = RUANG_P[r] && semuaAkun().find((x) => x.r === r && x.tok);
