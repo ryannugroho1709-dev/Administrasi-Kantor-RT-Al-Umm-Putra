@@ -10,7 +10,7 @@
 //    "portal:atur"      { tutup:[["21:00","04:00"]], ... }                  (diatur admin di aplikasi utama)
 //  Rahasia: secret Cloudflare WALI_KUNCI (cadangan TG_TOKEN) — tanpa rahasia, hash PIN di kv tidak berguna.
 // ============================================================
-import { sb, json, cekAdmin } from "../_wali.js";
+import { sb, json, cekAdmin, cekRangkuman, kodeWali } from "../_wali.js";
 import { fiturGet, fiturPost, cekTahfizh } from "../_portal-fitur.js";
 import { perbaruiPeta, catatZiyadah, petaSantri } from "../_muroj-peta.js";
 import { lombaUntukSantri, daftarSantri as champDaftar } from "../_champions.js";
@@ -294,9 +294,15 @@ export async function onRequestPost(ctx) {
     // ── Akun Uji Coba: hanya admin (Ryan Nugroho) dari aplikasi guru ──
     if (q.aksi === "ujiToken") {
       if (!RUANG[q.r]) return json({ ok: false, galat: "Jenjang tidak dikenal" }, 400);
-      if (!(await cekAdmin(request))) return json({ ok: false, galat: "Khusus admin" }, 403);
+      if (!(await cekRangkuman(request, q.r))) return json({ ok: false, galat: "Khusus admin dan ustadz yang diberi akses Rangkuman Santri" }, 403);
       const s = (await daftarSantri(q.r)).find((x) => x.uji);
       return json({ ok: true, token: await buatToken(env, q.r, "uji-" + q.r, 0), santri: { id: s.id, nama: s.nama, kelas: s.kelas } });
+    }
+    if (q.aksi === "ujiWali") { // Portal Wali uji coba (santri contoh, berlaku 3 jam): khusus admin & ustadz yang diberi akses rangkuman
+      if (!RUANG[q.r]) return json({ ok: false, galat: "Jenjang tidak dikenal" }, 400);
+      if (!(await cekRangkuman(request, q.r))) return json({ ok: false, galat: "Khusus admin dan ustadz yang diberi akses Rangkuman Santri" }, 403);
+      const exp = Date.now() + 3 * 3600e3;
+      return json({ ok: true, w: `u.${q.r}.${exp}.${await kodeWali(env, "waliuji:" + q.r + ":" + exp)}` });
     }
     // ── selanjutnya wajib sesi ──
     const ses = await sesi(env, request);

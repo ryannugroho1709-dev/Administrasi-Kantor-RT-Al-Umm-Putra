@@ -26,7 +26,9 @@ export async function tiketBaca(env, t) {
 const bersih = (s, n = 80) => String(s || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
 const kode6 = () => String(100000 + Math.floor(Math.random() * 900000));
 // tampilan umum lomba (tanpa kode sekolah lain)
-export const lombaUmum = (lid, l, n) => ({ lid, judul: l.judul, kat: l.kat, katTeks: KATEGORI[l.kat] || l.kat, sasaran: l.sasaran || [], sasaranTeks: sasaranTeks(l), luar: !!l.luar, regMulai: l.regMulai || "", regSelesai: l.regSelesai || "", mulai: l.mulai || "", tempat: l.tempat || "", aturan: l.aturan || "", juz: l.juz || null, babak: (l.babak || []).map((b) => ({ nama: b.nama, n: b.n, waktu: b.waktu, lolos: b.lolos, lv: b.lv || 0, taruhan: !!b.taruhan })), status: l.status || "draf", peserta: n, angkatan: l.angkatan || 0, gelombang: l.gelombang || 1, uji: !!l.uji });
+const modeBabak = (b) => (b && ["ganda", "nyawa"].includes(b.mode) ? b.mode : b && b.taruhan ? "ganda" : "biasa");
+export const NYAWA = 3;
+export const lombaUmum = (lid, l, n) => ({ lid, judul: l.judul, kat: l.kat, katTeks: KATEGORI[l.kat] || l.kat, sasaran: l.sasaran || [], sasaranTeks: sasaranTeks(l), luar: !!l.luar, regMulai: l.regMulai || "", regSelesai: l.regSelesai || "", mulai: l.mulai || "", tempat: l.tempat || "", aturan: l.aturan || "", juz: l.juz || null, juzPilih: l.juzPilih || null, babak: (l.babak || []).map((b) => ({ nama: b.nama, n: b.n, waktu: b.waktu, lolos: b.lolos, lv: b.lv || 0, mode: modeBabak(b) })), status: l.status || "draf", peserta: n, angkatan: l.angkatan || 0, gelombang: l.gelombang || 1, uji: !!l.uji });
 export const LEVEL = ["", "Mudah", "Sedang", "Sulit", "Sangat Sulit", "Expert", "Master"];
 const regBuka = (l, hari) => l.status === "buka" && (!l.regMulai || hari >= l.regMulai) && (!l.regSelesai || hari <= l.regSelesai);
 
@@ -34,21 +36,21 @@ const regBuka = (l, hari) => l.status === "buka" && (!l.regMulai || hari >= l.re
 export async function lombaUntukSantri(env, ses, santri, hari) {
   const semua = await kv("champ:lomba"), tk = ses.r + ":" + tingkatKelas(ses.r, santri.kelas), hasil = [];
   for (const [lid, l] of Object.entries(semua)) {
-    if (!l || l.hapus || l.uji || !(l.sasaran || []).includes(tk) || !["buka", "tutup", "berlangsung"].includes(l.status)) continue;
+    if (!l || l.hapus || (ses.uji ? !l.uji : l.uji || !(l.sasaran || []).includes(tk)) || !["buka", "tutup", "berlangsung"].includes(l.status)) continue; // akun uji coba hanya melihat lomba uji coba (dengan bot)
     const p = await kv("champ:peserta:" + lid), pid = Object.keys(p).find((k) => p[k] && p[k].sid === ses.id && p[k].r === ses.r);
-    if (!pid && !regBuka(l, hari)) continue;
-    hasil.push({ ...lombaUmum(lid, l, Object.values(p).filter(Boolean).length), terdaftar: !!pid, bisaDaftar: !pid && regBuka(l, hari), tiket: pid ? await tiketBuat(env, lid, pid) : null, kode: pid ? p[pid].kode : null });
+    if (!pid && !ses.uji && !regBuka(l, hari)) continue;
+    hasil.push({ ...lombaUmum(lid, l, Object.values(p).filter(Boolean).length), terdaftar: !!pid, bisaDaftar: !pid && (ses.uji || regBuka(l, hari)), tiket: pid ? await tiketBuat(env, lid, pid) : null, kode: pid ? p[pid].kode : null });
   }
   return hasil;
 }
 export async function daftarSantri(env, ses, santri, lid, hari) {
   const l = (await kv("champ:lomba"))[lid];
   if (!l || l.hapus) return { ok: false, galat: "Lomba tidak ditemukan" };
-  if (!(l.sasaran || []).includes(ses.r + ":" + tingkatKelas(ses.r, santri.kelas))) return { ok: false, galat: "Lomba ini bukan untuk jenjang/kelasmu" };
+  if (ses.uji && !l.uji) return { ok: false, galat: "Akun uji coba hanya bisa ikut lomba uji coba" };
+  if (!ses.uji && (l.uji || !(l.sasaran || []).includes(ses.r + ":" + tingkatKelas(ses.r, santri.kelas)))) return { ok: false, galat: "Lomba ini bukan untuk jenjang/kelasmu" };
   const p = await kv("champ:peserta:" + lid), ada = Object.keys(p).find((k) => p[k] && p[k].sid === ses.id && p[k].r === ses.r);
   if (ada) return { ok: true, tiket: await tiketBuat(env, lid, ada), kode: p[ada].kode, sudah: true };
-  if (!regBuka(l, hari)) return { ok: false, galat: "Pendaftaran sudah ditutup" };
-  if (ses.uji) return { ok: false, galat: "Akun uji coba tidak bisa mendaftar lomba" };
+  if (!ses.uji && !regBuka(l, hari)) return { ok: false, galat: "Pendaftaran sudah ditutup" };
   const pid = "s" + ses.r + ses.id.replace(/[^a-zA-Z0-9]/g, "").slice(-10), kode = kode6();
   await kvG("champ:peserta:" + lid, { [pid]: { nama: bersih(santri.nama), asal: "PKBM Al Umm Barabai", kelas: bersih(santri.kelas, 30), r: ses.r, sid: ses.id, kode, g: l.gelombang || 1, t: Date.now() } });
   return { ok: true, tiket: await tiketBuat(env, lid, pid), kode };
@@ -88,10 +90,10 @@ export async function jawab(env, q) {
   const ms = now - live.t0; if (ms < 0) return { ok: false, galat: "Soal belum dimulai" };
   if (ms > live.dur * 1000 + 1500) return { ok: false, galat: "Waktu habis" };
   const o = Math.round(+q.o); if (!(o >= 0 && o < 6)) return { ok: false, galat: "Pilihan tidak sah" };
-  const tr = live.taruhan ? ([50, 100, 200].includes(+q.tr) ? +q.tr : 100) : 0; // babak taruhan: 50/100/200
+  if (live.mode === "nyawa" && (live.nyawa || {})[t.pid] === 0) return { ok: false, galat: "Nyawamu di babak ini sudah habis. Tetap semangat menonton!" };
   const kunci = `champ:jwb:${t.lid}:${live.b}-${live.k}`, ada = await kv(kunci);
   if (ada[t.pid]) return { ok: true, sudah: true };
-  await kvG(kunci, { [t.pid]: { o, ms: Math.min(ms, live.dur * 1000), ...(tr ? { tr } : {}) } });
+  await kvG(kunci, { [t.pid]: { o, ms: Math.min(ms, live.dur * 1000) } });
   return { ok: true };
 }
 export async function hadir(env, q) {
@@ -125,28 +127,31 @@ export async function panggung(q) {
     const b = Math.round(+q.b); if (!bab[b]) return { ok: false, galat: "Babak tidak ada" };
     // nilai babak sebelumnya disimpan ke total, skor babak baru mulai dari nol
     const total = { ...(live.total || {}) }; Object.entries(live.skor || {}).forEach(([k, v]) => { total[k] = (total[k] || 0) + v; });
-    baru = { fase: "babak", b, k: -1, q: null, kunci: null, stat: null, akhir: null, skor: {}, wkt: {}, total };
+    const mode = modeBabak(bab[b]);
+    baru = { fase: "babak", b, k: -1, q: null, kunci: null, stat: null, akhir: null, skor: {}, wkt: {}, total, mode, nyawa: mode === "nyawa" ? Object.fromEntries((live.aktif || []).map((p) => [p, NYAWA])) : null };
   } else if (q.langkah === "soal") {
     if (!["babak", "jawaban", "klasemen"].includes(live.fase)) return { ok: false, galat: "Mulai babak dulu sebelum menampilkan soal" };
     const b = live.b, k = Math.round(+q.k), s = (await kv("champ:soal:" + lid))[b + "-" + k];
     if (!s) return { ok: false, galat: "Soal belum disiapkan. Tekan Siapkan Soal dulu." };
     const dur = Math.max(5, Math.min(120, +(bab[b] || {}).waktu || 20)) + Math.max(0, Math.min(20, +s.kilat || 0)); // soal Memori Kilat: waktu ditambah lama teks tampil
-    baru = { fase: "soal", k, q: { jenis: s.jenis, tanya: s.tanya, teks: s.teks || "", opsi: s.opsi, audio: s.audio || null, info: s.infoUmum || "", gambar: s.gambar || "", kilat: s.kilat || 0, lv: s.lv || (bab[b] || {}).lv || 0 }, kunci: null, stat: null, akhir: null, t0: Date.now() + 2500, dur, taruhan: !!(bab[b] || {}).taruhan };
+    baru = { fase: "soal", k, q: { jenis: s.jenis, tanya: s.tanya, teks: s.teks || "", opsi: s.opsi, audio: s.audio || null, info: s.infoUmum || "", gambar: s.gambar || "", kilat: s.kilat || 0, lv: s.lv || (bab[b] || {}).lv || 0 }, kunci: null, stat: null, akhir: null, t0: Date.now() + 2500, dur, mode: modeBabak(bab[b]) };
   } else if (q.langkah === "nilai") {
     if (live.fase !== "soal") return { ok: false, galat: "Tidak ada soal yang sedang berjalan" };
     const s = (await kv("champ:soal:" + lid))[live.b + "-" + live.k], j = await kv(`champ:jwb:${lid}:${live.b}-${live.k}`);
     if (l.uji) (live.aktif || []).filter((p) => p.startsWith("bot") && !j[p]).forEach((p) => { // UJI COBA: peserta bot menjawab acak (kemampuan berbeda tiap bot)
       const mampu = 0.35 + ((parseInt(p.slice(3), 10) || 1) % 6) * 0.1, benar = Math.random() < mampu;
-      j[p] = { o: benar ? s.benar : (s.benar + 1 + Math.floor(Math.random() * (s.opsi.length - 1))) % s.opsi.length, ms: Math.round(live.dur * 1000 * (0.2 + Math.random() * 0.75)), ...(live.taruhan ? { tr: [50, 100, 200][Math.floor(Math.random() * 3)] } : {}) };
+      j[p] = { o: benar ? s.benar : (s.benar + 1 + Math.floor(Math.random() * (s.opsi.length - 1))) % s.opsi.length, ms: Math.round(live.dur * 1000 * (0.2 + Math.random() * 0.75)) };
     });
+    const nyawa = live.mode === "nyawa" ? { ...(live.nyawa || {}) } : null;
     const skor = { ...(live.skor || {}) }, wkt = { ...(live.wkt || {}) }, akhir = {}, stat = s.opsi.map(() => 0), durMs = live.dur * 1000;
     Object.entries(j).forEach(([pid, x]) => {
       if (!(live.aktif || []).includes(pid)) return; stat[x.o] = (stat[x.o] || 0) + 1;
-      const tr = live.taruhan ? +x.tr || 0 : 0;
-      if (x.o === s.benar) { const p = 100 + Math.round(50 * Math.max(0, 1 - x.ms / durMs)) + tr; skor[pid] = (skor[pid] || 0) + p; wkt[pid] = (wkt[pid] || 0) + x.ms; akhir[pid] = p; }
-      else { const kurang = Math.min(tr, Math.max(0, ((live.total || {})[pid] || 0) + (skor[pid] || 0))); skor[pid] = (skor[pid] || 0) - kurang; akhir[pid] = -kurang; } // taruhan salah: nilai babak berkurang (tidak sampai minus)
+      if (live.mode === "nyawa" && nyawa && nyawa[pid] === 0) return;
+      if (x.o === s.benar) { const p = (100 + Math.round(50 * Math.max(0, 1 - x.ms / durMs))) * (live.mode === "ganda" ? 2 : 1); skor[pid] = (skor[pid] || 0) + p; wkt[pid] = (wkt[pid] || 0) + x.ms; akhir[pid] = p; }
+      else akhir[pid] = 0;
     });
-    baru = { fase: "jawaban", kunci: s.benar, stat, akhir, skor, wkt, ref: s.info || "" };
+    if (nyawa) (live.aktif || []).forEach((pid) => { if (nyawa[pid] > 0 && !(j[pid] && j[pid].o === s.benar)) nyawa[pid] -= 1; }); // Bertahan: salah / tidak menjawab = nyawa berkurang satu
+    baru = { fase: "jawaban", kunci: s.benar, stat, akhir, skor, wkt, ref: s.info || "", ...(nyawa ? { nyawa } : {}) };
   } else if (q.langkah === "klasemen") {
     baru = { fase: "klasemen" };
   } else if (q.langkah === "gugur") {
@@ -172,11 +177,15 @@ export async function simpanLomba(q) {
   if (bersih(x.judul).length < 3) return { ok: false, galat: "Isi judul lomba" };
   if (!KATEGORI[x.kat]) return { ok: false, galat: "Pilih kategori" };
   if (!sasaran.length) return { ok: false, galat: "Pilih minimal satu jenjang peserta" };
-  const babak = (Array.isArray(x.babak) ? x.babak : []).slice(0, 6).map((b) => ({ nama: bersih(b.nama, 40) || "Babak", n: Math.max(1, Math.min(30, Math.round(+b.n) || 10)), waktu: Math.max(5, Math.min(120, Math.round(+b.waktu) || 20)), lolos: Math.max(0, Math.min(400, Math.round(+b.lolos) || 0)), lv: Math.max(0, Math.min(6, Math.round(+b.lv) || 0)), taruhan: !!b.taruhan }));
+  const babak = (Array.isArray(x.babak) ? x.babak : []).slice(0, 6).map((b) => ({ nama: bersih(b.nama, 40) || "Babak", n: Math.max(1, Math.min(30, Math.round(+b.n) || 10)), waktu: Math.max(5, Math.min(120, Math.round(+b.waktu) || 20)), lolos: Math.max(0, Math.min(400, Math.round(+b.lolos) || 0)), lv: Math.max(0, Math.min(6, Math.round(+b.lv) || 0)), mode: ["ganda", "nyawa"].includes(b.mode) ? b.mode : "biasa" }));
   if (!babak.length) return { ok: false, galat: "Tambahkan minimal satu babak" };
-  const juz = Array.isArray(x.juz) ? [Math.max(1, Math.min(30, +x.juz[0] || 30)), Math.max(1, Math.min(30, +x.juz[1] || 30))].sort((a, b) => a - b) : [30, 30];
+  // juz yang diujikan: daftar bebas (mis. 1, 5, 30) + sebaran soal "rata" (bagi rata) atau "dominan" (persen tertentu dari juz unggulan)
+  const juzPilih = [...new Set((Array.isArray(x.juzPilih) ? x.juzPilih : []).map((j) => Math.round(+j)).filter((j) => j >= 1 && j <= 30))].sort((a, b) => a - b);
+  const juz = juzPilih.length ? [juzPilih[0], juzPilih[juzPilih.length - 1]] : Array.isArray(x.juz) ? [Math.max(1, Math.min(30, +x.juz[0] || 30)), Math.max(1, Math.min(30, +x.juz[1] || 30))].sort((a, b) => a - b) : [30, 30];
+  const juzDominan = juzPilih.length ? (Array.isArray(x.juzDominan) ? x.juzDominan : []).map((j) => Math.round(+j)).filter((j) => juzPilih.includes(j)) : [];
+  const sebaran = x.sebaran === "dominan" && juzDominan.length && juzDominan.length < juzPilih.length ? "dominan" : "rata", persenDominan = Math.max(50, Math.min(90, Math.round(+x.persenDominan / 10) * 10 || 70));
   const status = ["draf", "buka", "tutup", "berlangsung", "selesai"].includes(x.status) ? x.status : lama.status || "draf";
-  const isi = { ...lama, judul: bersih(x.judul, 80), kat: x.kat, sasaran, luar: !!x.luar, kodeLuar: lama.kodeLuar || Math.random().toString(36).slice(2, 8).toUpperCase(), regMulai: /^\d{4}-\d{2}-\d{2}$/.test(x.regMulai || "") ? x.regMulai : "", regSelesai: /^\d{4}-\d{2}-\d{2}$/.test(x.regSelesai || "") ? x.regSelesai : "", mulai: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(x.mulai || "") ? x.mulai : "", tempat: bersih(x.tempat, 80), aturan: String(x.aturan || "").slice(0, 3000), juz, babak, status, angkatan: Math.max(0, Math.min(99, Math.round(+x.angkatan) || 0)), gelombang: Math.max(1, Math.min(9, Math.round(+x.gelombang) || 1)), jenis: (Array.isArray(x.jenis) ? x.jenis : []).map((j) => String(j).slice(0, 20)).slice(0, 20), t: Date.now() };
+  const isi = { ...lama, judul: bersih(x.judul, 80), kat: x.kat, sasaran, luar: !!x.luar, kodeLuar: lama.kodeLuar || Math.random().toString(36).slice(2, 8).toUpperCase(), regMulai: /^\d{4}-\d{2}-\d{2}$/.test(x.regMulai || "") ? x.regMulai : "", regSelesai: /^\d{4}-\d{2}-\d{2}$/.test(x.regSelesai || "") ? x.regSelesai : "", mulai: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(x.mulai || "") ? x.mulai : "", tempat: bersih(x.tempat, 80), aturan: String(x.aturan || "").slice(0, 3000), juz, juzPilih: juzPilih.length ? juzPilih : null, sebaran, juzDominan: sebaran === "dominan" ? juzDominan : [], persenDominan, babak, status, angkatan: Math.max(0, Math.min(99, Math.round(+x.angkatan) || 0)), gelombang: Math.max(1, Math.min(9, Math.round(+x.gelombang) || 1)), jenis: (Array.isArray(x.jenis) ? x.jenis : []).map((j) => String(j).slice(0, 20)).slice(0, 20), t: Date.now() };
   await kvG("champ:lomba", { [lid]: isi });
   return { ok: true, lid, lomba: isi };
 }

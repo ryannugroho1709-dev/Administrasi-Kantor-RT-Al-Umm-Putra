@@ -395,6 +395,7 @@ function rgHalTerkunci(item, pesan) {
 }
 // Fitur yang tersedia di ruang aktif (dipakai dasbor & kartu Fitur Baru)
 function rgAdaFitur(key) {
+  if (key === "rangkuman-santri") key = "portal-santri"; // Rangkuman Santri ikut Portal Santri di ruang itu
   if (!RG.siap) return true;
   if (STATE.ruang === "Pg") return false;
   const f = rgRuang().fitur;

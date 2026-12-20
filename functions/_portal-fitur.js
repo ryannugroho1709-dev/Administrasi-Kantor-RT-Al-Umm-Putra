@@ -59,6 +59,9 @@ export async function fiturGet(b, x) {
     return json({ ok: true, kelas: s.kelas, materi: rows.filter((r) => r.materi_pokok).map((r) => ({ tgl: r.tanggal, mapel: (r.mapel || {}).nama_mapel || "", materi: r.materi_pokok })) });
   }
 
+  if (b === "duel" && ses.uji) { // akun uji coba: lawan bot, tidak ada yang tersimpan
+    return json({ ok: true, duel: [], teman: [{ id: "bot-uji", nama: "Bot Penantang (Uji Coba)", kelas: "Lawan otomatis", av: null, sekelas: true }] });
+  }
   if (b === "duel") {
     const [d, santri, akun] = await Promise.all([kv(ses.r, "portal:duel"), daftarSantri(ses.r), kv(ses.r, "portal:akun")]);
     const nm = Object.fromEntries(santri.map((s) => [s.id, s])), batas = Date.now() - 14 * 864e5;
@@ -87,6 +90,12 @@ export async function fiturGet(b, x) {
 const OL_BATAS = 3; // olimpiade: maksimal 3 kali per kategori per hari (kunci jawaban tampil di akhir, jadi tidak boleh diulang tanpa batas)
 export async function fiturPost(q, x) {
   const { ses, kv, kvGabung, daftarSantri, json } = x;
+  if (ses.uji && q.aksi === "duelBuat") { const juz = Math.round(+q.juz); if (!(juz >= 1 && juz <= 30)) return json({ ok: false, galat: "Juz tidak sah" }, 400); return json({ ok: true, id: "uji-" + juz, juz }); }
+  if (ses.uji && q.aksi === "duelMain") { // bot uji coba: 50–90% benar, 3–7 detik per soal
+    const n = Math.max(5, Math.min(20, Math.round(+q.n) || 10)), b = Math.max(0, Math.min(n, Math.round(+q.b) || 0)), gugur = !!q.gugur;
+    const lawan = { b: Math.round(n * (0.5 + Math.random() * 0.4)), n, d: Math.round(n * (3 + Math.random() * 4)), g: 0, t: Date.now() };
+    return json({ ok: true, uji: true, hasil: { b: gugur ? 0 : b, n, d: Math.round(+q.d) || n * 2, g: gugur ? 1 : 0, t: Date.now() }, lawan });
+  }
   if (q.aksi === "duelBuat") {
     const juz = Math.round(+q.juz), santri = await daftarSantri(ses.r), lawan = santri.find((s) => s.id === q.lawan);
     if (!(juz >= 1 && juz <= 30) || !lawan || lawan.id === ses.id) return json({ ok: false, galat: "Lawan atau juz tidak sah" }, 400);

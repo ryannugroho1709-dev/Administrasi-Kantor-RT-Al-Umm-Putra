@@ -76,6 +76,7 @@ window.I18N = {
     menuSurveiWali: "Portal Wali Santri",
     menuPortalSantri: "Portal Santri",
     menuChampions: "Al-Umm Of Champions (AOC)",
+    menuRangkumanSantri: "Rangkuman Santri",
     menuKuliah: "Kuliah",
     menuPengaturan: "Pengaturan",
     pengaturanKeterangan: "Atur titik lokasi sekolah & radius yang diizinkan untuk absen masuk/pulang.",

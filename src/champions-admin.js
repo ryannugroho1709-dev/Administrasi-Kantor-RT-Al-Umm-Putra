@@ -7,8 +7,8 @@ const CH_SASARAN = { "A:A": "Paket A", "Pa:B": "Paket B Putra", "Pi:B": "Paket B
 const CH_PRESET = [["Paket B Putra & Putri", ["Pa:B", "Pi:B"]], ["Paket C Putra & Putri", ["Pa:C", "Pi:C"]], ["B & C Putra", ["Pa:B", "Pa:C"]], ["B & C Putri", ["Pi:B", "Pi:C"]], ["B & C Putra & Putri", ["Pa:B", "Pi:B", "Pa:C", "Pi:C"]], ["Semua Jenjang", Object.keys(CH_SASARAN)]];
 const CH_STATUS = { draf: ["Draf", "#64748b"], buka: ["Pendaftaran Dibuka", "#059669"], tutup: ["Pendaftaran Ditutup", "#d97706"], berlangsung: ["Sedang Berlangsung", "#dc2626"], selesai: ["Selesai", "#334155"] };
 const CH_ATURAN = {
-  tahfizh: "1. Peserta menjawab dari HP/tablet masing-masing setelah masuk dengan kode 6 angka.\n2. Soal tampil di layar dan di HP. Pilih satu jawaban sebelum waktu habis.\n3. Jawaban benar bernilai 100 ditambah bonus kecepatan sampai 50.\n4. Jawaban tidak bisa diubah setelah dikirim.\n5. Di akhir babak, peserta dengan nilai tertinggi lolos ke babak berikutnya. Nilai sama diurutkan dari waktu menjawab tercepat.\n6. Dilarang membuka mushaf, bertanya kepada teman, atau memakai alat bantu lain.\n7. Keputusan dewan juri tidak dapat diganggu gugat.",
-  arab: "1. Peserta menjawab dari HP/tablet masing-masing setelah masuk dengan kode 6 angka.\n2. Soal tampil di layar dan di HP. Pilih satu jawaban sebelum waktu habis.\n3. Jawaban benar bernilai 100 ditambah bonus kecepatan sampai 50.\n4. Jawaban tidak bisa diubah setelah dikirim.\n5. Di akhir babak, peserta dengan nilai tertinggi lolos ke babak berikutnya. Nilai sama diurutkan dari waktu menjawab tercepat.\n6. Dilarang membuka kamus, bertanya kepada teman, atau memakai alat bantu lain.\n7. Keputusan dewan juri tidak dapat diganggu gugat."
+  tahfizh: "1. Peserta menjawab dari HP/tablet masing-masing setelah masuk dengan kode 6 angka.\n2. Soal tampil di layar dan di HP. Pilih satu jawaban sebelum waktu habis.\n3. Jawaban benar bernilai 100 ditambah bonus kecepatan sampai 50. Di babak Poin Ganda nilainya dikali dua. Di babak Bertahan, tiap peserta punya 3 nyawa: salah atau tidak menjawab mengurangi satu nyawa.\n4. Jawaban tidak bisa diubah setelah dikirim.\n5. Di akhir babak, peserta dengan nilai tertinggi lolos ke babak berikutnya. Nilai sama diurutkan dari waktu menjawab tercepat.\n6. Dilarang membuka mushaf, bertanya kepada teman, atau memakai alat bantu lain.\n7. Keputusan dewan juri tidak dapat diganggu gugat.",
+  arab: "1. Peserta menjawab dari HP/tablet masing-masing setelah masuk dengan kode 6 angka.\n2. Soal tampil di layar dan di HP. Pilih satu jawaban sebelum waktu habis.\n3. Jawaban benar bernilai 100 ditambah bonus kecepatan sampai 50. Di babak Poin Ganda nilainya dikali dua. Di babak Bertahan, tiap peserta punya 3 nyawa: salah atau tidak menjawab mengurangi satu nyawa.\n4. Jawaban tidak bisa diubah setelah dikirim.\n5. Di akhir babak, peserta dengan nilai tertinggi lolos ke babak berikutnya. Nilai sama diurutkan dari waktu menjawab tercepat.\n6. Dilarang membuka kamus, bertanya kepada teman, atau memakai alat bantu lain.\n7. Keputusan dewan juri tidak dapat diganggu gugat."
 };
 const chJudul = (l) => (l.uji ? "🧪 " : "") + (l.angkatan ? `AOC Angkatan ${l.angkatan} · ` : "") + (l.judul || "");
 const chE = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -37,9 +37,49 @@ function chDaftar() {
       : `<div class="card" style="text-align:center;color:var(--text-secondary)">Belum ada lomba. Tekan Buat Lomba untuk memulai.</div>`}`;
 }
 
+// ── mode babak (pengganti taruhan): Biasa · Poin Ganda · Bertahan 3 Nyawa ──
+const CH_MODE = { biasa: ["Biasa", "Benar 100 + bonus cepat sampai 50"], ganda: ["Poin Ganda ×2", "Nilai jawaban benar dikali dua, cocok untuk babak final"], nyawa: ["Bertahan 3 Nyawa", "Salah atau tidak menjawab mengurangi satu nyawa; nyawa habis = berhenti menjawab di babak itu"] };
+const chModeBabak = (b) => (b && CH_MODE[b.mode] ? b.mode : b && b.taruhan ? "ganda" : "biasa");
+// ── juz yang diujikan: klik kotak juz → dipilih → unggulan (⭐) → batal ──
+const chJuzList = (l) => (Array.isArray(l.juzPilih) ? l.juzPilih.map(Number) : Array.from({ length: Math.abs((l.juz || [30, 30])[1] - (l.juz || [30, 30])[0]) + 1 }, (_, i) => Math.min(...(l.juz || [30, 30])) + i));
+function chFormJuz(f) {
+  const pilih = chJuzList(f), dom = f.sebaran === "dominan" ? (f.juzDominan || []).map(Number) : [];
+  const jatah = chJatahJuz(f, 20), hit = {}; jatah.forEach((j) => (hit[j] = (hit[j] || 0) + 1));
+  return `<div class="lebar"><span class="ch-lbl">Juz yang Diujikan <small style="font-weight:500;color:var(--text-secondary)">(klik sekali = dipilih, klik lagi = unggulan ⭐ untuk sebaran Dominan, klik ketiga = batal)</small></span>
+    <div class="ch-juz">${Array.from({ length: 30 }, (_, i) => i + 1).map((j) => `<button type="button" class="${dom.includes(j) ? "dom" : pilih.includes(j) ? "on" : ""}" onclick="chJuzKlik(${j})">${dom.includes(j) ? "⭐" : ""}${j}</button>`).join("")}</div>
+    <div class="ch-juz-bawah"><button type="button" class="btn btn-outline btn-sm" onclick="chJuzCepat('30')">Juz 30 Saja</button><button type="button" class="btn btn-outline btn-sm" onclick="chJuzCepat('2830')">Juz 28–30</button><button type="button" class="btn btn-outline btn-sm" onclick="chJuzCepat('semua')">Semua 30 Juz</button><button type="button" class="btn btn-outline btn-sm" onclick="chJuzCepat('kosong')">Kosongkan</button></div>
+    <div class="ch-juz-bawah"><label>Sebaran Soal<select class="input" id="chf-sebaran" onchange="chFormBaca();chFormGambar()"><option value="rata" ${f.sebaran !== "dominan" ? "selected" : ""}>Bagi Rata ke semua juz terpilih</option><option value="dominan" ${f.sebaran === "dominan" ? "selected" : ""}>Dominan di juz unggulan ⭐</option></select></label>
+    ${f.sebaran === "dominan" ? `<label>Porsi Juz Unggulan<select class="input" id="chf-persen" onchange="chFormBaca();chFormGambar()">${[50, 60, 70, 80, 90].map((p) => `<option value="${p}" ${(+f.persenDominan || 70) === p ? "selected" : ""}>${p}% soal</option>`).join("")}</select></label>` : ""}</div>
+    <small class="ch-juz-ket">${pilih.length ? `Contoh pembagian 20 soal: ${Object.entries(hit).sort((a, b) => a[0] - b[0]).map(([j, n]) => `Juz ${j}: ${n}`).join(" · ")}` : "Belum ada juz dipilih."}${f.sebaran === "dominan" && !dom.length ? " · Tandai juz unggulan ⭐ dengan klik dua kali." : ""}</small></div>`;
+}
+function chJuzKlik(j) {
+  chFormBaca(); const f = CH.form, pilih = chJuzList(f), dom = (f.juzDominan || []).map(Number);
+  if (!pilih.includes(j)) { f.juzPilih = [...pilih, j].sort((a, b) => a - b); }
+  else if (!dom.includes(j)) { f.juzDominan = [...dom, j]; if (f.sebaran !== "dominan") f.sebaran = "dominan"; f.juzPilih = pilih; }
+  else { f.juzPilih = pilih.filter((x) => x !== j); f.juzDominan = dom.filter((x) => x !== j); }
+  if (!(f.juzDominan || []).length && f.sebaran === "dominan") f.sebaran = "rata";
+  if (f.juzPilih.length) f.juz = [f.juzPilih[0], f.juzPilih[f.juzPilih.length - 1]];
+  chFormGambar();
+}
+function chJuzCepat(k) {
+  chFormBaca(); const f = CH.form;
+  f.juzPilih = k === "30" ? [30] : k === "2830" ? [28, 29, 30] : k === "semua" ? Array.from({ length: 30 }, (_, i) => i + 1) : []; f.juzDominan = []; f.sebaran = "rata";
+  if (f.juzPilih.length) f.juz = [f.juzPilih[0], f.juzPilih[f.juzPilih.length - 1]];
+  chFormGambar();
+}
+// pembagian juz untuk n soal: Bagi Rata (bergiliran) atau Dominan (persen tertentu dari juz unggulan), lalu diacak
+function chJatahJuz(l, n) {
+  const pilih = chJuzList(l); if (!pilih.length) return Array(n).fill(30);
+  const dom = l.sebaran === "dominan" ? (l.juzDominan || []).map(Number).filter((j) => pilih.includes(j)) : [], lain = pilih.filter((j) => !dom.includes(j));
+  const giliran = (arr, m) => { const a = chAcak(arr), out = []; for (let i = 0; i < m; i++) out.push(a[i % a.length]); return out; };
+  if (!dom.length || !lain.length) return chAcak(giliran(pilih, n));
+  const nDom = Math.round((n * (+l.persenDominan || 70)) / 100);
+  return chAcak(giliran(dom, nDom).concat(giliran(lain, n - nDom)));
+}
+
 // ── formulir lomba ──
 function chForm(lid) {
-  const l = lid ? CH.lomba[lid] : { kat: "tahfizh", sasaran: ["Pa:B", "Pi:B"], juz: [30, 30], angkatan: 1, gelombang: 1, babak: [{ nama: "Penyisihan", n: 10, waktu: 20, lolos: 10, lv: 1 }, { nama: "Semifinal", n: 8, waktu: 20, lolos: 3, lv: 3 }, { nama: "Final", n: 6, waktu: 15, lolos: 0, lv: 5, taruhan: true }], status: "draf", aturan: CH_ATURAN.tahfizh };
+  const l = lid ? CH.lomba[lid] : { kat: "tahfizh", sasaran: ["Pa:B", "Pi:B"], juz: [30, 30], juzPilih: [30], sebaran: "rata", juzDominan: [], persenDominan: 70, angkatan: 1, gelombang: 1, babak: [{ nama: "Penyisihan", n: 10, waktu: 20, lolos: 10, lv: 1 }, { nama: "Semifinal", n: 8, waktu: 20, lolos: 3, lv: 3 }, { nama: "Final", n: 6, waktu: 15, lolos: 0, lv: 5, mode: "ganda" }], status: "draf", aturan: CH_ATURAN.tahfizh };
   CH.form = JSON.parse(JSON.stringify(l)); CH.form.lid = lid || "";
   openModal(`<h3>${lid ? "✏️ Ubah Lomba" : "➕ Buat Lomba"}</h3><div id="ch-form"></div>`, { lebar: true });
   chFormGambar();
@@ -58,9 +98,9 @@ function chFormGambar() {
     <label>Pendaftaran Sampai<input class="input" type="date" id="chf-regSelesai" value="${f.regSelesai || ""}"></label>
     <label>Waktu Lomba<input class="input" type="datetime-local" id="chf-mulai" value="${f.mulai || ""}"></label>
     <label>Tempat<input class="input" id="chf-tempat" maxlength="80" value="${chE(f.tempat || "")}" placeholder="Misalnya: Aula PKBM Al Umm"></label>
-    ${f.kat === "tahfizh" ? `<label>Dari Juz<select class="input" id="chf-juz0">${Array.from({ length: 30 }, (_, i) => `<option ${+f.juz[0] === i + 1 ? "selected" : ""}>${i + 1}</option>`).join("")}</select></label><label>Sampai Juz<select class="input" id="chf-juz1">${Array.from({ length: 30 }, (_, i) => `<option ${+f.juz[1] === i + 1 ? "selected" : ""}>${i + 1}</option>`).join("")}</select></label>` : ""}
-    <div class="lebar"><span class="ch-lbl">Babak</span><div class="ch-babak"><div class="ch-bk-k"><span>Nama Babak</span><span>Jumlah Soal</span><span>Detik per Soal</span><span>Peserta Lolos</span><span>Level</span><span>Taruhan</span><span></span></div>
-      ${(f.babak || []).map((b, i) => `<div class="ch-bk"><input class="input chb-nama" maxlength="40" value="${chE(b.nama)}"><input class="input chb-n" inputmode="numeric" value="${b.n}"><input class="input chb-waktu" inputmode="numeric" value="${b.waktu}"><input class="input chb-lolos" inputmode="numeric" value="${i === f.babak.length - 1 ? "" : b.lolos}" ${i === f.babak.length - 1 ? 'placeholder="Juara" disabled' : ""}><select class="input chb-lv">${CH_LEVEL.map((n, k) => `<option value="${k}" ${(+b.lv || 0) === k ? "selected" : ""}>${n}</option>`).join("")}</select><label class="chb-tr-l" title="Babak taruhan: peserta memilih taruhan 50/100/200. Benar ditambah, salah dikurangi."><input type="checkbox" class="chb-tr" ${b.taruhan ? "checked" : ""}> Ya</label><button type="button" class="btn btn-outline btn-sm" onclick="chFormBaca();CH.form.babak.splice(${i},1);chFormGambar()" ${f.babak.length < 2 ? "disabled" : ""}>Hapus</button></div>`).join("")}
+    ${f.kat === "tahfizh" ? chFormJuz(f) : ""}
+    <div class="lebar"><span class="ch-lbl">Babak</span><div class="ch-babak"><div class="ch-bk-k"><span>Nama Babak</span><span>Jumlah Soal</span><span>Detik per Soal</span><span>Peserta Lolos</span><span>Level</span><span>Mode Babak</span><span></span></div>
+      ${(f.babak || []).map((b, i) => `<div class="ch-bk"><input class="input chb-nama" maxlength="40" value="${chE(b.nama)}"><input class="input chb-n" inputmode="numeric" value="${b.n}"><input class="input chb-waktu" inputmode="numeric" value="${b.waktu}"><input class="input chb-lolos" inputmode="numeric" value="${i === f.babak.length - 1 ? "" : b.lolos}" ${i === f.babak.length - 1 ? 'placeholder="Juara" disabled' : ""}><select class="input chb-lv">${CH_LEVEL.map((n, k) => `<option value="${k}" ${(+b.lv || 0) === k ? "selected" : ""}>${n}</option>`).join("")}</select><select class="input chb-mode" title="Biasa: benar 100 + bonus cepat. Poin Ganda: nilai benar dikali dua. Bertahan: tiap peserta punya 3 nyawa, salah atau tidak menjawab = nyawa berkurang; nyawa habis = berhenti menjawab di babak itu.">${Object.entries(CH_MODE).map(([k, [n]]) => `<option value="${k}" ${chModeBabak(b) === k ? "selected" : ""}>${n}</option>`).join("")}</select><button type="button" class="btn btn-outline btn-sm" onclick="chFormBaca();CH.form.babak.splice(${i},1);chFormGambar()" ${f.babak.length < 2 ? "disabled" : ""}>Hapus</button></div>`).join("")}
       ${(f.babak || []).length < 6 ? `<button type="button" class="btn btn-outline btn-sm" onclick="chFormBaca();CH.form.babak.push({nama:'Babak '+(CH.form.babak.length+1),n:10,waktu:20,lolos:3,lv:0});chFormGambar()">➕ Tambah Babak</button>` : ""}</div></div>
     ${f.kat === "tahfizh" ? `<div class="lebar"><span class="ch-lbl">Jenis Soal Tahfizh <small style="font-weight:500;color:var(--text-secondary)">(kosongkan semua = semua jenis; tiap babak memakai jenis yang sesuai levelnya)</small></span><div class="ch-cek ch-jenis">${Object.entries(CH_JENIS).map(([k, [n, a, b, ket]]) => `<label title="${chE(ket)}"><input type="checkbox" class="chf-jenis" value="${k}" ${(f.jenis || []).includes(k) ? "checked" : ""}> ${n} <small>${CH_LEVEL[a]}${b > a ? "–" + CH_LEVEL[b] : ""}</small></label>`).join("")}</div></div>` : ""}
     <label class="lebar">Aturan Lomba (tampil untuk peserta yang sudah mendaftar)<textarea class="input" id="chf-aturan" rows="8">${chE(f.aturan || "")}</textarea></label>
@@ -71,11 +111,12 @@ function chFormBaca() {
   f.judul = v("chf-judul"); f.angkatan = +v("chf-angkatan") || 0; f.gelombang = +v("chf-gelombang") || 1; if (document.querySelector(".chf-jenis")) f.jenis = [...document.querySelectorAll(".chf-jenis:checked")].map((x) => x.value); f.kat = v("chf-kat") || f.kat; f.status = v("chf-status") || f.status;
   f.sasaran = [...document.querySelectorAll(".chf-sas:checked")].map((x) => x.value); f.luar = !!(qs("chf-luar") && qs("chf-luar").checked);
   ["regMulai", "regSelesai", "mulai", "tempat", "aturan"].forEach((k) => { if (qs("chf-" + k)) f[k] = v("chf-" + k); });
-  if (qs("chf-juz0")) f.juz = [+v("chf-juz0"), +v("chf-juz1")];
-  const bk = [...document.querySelectorAll(".ch-bk")]; if (bk.length) f.babak = bk.map((r) => ({ nama: r.querySelector(".chb-nama").value, n: +r.querySelector(".chb-n").value || 10, waktu: +r.querySelector(".chb-waktu").value || 20, lolos: +r.querySelector(".chb-lolos").value || 0, lv: +r.querySelector(".chb-lv").value || 0, taruhan: r.querySelector(".chb-tr").checked }));
+  if (qs("chf-sebaran")) { f.sebaran = v("chf-sebaran"); f.persenDominan = +v("chf-persen") || 70; }
+  const bk = [...document.querySelectorAll(".ch-bk")]; if (bk.length) f.babak = bk.map((r) => ({ nama: r.querySelector(".chb-nama").value, n: +r.querySelector(".chb-n").value || 10, waktu: +r.querySelector(".chb-waktu").value || 20, lolos: +r.querySelector(".chb-lolos").value || 0, lv: +r.querySelector(".chb-lv").value || 0, mode: r.querySelector(".chb-mode").value }));
 }
 async function chSimpanLomba() {
   chFormBaca(); const f = CH.form;
+  if (f.kat === "tahfizh" && !chJuzList(f).length) return toast("Pilih minimal satu juz yang diujikan", "error");
   for (let i = 0; i < f.babak.length - 1; i++) if (!(f.babak[i].lolos > 0)) return toast(`Isi jumlah peserta lolos di ${f.babak[i].nama}`, "error");
   try { const d = await chApi("POST", { aksi: "simpanLomba", lid: f.lid, lomba: f }); CH.lomba[d.lid] = d.lomba; closeModal(); toast(f.status === "buka" ? "Tersimpan. Santri yang sesuai jenjang mendapat pemberitahuan di Portal Santri" : "Lomba tersimpan", "success"); chBukaLomba(d.lid); }
   catch (e) { toast(e.message, "error"); }
@@ -134,13 +175,13 @@ function chBagikan() {
 function chSoal() {
   const l = CH.lomba[CH.lid], s = CH.d.soal || {};
   qs("ch-tab-isi").innerHTML = `<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>Soal Per Babak</b><small style="color:var(--text-secondary)">${l.kat === "arab" ? "Diambil acak dari bank soal Bahasa Arab sesuai jenjang, makin sulit di babak akhir." : `Disusun otomatis dari ayat Juz ${l.juz[0]}${l.juz[1] !== l.juz[0] ? "–" + l.juz[1] : ""} dengan ${Object.keys(CH_JENIS).length} jenis soal (sambung, kata hilang, memori kilat, susun urutan, ayat mirip, kata ditukar, posisi halaman, dan lainnya), makin sulit sesuai level babak.`} Soal tidak terlihat peserta sebelum ditampilkan MC.</small><button class="btn btn-accent btn-sm" style="margin-left:auto" onclick="chSiapkanSemua()">⚙️ Siapkan Semua Soal</button></div></div>
-    ${l.babak.map((b, bi) => `<div class="card"><div style="display:flex;align-items:center;gap:8px"><b>${chE(b.nama)}</b><small style="color:var(--text-secondary)">${b.n} soal · ${b.waktu} detik · Level ${CH_LEVEL[l.kat === "tahfizh" ? chLvBabak(l, bi) : +b.lv || 0]}${b.taruhan ? " · Taruhan" : ""}</small><button class="btn btn-outline btn-sm" style="margin-left:auto" onclick="chSiapkanBabak(${bi})">Acak Ulang</button></div>
+    ${l.babak.map((b, bi) => `<div class="card"><div style="display:flex;align-items:center;gap:8px"><b>${chE(b.nama)}</b><small style="color:var(--text-secondary)">${b.n} soal · ${b.waktu} detik · Level ${CH_LEVEL[l.kat === "tahfizh" ? chLvBabak(l, bi) : +b.lv || 0]}${chModeBabak(b) !== "biasa" ? " · " + CH_MODE[chModeBabak(b)][0] : ""}</small><button class="btn btn-outline btn-sm" style="margin-left:auto" onclick="chSiapkanBabak(${bi})">Acak Ulang</button></div>
       ${Array.from({ length: b.n }, (_, k) => { const q = s[bi + "-" + k]; return `<div class="ch-soal">${q ? `<div class="ch-soal-k"><b>${k + 1}.</b> ${q.infoUmum && q.jenis !== "arab" ? `<span class="ch-jn">${chE(q.infoUmum)}${q.kilat ? " · " + q.kilat + " detik" : ""}</span> ` : ""}${chE(q.tanya)}${q.gambar ? " " + q.gambar : ""}</div>${q.teks ? `<div class="${chAR(q.teks) ? "ch-ar" : "ch-teks"}" dir="auto">${chE(q.teks)}</div>` : ""}<div class="ch-opsi">${q.opsi.map((o, i) => `<span class="${i === q.benar ? "benar" : ""}"><b>${"ABCDEF"[i]}</b><i class="${chAR(o) ? "ar" : ""}" dir="auto">${chE(o)}</i></span>`).join("")}</div><button class="btn btn-outline btn-sm" onclick="chGantiSoal(${bi},${k})">Ganti Soal Ini</button>` : `<small style="color:#d97706">${k + 1}. Belum disiapkan</small>`}</div>`; }).join("")}</div>`).join("")}`;
 }
 async function chMuatQuran(l) {
   if (!CH.surah) CH.surah = await (await fetch("assets/quran/surah.json")).json();
   const ay = [];
-  for (let j = l.juz[0]; j <= l.juz[1]; j++) { if (!CH.quran[j]) CH.quran[j] = await (await fetch(`assets/quran/juz-${j}.json`)).json(); ay.push(...CH.quran[j].map((r) => [r[0], r[1], r[2], r[3], r[4], j])); }
+  for (const j of chJuzList(l)) { if (!CH.quran[j]) CH.quran[j] = await (await fetch(`assets/quran/juz-${j}.json`)).json(); ay.push(...CH.quran[j].map((r) => [r[0], r[1], r[2], r[3], r[4], j])); }
   return ay;
 }
 const chAR = (s) => { s = String(s || ""); const ar = (s.match(/[\u0621-\u064A]/g) || []).length, la = (s.match(/[A-Za-z]/g) || []).length; return ar > 0 && ar >= la; };
@@ -171,14 +212,15 @@ const chLvBabak = (l, bi) => +(l.babak[bi] || {}).lv || (l.babak.length > 1 ? 1 
 const chNorm = (t) => String(t).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي");
 const chW = (t) => String(t).split(/\s+/).filter(Boolean);
 const chKilatDetik = (lv) => [0, 10, 8, 6, 5, 4, 3][lv] || 6;
-function chBuatTahfizh(ay, pakai, lv = 2, boleh) {
+function chBuatTahfizh(ay, pakai, lv = 2, boleh, fokusJuz) {
+  const idxFokus = fokusJuz ? ay.map((x, k) => (x[5] === fokusJuz ? k : -1)).filter((k) => k >= 0) : null;
   lv = Math.max(1, Math.min(6, lv || 2));
   const jenisAda = Object.keys(CH_JENIS).filter((k) => CH_JENIS[k][1] <= lv && CH_JENIS[k][2] >= lv && (!boleh || !boleh.length || boleh.includes(k)));
   const pilihan = jenisAda.length ? jenisAda : ["sambung"];
   const semuaSurah = Object.keys(CH.surah || {}).map(Number), dekat = lv >= 3;
   const sama = (a, b) => a && b && a[1] === b[1];
   for (let t = 0; t < 120; t++) {
-    const jenis = chAcak(pilihan)[0], i = Math.floor(Math.random() * ay.length), a = ay[i];
+    const jenis = chAcak(pilihan)[0], i = idxFokus && idxFokus.length && t < 100 ? idxFokus[Math.floor(Math.random() * idxFokus.length)] : Math.floor(Math.random() * ay.length), a = ay[i];
     if (pakai.has(a[0] + jenis)) continue;
     // pengecoh: tingkat sulit diambil dari surah yang sama (lebih mirip)
     const lain = (f, n = 3) => chAcak(ay.filter((x) => x[0] !== a[0] && f(x) && (!dekat || x[1] === a[1] || ay.filter((y) => y[1] === a[1]).length < 8))).slice(0, n);
@@ -188,7 +230,7 @@ function chBuatTahfizh(ay, pakai, lv = 2, boleh) {
     else if (jenis === "sebelum" || jenis === "mundur") { const p = ay[i - (jenis === "mundur" ? 2 : 1)]; if (!sama(a, p)) continue; s = { tanya: jenis === "mundur" ? "Dua ayat SEBELUM ayat ini adalah" : "Ayat sebelum ayat ini adalah", teks: chPotong(a[3], 12), kunci: pot(p), o: lain((x) => x[0] !== p[0]).map((x) => pot(x)), info: `${chNmSurah(a[1])} ayat ${p[2]} (sebelum ayat ${a[2]})` }; }
     else if (jenis === "loncat") { const n = ay[i + 2]; if (!sama(a, n)) continue; s = { tanya: "Dua ayat SETELAH ayat ini adalah", teks: chPotong(a[3], 12), kunci: pot(n), o: lain((x) => x[0] !== n[0] && x[0] !== a[0] + 1).map((x) => pot(x)), info: `${chNmSurah(a[1])} ayat ${n[2]}` }; }
     else if (jenis === "surah" || jenis === "awalSurah") {
-      if (jenis === "awalSurah" && a[2] !== 1) { const awal = ay.filter((x) => x[2] === 1); if (!awal.length) continue; const b = chAcak(awal)[0]; if (pakai.has(b[0] + jenis)) continue; const r0 = chSelesai(pakai, b, jenis, { tanya: "Surah apa yang diawali ayat ini?", teks: b[3], kunci: chNmSurah(b[1]), o: chAcak(semuaSurah.filter((x) => x !== b[1] && Math.abs(x - b[1]) <= (dekat ? 6 : 114))).slice(0, 3).map(chNmSurah), info: `${chNmSurah(b[1])} ayat 1` }); if (r0) { r0.lv = lv; return r0; } continue; }
+      if (jenis === "awalSurah" && a[2] !== 1) { const awal = ay.filter((x) => x[2] === 1 && (!fokusJuz || x[5] === fokusJuz || !ay.some((y) => y[2] === 1 && y[5] === fokusJuz))); if (!awal.length) continue; const b = chAcak(awal)[0]; if (pakai.has(b[0] + jenis)) continue; const r0 = chSelesai(pakai, b, jenis, { tanya: "Surah apa yang diawali ayat ini?", teks: b[3], kunci: chNmSurah(b[1]), o: chAcak(semuaSurah.filter((x) => x !== b[1] && Math.abs(x - b[1]) <= (dekat ? 6 : 114))).slice(0, 3).map(chNmSurah), info: `${chNmSurah(b[1])} ayat 1` }); if (r0) { r0.lv = lv; return r0; } continue; }
       const nm = semuaSurah.filter((x) => x !== a[1] && (lv >= 3 ? Math.abs(x - a[1]) <= 4 : ay.some((y) => y[1] === x) || Math.abs(x - a[1]) <= 10));
       if (nm.length < 3) continue; s = { tanya: "Ayat ini terdapat dalam surah", teks: chPotong(a[3], 12), kunci: chNmSurah(a[1]), o: chAcak(nm).slice(0, 3).map(chNmSurah), info: `${chNmSurah(a[1])} ayat ${a[2]}` };
     }
@@ -244,7 +286,8 @@ function chBuatArab(bank, pakai, bi, nb, lv) {
 async function chSusun(l, daftarBabak, soalLama) {
   const isi = {}, pakai = new Set(Object.values(soalLama || {}).filter(Boolean).map((s) => s._id));
   const ay = l.kat === "tahfizh" ? await chMuatQuran(l) : null, bank = l.kat === "arab" ? await chBankArab(l) : null;
-  for (const [bi, k] of daftarBabak) { const s = ay ? chBuatTahfizh(ay, pakai, chLvBabak(l, bi), l.jenis) : chBuatArab(bank, pakai, bi, l.babak.length, +(l.babak[bi] || {}).lv || 0); if (s) isi[bi + "-" + k] = s; }
+  const jatah = {}; if (ay) [...new Set(daftarBabak.map((x) => x[0]))].forEach((bi) => { const ks = daftarBabak.filter((x) => x[0] === bi); const jz = chJatahJuz(l, ks.length); ks.forEach((x, i) => (jatah[bi + "-" + x[1]] = jz[i])); });
+  for (const [bi, k] of daftarBabak) { const s = ay ? chBuatTahfizh(ay, pakai, chLvBabak(l, bi), l.jenis, jatah[bi + "-" + k]) : chBuatArab(bank, pakai, bi, l.babak.length, +(l.babak[bi] || {}).lv || 0); if (s) isi[bi + "-" + k] = s; }
   return isi;
 }
 async function chSimpanSoal(isi, pesan) {
@@ -307,7 +350,7 @@ function chGaya() {
   .ch-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.ch-f label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600}.ch-f .lebar{grid-column:1/-1}.ch-lbl{font-size:12.5px;font-weight:600;display:block;margin-bottom:6px}
   .ch-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.ch-chip{border:1px solid var(--border,#cbd5e1);background:var(--card,#fff);border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;cursor:pointer}.ch-chip.on{background:#1e3a8a;color:#fff;border-color:#1e3a8a}
   .ch-cek{display:flex;flex-wrap:wrap;gap:6px 16px}.ch-cek label{flex-direction:row;align-items:center;font-weight:500;gap:6px}
-  .ch-babak{display:flex;flex-direction:column;gap:6px}.ch-bk,.ch-bk-k{display:grid;grid-template-columns:2fr .8fr .8fr .8fr 1.2fr auto auto;gap:6px;align-items:center}.chb-tr-l{display:flex;gap:4px;align-items:center;font-size:12.5px;white-space:nowrap}.ch-jn{display:inline-block;background:#ede9fe;color:#5b21b6;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700}.ch-jenis label small{color:var(--text-secondary);font-size:10.5px}.ch-ar{white-space:pre-line}.ch-bk-k{font-size:11.5px;color:var(--text-secondary);font-weight:600}
+  .ch-babak{display:flex;flex-direction:column;gap:6px}.ch-bk,.ch-bk-k{display:grid;grid-template-columns:2fr .8fr .8fr .8fr 1.2fr auto auto;gap:6px;align-items:center}.ch-juz{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:6px 0}.ch-juz button{border:1px solid var(--border);background:var(--card-bg,#fff);border-radius:9px;padding:7px 0;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;color:var(--text-secondary)}.ch-juz button.on{background:#0f766e;color:#fff;border-color:#0f766e}.ch-juz button.dom{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border-color:#d97706}.ch-juz-bawah{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:6px 0}.ch-juz-ket{display:block;color:var(--text-secondary);font-size:12px}.chb-tr-l{display:flex;gap:4px;align-items:center;font-size:12.5px;white-space:nowrap}.ch-jn{display:inline-block;background:#ede9fe;color:#5b21b6;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700}.ch-jenis label small{color:var(--text-secondary);font-size:10.5px}.ch-ar{white-space:pre-line}.ch-bk-k{font-size:11.5px;color:var(--text-secondary);font-weight:600}
   .ch-info{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}.ch-info-j{flex:1;min-width:220px}.ch-info h3{margin:6px 0 4px}.ch-info p{margin:2px 0;font-size:13px;color:var(--text-secondary);line-height:1.5}
   .ch-tab{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.ch-tab button{border:1px solid var(--border,#cbd5e1);background:var(--card,#fff);border-radius:12px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}.ch-tab button.on{background:#1e3a8a;color:#fff;border-color:#1e3a8a}
   .ch-tabel{overflow-x:auto;margin-top:10px}.ch-tabel table{width:100%;border-collapse:collapse;font-size:13px}.ch-tabel th,.ch-tabel td{padding:8px;border-bottom:1px solid var(--border,#e2e8f0);text-align:left;white-space:nowrap}.ch-tabel th{font-size:12px;color:var(--text-secondary)}

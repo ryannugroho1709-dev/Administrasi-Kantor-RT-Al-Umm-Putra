@@ -14,6 +14,11 @@ import { dataBayar, kirimBayar, cekKuitansi } from "../_bayar.js";
 // Pemeriksaan "w": token sesi (t.xxx, setelah PIN) → akses penuh; tautan pribadi saja → hanya boleh buat/isi PIN.
 // Ruang (jenjang): dari token sesi (tidak bisa diubah wali); untuk tautan/tanggal lahir dari parameter r.
 async function periksaW(env, w, rMinta) {
+  if (String(w).startsWith("u.")) { // Portal Wali uji coba: santri contoh, tanpa data pribadi
+    const [, r, exp, sig] = String(w).split(".");
+    if (!NAMA_RUANG[r] || !(+exp > Date.now()) || sig !== (await kodeWali(env, "waliuji:" + r + ":" + exp))) return { galat: "Tautan uji coba sudah habis. Buka lagi dari menu Rangkuman Santri.", keluar: true };
+    return { id: "uji-" + r, r, sesi: true, akun: {}, uji: true };
+  }
   if (String(w).startsWith("t.")) {
     const o = await bacaTokenWali(env, w); if (!o) return { galat: "Sesi habis. Silakan masuk lagi dengan PIN.", keluar: true };
     const a = (await kvAmbil("wali:akun", o.r))[o.s] || {}; if (!a.h || (a.v || 0) !== (o.v || 0)) return { galat: "Sesi sudah tidak berlaku. Silakan masuk lagi.", keluar: true };
@@ -84,10 +89,11 @@ export async function onRequestGet({ request, env }) {
     // ── bagian pribadi: wajib tautan pribadi yang sah ──
     const p = await periksaW(env, u.searchParams.get("w") || "", rq);
     if (p.galat) return json({ ok: false, galat: p.galat, keluar: p.keluar }, 401);
-    const r = p.r, id = p.id, s = (await semuaSantri(r)).find((x) => x.id === id);
+    const r = p.r, id = p.id, semua = await semuaSantri(r), s = p.uji ? { id, nama: "Santri Uji Coba", kelas: (semua[0] || {}).kelas || "Kelas Contoh", kelas_id: (semua[0] || {}).kelas_id || null, uji: true } : semua.find((x) => x.id === id);
     if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" }, 404);
-    if (bagian === "saya") return json({ ok: true, ruang: r, sesi: p.sesi, punyaPin: !!p.akun.h, sv: p.sesi && r === "Pa" ? s.id + "." + (await kodeWali(env, s.id)) : null, santri: { id: s.id, nama: s.nama, kelas: s.kelas, kelas_id: s.kelas_id } }); // sv = kode untuk halaman Survei
+    if (bagian === "saya") return json({ ok: true, ruang: r, sesi: p.sesi, punyaPin: !!p.akun.h, sv: p.sesi && !p.uji && r === "Pa" ? s.id + "." + (await kodeWali(env, s.id)) : null, santri: { id: s.id, nama: s.nama, kelas: s.kelas, kelas_id: s.kelas_id } }); // sv = kode untuk halaman Survei
     if (!p.sesi) return json({ ok: false, perluPin: true, punyaPin: !!p.akun.h, galat: "Masukkan PIN wali dulu" }, 401);
+    if (p.uji && ["hadir", "kesantrian"].includes(bagian)) return json(bagian === "hadir" ? { ok: true, bulan: hariIni().slice(0, 7), hari: [] } : { ok: true, siap: true, ada: false });
     if (bagian === "bayar") return json({ ok: true, ...(await dataBayar(s, hariIni(), r)) });
     if (bagian === "kesantrian") { // data asrama & tahfizh dari aplikasi Kesantrian (Putra)
       if (!env.TAHFIZH_KUNCI || r !== "Pa") return json({ ok: true, siap: false, ruang: r });
@@ -128,6 +134,7 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env, waitUntil }) {
   const q = await request.json().catch(() => ({})), rq = ruangDari(q.r);
   try {
+    if (String(q.w || "").startsWith("u.")) return json({ ok: false, galat: "Ini Portal Wali uji coba: tidak ada yang dikirim atau disimpan." }, 400);
     if (q.aksi === "pinKeluarga") { // orang tua membuka tautan keluarga: buat/isi PIN → sesi untuk semua anaknya
       try { return json({ ok: true, ...(await pinKeluarga(env, q)) }); } catch (e) { return json({ ok: false, galat: e.message, perluBuat: e.perluBuat }, e.status || 400); }
     }
