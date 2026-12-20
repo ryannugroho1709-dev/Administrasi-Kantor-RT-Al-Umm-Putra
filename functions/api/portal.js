@@ -10,7 +10,7 @@
 //  Rahasia: secret Cloudflare WALI_KUNCI (cadangan TG_TOKEN) — tanpa rahasia, hash PIN di kv tidak berguna.
 // ============================================================
 import { sb, json, cekAdmin } from "../_wali.js";
-import { fiturGet, fiturPost } from "../_portal-fitur.js";
+import { fiturGet, fiturPost, cekTahfizh } from "../_portal-fitur.js";
 
 const RUANG = { A: "Paket A", Pa: "Paket B & C Putra", Pi: "Paket B & C Putri" };
 const HARI90 = 90 * 864e5;
@@ -156,6 +156,11 @@ async function klasemen(ctx, r, lingkup, juz) {
 export async function onRequestGet(ctx) {
   const { request, env } = ctx, u = new URL(request.url), b = u.searchParams.get("b") || "";
   try {
+    if (b === "cekTahfizh") { // khusus admin: apakah TAHFIZH_KUNCI berfungsi & nama santri cocok
+      if (!(await cekAdmin(request))) return json({ ok: false, galat: "Khusus admin" }, 403);
+      if (u.searchParams.get("r") !== "Pa") return json({ ok: true, kunci: !!env.TAHFIZH_KUNCI, bukanPa: true });
+      return json(await cekTahfizh(env, (await daftarSantri("Pa")).filter((x) => !x.uji)));
+    }
     if (b === "santri") { // daftar nama untuk layar masuk (tanpa tanggal lahir)
       const r = u.searchParams.get("r"); if (!RUANG[r]) return json({ ok: false, galat: "Jenjang tidak dikenal" }, 400);
       const [s, akun] = await Promise.all([daftarSantri(r), kv(r, "portal:akun")]);

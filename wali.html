@@ -109,6 +109,11 @@ main{position:relative;z-index:2;margin-top:-74px;padding:0 14px}
 
 /* sub-halaman */
 .kepala{position:relative;overflow:hidden;color:#fff;padding:16px 16px 70px;background:linear-gradient(160deg,#0b5f58,#0f766e 45%,#10b981)}
+.kepala.hijau{background:linear-gradient(160deg,#064e3b,#059669 55%,#34d399)}
+.ps-angka{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}.ps-angka div{background:#f1f5f9;border-radius:14px;padding:10px 6px;text-align:center}.ps-angka b{display:block;font-size:19px;color:#0f172a;font-variant-numeric:tabular-nums}.ps-angka small{font-size:10.5px;color:#64748b;font-weight:600}
+.ps-pekan{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:96px;margin:6px 0 4px}.ps-pekan div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}.ps-pekan i{display:block;width:70%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#34d399,#059669);min-height:4px}.ps-pekan i.nol{background:#e2e8f0}.ps-pekan small{font-size:10px;color:#64748b;font-weight:700}.ps-pekan em{font-style:normal;font-size:10px;color:#047857;font-weight:800}
+.ps-bar{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12.5px}.ps-bar span{flex:0 0 42%;font-weight:600;color:#334155}.ps-bar div{flex:1;height:8px;border-radius:99px;background:#e2e8f0;overflow:hidden}.ps-bar div i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#34d399,#059669)}.ps-bar b{flex:0 0 46px;text-align:right;font-variant-numeric:tabular-nums;color:#0f172a}
+.kal .d.p1{background:#d1fae5}.kal .d.p2{background:#6ee7b7}.kal .d.p3{background:#10b981;color:#fff}
 .kepala.biru{background:linear-gradient(160deg,#1e3a8a,#2563eb 50%,#38bdf8)}.kepala.oranye{background:linear-gradient(160deg,#9a3412,#f97316 55%,#fbbf24)}.kepala.ungu{background:linear-gradient(160deg,#4c1d95,#7c3aed 55%,#c084fc)}
 .kepala::after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.1);right:-70px;top:-90px}
 .kepala .baris{position:relative;display:flex;align-items:center;gap:10px}
@@ -237,14 +242,14 @@ async function mulai() {
 }
 function gambar() {
   $("nav").innerHTML = TAB.map(([k, i, l]) => `<button class="${W.tab === k ? "on" : ""}" onclick="keTab('${k}')">${ik(i, 22, W.tab === k ? 2.3 : 1.9)}${l}</button>`).join("");
-  const f = { beranda, kalender, ujian, hadir, survei, nilai }[W.tab] || beranda;
+  const f = { beranda, kalender, ujian, hadir, survei, nilai, portal }[W.tab] || beranda;
   const [atas, isi] = f();
   $("atas").innerHTML = atas; $("isi").innerHTML = isi;
   const bln = W.tab === "hadir" ? W.bulan || bulanIni() : bulanIni();
   if ((W.tab === "hadir" || W.tab === "beranda") && W.anak && !(bln in W.hadir)) muatHadir(bln);
 }
 function keTab(k) { W.tab = k; gambar(); scrollTo(0, 0); }
-function keluar() { localStorage.removeItem("wali_w"); W.w = ""; W.anak = null; W.hadir = {}; W.nilai = undefined; tutupLembar(); gambar(); }
+function keluar() { localStorage.removeItem("wali_w"); W.w = ""; W.anak = null; W.hadir = {}; W.nilai = undefined; W.portal = {}; tutupLembar(); gambar(); }
 const bulanIni = () => W.umum.hariIni.slice(0, 7);
 const noAdmin = () => W.umum && W.umum.waAdmin;
 const waUrl = (teks) => `https://wa.me/${noAdmin()}?text=${encodeURIComponent(teks)}`;
@@ -293,6 +298,7 @@ function beranda() {
   const nb = pengBaru();
   h += `<div class="kartu anim"><div class="judul-bag" style="margin-top:0"><h2>Layanan Wali</h2></div><div class="grid4">
     <button class="lay" onclick="lihatPengumuman()"><span class="ik" style="background:linear-gradient(135deg,#34d399,#059669)">${ik("toa", 24)}</span>Pengumuman${nb ? `<em>Baru</em>` : ""}</button>
+    <button class="lay" onclick="keTab('portal')"><span class="ik" style="background:linear-gradient(135deg,#34d399,#047857)">${ik("bintang", 24)}</span>Murojaah &amp; Adab</button>
     <button class="lay" onclick="keTab('nilai')"><span class="ik" style="background:linear-gradient(135deg,#fbbf24,#d97706)">${ik("ujian", 24)}</span>Nilai Rapor</button>
     <button class="lay" onclick="keTab('survei')"><span class="ik" style="background:linear-gradient(135deg,#f472b6,#db2777)">${ik("survei", 24)}</span>Survei</button>
     ${noAdmin() ? `<a class="lay" target="_blank" rel="noopener" href="${waUrl(`Assalamu'alaikum, saya wali ${sapaAnak()}. `)}"><span class="ik" style="background:linear-gradient(135deg,#4ade80,#16a34a)">${ik("chat", 24)}</span>Chat Admin</a>` : ""}
@@ -377,6 +383,40 @@ function hadir() {
   if (n.alpha) h += `<div class="kartu anim">${tombolWa(`Assalamu'alaikum, saya wali ${sapaAnak()}. Saya ingin menanyakan/mengonfirmasi kehadiran ananda bulan ${BLN[m - 1]} ${y}.`, "Konfirmasi Kehadiran ke Admin").replace('class="tombol2"', 'class="tombol2" style="margin:0"')}</div>`;
   return [atas, h];
 }
+// ── MUROJAAH & MUTABA'AH (sama dengan Portal Santri; laporan pemakaian HP tidak ditampilkan) ──
+function portal() {
+  const atas = kepala("Murojaah & Adab Ananda", W.anak ? `${e(W.anak.nama)} · ${e(W.anak.kelas)}` : "Khusus wali santri", "hijau");
+  if (!W.anak) return [atas, perluMasuk("Murojaah dan mutaba'ah ananda")];
+  W.portal = W.portal || {}; const bln = W.bulanP || bulanIni(), d = W.portal[bln];
+  if (d === undefined) { W.portal[bln] = null; ambil(`bagian=portal&bulan=${bln}&w=${encodeURIComponent(W.w)}`).then((r) => { W.portal[bln] = r.ok ? r : { galat: r.galat || "Gagal memuat" }; if (W.tab === "portal") gambar(); }); }
+  if (!d) return [atas, `<div class="kartu anim"><div class="muat"></div><div class="muat"></div><div class="muat" style="width:60%"></div></div>`];
+  if (d.galat) return [atas, `<div class="kartu anim"><div class="galat">${e(d.galat)}</div></div>`];
+  const m = d.muroj, akurasi = m.n ? Math.round((m.b / m.n) * 100) : null, maks = Math.max(1, ...d.pekan.map((x) => x.p));
+  let h = "";
+  if (!d.punyaAkun) h += `<div class="kartu anim" style="background:#fffbeb;border:1px solid #fde68a"><b style="color:#92400e">Ananda belum masuk Portal Santri</b><p style="margin:4px 0 0;font-size:13px;color:#78350f">Ananda bisa masuk lewat tautan Portal Santri dari sekolah dengan memilih nama dan tanggal lahir, lalu membuat PIN.</p></div>`;
+  h += `<div class="kartu anim"><div class="judul-bag" style="margin-top:0"><h2>Murojaah Al-Qur'an</h2></div>
+    <div class="ps-angka"><div><b>${m.p.toLocaleString("id-ID")}</b><small>Poin</small></div><div><b>${m.s}</b><small>Hari Beruntun</small></div><div><b>${m.juz}/30</b><small>Juz Tuntas</small></div><div><b>${akurasi == null ? "–" : akurasi + "%"}</b><small>Ketepatan</small></div></div>
+    ${m.peringkat ? `<p class="keterangan" style="margin:0 0 10px">Peringkat ${m.peringkat} dari ${m.dari} santri yang sudah murojaah · rekor beruntun ${m.sm} hari · ${m.sp}x nilai sempurna</p>` : ""}
+    <div class="lbl" style="font-size:12px;font-weight:700;color:#475569">Poin 7 hari terakhir</div>
+    <div class="ps-pekan">${d.pekan.map((x) => `<div>${x.p ? `<em>${x.p}</em>` : ""}<i class="${x.p ? "" : "nol"}" style="height:${Math.max(4, (x.p / maks) * 70)}px"></i><small>${HARI[tglObj(x.t).getDay()].slice(0, 3)}</small></div>`).join("")}</div>
+    <p class="keterangan">${m.th ? "Terakhir murojaah " + tglPanjang(m.th) + "." : "Belum pernah murojaah di Portal Santri."} Ketepatan = jawaban benar dari semua soal murojaah.</p></div>`;
+  // mutaba'ah
+  const [y, bl] = bln.split("-").map(Number), akhir = new Date(y, bl, 0).getDate(), nA = d.amal.length || 1;
+  const hit = (v) => d.amal.filter((a) => v & (1 << a.b)).length;
+  const hari = Object.entries(d.mtb), total = hari.reduce((a, [, v]) => a + hit(v), 0);
+  h += `<div class="kartu anim"><div class="judul-bag" style="margin-top:0"><h2>Mutaba'ah Ibadah &amp; Adab</h2></div>
+    <div class="nav-bln"><button onclick="geserBulanP(-1)" aria-label="Bulan sebelumnya">${ik("kiri", 18, 2.4)}</button><b>${BLN[bl - 1]} ${y}</b><button onclick="geserBulanP(1)" aria-label="Bulan berikutnya" ${bln >= bulanIni() ? "disabled" : ""}>${ik("kanan", 18, 2.4)}</button></div>
+    <div class="ps-angka" style="grid-template-columns:repeat(3,1fr)"><div><b>${hari.length}</b><small>Hari Diisi</small></div><div><b>${hari.length ? Math.round((total / (hari.length * nA)) * 100) + "%" : "–"}</b><small>Rata-rata</small></div><div><b>${hari.filter(([, v]) => hit(v) === nA).length}</b><small>Hari Lengkap</small></div></div>`;
+  const awal = new Date(y, bl - 1, 1).getDay();
+  h += `<div class="kal">${HARI.map((x) => `<div class="h">${x.slice(0, 3)}</div>`).join("")}${"<div></div>".repeat(awal)}`;
+  for (let i = 1; i <= akhir; i++) { const v = d.mtb[String(i).padStart(2, "0")], p = v ? hit(v) / nA : 0, k = !v ? "" : p >= 0.99 ? "p3" : p >= 0.6 ? "p2" : "p1"; h += `<div class="d ${k}" title="${v ? hit(v) + " dari " + nA : ""}">${i}</div>`; }
+  h += `</div><p class="keterangan">Hijau tua = semua amal tercentang, hijau = 60% ke atas, hijau muda = sebagian, putih = tidak diisi.</p>
+    <div class="lbl" style="font-size:12px;font-weight:700;color:#475569;margin-top:6px">Berapa hari tiap amal dikerjakan</div>
+    ${d.amal.map((a) => { const n = hari.filter(([, v]) => v & (1 << a.b)).length; return `<div class="ps-bar"><span>${e(a.n)}</span><div><i style="width:${hari.length ? (n / hari.length) * 100 : 0}%"></i></div><b>${n} hari</b></div>`; }).join("")}
+    <p class="keterangan">Mutaba'ah diisi sendiri oleh ananda di Portal Santri. Mari bersama membiasakan ananda mengisi dengan jujur.</p></div>`;
+  return [atas, h];
+}
+function geserBulanP(n) { const [y, m] = (W.bulanP || bulanIni()).split("-").map(Number); const d = new Date(y, m - 1 + n, 1); W.bulanP = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; gambar(); }
 // ── NILAI RAPOR (yang sudah diterbitkan sekolah di Portal Santri; sama dengan yang dilihat ananda) ──
 function nilai() {
   const atas = kepala("Nilai Rapor Ananda", W.anak ? `${e(W.anak.nama)} · ${e(W.anak.kelas)}` : "Khusus wali santri", "oranye");

@@ -113,3 +113,13 @@ export async function fiturPost(q, x) {
   }
   return null;
 }
+
+// ── Cek sambungan aplikasi tahfizh (khusus admin): berapa santri portal yang namanya cocok ──
+export async function cekTahfizh(env, santri) {
+  if (!env.TAHFIZH_KUNCI) return { ok: true, kunci: false };
+  let semua;
+  try { semua = (await tahfizh(env, "santri?select=nama")) || []; } catch (e) { return { ok: true, kunci: true, galat: String(e.message || e) }; }
+  const ada = new Set(semua.map((r) => normNama(r.nama)));
+  const belum = santri.filter((s) => !ada.has(normNama(s.nama))).map((s) => ({ nama: s.nama, kelas: s.kelas }));
+  return { ok: true, kunci: true, jumlahTahfizh: semua.length, cocok: santri.length - belum.length, total: santri.length, belum };
+}

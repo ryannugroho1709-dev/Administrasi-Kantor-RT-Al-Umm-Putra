@@ -37,15 +37,63 @@ function psaGambar() {
       <div><div style="font-size:12px;color:var(--text-secondary)">Link Portal Santri ${_psaNamaRuang()}</div><div style="font-weight:800;font-size:15px;word-break:break-all">${_psaLink()}</div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" onclick="psaSalin()">📋 Salin Link</button><button class="btn btn-outline" onclick="psaBagikan()">💬 Bagikan WA</button><a class="btn btn-accent" href="/portal?r=${_psaRuang()}" target="_blank" rel="noopener">👁️ Lihat Portal</a><button class="btn btn-outline" onclick="psaUjiCoba()" title="Masuk sebagai santri maya untuk mencoba semua fitur. Tidak ada data yang tersimpan.">🧪 Akun Uji Coba</button></div></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0">
-      ${[["Sudah Masuk", masuk, s.length], ["Murojaah Hari Ini", main, s.length], ["Sidik Jari Aktif", sidik, masuk]].map(([n, a, b]) => `<div class="card" style="margin:0"><div style="font-size:12px;color:var(--text-secondary)">${n}</div><div style="font-size:24px;font-weight:800">${a}<span style="font-size:13px;color:var(--text-secondary)"> / ${b}</span></div></div>`).join("")}</div>
+      ${[["Sudah Masuk", masuk, s.length], ["Murojaah Hari Ini", main, s.length], ["Sidik Jari Aktif", sidik, masuk]].map(([n, a, b]) => `<div class="card" style="margin:0"><div style="font-size:12px;color:var(--text-secondary)">${n}</div><div style="font-size:24px;font-weight:800">${a}<span style="font-size:13px;color:var(--text-secondary)"> / ${b}</span></div></div>`).join("")}${_psaRuang() === "Pa" ? `<div class="card" style="margin:0;cursor:pointer" onclick="psaInfoTahfizh()" title="Sambungan ke aplikasi tahfizh (menu Hafalan Saya)"><div style="font-size:12px;color:var(--text-secondary)">Sambungan Tahfizh</div><div id="psa-tfz" style="font-size:15px;font-weight:800;margin-top:6px">${_psaTfzRingkas()}</div></div>` : ""}</div>
     <div class="pwl-tab">${[["santri", "🎓 Santri"], ["nilai", "📊 Nilai"], ["olimpiade", "🏅 Olimpiade"], ["amal", "🤲 Indikator Mutaba'ah"], ["atur", "⏰ Jam Buka"]].map(([k, l]) => `<button class="${PSA.tab === k ? "on" : ""}" onclick="PSA.tab='${k}';psaGambar()">${l}</button>`).join("")}</div>
-    ${PSA.tab === "atur" ? psaHtmlAtur() : PSA.tab === "amal" ? psaHtmlAmal() : PSA.tab === "nilai" ? `<div id="psa-nilai" class="card">${loadingHTML()}</div>` : PSA.tab === "olimpiade" ? `<div id="psa-ol">${loadingHTML()}</div>` : `<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><select class="form-control" style="max-width:200px" onchange="PSA.kelas=this.value;psaGambar()"><option value="">Semua Kelas</option>${kelasList.map((k) => `<option ${PSA.kelas === k ? "selected" : ""}>${_psaE(k)}</option>`).join("")}</select>
-      <button class="btn btn-outline" onclick="psaSalinBelum()">📋 Salin Daftar Belum Murojaah Hari Ini</button></div>
-      <div style="overflow-x:auto"><table class="table"><thead><tr><th>Nama</th><th>Kelas</th><th>Status</th><th>Hari Ini</th><th style="text-align:right">Poin</th><th>Streak</th><th>Juz Tuntas</th><th title="Berapa kali keluar aplikasi saat murojaah">Keluar Aplikasi</th><th title="Mutaba'ah bulan ini: hari terisi · rata-rata amal (dari 12)">Mutaba'ah</th><th></th></tr></thead><tbody>
-      ${s.filter((x) => !PSA.kelas || x.kelas === PSA.kelas).map((x) => { const a = PSA.akun[x.id] || {}, r = PSA.rekap[x.id] || {}; return `<tr><td>${_psaE(x.nama)}</td><td>${_psaE(x.kelas)}</td>
-        <td>${a.h ? `<span style="color:#16a34a;font-weight:700">Aktif</span>${(a.sj || []).length ? " · Sidik Jari" : ""}${a.kunci && a.kunci > Date.now() ? ' · <span style="color:#dc2626">Terkunci</span>' : ""}` : '<span style="color:var(--text-secondary)">Belum Masuk</span>'}</td>
-        <td>${hariIni.has(x.id) ? "✅" : "—"}</td><td style="text-align:right">${Number(r.p || 0).toLocaleString("id-ID")}</td><td>${r.s || 0}</td><td>${(r.lj || []).length}/30</td><td>${r.kk ? `<span style="color:#dc2626;font-weight:700">${r.kk}x</span>` : "0"}</td><td>${(() => { const v = Object.values(PSA.mtb[x.id] || {}).filter(Boolean); const hp = v.filter((m) => m & 8192).length; return v.length ? `${v.length} hari · ${Math.round(v.reduce((a, m) => a + _psaBit(m), 0) / v.length)}/${_psaAmalAktif().length}${hp ? ` · <span style="color:#ea580c" title="Hari dengan HP lebih dari 2 jam">HP&gt;2j ${hp}x</span>` : ""}` : "—"; })()}</td>
-        <td>${a.h || a.kunci ? `<button class="btn btn-sm btn-outline" onclick="psaReset('${x.id}')">Reset PIN</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div></div>`}`;
+    ${PSA.tab === "atur" ? psaHtmlAtur() : PSA.tab === "amal" ? psaHtmlAmal() : PSA.tab === "nilai" ? `<div id="psa-nilai" class="card">${loadingHTML()}</div>` : PSA.tab === "olimpiade" ? `<div id="psa-ol">${loadingHTML()}</div>` : `${psaHtmlSantri(s, hariIni, kelasList)}`}`;
+}
+// ── daftar santri: kartu per santri (rapi di HP maupun laptop) ──
+const PSA_WK = { 1: "#db2777", 2: "#ea580c", 3: "#ca8a04", 4: "#16a34a", 5: "#0891b2", 6: "#4f46e5", 7: "#0284c7", 8: "#15803d", 9: "#d97706", 10: "#9333ea", 11: "#dc2626", 12: "#334155" };
+const _psaWk = (k) => PSA_WK[parseInt(String(k).replace(/\D/g, "")) || 0] || "#64748b";
+function _psaGaya() {
+  if (document.getElementById("psa-gaya")) return;
+  const st = document.createElement("style"); st.id = "psa-gaya";
+  st.textContent = `.psa-kls{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.psa-kls button{border:1px solid var(--border);background:var(--card-bg,#fff);color:var(--text-primary);border-radius:99px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;gap:6px;align-items:center}.psa-kls button i{width:9px;height:9px;border-radius:50%;display:inline-block}.psa-kls button.on{color:#fff;border-color:transparent}
+.psa-alat{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.psa-alat input{flex:1;min-width:160px}
+.psa-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--border)}
+.psa-av{width:40px;height:40px;border-radius:13px;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px}
+.psa-nm{min-width:0}.psa-nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.psa-nm small{display:flex;gap:5px;flex-wrap:wrap;margin-top:3px}
+.psa-chip{display:inline-block;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700;white-space:nowrap;background:var(--accent-soft,#eef2ff);color:var(--text-secondary)}
+.psa-chip.ok{background:#dcfce7;color:#15803d}.psa-chip.no{background:#f1f5f9;color:#64748b}.psa-chip.bhy{background:#fee2e2;color:#b91c1c}.psa-chip.hp{background:#ffedd5;color:#c2410c}
+.psa-st{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.psa-st span{min-width:54px;text-align:center;border-radius:11px;background:var(--bg-secondary,#f8fafc);border:1px solid var(--border);padding:4px 6px;line-height:1.15}.psa-st span b{display:block;font-size:14px;font-variant-numeric:tabular-nums}.psa-st span small{font-size:10px;color:var(--text-secondary);white-space:nowrap}
+.psa-ak{grid-column:2/-1;display:flex;gap:6px;justify-content:flex-end}
+@media(max-width:640px){.psa-row{grid-template-columns:40px minmax(0,1fr)}.psa-st{grid-column:1/-1;justify-content:flex-start}.psa-st span{flex:1;min-width:0}.psa-ak{grid-column:1/-1;justify-content:flex-start}}`;
+  document.head.appendChild(st);
+}
+function psaHtmlSantri(s, hariIni, kelasList) {
+  _psaGaya();
+  const cari = (PSA.cari || "").toLowerCase(), daftar = s.filter((x) => (!PSA.kelas || x.kelas === PSA.kelas) && (!cari || x.nama.toLowerCase().includes(cari)));
+  const nAmal = _psaAmalAktif().length;
+  return `<div class="card"><div class="psa-kls"><button class="${!PSA.kelas ? "on" : ""}" style="${!PSA.kelas ? "background:var(--accent,#1546a8)" : ""}" onclick="PSA.kelas='';psaGambar()">Semua Kelas · ${s.length}</button>${kelasList.map((k) => `<button class="${PSA.kelas === k ? "on" : ""}" style="${PSA.kelas === k ? "background:" + _psaWk(k) : ""}" onclick="PSA.kelas='${_psaE(k)}';psaGambar()"><i style="background:${PSA.kelas === k ? "#fff" : _psaWk(k)}"></i>${_psaE(k)} · ${s.filter((x) => x.kelas === k).length}</button>`).join("")}</div>
+    <div class="psa-alat"><input class="form-control" placeholder="Cari nama santri" value="${_psaE(PSA.cari || "")}" oninput="PSA.cari=this.value;clearTimeout(PSA._tc);PSA._tc=setTimeout(()=>{psaGambar();const el=document.querySelector('.psa-alat input');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},300)"><button class="btn btn-outline" onclick="psaSalinBelum()">📋 Salin Daftar Belum Murojaah</button></div>
+    ${daftar.length ? daftar.map((x) => { const a = PSA.akun[x.id] || {}, r = PSA.rekap[x.id] || {}, v = Object.values(PSA.mtb[x.id] || {}).filter(Boolean), hp = v.filter((m) => m & 8192).length;
+      const st = a.h ? `<span class="psa-chip ok">Aktif</span>${(a.sj || []).length ? '<span class="psa-chip">Sidik Jari</span>' : ""}` : '<span class="psa-chip no">Belum Masuk</span>';
+      return `<div class="psa-row"><div class="psa-av" style="background:${_psaWk(x.kelas)}">${_psaE(x.nama.trim()[0] || "?")}</div>
+        <div class="psa-nm"><b title="${_psaE(x.nama)}">${_psaE(x.nama)}</b><small><span class="psa-chip" style="background:${_psaWk(x.kelas)}1a;color:${_psaWk(x.kelas)}">${_psaE(x.kelas)}</span>${st}${a.kunci && a.kunci > Date.now() ? '<span class="psa-chip bhy">Terkunci</span>' : ""}${hariIni.has(x.id) ? '<span class="psa-chip ok">✓ Murojaah Hari Ini</span>' : ""}${r.kk ? `<span class="psa-chip bhy" title="Keluar aplikasi saat murojaah">Keluar ${r.kk}x</span>` : ""}${hp ? `<span class="psa-chip hp" title="Hari dengan HP lebih dari 2 jam bulan ini">HP &gt;2 jam ${hp}x</span>` : ""}</small></div>
+        <div class="psa-st"><span><b>${Number(r.p || 0).toLocaleString("id-ID")}</b><small>Poin</small></span><span><b>${r.s || 0}</b><small>Beruntun</small></span><span><b>${(r.lj || []).length}/30</b><small>Juz Tuntas</small></span><span title="Mutaba'ah bulan ini"><b>${v.length ? Math.round(v.reduce((t, m) => t + _psaBit(m), 0) / v.length) + "/" + nAmal : "–"}</b><small>${v.length ? v.length + " hari" : "Mutaba'ah"}</small></span></div>
+        ${a.h || a.kunci ? `<div class="psa-ak"><button class="btn btn-sm btn-outline" onclick="psaReset('${x.id}')">🔑 Reset PIN</button></div>` : ""}</div>`; }).join("") : `<div class="empty-state" style="padding:20px;text-align:center;color:var(--text-secondary)">Tidak ada santri yang cocok.</div>`}</div>`;
+}
+// ── cek sambungan aplikasi tahfizh (secret TAHFIZH_KUNCI di Cloudflare) ──
+function _psaTfzRingkas() {
+  const t = PSA.tfz; if (!t) { setTimeout(psaCekTahfizh, 50); return "Memeriksa…"; }
+  if (t.galat && !t.kunci) return `<span style="color:var(--text-secondary);font-size:12px">${_psaE(t.galat)}</span>`;
+  if (!t.kunci) return '<span style="color:#b45309">Kunci belum dipasang</span>';
+  if (t.galat) return '<span style="color:#dc2626">Kunci salah / gagal</span>';
+  return `<span style="color:#16a34a">Tersambung</span><span style="display:block;font-size:12px;color:var(--text-secondary);font-weight:600">${t.cocok}/${t.total} nama cocok${t.belum.length ? " · ketuk untuk lihat" : ""}</span>`;
+}
+async function psaCekTahfizh() {
+  if (PSA._tfzJalan) return; PSA._tfzJalan = true;
+  try {
+    const { data } = await supa.auth.getSession(), tok = data && data.session && data.session.access_token;
+    const r = await fetch("/api/portal?b=cekTahfizh&r=Pa", { headers: { Authorization: "Bearer " + tok } });
+    PSA.tfz = r.headers.get("content-type")?.includes("json") ? await r.json() : { galat: "Hanya bisa dicek di situs online" };
+  } catch (e) { PSA.tfz = { galat: "Hanya bisa dicek di situs online" }; }
+  PSA._tfzJalan = false; const el = qs("psa-tfz"); if (el) el.innerHTML = _psaTfzRingkas();
+}
+function psaInfoTahfizh() {
+  const t = PSA.tfz; if (!t || !t.kunci || t.galat) { toast(t && t.galat ? "Sambungan gagal: " + t.galat : "Kunci TAHFIZH_KUNCI belum terpasang di Cloudflare", "error"); return; }
+  if (!t.belum.length) { toast(`Semua ${t.total} santri cocok dengan aplikasi tahfizh`, "success"); return; }
+  const isi = `<p style="margin-top:0;font-size:13px;color:var(--text-secondary)">Nama santri berikut tidak ditemukan di aplikasi tahfizh (dicocokkan huruf demi huruf, tanpa spasi/tanda). Samakan ejaan nama di salah satu aplikasi supaya menu Hafalan Saya terisi.</p>${t.belum.map((x) => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border)"><span>${_psaE(x.nama)}</span><small style="color:var(--text-secondary)">${_psaE(x.kelas)}</small></div>`).join("")}`;
+  openModal(`<h3>📖 Nama Belum Cocok (${t.belum.length})</h3>${isi}`);
 }
 function psaHtmlAtur() {
   const t = PSA.atur.tutup || [["21:00", "04:00"]], H = ["Ahd", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];

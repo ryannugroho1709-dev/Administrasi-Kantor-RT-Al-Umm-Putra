@@ -61,6 +61,20 @@ export async function onRequestGet({ request, env }) {
       const rows = (await sb(`rekap_kehadiran_harian_siswa?select=tanggal,status_harian&siswa_id=eq.${id}&tanggal=gte.${bln}-01&tanggal=lte.${bln}-${String(akhir).padStart(2, "0")}&order=tanggal`)) || [];
       return json({ ok: true, bulan: bln, hari: rows.map((r) => ({ t: r.tanggal, s: r.status_harian })) });
     }
+    if (bagian === "portal") { // sama dengan yang dilihat santri di Portal Santri: murojaah & mutaba'ah (tanpa laporan HP)
+      const bln = /^\d{4}-\d{2}$/.test(u.searchParams.get("bulan") || "") ? u.searchParams.get("bulan") : hariIni().slice(0, 7);
+      const mundur = (n) => new Date(Date.now() + 8 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
+      const tgl7 = [...Array(7)].map((_, i) => mundur(i));
+      const [rekap, mtb, atur, akun, ...hari] = await Promise.all([kvAmbil("muroj:rekap"), kvAmbil("mutabaah:" + bln), kvAmbil("portal:atur"), kvAmbil("portal:akun"), ...tgl7.map((t) => kvAmbil("muroj:h:" + t))]);
+      const rk = rekap[id] || {}, urut = Object.entries(rekap).sort((x, y) => (+y[1].p || 0) - (+x[1].p || 0)).map((x) => x[0]);
+      const BAWAAN = ["Sholat Subuh", "Sholat Dzuhur", "Sholat Ashar", "Sholat Maghrib", "Sholat Isya", "Tilawah Al-Qur'an", "Murojaah Hafalan", "Dzikir Pagi", "Dzikir Petang", "Sholat Dhuha", "Qiyamul Lail", "Berbakti & Membantu"].map((n, b) => ({ b, n }));
+      const amal = (Array.isArray(atur.amal) && atur.amal.length ? atur.amal : BAWAAN).filter((x) => !x.mati && x.b !== 12 && x.b !== 13).map((x) => ({ b: x.b, n: x.n }));
+      const HP = 4096 | 8192, isi = {}; Object.entries(mtb[id] || {}).forEach(([d, m]) => { if (+m & ~HP) isi[d] = +m & ~HP; }); // bit HP dibuang
+      const pekan = tgl7.map((t, i) => { let p = 0, n = 0; Object.entries(hari[i]).forEach(([k, v]) => { if (k.startsWith(id + "|")) { p += +v.p || 0; n++; } }); return { t, p, n }; }).reverse();
+      const masih = rk.th === hariIni() || rk.th === mundur(1);
+      return json({ ok: true, punyaAkun: !!(akun[id] && akun[id].h), bulan: bln, hariIni: hariIni(), amal, mtb: isi, pekan,
+        muroj: { p: rk.p || 0, s: masih ? rk.s || 0 : 0, sm: rk.sm || 0, juz: (rk.lj || []).length, b: rk.b || 0, n: rk.n || 0, sp: rk.sp || 0, peringkat: rk.p ? urut.indexOf(id) + 1 : null, dari: urut.length, th: rk.th || null } });
+    }
     if (bagian === "nilai") { // nilai rapor yang sudah DITERBITKAN admin (menu Portal Santri → Nilai), sama dengan yang dilihat santri
       const n = await kvAmbil("portal:nilai");
       const d = n && n.sem && n.s ? n.s[id] : null;
