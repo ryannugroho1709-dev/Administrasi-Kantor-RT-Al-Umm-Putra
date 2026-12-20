@@ -61,7 +61,7 @@ async function anakLengkap(k) {
 export async function infoKeluarga(env, f) {
   const { k } = await periksaF(env, f);
   const anak = await anakLengkap(k);
-  return { nama: k.nama, punyaPin: !!k.h, anak: anak.map((a) => ({ nama: a.nama, kelas: a.kelas, jenjang: NAMA_RUANG[a.r] })) };
+  return { nama: k.nama, punyaPin: !!k.h, anak: anak.map((a) => ({ r: a.r, nama: a.nama, kelas: a.kelas, jenjang: NAMA_RUANG[a.r] })) };
 }
 export async function pinKeluarga(env, q) {
   const { fid, k } = await periksaF(env, q.f);
