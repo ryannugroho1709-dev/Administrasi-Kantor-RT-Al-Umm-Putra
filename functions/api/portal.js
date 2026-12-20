@@ -346,11 +346,14 @@ export async function onRequestPost(ctx) {
       if (harian && !sudah && !gugur && th !== tgl) { s = th === tglMundur(1) ? s + 1 : 1; th = tgl; }
       const jz = { ...(rk.jz || {}) }; jz[juz] = (+jz[juz] || 0) + p;
       // juz tuntas (Perjalanan 30 Juz): nilai ≥ 70% dari 10 soal, tanpa gugur
-      const lj = [...(rk.lj || [])]; const tuntasBaru = !gugur && n >= 10 && bnr / n >= 0.7 && !lj.includes(juz); if (tuntasBaru) lj.push(juz);
-      const baru = { ...rk, p: (rk.p || 0) + p, m: (rk.m || 0) + 1, b: (rk.b || 0) + bnr, n: (rk.n || 0) + n, s, th, jz, lj, kk: (rk.kk || 0) + keluar, sp: (rk.sp || 0) + (!gugur && bnr === n ? 1 : 0), sm: Math.max(rk.sm || 0, s), t: Date.now() };
+      const lj = [...(rk.lj || [])]; const tuntasBaru = mode !== "ujian" && !gugur && n >= 10 && bnr / n >= 0.7 && !lj.includes(juz); if (tuntasBaru) lj.push(juz);
+      // Ujian Hafalan (gabungan 1/5/10/15/20/25/30 juz): simpan nilai terbaik per cakupan
+      const uj = { ...(rk.uj || {}) }, rg = String(q.rentang || "");
+      if (mode === "ujian" && !gugur && /^(1|5|10|15|20|25|30)[mn]$/.test(rg)) uj[rg] = Math.max(+uj[rg] || 0, Math.round((bnr / n) * 100));
+      const baru = { ...rk, uj, p: (rk.p || 0) + p, m: (rk.m || 0) + 1, b: (rk.b || 0) + bnr, n: (rk.n || 0) + n, s, th, jz, lj, kk: (rk.kk || 0) + keluar, sp: (rk.sp || 0) + (!gugur && bnr === n ? 1 : 0), sm: Math.max(rk.sm || 0, s), t: Date.now() };
       await kvG(ses.r, "muroj:rekap", { [ses.id]: baru });
       if (harian && !sudah) await kvG(ses.r, kunciH, { [kh]: { p, b: bnr, n, d, mode, k: keluar, g: gugur ? 1 : 0, t: Date.now() } });
-      return json({ ok: true, poin: p, harianBaru: harian && !sudah, total: baru.p, streak: s, lj, tuntasBaru, gugur });
+      return json({ ok: true, poin: p, harianBaru: harian && !sudah, total: baru.p, streak: s, lj, tuntasBaru, gugur, uj });
     }
     const f = await fiturPost(q, { ses, kv, kvGabung: kvG, daftarSantri, json }); if (f) return f;
     return json({ ok: false, galat: "Aksi tidak dikenal" }, 400);

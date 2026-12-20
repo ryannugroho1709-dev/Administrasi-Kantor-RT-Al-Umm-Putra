@@ -121,6 +121,25 @@ label.lbl{display:block;font-size:12.5px;font-weight:800;color:var(--tx);margin:
 .pilihan .huruf{width:30px;height:30px;border-radius:11px;font-size:13px;font-weight:800;font-family:'Plus Jakarta Sans';direction:ltr}
 .pilihan.benar{background:linear-gradient(150deg,#d9fbe6,#a7f3c8);box-shadow:0 0 0 3px #22c55e,0 12px 20px -10px #16a34a}
 .pilihan.salah{background:linear-gradient(150deg,#ffe1e6,#fecdd3);box-shadow:0 0 0 3px #f43f5e}
+
+/* ── Murojaah: nuansa islami (bintang delapan, pola girih, kaligrafi) ── */
+.kepala-game::before{content:"";position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.16' stroke-width='1.2'%3E%3Crect x='14' y='14' width='28' height='28'/%3E%3Crect x='14' y='14' width='28' height='28' transform='rotate(45 28 28)'/%3E%3Ccircle cx='28' cy='28' r='8'/%3E%3Cpath d='M0 0l14 14M56 0L42 14M0 56l14-14M56 56L42 42'/%3E%3C/g%3E%3C/svg%3E");background-size:56px;opacity:.9;pointer-events:none}
+.kepala-game::after{content:"بِسْمِ ٱللَّهِ";position:absolute;right:16px;bottom:8px;font-family:'Amiri Quran','Amiri',serif;font-size:30px;color:rgba(255,255,255,.22);pointer-events:none}
+.grid-juz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ubin-juz{position:relative;border:0;border-radius:20px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;background:linear-gradient(165deg,#fff,var(--g3));box-shadow:0 10px 22px -14px rgba(40,30,90,.45),inset 0 0 0 1px rgba(255,255,255,.8);color:var(--tx);overflow:hidden}
+.ubin-juz::before{content:"";position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%235b4bb7' stroke-opacity='.07' stroke-width='1.2'%3E%3Crect x='14' y='14' width='28' height='28'/%3E%3Crect x='14' y='14' width='28' height='28' transform='rotate(45 28 28)'/%3E%3Ccircle cx='28' cy='28' r='8'/%3E%3Cpath d='M0 0l14 14M56 0L42 14M0 56l14-14M56 56L42 42'/%3E%3C/g%3E%3C/svg%3E");background-size:44px;pointer-events:none}
+.ubin-juz .b8{width:50px;height:50px;filter:drop-shadow(0 6px 8px rgba(40,30,90,.25));transition:transform .5s cubic-bezier(.3,1.7,.5,1)}
+.ubin-juz:hover .b8,.ubin-juz:active .b8{transform:rotate(22.5deg) scale(1.06)}
+.ubin-juz b{font-size:13.5px;margin-top:4px;position:relative}.ubin-juz .awal-juz{font-size:15px;line-height:1.5;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4c3f86;position:relative}
+.ubin-juz small{font-size:10px;font-weight:700;color:#6b6585;position:relative}.ubin-juz.tuntas{background:linear-gradient(165deg,#fffbea,#fde68a)}.ubin-juz.tuntas small{color:#92400e}
+.urut-juz{display:flex;gap:6px;margin-bottom:10px}.urut-juz button{flex:1;border:0;border-radius:12px;padding:8px;font:inherit;font-size:12px;font-weight:800;background:rgba(0,0,0,.05);color:var(--tx)}.urut-juz button.on{background:linear-gradient(150deg,var(--c1a),var(--c1b));color:#fff}
+.pil-ujian{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.pil-ujian button{border:0;border-radius:14px;padding:9px 0;display:flex;flex-direction:column;align-items:center;background:#fff;color:var(--tx)}.pil-ujian b{font-size:17px;line-height:1.1}.pil-ujian small{font-size:9.5px;font-weight:700;opacity:.8}
+.pil-ujian button.on{background:linear-gradient(150deg,var(--c4a),var(--c4b));color:#fff;box-shadow:0 10px 18px -8px var(--c4b);transform:translateY(-2px)}
+.ringkas-ujian{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ringkas-ujian div{border-radius:16px;padding:10px 4px;background:linear-gradient(160deg,#fff,var(--g3))}.ringkas-ujian b{display:block;font-size:16px;color:var(--tx)}.ringkas-ujian small{font-size:10.5px;color:#5a5474;font-weight:700}
+.ujian-kepala{text-align:center;background:linear-gradient(160deg,#fffdf5,#fff3d6)!important}.kaligrafi-ujian{font-size:30px;line-height:1.8;background:linear-gradient(90deg,#92400e,#d97706,#92400e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pilihan.dipilih{background:linear-gradient(150deg,#fff,var(--g3));box-shadow:0 0 0 3px var(--c1b),0 12px 20px -10px var(--c1b)}
+.ulasan .ul-lbl{display:inline-block;font-size:10.5px;font-weight:800;border-radius:99px;padding:2px 9px;margin-top:6px}.ul-lbl.benar{background:#dcfce7;color:#15803d}.ul-lbl.salah{background:#ffe4e6;color:#be123c}
+.ulasan .ul-ar{margin:2px 0 0;font-size:20px;line-height:1.9}.ulasan .ul-lat{margin:2px 0 0;font-size:14px;font-weight:700;color:var(--tx)}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;font-size:12px;font-weight:800;background:rgba(255,255,255,.25);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
 .potongan{border:0;border-radius:16px;padding:10px 14px;font-size:22px}
 #konfeti{position:fixed;inset:0;pointer-events:none;z-index:80}
@@ -164,7 +183,7 @@ body.mode-uji::before{content:"MODE UJI COBA · tidak ada data yang tersimpan";p
 <canvas id="konfeti"></canvas>
 <script src="src/portal-avatar.js?v=1"></script>
 <script src="src/portal-santri.js?v=6"></script>
-<script src="src/portal-murojaah.js?v=3"></script>
+<script src="src/portal-murojaah.js?v=4"></script>
 <script src="src/portal-fitur.js?v=3"></script>
 <script src="src/portal-fitur2.js?v=1"></script>
 </body>
