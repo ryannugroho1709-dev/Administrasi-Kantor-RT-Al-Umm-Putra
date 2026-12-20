@@ -187,6 +187,24 @@ body.tema-tosca .op0{background:linear-gradient(160deg,#e11d48,#9f1239)}body.tem
 body.tema-tosca .mode.ganda{background:linear-gradient(90deg,#f5b41a,#c8102e)}
 #akar.diam .kartu,#akar.diam .op,#akar.diam .ly-baris,#akar.diam .ly-judul,#akar.diam .podium div,#akar.diam .ly-nama span{animation:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+.kredit{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 50% 120%,#0f3d2e 0%,#050807 60%);overflow:hidden;color:#f4f1e8;text-align:center}
+.kr-gulung{position:absolute;left:0;right:0;top:100%;animation:krGulung linear forwards;padding:0 6vw}
+@keyframes krGulung{to{transform:translateY(calc(-100% - 100vh))}}
+.kredit section{margin:0 auto 9vh;max-width:1100px}
+.kredit h4{font-family:Cinzel,serif;letter-spacing:.3em;text-transform:uppercase;color:#f5c542;font-size:clamp(16px,1.8vw,30px);margin:0 0 3vh}
+.kr-judul{margin-bottom:12vh}.kr-judul small{font-family:Cinzel,serif;letter-spacing:.4em;color:#f5c542;font-size:clamp(12px,1.3vw,22px)}
+.kr-judul h2{font-family:Cinzel,serif;font-size:clamp(28px,4.2vw,80px);margin:1vh 0 0;line-height:1.15}
+.kr-o{margin:0 0 2.2vh}.kr-o small{display:block;font-size:clamp(11px,1vw,18px);opacity:.6;letter-spacing:.12em;text-transform:uppercase}
+.kr-o b{font-family:Montserrat,sans-serif;font-weight:800;font-size:clamp(17px,1.9vw,34px)}
+.kr-kol{columns:2;column-gap:6vw}.kr-kol .kr-o{break-inside:avoid}
+.kredit p{font-size:clamp(16px,1.7vw,30px);line-height:1.6;margin:0}
+.kr-ar{font-family:Amiri,"Traditional Arabic",serif;font-size:clamp(34px,4.5vw,84px);color:#f5c542;margin:1vh 0}
+.kr-akhir{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vh;opacity:0;transition:opacity 2.5s;pointer-events:none}
+.kredit.selesai .kr-akhir{opacity:1}
+.kr-logo{display:flex;gap:4vw;margin-bottom:2vh}.kr-logo img{height:clamp(90px,14vw,240px);filter:drop-shadow(0 0 24px rgba(16,185,129,.45))}
+.kr-akhir b{font-family:Cinzel,serif;font-size:clamp(22px,2.8vw,52px)}.kr-akhir small{font-size:clamp(14px,1.5vw,26px);opacity:.75}
+body:not(.layar) .kr-kol{columns:1}
 </style>
 </head>
 <body>
@@ -248,7 +266,31 @@ function suaraFase(l, v, f) {
   }
   else if (f === "klasemen") { nada("klasemen"); if (LAYAR) suaraMC("klasemen"); }
   else if (f === "gugur") { nada("klasemen"); if (LAYAR) suaraMC("pengumuman-lolos"); else if (aktif) suaraMC("lolos"); else if ((v.gugurBabak || []).includes(pid)) suaraMC("belum-lolos"); }
+  else if (f === "kredit") { if (LAYAR) { suaraMC("penutup"); kreditMusik(true); } }
   else if (f === "juara") { nada("juara"); if (LAYAR) suaraMC("juara"); else if ((v.podium || []).includes(pid)) suaraMC("juara-saya"); else suaraMC("penutup"); }
+}
+
+// ── KREDIT PENUTUP ala akhir film: panitia, juara, semua peserta, terima kasih, logo; diiringi nasyid Al Umm (layar saja) ──
+function kreditHTML(l, v) {
+  const pan = String(l.panitia || "").split(/\n+/).map((s) => s.trim()).filter(Boolean).map((s) => { const i = s.indexOf(":"); return i > 0 ? [s.slice(0, i).trim(), s.slice(i + 1).trim()] : ["", s]; });
+  const pod = (v.podium || []).filter(Boolean), semua = Object.keys(v.nama || {}).map((p) => nm(v, p)).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  const blok = (j, isi) => `<section><h4>${j}</h4>${isi}</section>`, org = (a, b) => `<div class="kr-o">${a ? `<small>${E(a)}</small>` : ""}<b>${E(b)}</b></div>`;
+  const n = pan.length + semua.length + pod.length, dur = Math.round(34 + n * 1.1);
+  return `<div class="kredit"><div class="kr-gulung" style="animation-duration:${dur}s" onanimationend="this.parentNode.classList.add('selesai')">
+    <div class="kr-judul"><small>AL-UMM OF CHAMPIONS</small><h2>${E(JUDUL(l))}</h2></div>
+    ${pan.length ? blok("Panitia", pan.map(([a, b]) => org(a, b)).join("")) : ""}
+    ${pod.length ? blok("Para Juara", pod.map((p, i) => org("Juara " + ["I", "II", "III"][i], nm(v, p)[0])).join("")) : ""}
+    ${semua.length ? blok("Para Peserta", `<div class="kr-kol">${semua.map((x) => org(x[1], x[0])).join("")}</div>`) : ""}
+    ${blok("Terima Kasih Istimewa", `<p>Kepada <b>Ustadz Ryan Nugroho, S.H., M.A.</b><br>atas terbentuknya Al-Umm Of Champions</p>`)}
+    <section><h4>Terima Kasih Banyak</h4><div class="kr-ar">جَزَاكُمُ اللّٰهُ خَيْرًا</div><p><i>Jazakumullahu khairan</i></p></section>
+  </div><div class="kr-akhir"><div class="kr-logo"><img src="assets/aoc/logo-pkbm.png" alt=""><img src="assets/aoc/logo-rt.png" alt=""></div><b>PKBM Al-Umm Barabai</b><small>Rumah Tahfizh Al Umm Barabai</small><div class="kr-ar" style="font-size:clamp(22px,3vw,48px)">جَزَاكُمُ اللّٰهُ خَيْرًا</div></div></div>`;
+}
+const KR = { a: null };
+function kreditMusik(nyala) {
+  if (!nyala) { if (KR.a) { const a = KR.a; KR.a = null; const t = setInterval(() => { a.volume = Math.max(0, a.volume - 0.05); if (a.volume <= 0) { clearInterval(t); a.pause(); } }, 120); } return; }
+  if (KR.a || !SU.nyala) return;
+  const a = new Audio("assets/aoc/nasyid.mp3"); KR.a = a; a.volume = 0; a.loop = true;
+  setTimeout(() => { if (KR.a !== a) return; a.play().catch(() => {}); const t = setInterval(() => { a.volume = Math.min(0.75, a.volume + 0.03); if (a.volume >= 0.75 || KR.a !== a) clearInterval(t); }, 150); }, 6500);
 }
 let _tikAkhir = -1;
 function suaraTik(v) { if (v.fase !== "soal") return; const sisa = Math.ceil((v.t0 + v.dur * 1000 - kini()) / 1000); if (sisa !== _tikAkhir && sisa >= 1 && sisa <= 5 && kini() > v.t0) { _tikAkhir = sisa; nada(sisa <= 3 ? "tik2" : "tik"); } }
@@ -326,6 +368,8 @@ function gambar() {
   const kunci = JSON.stringify([f, v.b, v.k, v.ver, v.nJawab, v.nHadir, f === "soal" ? Math.ceil((v.t0 - kini()) / 1000) > 0 : 0, S.jawab[v.b + "-" + v.k], f === "soal" ? kilatSisa(v) : 0, (v.nyawa || {})[S.saya && S.saya.pid]]);
   document.body.classList.toggle("tema-tosca", l.tema === "tosca");
   suaraFase(l, v, f); suaraTik(v);
+  if (f !== "kredit") kreditMusik(false);
+  if (f === "kredit") { if (S.gambarKunci !== "kredit") { S.gambarKunci = "kredit"; akar.innerHTML = kreditHTML(l, v) + tombolSuara(); if (LAYAR) kreditMusik(true); } return; }
   if (f === "soal") perbaruiWaktu(v);
   if (kunci === S.gambarKunci) return; S.gambarKunci = kunci;
   const fk = [f, v.b, v.k, f === "soal" ? Math.ceil((v.t0 - kini()) / 1000) > 0 : 0, f === "soal" && v.q && v.q.kilat ? kilatSisa(v) > 0 : 0].join("|"); akar.classList.toggle("diam", fk === S.faseKunci); S.faseKunci = fk; // animasi masuk hanya saat fase/soal berganti

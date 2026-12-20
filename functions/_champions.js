@@ -28,7 +28,7 @@ const kode6 = () => String(100000 + Math.floor(Math.random() * 900000));
 // tampilan umum lomba (tanpa kode sekolah lain)
 const modeBabak = (b) => (b && ["ganda", "nyawa"].includes(b.mode) ? b.mode : b && b.taruhan ? "ganda" : "biasa");
 export const NYAWA = 3;
-export const lombaUmum = (lid, l, n) => ({ lid, judul: l.judul, kat: l.kat, katTeks: KATEGORI[l.kat] || l.kat, sasaran: l.sasaran || [], sasaranTeks: sasaranTeks(l), luar: !!l.luar, regMulai: l.regMulai || "", regSelesai: l.regSelesai || "", mulai: l.mulai || "", tempat: l.tempat || "", aturan: l.aturan || "", juz: l.juz || null, juzPilih: l.juzPilih || null, babak: (l.babak || []).map((b) => ({ nama: b.nama, n: b.n, waktu: b.waktu, lolos: b.lolos, lv: b.lv || 0, mode: modeBabak(b) })), status: l.status || "draf", peserta: n, angkatan: l.angkatan || 0, gelombang: l.gelombang || 1, uji: !!l.uji, tema: l.tema === "tosca" ? "tosca" : "emas" });
+export const lombaUmum = (lid, l, n) => ({ lid, judul: l.judul, kat: l.kat, katTeks: KATEGORI[l.kat] || l.kat, sasaran: l.sasaran || [], sasaranTeks: sasaranTeks(l), luar: !!l.luar, regMulai: l.regMulai || "", regSelesai: l.regSelesai || "", mulai: l.mulai || "", tempat: l.tempat || "", aturan: l.aturan || "", juz: l.juz || null, juzPilih: l.juzPilih || null, babak: (l.babak || []).map((b) => ({ nama: b.nama, n: b.n, waktu: b.waktu, lolos: b.lolos, lv: b.lv || 0, mode: modeBabak(b) })), status: l.status || "draf", peserta: n, angkatan: l.angkatan || 0, gelombang: l.gelombang || 1, uji: !!l.uji, tema: l.tema === "tosca" ? "tosca" : "emas", panitia: l.panitia || "" });
 export const LEVEL = ["", "Mudah", "Sedang", "Sulit", "Sangat Sulit", "Expert", "Master"];
 const regBuka = (l, hari) => l.status === "buka" && (!l.regMulai || hari >= l.regMulai) && (!l.regSelesai || hari <= l.regSelesai);
 
@@ -173,6 +173,9 @@ export async function panggung(q) {
     baru = { fase: "juara", podium: urut.slice(0, 3) };
     if (!l.uji) { const hasil = await kv("champ:hasil"); await kvG("champ:hasil", { [lid]: { ...(hasil[lid] || {}), judul: l.judul, kat: l.kat, podium: urut.slice(0, 3).map((pid) => ({ pid, nama: (live.nama || {})[pid] || null, skor: ((live.total || {})[pid] || 0) + ((live.skor || {})[pid] || 0) })), t: Date.now() } }); }
     await kvG("champ:lomba", { [lid]: { ...l, status: "selesai" } });
+  } else if (q.langkah === "kredit") {
+    if (live.fase !== "juara" && live.fase !== "kredit") return { ok: false, galat: "Umumkan juara dulu" };
+    baru = { fase: "kredit", tk: Date.now() };
   } else return { ok: false, galat: "Langkah tidak dikenal" };
   await kvG("champ:live:" + lid, { ...baru, ver });
   if (q.langkah === "lobi" && l.status !== "berlangsung") await kvG("champ:lomba", { [lid]: { ...l, status: "berlangsung" } });
@@ -194,7 +197,7 @@ export async function simpanLomba(q) {
   const juzDominan = juzPilih.length ? (Array.isArray(x.juzDominan) ? x.juzDominan : []).map((j) => Math.round(+j)).filter((j) => juzPilih.includes(j)) : [];
   const sebaran = x.sebaran === "dominan" && juzDominan.length && juzDominan.length < juzPilih.length ? "dominan" : "rata", persenDominan = Math.max(50, Math.min(90, Math.round(+x.persenDominan / 10) * 10 || 70));
   const status = ["draf", "buka", "tutup", "berlangsung", "selesai"].includes(x.status) ? x.status : lama.status || "draf";
-  const isi = { ...lama, judul: bersih(x.judul, 80), kat: x.kat, sasaran, luar: !!x.luar, kodeLuar: lama.kodeLuar || Math.random().toString(36).slice(2, 8).toUpperCase(), regMulai: /^\d{4}-\d{2}-\d{2}$/.test(x.regMulai || "") ? x.regMulai : "", regSelesai: /^\d{4}-\d{2}-\d{2}$/.test(x.regSelesai || "") ? x.regSelesai : "", mulai: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(x.mulai || "") ? x.mulai : "", tempat: bersih(x.tempat, 80), aturan: String(x.aturan || "").slice(0, 3000), juz, juzPilih: juzPilih.length ? juzPilih : null, tema: x.tema === "tosca" ? "tosca" : "emas", sebaran, juzDominan: sebaran === "dominan" ? juzDominan : [], persenDominan, babak, status, angkatan: Math.max(0, Math.min(99, Math.round(+x.angkatan) || 0)), gelombang: Math.max(1, Math.min(9, Math.round(+x.gelombang) || 1)), jenis: (Array.isArray(x.jenis) ? x.jenis : []).map((j) => String(j).slice(0, 20)).slice(0, 20), t: Date.now() };
+  const isi = { ...lama, judul: bersih(x.judul, 80), kat: x.kat, sasaran, luar: !!x.luar, kodeLuar: lama.kodeLuar || Math.random().toString(36).slice(2, 8).toUpperCase(), regMulai: /^\d{4}-\d{2}-\d{2}$/.test(x.regMulai || "") ? x.regMulai : "", regSelesai: /^\d{4}-\d{2}-\d{2}$/.test(x.regSelesai || "") ? x.regSelesai : "", mulai: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(x.mulai || "") ? x.mulai : "", tempat: bersih(x.tempat, 80), aturan: String(x.aturan || "").slice(0, 3000), juz, juzPilih: juzPilih.length ? juzPilih : null, tema: x.tema === "tosca" ? "tosca" : "emas", panitia: String(x.panitia || "").slice(0, 2000), sebaran, juzDominan: sebaran === "dominan" ? juzDominan : [], persenDominan, babak, status, angkatan: Math.max(0, Math.min(99, Math.round(+x.angkatan) || 0)), gelombang: Math.max(1, Math.min(9, Math.round(+x.gelombang) || 1)), jenis: (Array.isArray(x.jenis) ? x.jenis : []).map((j) => String(j).slice(0, 20)).slice(0, 20), t: Date.now() };
   await kvG("champ:lomba", { [lid]: isi });
   return { ok: true, lid, lomba: isi };
 }

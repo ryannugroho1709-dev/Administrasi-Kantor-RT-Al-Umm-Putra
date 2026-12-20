@@ -113,6 +113,7 @@ function chFormGambar() {
       ${(f.babak || []).map((b, i) => `<div class="ch-bk"><div class="ch-bk-a"><span class="ch-bk-no">${i + 1}</span><input class="input chb-nama" maxlength="40" value="${chE(b.nama)}" aria-label="Nama babak"><button type="button" class="btn btn-outline btn-sm" onclick="chFormBaca();CH.form.babak.splice(${i},1);chFormGambar()" ${f.babak.length < 2 ? "disabled" : ""}>Hapus</button></div>
         <div class="ch-bk-b"><label>Jumlah Soal<input class="input chb-n" inputmode="numeric" value="${b.n}"></label><label>Detik per Soal<input class="input chb-waktu" inputmode="numeric" value="${b.waktu}"></label><label>Peserta Lolos<input class="input chb-lolos" inputmode="numeric" value="${i === f.babak.length - 1 ? "" : b.lolos}" ${i === f.babak.length - 1 ? 'placeholder="Juara" disabled' : ""}></label><label>Level<select class="input chb-lv">${CH_LEVEL.map((n, k) => `<option value="${k}" ${(+b.lv || 0) === k ? "selected" : ""}>${n}</option>`).join("")}</select></label><label>Mode Babak<select class="input chb-mode" title="${chE(Object.values(CH_MODE).map((m) => m[0] + ": " + m[1]).join(". "))}">${Object.entries(CH_MODE).map(([k, [n]]) => `<option value="${k}" ${chModeBabak(b) === k ? "selected" : ""}>${n}</option>`).join("")}</select></label></div></div>`).join("")}
       ${(f.babak || []).length < 6 ? `<button type="button" class="btn btn-outline btn-sm" onclick="chFormBaca();CH.form.babak.push({nama:'Babak '+(CH.form.babak.length+1),n:10,waktu:20,lolos:3,lv:0});chFormGambar()">➕ Tambah Babak</button>` : ""}</div>`, "Biasa: benar 100 + bonus cepat · Poin Ganda: nilai ×2 · Bertahan: 3 nyawa")
+  + bag("🎬", "Kredit Penutup", `<label class="lebar">Panitia (satu baris satu orang, format <i>Peran: Nama</i>)<textarea class="input" id="chf-panitia" rows="5" placeholder="Ketua Panitia: Ustadz ...\nMC: Ustadz ...\nJuri: Ustadz ...">${chE(f.panitia || "")}</textarea></label>`, "Tampil di layar kredit setelah juara diumumkan, bersama semua nama peserta dan ucapan terima kasih.")
   + bag("📜", "Aturan Lomba", `<label class="lebar">Tampil untuk peserta yang sudah mendaftar<textarea class="input" id="chf-aturan" rows="8">${chE(f.aturan || "")}</textarea></label>`)
   + `<div class="ch-form-aksi">${f.lid ? `<button class="btn btn-outline" style="color:#f87171" onclick="chHapusLomba('${f.lid}')">Hapus Lomba</button>` : ""}<button class="btn btn-accent" style="margin-left:auto" onclick="chSimpanLomba()">💾 Simpan</button></div>`;
 }
@@ -120,7 +121,7 @@ function chFormBaca() {
   const f = CH.form, v = (id) => (qs(id) ? qs(id).value : "");
   f.judul = v("chf-judul"); f.angkatan = +v("chf-angkatan") || 0; f.gelombang = +v("chf-gelombang") || 1; if (document.querySelector(".chf-jenis")) f.jenis = [...document.querySelectorAll(".chf-jenis:checked")].map((x) => x.value); f.kat = v("chf-kat") || f.kat; f.tema = f.tema || "emas"; f.status = v("chf-status") || f.status;
   f.sasaran = [...document.querySelectorAll(".chf-sas:checked")].map((x) => x.value); f.luar = !!(qs("chf-luar") && qs("chf-luar").checked);
-  ["regMulai", "regSelesai", "mulai", "tempat", "aturan"].forEach((k) => { if (qs("chf-" + k)) f[k] = v("chf-" + k); });
+  ["regMulai", "regSelesai", "mulai", "tempat", "aturan", "panitia"].forEach((k) => { if (qs("chf-" + k)) f[k] = v("chf-" + k); });
   if (qs("chf-sebaran")) { f.sebaran = v("chf-sebaran"); f.persenDominan = +v("chf-persen") || 70; }
   const bk = [...document.querySelectorAll(".ch-bk")]; if (bk.length) f.babak = bk.map((r) => ({ nama: r.querySelector(".chb-nama").value, n: +r.querySelector(".chb-n").value || 10, waktu: +r.querySelector(".chb-waktu").value || 20, lolos: +r.querySelector(".chb-lolos").value || 0, lv: +r.querySelector(".chb-lv").value || 0, mode: r.querySelector(".chb-mode").value }));
 }
@@ -327,16 +328,17 @@ function chPanggungGambar(halus) {
   const nama = (pid) => ((v.nama || {})[pid] || ["?"])[0], fase = v.fase || "";
   const urut = chUrut(v), sisa = v.fase === "soal" ? Math.max(0, Math.ceil((v.t0 + v.dur * 1000 - (CH.now || Date.now())) / 1000)) : 0;
   let tombol = "";
-  if (!fase || fase === "juara") tombol = `<button class="btn btn-accent" onclick="chLangkah('lobi')">🚪 Buka Lobi (Peserta Masuk)</button>`;
+  if (fase === "juara") tombol = `<button class="btn btn-accent" onclick="chLangkah('kredit')">🎬 Tutup Lomba & Tampilkan Kredit</button><button class="btn btn-outline" onclick="chLangkah('lobi')">🚪 Buka Lobi Lagi</button>`;
+  else if (!fase || fase === "kredit") tombol = `<button class="btn btn-accent" onclick="chLangkah('lobi')">🚪 Buka Lobi (Peserta Masuk)</button>`;
   else if (fase === "lobi") tombol = `<button class="btn btn-accent" onclick="chLangkah('babak',{b:0})">▶️ Mulai ${chE(bab[0].nama)}</button>`;
   else if (fase === "babak" || fase === "klasemen" && v.k < b.n - 1 || fase === "jawaban" && v.k < b.n - 1) tombol = `<button class="btn btn-accent" onclick="chLangkah('soal',{k:${v.k + 1}})" ${soalAda(v.b, v.k + 1) ? "" : "disabled"}>❓ Tampilkan Soal ${v.k + 2} dari ${b.n}</button>${fase === "jawaban" ? `<button class="btn btn-outline" onclick="chLangkah('klasemen')">📊 Klasemen Sementara</button>` : ""}${soalAda(v.b, v.k + 1) ? "" : `<small style="color:#dc2626">Soal belum disiapkan. Buka tab Soal.</small>`}`;
   else if (fase === "soal") tombol = `<button class="btn btn-accent" onclick="chLangkah('nilai')">✅ Tutup & Tampilkan Jawaban</button><small>${sisa > 0 ? `Sisa ${sisa} detik` : "Waktu habis"} · ${v.nJawab || 0} dari ${(v.aktif || []).length} sudah menjawab</small>`;
   else if ((fase === "jawaban" || fase === "klasemen") && v.k >= b.n - 1) tombol = (fase === "jawaban" ? `<button class="btn btn-outline" onclick="chLangkah('klasemen')">📊 Klasemen Babak</button>` : "") + (v.b < bab.length - 1 ? `<button class="btn btn-accent" onclick="chLangkah('gugur')">🎯 Umumkan ${b.lolos} Peserta Lolos</button>` : `<button class="btn btn-accent" onclick="chLangkah('juara')">🏆 Umumkan Juara</button>`);
   else if (fase === "gugur") tombol = v.b < bab.length - 1 ? `<button class="btn btn-accent" onclick="chLangkah('babak',{b:${v.b + 1}})">▶️ Mulai ${chE(bab[v.b + 1].nama)}</button>` : "";
-  const html = `<div class="card" id="ch-mc"><div class="ch-mc-kepala"><div><small>FASE</small><b>${({ "": "Belum dimulai", lobi: "Lobi: peserta masuk", babak: "Pembukaan " + b.nama, soal: `${b.nama} · Soal ${v.k + 1}`, jawaban: `${b.nama} · Jawaban soal ${v.k + 1}`, klasemen: `${b.nama} · Klasemen`, gugur: `${b.nama} · Pengumuman lolos`, juara: "Juara diumumkan" })[fase]}</b></div>
+  const html = `<div class="card" id="ch-mc"><div class="ch-mc-kepala"><div><small>FASE</small><b>${({ "": "Belum dimulai", lobi: "Lobi: peserta masuk", babak: "Pembukaan " + b.nama, soal: `${b.nama} · Soal ${v.k + 1}`, jawaban: `${b.nama} · Jawaban soal ${v.k + 1}`, klasemen: `${b.nama} · Klasemen`, gugur: `${b.nama} · Pengumuman lolos`, juara: "Juara diumumkan", kredit: "Kredit penutup (lomba selesai)" })[fase]}</b></div>
       <div><small>PESERTA AKTIF</small><b>${fase === "lobi" ? `${v.nHadir || 0} online dari ${(v.aktif || []).length}` : (v.aktif || []).length || Object.values(CH.d.peserta || {}).filter(Boolean).length}</b></div>
       <a class="btn btn-outline btn-sm" href="/champions?l=${CH.lid}&layar=1" target="_blank" rel="noopener">📺 Buka Layar</a></div>
-    <div class="ch-mc-tombol">${tombol}</div>
+    <div class="ch-mc-tombol">${CH.auto ? `<b style="color:#2ee6d6">🤖 Autopilot berjalan: ${chE(CH.autoKet || "")}</b><button class="btn btn-outline" onclick="chAutopilot(false)">⏹ Hentikan Autopilot</button>` : tombol + (l.uji ? `<button class="btn btn-outline" onclick="chAutopilot(true)">🤖 Autopilot dari Awal sampai Kredit</button>` : "")}</div>
     ${fase === "soal" || fase === "jawaban" ? (() => { const q = (CH.d.soal || {})[v.b + "-" + v.k] || {}; return `<div class="ch-soal"><div class="ch-soal-k"><b>${v.k + 1}.</b> ${chE(q.tanya || "")}</div>${q.teks ? `<div class="${chAR(q.teks) ? "ch-ar" : "ch-teks"}" dir="auto">${chE(q.teks)}</div>` : ""}<div class="ch-opsi">${(q.opsi || []).map((o, i) => `<span class="${i === q.benar ? "benar" : ""}"><b>${"ABCDEF"[i]}</b><i class="${chAR(o) ? "ar" : ""}" dir="auto">${chE(o)}</i>${v.stat ? `<small>${v.stat[i] || 0} orang</small>` : ""}</span>`).join("")}</div><small>Kunci: ${"ABCDEF"[q.benar]} · ${chE(q.info || "")}</small></div>`; })() : ""}
     ${chMcTambahan(l, v, urut, nama)}
     ${fase === "lobi" && (v.hadirNama || []).length ? `<div class="ch-chips">${v.hadirNama.map((n) => `<span class="ch-chip on">${chE(n)}</span>`).join("")}</div>` : ""}
@@ -344,9 +346,34 @@ function chPanggungGambar(halus) {
   const el = qs("ch-tab-isi"); if (!el) return;
   if (halus && el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
 }
+// ── AUTOPILOT (lomba uji coba): MC berjalan sendiri dari lobi sampai kredit, jeda cukup untuk suara MC ──
+function chAutopilot(nyala) {
+  clearTimeout(CH.autoT); CH.auto = !!nyala; CH.autoKet = "";
+  if (nyala) { if (!CH.live || !CH.live.fase || ["juara", "kredit"].includes(CH.live.fase)) CH.autoMulai = true; window.open("/champions?l=" + CH.lid + "&layar=1", "_blank", "noopener"); chAutoLangkah(); }
+  chPanggungGambar();
+}
+async function chAutoLangkah() {
+  if (!CH.auto || CH.tab !== "panggung") return (CH.auto = false);
+  const l = CH.lomba[CH.lid], v = CH.live || {}, bab = l.babak, b = bab[v.b] || bab[0], f = v.fase || "";
+  let langkah = null, tambah = {}, jeda = 4000, ket = "";
+  if (CH.autoMulai) { CH.autoMulai = false; langkah = "lobi"; ket = "membuka lobi"; jeda = 9000; }
+  else if (f === "lobi") { langkah = "babak"; tambah = { b: 0 }; ket = "pembukaan " + bab[0].nama; jeda = 16000; }
+  else if (f === "babak" || f === "jawaban" && v.k < b.n - 1) { langkah = "soal"; tambah = { k: v.k + 1 }; ket = "soal " + (v.k + 2); jeda = (b.waktu || 20) * 1000 + 6000; }
+  else if (f === "soal") { const sisa = (v.t0 + v.dur * 1000) - Date.now(); if (sisa > 0) { CH.autoT = setTimeout(chAutoLangkah, Math.min(sisa + 1500, 3000)); return; } langkah = "nilai"; ket = "membuka jawaban"; jeda = 8000; }
+  else if (f === "jawaban") { langkah = "klasemen"; ket = "klasemen " + b.nama; jeda = 9000; }
+  else if (f === "klasemen") { if (v.b < bab.length - 1) { langkah = "gugur"; ket = "pengumuman lolos"; } else { langkah = "juara"; ket = "pengumuman juara"; } jeda = 12000; }
+  else if (f === "gugur") { langkah = "babak"; tambah = { b: v.b + 1 }; ket = "pembukaan " + bab[v.b + 1].nama; jeda = 16000; }
+  else if (f === "juara") { langkah = "kredit"; ket = "kredit penutup"; jeda = 0; }
+  if (!langkah) { CH.auto = false; chPanggungGambar(); return; }
+  CH.autoKet = ket;
+  try { const d = await chApi("POST", { aksi: "panggung", l: CH.lid, langkah, ...tambah }); CH.live = d.live; CH.now = Date.now(); }
+  catch (e) { CH.auto = false; toast("Autopilot berhenti: " + e.message, "error"); chPanggungGambar(); return; }
+  if (langkah === "kredit") { CH.auto = false; toast("Autopilot selesai. Kredit penutup tampil di layar.", "success"); chPanggungGambar(); return; }
+  chPanggungGambar(); CH.autoT = setTimeout(chAutoLangkah, jeda);
+}
 async function chLangkah(langkah, tambah = {}) {
-  if (langkah === "lobi" && CH.live && CH.live.fase && CH.live.fase !== "juara" && !(await konfirmasiTema("Lomba sedang berjalan. Membuka lobi lagi akan mengulang semua nilai dari nol.", { judul: "Ulang Lomba", ikon: "⚠️", teksYa: "Ya, Ulang" }))) return;
-  if (langkah === "lobi" && CH.live && CH.live.fase === "juara" && !(await konfirmasiTema("Lomba sudah selesai. Membuka lobi lagi akan memulai lomba baru dari nol.", { judul: "Mulai Lagi", ikon: "⚠️", teksYa: "Ya, Mulai Lagi" }))) return;
+  if (langkah === "lobi" && CH.live && CH.live.fase && !["juara", "kredit"].includes(CH.live.fase) && !(await konfirmasiTema("Lomba sedang berjalan. Membuka lobi lagi akan mengulang semua nilai dari nol.", { judul: "Ulang Lomba", ikon: "⚠️", teksYa: "Ya, Ulang" }))) return;
+  if (langkah === "lobi" && CH.live && ["juara", "kredit"].includes(CH.live.fase) && !(await konfirmasiTema("Lomba sudah selesai. Membuka lobi lagi akan memulai lomba baru dari nol.", { judul: "Mulai Lagi", ikon: "⚠️", teksYa: "Ya, Mulai Lagi" }))) return;
   try { const d = await chApi("POST", { aksi: "panggung", l: CH.lid, langkah, ...tambah }); CH.live = d.live; CH.now = Date.now(); chPanggungGambar(); }
   catch (e) { toast(e.message, "error"); }
 }
@@ -395,9 +422,9 @@ function chRekap() {
 function chHasil() {
   const l = CH.lomba[CH.lid], v = CH.live || {}, rk = chRekap(), butir = Object.entries(v.butir || {}).sort((a, b) => { const [ba, ka] = a[0].split("-").map(Number), [bb, kb] = b[0].split("-").map(Number); return ba - bb || ka - kb; });
   qs("ch-tab-isi").innerHTML = !rk.length ? `<div class="card" style="text-align:center">Hasil muncul setelah lomba dimulai dari Panggung MC.</div>` : `
-    <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b style="font-size:18px">🏆 Rekap Peringkat</b><small>${v.fase === "juara" ? "Lomba selesai." : "Lomba belum selesai, peringkat masih sementara."}</small>
+    <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b style="font-size:18px">🏆 Rekap Peringkat</b><small>${["juara", "kredit"].includes(v.fase) ? "Lomba selesai." : "Lomba belum selesai, peringkat masih sementara."}</small>
       <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-outline btn-sm" onclick="chCsv()">📥 Ekspor CSV</button><button class="btn btn-accent btn-sm" onclick="chPiagam(3)">🎖️ Cetak Piagam Juara 1–3</button><button class="btn btn-outline btn-sm" onclick="chPiagam(0)">📜 Piagam Semua Peserta</button></div></div>
-      <div class="ch-tabel"><table><thead><tr><th>#</th><th>Nama</th><th>Asal / Kelas</th><th>Nilai Akhir</th></tr></thead><tbody>${rk.map((x) => `<tr><td>${x.no <= 3 && v.fase === "juara" ? ["🥇", "🥈", "🥉"][x.no - 1] : x.no}</td><td><b>${chE(x.nama)}</b></td><td>${chE(x.asal)}</td><td><b>${x.nilai}</b></td></tr>`).join("")}</tbody></table></div></div>
+      <div class="ch-tabel"><table><thead><tr><th>#</th><th>Nama</th><th>Asal / Kelas</th><th>Nilai Akhir</th></tr></thead><tbody>${rk.map((x) => `<tr><td>${x.no <= 3 && ["juara", "kredit"].includes(v.fase) ? ["🥇", "🥈", "🥉"][x.no - 1] : x.no}</td><td><b>${chE(x.nama)}</b></td><td>${chE(x.asal)}</td><td><b>${x.nilai}</b></td></tr>`).join("")}</tbody></table></div></div>
     <div class="card"><b style="font-size:18px">📊 Analisis Butir Soal</b><small style="display:block;margin:4px 0 10px">Persentase peserta yang menjawab benar tiap soal. Merah = soal sulit (di bawah 40%), bahan murojaah bersama.</small>
       ${butir.length ? butir.map(([key, [benar, jawab, aktif, jenis, info]]) => { const [bi, k] = key.split("-").map(Number), p = aktif ? Math.round((benar / aktif) * 100) : 0; return `<div class="ch-butir"><small>${chE((l.babak[bi] || {}).nama || "")} ${k + 1}</small><div><i class="${p < 40 ? "sulit" : ""}" style="width:${p}%"></i></div><b>${p}%</b></div><small style="display:block;margin:-4px 0 6px 80px">${chE((CH_JENIS[jenis] || [jenis])[0] || "")}${info ? " · " + chE(info) : ""} · ${benar} benar dari ${aktif} peserta${jawab < aktif ? `, ${aktif - jawab} tidak menjawab` : ""}</small>`; }).join("") : `<small>Belum ada soal yang dinilai.</small>`}</div>`;
 }
@@ -407,7 +434,7 @@ function chCsv() {
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([isi], { type: "text/csv;charset=utf-8" })); a.download = `Hasil ${chJudul(l)}.csv`.replace(/[\\/:*?"<>|]/g, "-"); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
 }
 function chPiagam(n) {
-  const l = CH.lomba[CH.lid], v = CH.live || {}, rk = chRekap().slice(0, n || 999), juara = v.fase === "juara", tgl = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  const l = CH.lomba[CH.lid], v = CH.live || {}, rk = chRekap().slice(0, n || 999), juara = ["juara", "kredit"].includes(v.fase), tgl = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
   const w = window.open("", "_blank"); if (!w) return toast("Izinkan jendela baru (pop-up) untuk mencetak piagam", "error");
   w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Piagam ${chE(chJudul(l))}</title><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Plus+Jakarta+Sans:wght@400;600;800&family=Amiri:wght@700&display=swap" rel="stylesheet"><style>
     @page{size:A4 landscape;margin:0}body{margin:0;font-family:'Plus Jakarta Sans',sans-serif;color:#1b2a41}
@@ -435,7 +462,7 @@ async function chUjiCepat() {
   toast("Menyiapkan lomba contoh…");
   let draf = null;
   try {
-    const lomba = { judul: "Contoh AOC Tahfizh", kat: "tahfizh", sasaran: ["Pa:B", "Pi:B"], juzPilih: [30], sebaran: "rata", status: "draf", tema: "emas", aturan: CH_ATURAN.tahfizh,
+    const lomba = { judul: "Contoh AOC Tahfizh", kat: "tahfizh", sasaran: ["Pa:B", "Pi:B"], juzPilih: [30], sebaran: "rata", status: "draf", tema: "emas", aturan: CH_ATURAN.tahfizh, panitia: "Ketua Panitia: Nama Ketua (contoh)\nMC: Nama MC (contoh)\nJuri: Nama Juri (contoh)",
       babak: [{ nama: "Penyisihan", n: 5, waktu: 20, lolos: 5, lv: 1, mode: "nyawa" }, { nama: "Semifinal", n: 4, waktu: 20, lolos: 3, lv: 3, mode: "biasa" }, { nama: "Final", n: 3, waktu: 15, lolos: 0, lv: 5, mode: "ganda" }] };
     draf = (await chApi("POST", { aksi: "simpanLomba", lomba })).lid;
     const d = await chApi("POST", { aksi: "ujiCoba", l: draf });
@@ -448,7 +475,7 @@ async function chUjiCepat() {
 }
 // panitia ikut menjawab dari HP sendiri di lomba uji coba
 async function chIkutUji() {
-  if (CH.live && CH.live.fase && !["lobi", "juara"].includes(CH.live.fase)) toast("Lomba sudah berjalan, jadi Anda hanya menonton. Agar ikut menjawab, masuk sebelum babak pertama dimulai.");
+  if (CH.live && CH.live.fase && !["lobi", "juara", "kredit"].includes(CH.live.fase)) toast("Lomba sudah berjalan, jadi Anda hanya menonton. Agar ikut menjawab, masuk sebelum babak pertama dimulai.");
   try { const d = await chApi("POST", { aksi: "tambahPeserta", l: CH.lid, nama: (STATE.guruNama || "Panitia").split(",")[0], asal: "Panitia AOC", kelas: "Uji Coba" }); window.open(`/champions?l=${CH.lid}&kode=${d.kode}`, "_blank"); chBukaLomba(CH.lid); }
   catch (e) { toast(e.message, "error"); }
 }
