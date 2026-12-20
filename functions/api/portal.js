@@ -13,6 +13,7 @@
 import { sb, json, cekAdmin } from "../_wali.js";
 import { fiturGet, fiturPost, cekTahfizh } from "../_portal-fitur.js";
 import { perbaruiPeta, catatZiyadah, petaSantri } from "../_muroj-peta.js";
+import { kirimRekaman, rekamanSantri, BATAS_HARI } from "../_musabaqah.js";
 
 const RUANG = { A: "Paket A", Pa: "Paket B & C Putra", Pi: "Paket B & C Putri" };
 const HARI90 = 90 * 864e5;
@@ -182,6 +183,10 @@ export async function onRequestGet(ctx) {
       return json({ ok: true, ruang: ses.r, hariIni: hariIni(), santri: { id: s.id, nama: s.nama, kelas: s.kelas, jk: ses.akun.jk || "" }, av: ses.akun.av || null, sidik: (ses.akun.sj || []).map((x) => x.id),
         rekap: { p: rk.p || 0, m: rk.m || 0, s: rk.th === hariIni() || rk.th === tglMundur(1) ? rk.s || 0 : 0, jz: rk.jz || {}, lj: rk.lj || [], kk: rk.kk || 0, b: rk.b || 0, n: rk.n || 0, sp: rk.sp || 0, sm: rk.sm || 0, peringkat: rk.p ? urut.indexOf(ses.id) + 1 : 0, dari: urut.length },
         harianSelesai: selesai, peta: petaSantri(petaKv[ses.id], hariIni()), tutup: ses.uji ? false : sedangTutup(atur), uji: !!ses.uji, jamTutup: atur.tutup || [["21:00", "04:00"]], kontak: await kontak(ses.r, ses.akun.jk || "") });
+    }
+    if (b === "rekaman") { // Mode Musabaqah: rekaman bacaan & nilai ustadz
+      const semua = await kv(ses.r, "muroj:rekam"), daftar = rekamanSantri(semua, ses.id), hari = hariIni();
+      return json({ ok: true, daftar, sisa: Math.max(0, BATAS_HARI - Object.values(semua).filter((x) => x && x.sid === ses.id && x.tgl === hari).length) });
     }
     if (b === "klasemen") {
       const lingkup = u.searchParams.get("l") === "pekan" ? "pekan" : "semua", juz = Math.min(30, Math.max(0, +u.searchParams.get("juz") || 0));
@@ -360,6 +365,11 @@ export async function onRequestPost(ctx) {
       let peta = null;
       if (!gugur && Array.isArray(q.ay) && q.ay.length) { const pk = await kv(ses.r, "muroj:peta"), pb = perbaruiPeta(pk[ses.id], q.ay, tgl); await kvG(ses.r, "muroj:peta", { [ses.id]: pb }); peta = petaSantri(pb, tgl); }
       return json({ ok: true, poin: p, harianBaru: harian && !sudah, total: baru.p, streak: s, lj, tuntasBaru, gugur, uj, peta });
+    }
+    if (q.aksi === "rekaman") {
+      const santri = (await daftarSantri(ses.r)).find((x) => x.id === ses.id) || { nama: "Santri", kelas: "" };
+      const h = await kirimRekaman(env, { ses, santri, q, kv, kvG, sb, hari: hariIni() });
+      return json(h, h.status || 200);
     }
     if (q.aksi === "ziyadah" || q.aksi === "targetZiyadah") { // Ziyadah (hafalan baru) tidak memberi poin klasemen: hanya catatan & target harian
       const pk = await kv(ses.r, "muroj:peta"), tgl = hariIni();

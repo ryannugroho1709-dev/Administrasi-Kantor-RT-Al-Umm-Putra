@@ -167,6 +167,98 @@ async function selesaiZiyadah() {
       <h3 style="margin:14px 0 4px;color:var(--tx)">Barakallahu fiik</h3><p style="margin:0;color:#5a5474;font-size:13px">${n} ayat baru dari ${escP(namaSurahP(s))} sudah kamu hafalkan hari ini.</p>
       ${galat ? `<p style="color:#e11d48;font-size:12px">Belum tercatat: ${escP(galat)}</p>` : `<p style="margin:10px 0 0;font-weight:800;color:${zy >= tz ? "#16a34a" : "var(--c1b)"}">${zy >= tz ? "Target ziyadah hari ini tercapai" : `Hari ini ${zy} dari ${tz} ayat`}</p>`}
       <p style="margin:10px 0 0;font-size:12px;color:#5a5474">Jangan lupa setorkan ke ustadz dan ulangi besok sebelum menambah ayat baru.</p></div>
-    <button class="tombol lebar" onclick="bukaMurojaah()">Kembali ke Murojaah</button>`);
+    <div class="grid2"><button class="tombol garis" onclick="MS.s=${s};MS.a1=${a1};MS.a2=${a2};simpanMs();bukaMusabaqah()">${svgP(D.mik, 16)} Rekam untuk Ustadz</button><button class="tombol" onclick="bukaMurojaah()">Kembali ke Murojaah</button></div>`);
   if (!galat) { konfeti(110); bunyi(true); }
+}
+
+// ════════════ MODE MUSABAQAH: rekam bacaan hafalan → dinilai ustadz (Arsip PKBM, server functions/_musabaqah.js) ════════════
+const MS = { s: lsP.get("ps:msS", 78), a1: lsP.get("ps:msA1", 1), a2: lsP.get("ps:msA2", 5), rek: null, potong: [], blob: null, mime: "", mulai: 0, t: null, d: 0, data: null };
+const RUBRIK = [["h", "Kelancaran Hafalan", 50], ["tj", "Tajwid", 25], ["fs", "Fashahah (Makhraj)", 15], ["ad", "Adab & Suara", 10]];
+async function bukaMusabaqah() {
+  hentikanRekam(true);
+  if (!G.surah) try { G.surah = await (await fetch("assets/quran/surah.json")).json(); } catch (e) {}
+  kerangkaGame("Musabaqah", "REKAM HAFALAN · DINILAI USTADZ", `<div class="kartu kaca" style="text-align:center;padding:30px;color:#5a5474">Memuat…</div>`, "hentikanRekam(true);keluarGame()");
+  try { MS.data = await api("rekaman"); } catch (e) { MS.data = { daftar: [], sisa: 0, galat: e.message }; }
+  gambarMusabaqah();
+}
+function gambarMusabaqah() {
+  const jml = G.surah && G.surah[MS.s] ? G.surah[MS.s][2] : 286, d = MS.data || { daftar: [], sisa: 0 };
+  MS.a1 = Math.min(MS.a1, jml); MS.a2 = Math.min(Math.max(MS.a2, MS.a1), jml, MS.a1 + 29);
+  const opsi = (dari, sampai, pilih) => [...Array(Math.max(0, sampai - dari + 1))].map((_, i) => `<option value="${dari + i}" ${dari + i === pilih ? "selected" : ""}>${dari + i}</option>`).join("");
+  const riwayat = d.daftar.length ? d.daftar.map((x) => `<div class="kaca" style="border-radius:16px;padding:10px 12px;margin-bottom:8px"><div style="display:flex;gap:10px;align-items:center"><span class="ic" style="width:42px;height:42px;border-radius:14px;flex:0 0 42px;font-weight:800;font-size:13px;background:${x.n ? "linear-gradient(150deg,#4ade80,#16a34a)" : "linear-gradient(150deg,#cbd5e1,#64748b)"}">${x.n ? x.n.tot : "…"}</span><div style="flex:1;min-width:0"><b style="display:block;font-size:13px;color:var(--tx)">${escP(namaSurahP(x.s))} ${x.a1}${x.a2 > x.a1 ? "–" + x.a2 : ""}</b><small style="color:#5a5474">${tglIndo(x.tgl)}${x.d ? " · " + Math.floor(x.d / 60) + ":" + String(x.d % 60).padStart(2, "0") : ""} · ${x.n ? "Dinilai " + escP(x.n.oleh || "ustadz") : "Menunggu penilaian ustadz"}</small></div></div>
+      ${x.n ? `<div class="rubrik-mini">${RUBRIK.map(([k, n, m]) => `<span><b>${x.n[k] ?? "-"}/${m}</b><small>${n}</small></span>`).join("")}</div>${x.n.c ? `<p style="margin:6px 0 0;font-size:12.5px;color:var(--tx)"><b>Catatan ustadz:</b> ${escP(x.n.c)}</p>` : ""}` : ""}</div>`).join("") : `<p style="margin:0;color:#5a5474;font-size:13px">Belum ada rekaman.</p>`;
+  kerangkaGame("Musabaqah", "REKAM HAFALAN · DINILAI USTADZ", `<div class="kartu kaca masuk"><div style="display:flex;gap:12px;align-items:center">${icP(D.mik, 2, 46, 16, 22)}<div style="flex:1"><b style="font-size:14px;color:var(--tx)">Setor Lewat Rekaman</b><p style="margin:2px 0 0;font-size:12px;color:#5a5474">Baca dari hafalan tanpa melihat mushaf. Ustadz menilai Kelancaran Hafalan (50), Tajwid (25), Fashahah (15), Adab & Suara (10).</p></div></div>
+      <p style="margin:8px 0 0;font-size:12px;font-weight:800;color:${d.sisa ? "var(--c2b)" : "#e11d48"}">Sisa kesempatan hari ini: ${d.sisa} dari 3</p>${d.galat ? `<p style="color:#e11d48;font-size:12px">${escP(d.galat)}</p>` : ""}</div>
+    <div class="kartu kaca masuk" style="animation-delay:.05s"><p class="judul-bag" style="margin:0 0 8px">Ayat yang Dibaca</p>
+      <label class="lbl" style="margin:0">Surah<select class="isian" onchange="MS.s=+this.value;MS.a1=1;MS.a2=5;simpanMs();gambarMusabaqah()">${[...Array(114)].map((_, i) => `<option value="${114 - i}" ${MS.s === 114 - i ? "selected" : ""}>${114 - i}. ${escP(namaSurahP(114 - i))}</option>`).join("")}</select></label>
+      <div class="grid2" style="margin-top:8px"><label class="lbl" style="margin:0">Dari Ayat<select class="isian" onchange="MS.a1=+this.value;MS.a2=Math.max(MS.a2,MS.a1);simpanMs();gambarMusabaqah()">${opsi(1, jml, MS.a1)}</select></label><label class="lbl" style="margin:0">Sampai Ayat<select class="isian" onchange="MS.a2=+this.value;simpanMs();gambarMusabaqah()">${opsi(MS.a1, Math.min(jml, MS.a1 + 29), MS.a2)}</select></label></div></div>
+    <div class="kartu kaca masuk" id="ms-rekam" style="animation-delay:.1s;text-align:center">${htmlRekam()}</div>
+    <p class="judul-bag">Riwayat & Nilai</p>${riwayat}
+    <button class="tombol garis lebar" onclick="hentikanRekam(true);keluarGame()">Kembali</button>`, "hentikanRekam(true);keluarGame()");
+  isiAwalMs();
+}
+async function isiAwalMs() { try { for (const j of juzSurah(MS.s)) { await muatJuz(j); const x = G.juzData[j].find((r) => r[1] === MS.s && r[2] === MS.a1); if (x) { const el = $p("ms-awal"); if (el) el.textContent = potong(x[3], 3); return; } } } catch (e) {} }
+function simpanMs() { lsP.set("ps:msS", MS.s); lsP.set("ps:msA1", MS.a1); lsP.set("ps:msA2", MS.a2); }
+const _jam = (d) => Math.floor(d / 60) + ":" + String(d % 60).padStart(2, "0");
+function htmlRekam() {
+  if (MS.rek) return `<span class="ic ic2 denyut" style="width:84px;height:84px;border-radius:50%">${svgP(D.mik, 36)}</span><p style="color:var(--tx);font-weight:800;margin:12px 0 2px">Sedang merekam… <span id="ms-waktu">${_jam(MS.d)}</span></p><small style="color:#5a5474">Maksimal 5 menit. Bacalah dengan tartil.</small><button class="tombol lebar" style="margin-top:12px" onclick="hentikanRekam()">Selesai Membaca</button>`;
+  if (MS.blob) return `<p style="margin:0 0 8px;font-weight:800;color:var(--tx)">Dengarkan dulu rekamanmu (${_jam(MS.d)})</p><audio controls src="${URL.createObjectURL(MS.blob)}" style="width:100%"></audio><div class="grid2" style="margin-top:10px"><button class="tombol garis" onclick="MS.blob=null;$p('ms-rekam').innerHTML=htmlRekam()">Rekam Ulang</button><button class="tombol" id="ms-kirim" onclick="kirimRekamanMs()">Kirim ke Ustadz</button></div>`;
+  return `<button class="ic ic2 pegas" style="width:84px;height:84px;border-radius:50%;border:0" aria-label="Mulai merekam" onclick="mulaiRekam()">${svgP(D.mik, 36)}</button><p style="color:var(--tx);font-weight:800;margin:12px 0 2px">Tekan untuk mulai merekam</p><small style="color:#5a5474">Awal bacaan: <span class="quran" style="font-size:17px" id="ms-awal">…</span></small>`;
+}
+async function mulaiRekam() {
+  if (!(MS.data && MS.data.sisa)) return toastP("Kesempatan rekaman hari ini sudah habis");
+  if (!navigator.mediaDevices || !window.MediaRecorder) return toastP("HP ini belum bisa merekam. Pakai Google Chrome terbaru.");
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { return toastP("Izinkan mikrofon dulu"); }
+  const tipe = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
+  const r = new MediaRecorder(st, tipe ? { mimeType: tipe, audioBitsPerSecond: 32000 } : {});
+  Object.assign(MS, { rek: r, potong: [], blob: null, mime: r.mimeType || tipe || "audio/webm", mulai: Date.now(), d: 0 });
+  r.ondataavailable = (e) => { if (e.data && e.data.size) MS.potong.push(e.data); };
+  r.onstop = () => { st.getTracks().forEach((t) => t.stop()); if (MS.batal) { MS.batal = false; return; } MS.blob = new Blob(MS.potong, { type: MS.mime }); const el = $p("ms-rekam"); if (el) el.innerHTML = htmlRekam(); };
+  r.start(1000); getar(20);
+  MS.t = setInterval(() => { MS.d = Math.round((Date.now() - MS.mulai) / 1000); const w = $p("ms-waktu"); if (w) w.textContent = _jam(MS.d); if (MS.d >= 300) hentikanRekam(); }, 500);
+  $p("ms-rekam").innerHTML = htmlRekam();
+}
+function hentikanRekam(batal) {
+  clearInterval(MS.t); const r = MS.rek; MS.rek = null;
+  if (r && r.state !== "inactive") { MS.batal = !!batal; try { r.stop(); } catch (e) {} }
+  if (batal) MS.blob = null;
+}
+async function kirimRekamanMs() {
+  if (!MS.blob) return; if (MS.d < 3) return toastP("Rekaman terlalu pendek");
+  const b = $p("ms-kirim"); if (b) { b.disabled = true; b.textContent = "Mengirim…"; }
+  try {
+    const data = await new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(",")[1]); f.onerror = rej; f.readAsDataURL(MS.blob); });
+    const h = await kirim("rekaman", { s: MS.s, a1: MS.a1, a2: MS.a2, d: MS.d, mime: MS.mime, data });
+    toastP(h.uji ? h.pesan : "Rekaman terkirim. Tunggu penilaian ustadz ya."); MS.blob = null; konfeti(70);
+    bukaMusabaqah();
+  } catch (e) { toastP(e.message); if (b) { b.disabled = false; b.textContent = "Kirim ke Ustadz"; } }
+}
+
+// ════════════ METODE MENGHAFAL & MUROJAAH (panduan singkat, tiap metode tersambung ke fitur yang bisa langsung dicoba) ════════════
+const METODE = {
+  hafal: [
+    ["Talaqqi", "Belajar langsung dari guru: guru membaca, santri menirukan, lalu guru membetulkan bacaan. Cara paling utama untuk menjaga tajwid dan makhraj.", "Setorkan hafalan ke ustadz halaqah setiap hari.", ""],
+    ["Sima'i (Mendengar)", "Mendengarkan bacaan qari berulang-ulang sampai melekat, lalu menirukan. Cocok bagi yang mudah mengingat lewat suara.", "Ziyadah tahap 1: dengar 3 sampai 7 kali per ayat.", "pilihBagian('ziyadah')"],
+    ["Wahdah (Satu per Satu)", "Menghafal satu ayat sampai benar-benar lancar sebelum pindah ke ayat berikutnya, misalnya diulang 10 sampai 20 kali.", "Ziyadah: tahap Tutup Sebagian, Huruf Awal, lalu Tanpa Teks.", "pilihBagian('ziyadah')"],
+    ["Kitabah (Menulis)", "Menulis ayat yang akan dihafal di buku, membacanya berulang, lalu menulis lagi dari hafalan untuk menguji.", "Siapkan buku khusus hafalan, cocokkan tulisanmu dengan mushaf.", ""],
+    ["Jama' (Merangkai)", "Setelah beberapa ayat hafal satu per satu, semuanya disambung dibaca utuh dari awal sampai akhir.", "Ziyadah tahap Rangkai.", "pilihBagian('ziyadah')"],
+    ["Satu Mushaf yang Sama", "Menghafal memakai satu cetakan mushaf (misalnya mushaf pojok 15 baris) supaya letak ayat di halaman ikut terekam di ingatan.", "Pakai mushaf yang sama setiap hari.", ""],
+  ],
+  murojaah: [
+    ["Sabaq, Sabqi, Manzil", "Tiap hari ada tiga bagian: Sabaq = hafalan baru hari ini, Sabqi = hafalan beberapa hari terakhir, Manzil = hafalan lama yang diulang bergiliran.", "Ziyadah untuk Sabaq, Ulang Ayat untuk Sabqi, Tantangan Harian untuk Manzil.", "pilihBagian('harian')"],
+    ["Ulang Berjarak (1, 3, 7 hari)", "Hafalan yang mulai lupa diulang lagi besok, 3 hari kemudian, lalu 7 hari kemudian, sehingga pindah ke ingatan jangka panjang.", "Ulang Ayat otomatis menjadwalkan ayat yang pernah salah.", "mulaiUlang()"],
+    ["Tasmi' Berpasangan", "Dua santri saling menyimak: satu membaca dari hafalan, yang lain memegang mushaf dan membetulkan kesalahan.", "Duel Murojaah dengan teman, lalu saling simak.", "bukaDuel()"],
+    ["Murojaah dalam Sholat", "Membaca hafalan saat sholat sunnah dan qiyamul lail, sehingga hafalan dipakai dan teruji tanpa melihat mushaf.", "Catat di Mutaba'ah: Qiyamul Lail dan Murojaah Hafalan.", "bukaMutabaah()"],
+    ["Putaran Pekanan", "Bagi seluruh hafalan menjadi 7 bagian; setiap hari mengulang satu bagian sehingga semua hafalan terulang dalam sepekan.", "Ujian Hafalan gabungan juz untuk mengukur putaranmu.", "pilihBagian('ujian')"],
+    ["Rekam dan Dengarkan", "Merekam bacaan sendiri lalu mendengarkannya untuk menemukan kesalahan, kemudian disetorkan agar dinilai.", "Musabaqah: rekam hafalan, dinilai ustadz.", "bukaMusabaqah()"],
+  ],
+};
+function bukaMetode(k) {
+  k = k || "hafal";
+  const tab = (x, n) => `<button class="pegas" onclick="bukaMetode('${x}')" style="flex:1;border:0;border-radius:14px;padding:10px;font-size:13px;font-weight:800;${k === x ? "color:#fff;background:linear-gradient(150deg,var(--c1a),var(--c1b));box-shadow:0 8px 14px -8px var(--c1b)" : "background:transparent;color:var(--tx)"}">${n}</button>`;
+  kerangkaGame("Metode Hafalan", "CARA MENGHAFAL & MUROJAAH", `<div class="kartu kaca masuk" style="padding:6px;display:flex;gap:4px">${tab("hafal", "Menghafal")}${tab("murojaah", "Murojaah")}</div>
+    ${METODE[k].map(([j, isi, coba, aksi], i) => `<div class="kartu kaca masuk" style="animation-delay:${i * 0.04}s"><div style="display:flex;gap:12px;align-items:flex-start">${icP(k === "hafal" ? D.quran : D.ulang, (i % 4) + 1, 40, 14, 18)}<div style="flex:1;min-width:0"><b style="font-size:14px;color:var(--tx)">${i + 1}. ${j}</b><p style="margin:4px 0 0;font-size:12.5px;color:#475569;line-height:1.55">${isi}</p>
+      <div style="margin-top:8px;border-radius:12px;padding:8px 10px;background:linear-gradient(150deg,#fff,var(--g3));font-size:12px;color:var(--tx)"><b>Terapkan:</b> ${coba}</div>${aksi ? `<button class="tombol2-p pegas" style="margin-top:8px" onclick="${aksi}">Coba Sekarang ›</button>` : ""}</div></div></div>`).join("")}
+    <div class="kartu kaca masuk"><p style="margin:0;font-size:12.5px;color:#475569;line-height:1.6"><b>Kunci semua metode:</b> niat ikhlas karena Allah, sedikit tetapi rutin setiap hari, mengulang lebih banyak daripada menambah, dan selalu disetorkan kepada ustadz.</p></div>
+    <button class="tombol garis lebar" onclick="keluarGame()">Kembali</button>`);
 }

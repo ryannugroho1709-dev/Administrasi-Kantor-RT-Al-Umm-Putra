@@ -38,8 +38,8 @@ function psaGambar() {
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" onclick="psaSalin()">📋 Salin Link</button><button class="btn btn-outline" onclick="psaBagikan()">💬 Bagikan WA</button><a class="btn btn-accent" href="/portal?r=${_psaRuang()}" target="_blank" rel="noopener">👁️ Lihat Portal</a><button class="btn btn-outline" onclick="psaUjiCoba()" title="Masuk sebagai santri maya untuk mencoba semua fitur. Tidak ada data yang tersimpan.">🧪 Akun Uji Coba</button></div></div>
     <div class="psa-stat-grid">
       ${[["Sudah Masuk", masuk, s.length, "🔓", "--a:#6ee7b7;--b:#059669;--c:#064e3b"], ["Murojaah Hari Ini", main, s.length, "📖", "--a:#f3e3b5;--b:#d6b779;--c:#8a6a32"], ["Sidik Jari Aktif", sidik, masuk, "👆", "--a:#bfdbfe;--b:#3b82f6;--c:#172554"]].map(([n, a, b, i, w]) => `<div class="card psa-stat"><span class="psa-i3d" style="${w}">${i}</span><div><div class="psa-kecil">${n}</div><div class="psa-angka">${a}<span> / ${b}</span></div><div class="psa-pita"><i style="width:${b ? Math.round((a / b) * 100) : 0}%;background:linear-gradient(90deg,var(--b),var(--a))" ></i></div></div></div>`).join("")}${_psaRuang() === "Pa" ? `<div class="card psa-stat" style="cursor:pointer" onclick="psaInfoTahfizh()" title="Sambungan ke aplikasi tahfizh (menu Hafalan Saya)"><span class="psa-i3d" style="--a:#c7d2fe;--b:#6366f1;--c:#312e81">🔗</span><div><div class="psa-kecil">Sambungan Tahfizh</div><div id="psa-tfz" style="font-size:15px;font-weight:800;margin-top:6px">${_psaTfzRingkas()}</div></div></div>` : ""}</div>
-    <div class="pwl-tab">${[["santri", "🎓 Santri"], ["nilai", "📊 Nilai"], ["olimpiade", "🏅 Olimpiade"], ["peta", "🗺️ Peta Hafalan"], ["amal", "🤲 Indikator Mutaba'ah"], ["atur", "⏰ Jam Buka"]].map(([k, l]) => `<button class="${PSA.tab === k ? "on" : ""}" onclick="PSA.tab='${k}';psaGambar()">${l}</button>`).join("")}</div>
-    ${PSA.tab === "atur" ? psaHtmlAtur() : PSA.tab === "amal" ? psaHtmlAmal() : PSA.tab === "nilai" ? `<div id="psa-nilai" class="card">${loadingHTML()}</div>` : PSA.tab === "olimpiade" ? `<div id="psa-ol">${loadingHTML()}</div>` : PSA.tab === "peta" ? `<div id="psa-peta">${loadingHTML()}</div>` : `${psaHtmlSantri(s, hariIni, kelasList)}`}`;
+    <div class="pwl-tab">${[["santri", "🎓 Santri"], ["nilai", "📊 Nilai"], ["olimpiade", "🏅 Olimpiade"], ["peta", "🗺️ Peta Hafalan"], ["musabaqah", "🎙️ Musabaqah"], ["amal", "🤲 Indikator Mutaba'ah"], ["atur", "⏰ Jam Buka"]].map(([k, l]) => `<button class="${PSA.tab === k ? "on" : ""}" onclick="PSA.tab='${k}';psaGambar()">${l}</button>`).join("")}</div>
+    ${PSA.tab === "atur" ? psaHtmlAtur() : PSA.tab === "amal" ? psaHtmlAmal() : PSA.tab === "nilai" ? `<div id="psa-nilai" class="card">${loadingHTML()}</div>` : PSA.tab === "olimpiade" ? `<div id="psa-ol">${loadingHTML()}</div>` : PSA.tab === "peta" ? `<div id="psa-peta">${loadingHTML()}</div>` : PSA.tab === "musabaqah" ? `<div id="psa-ms">${loadingHTML()}</div>` : `${psaHtmlSantri(s, hariIni, kelasList)}`}`;
 }
 // ── daftar santri: kartu per santri (rapi di HP maupun laptop) ──
 const PSA_WK = { 1: "#db2777", 2: "#ea580c", 3: "#ca8a04", 4: "#16a34a", 5: "#0891b2", 6: "#4f46e5", 7: "#0284c7", 8: "#15803d", 9: "#d97706", 10: "#9333ea", 11: "#dc2626", 12: "#334155" };
@@ -198,7 +198,7 @@ function psaSalinBelum() {
 
 // ── tab Nilai & Olimpiade (diisi setelah psaGambar) ──
 const _psaGambarDasar = psaGambar;
-psaGambar = function () { _psaGambarDasar(); if (PSA.tab === "nilai") psaNilaiIsi(); if (PSA.tab === "olimpiade") psaOlIsi(); if (PSA.tab === "peta") psaPetaIsi(); };
+psaGambar = function () { _psaGambarDasar(); if (PSA.tab === "nilai") psaNilaiIsi(); if (PSA.tab === "olimpiade") psaOlIsi(); if (PSA.tab === "peta") psaPetaIsi(); if (PSA.tab === "musabaqah") psaMsIsi(); };
 
 // NILAI: salinan nilai rapor resmi (hitungNilaiAkhir + penyesuaian/katrol) → kv "portal:nilai", dibaca santri di portal
 async function psaNilaiIsi() {
@@ -301,4 +301,53 @@ function psaSalinPeta() {
   const peta = PSA.peta || {}, daftar = PSA.siswa.filter((x) => !PSA.kelas || x.kelas === PSA.kelas).map((x) => ({ ...x, r: _psaRingkasPeta(peta[x.id]) })).filter((x) => x.r.lemah.length || x.r.zt);
   const teks = `Laporan Peta Hafalan Portal Santri (${_psaTgl(0)})${PSA.kelas ? " - " + PSA.kelas : ""}\n\n` + daftar.map((x, i) => `${i + 1}. ${x.nama} (${x.kelas})\n   Ziyadah 7 hari: ${x.r.zy7} ayat, ayat perlu diulang: ${x.r.ulJatuh}\n   Perlu diperkuat: ${x.r.lemah.slice(0, 3).map((l) => _psaNmSurah(l.s) + " " + l.p + "%").join(", ") || "-"}`).join("\n") + "\n\nPersentase = jawaban benar murojaah per surah.";
   navigator.clipboard.writeText(teks).then(() => toast(`Laporan ${daftar.length} santri disalin`, "success")).catch(() => toast("Gagal menyalin", "error"));
+}
+
+// ── MUSABAQAH: rekaman hafalan santri (Google Drive Arsip PKBM/11 Portal Santri/Musabaqah) dinilai ustadz ──
+//    kv "muroj:rekam" { <rid>: { sid, nama, kelas, s, a1, a2, t, tgl, f, d, n } } — nilai ditulis per rid (digabung, tidak menimpa rekaman lain)
+const PSA_RUBRIK = [["h", "Kelancaran Hafalan", 50], ["tj", "Tajwid", 25], ["fs", "Fashahah (Makhraj)", 15], ["ad", "Adab & Suara", 10]];
+const PSM = { st: "tunggu", data: {} };
+async function psaMsIsi() {
+  const el = qs("psa-ms"); if (!el) return;
+  try {
+    const [data, sj] = await Promise.all([_psaKv("muroj:rekam"), _psaSurah ? null : fetch("assets/quran/surah.json").then((r) => r.json()).catch(() => null)]);
+    if (sj) _psaSurah = sj; PSM.data = data; psaMsGambar();
+  } catch (e) { el.innerHTML = `<div class="card">Gagal memuat: ${_psaE(e.message)}</div>`; }
+}
+function psaMsGambar() {
+  const el = qs("psa-ms"); if (!el) return;
+  const semua = Object.entries(PSM.data).filter(([, x]) => x && x.sid && (!PSA.kelas || x.kelas === PSA.kelas)).sort((a, b) => b[1].t - a[1].t);
+  const daftar = semua.filter(([, x]) => (PSM.st === "tunggu" ? !x.n : !!x.n));
+  const kelasList = [...new Set(PSA.siswa.map((x) => x.kelas))].sort((a, b) => (parseInt(a.replace(/\D/g, "")) || 0) - (parseInt(b.replace(/\D/g, "")) || 0));
+  el.innerHTML = `<div class="card"><div class="psa-kls"><button class="${!PSA.kelas ? "on" : ""}" style="${!PSA.kelas ? "background:var(--accent,#1546a8)" : ""}" onclick="PSA.kelas='';psaMsGambar()">Semua Kelas</button>${kelasList.map((k) => `<button class="${PSA.kelas === k ? "on" : ""}" style="${PSA.kelas === k ? "background:" + _psaWk(k) : ""}" onclick="PSA.kelas='${_psaE(k)}';psaMsGambar()"><i style="background:${PSA.kelas === k ? "#fff" : _psaWk(k)}"></i>${_psaE(k)}</button>`).join("")}</div>
+      <div class="pwl-tab" style="margin-top:8px"><button class="${PSM.st === "tunggu" ? "on" : ""}" onclick="PSM.st='tunggu';psaMsGambar()">Menunggu Penilaian (${semua.filter(([, x]) => !x.n).length})</button><button class="${PSM.st === "nilai" ? "on" : ""}" onclick="PSM.st='nilai';psaMsGambar()">Sudah Dinilai (${semua.filter(([, x]) => x.n).length})</button></div>
+      <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary)">Santri merekam bacaan dari hafalan di Portal Santri (maksimal 3 rekaman per hari). Nilai: Kelancaran Hafalan 50, Tajwid 25, Fashahah 15, Adab & Suara 10. Nilai dan catatan langsung terlihat oleh santri dan orang tua.</p></div>
+    ${daftar.length ? daftar.map(([rid, x]) => `<div class="card psa-ms" id="ms-${rid}"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="psa-av" style="--w:${_psaWk(x.kelas)}">${_psaE((x.nama || "?").trim()[0])}</div><div style="flex:1;min-width:180px"><b>${_psaE(x.nama)}</b> <span class="psa-chip" style="background:${_psaWk(x.kelas)}1a;color:${_psaWk(x.kelas)}">${_psaE(x.kelas)}</span><div style="font-size:13px;color:var(--text-secondary)">${_psaE(_psaNmSurah(x.s))} ayat ${x.a1}${x.a2 > x.a1 ? "–" + x.a2 : ""} · ${_psaE(x.tgl)}${x.d ? " · " + Math.floor(x.d / 60) + ":" + String(x.d % 60).padStart(2, "0") : ""}</div></div>
+        <button class="btn btn-outline btn-sm" onclick="psaMsDengar('${rid}')">▶️ Dengarkan</button></div>
+      <div id="msa-${rid}" style="margin-top:8px"></div>
+      <div class="psa-ms-nilai">${PSA_RUBRIK.map(([k, n, m]) => `<label><span>${n} <small>(0–${m})</small></span><input class="form-control" inputmode="numeric" data-k="${k}" data-m="${m}" value="${x.n && x.n[k] != null ? x.n[k] : ""}" oninput="psaMsHitung('${rid}')"></label>`).join("")}<label class="lebar"><span>Catatan untuk santri</span><input class="form-control" data-k="c" maxlength="300" value="${_psaE((x.n && x.n.c) || "")}" placeholder="Misalnya: perhatikan mad di ayat 5"></label></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><b id="mst-${rid}">Total: ${x.n ? x.n.tot : "–"}</b>${x.n ? `<small style="color:var(--text-secondary)">Dinilai ${_psaE(x.n.oleh || "")} · ${_psaE(x.n.tgl || "")}</small>` : ""}<button class="btn btn-accent btn-sm" style="margin-left:auto" onclick="psaMsSimpan('${rid}')">💾 Simpan Nilai</button></div></div>`).join("") : `<div class="card empty-state" style="text-align:center;color:var(--text-secondary)">${PSM.st === "tunggu" ? "Tidak ada rekaman yang menunggu penilaian." : "Belum ada rekaman yang dinilai."}</div>`}`;
+  if (!document.getElementById("psa-ms-gaya")) { const st = document.createElement("style"); st.id = "psa-ms-gaya"; st.textContent = ".psa-ms-nilai{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}.psa-ms-nilai label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600}.psa-ms-nilai label.lebar{grid-column:1/-1}.psa-ms-nilai small{font-weight:400;color:var(--text-secondary)}"; document.head.appendChild(st); }
+}
+function _psaMsBaca(rid) {
+  const kotak = qs("ms-" + rid), n = {}; let galat = "";
+  kotak.querySelectorAll("input[data-k]").forEach((i) => { const k = i.dataset.k; if (k === "c") { n.c = i.value.trim().slice(0, 300); return; } const v = i.value.trim(); if (v === "") { galat = "Isi semua nilai"; return; } const x = Number(v.replace(",", ".")); if (!(x >= 0 && x <= +i.dataset.m)) galat = "Nilai di luar batas"; n[k] = Math.round(x * 10) / 10; });
+  n.tot = Math.round(PSA_RUBRIK.reduce((t, [k]) => t + (+n[k] || 0), 0) * 10) / 10; return { n, galat };
+}
+function psaMsHitung(rid) { const { n } = _psaMsBaca(rid); const el = qs("mst-" + rid); if (el) el.textContent = "Total: " + n.tot; }
+async function psaMsDengar(rid) {
+  const x = PSM.data[rid], el = qs("msa-" + rid); if (!x || !el) return;
+  el.innerHTML = '<small style="color:var(--text-secondary)">Memuat rekaman dari Arsip PKBM…</small>';
+  try {
+    const j = await _arsipKirim({ aksi: "lihat", id: x.f });
+    const bin = atob(j.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    el.innerHTML = `<audio controls autoplay style="width:100%" src="${URL.createObjectURL(new Blob([u8], { type: j.mime }))}"></audio>`;
+  } catch (e) { el.innerHTML = `<small style="color:#dc2626">Gagal memutar: ${_psaE(e.message)}</small>`; }
+}
+async function psaMsSimpan(rid) {
+  const x = PSM.data[rid]; if (!x) return;
+  const { n, galat } = _psaMsBaca(rid); if (galat) return toast(galat + " (lihat batas tiap aspek)", "error");
+  n.oleh = (typeof STATE !== "undefined" && STATE.guruNama) || "Ustadz"; n.tgl = _psaTgl(0);
+  try { await _kvGabung("muroj:rekam", { [rid]: { ...x, n } }); PSM.data[rid] = { ...x, n }; toast("Nilai tersimpan, santri dan orang tua bisa melihatnya", "success"); psaMsGambar(); }
+  catch (e) { toast("Gagal menyimpan: " + e.message, "error"); }
 }
