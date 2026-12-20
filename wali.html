@@ -261,13 +261,139 @@ body{background:radial-gradient(1200px 600px at 10% -10%,#d1fae5 0,transparent 6
 .nilai-huruf{flex:0 0 36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px!important}
 .catatan-musyrif{position:relative;margin-top:14px;background:linear-gradient(135deg,#fffbeb,#fef3c7);border-radius:18px;padding:14px 14px 12px 16px;border-left:4px solid var(--emas2)}.catatan-musyrif small{font-size:11px;font-weight:800;color:#92400e;text-transform:uppercase;letter-spacing:.5px}.catatan-musyrif p{margin:4px 0 0;font-size:13.5px;line-height:1.6;color:#422006}.catatan-musyrif .kutip{position:absolute;right:12px;top:-6px;font-size:60px;color:rgba(217,119,6,.25);font-family:Georgia,serif}
 .sehat{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9}.sehat b{font-size:13.5px}.sehat small{display:block;font-size:12px;color:var(--abu)}.sehat-ik{width:38px;height:38px;border-radius:13px;background:#fef3c7;color:#b45309;display:flex;align-items:center;justify-content:center}.sehat-ik.ok{background:#cffafe;color:#0e7490}
+/* ════════ LAPISAN 3D PREMIUM (20 Des 2026): zamrud · emas sampanye · navy; kedalaman, kaca, cahaya lembut ════════ */
+:root{--zamrud:#064E3B;--zamrud2:#047857;--mint:#34D399;--gading:#F8FAFC;--emas:#D6B779;--navy:#172554;--h1:#047857;--h2:#10b981;
+  --b3d:0 1px 0 rgba(255,255,255,.95) inset,0 -2px 0 rgba(6,78,59,.04) inset,0 2px 3px rgba(6,78,59,.05),0 14px 28px -14px rgba(6,78,59,.28),0 34px 60px -36px rgba(23,37,84,.45);
+  --pegas:cubic-bezier(.3,1.6,.5,1)}
+body{background:radial-gradient(1000px 520px at 0% -10%,#c9f2df 0,transparent 60%),radial-gradient(800px 480px at 110% 0%,#f4e9cf 0,transparent 55%),linear-gradient(180deg,#eaf3ef,#eef1f7)}
+.app{background:var(--girih-gelap),linear-gradient(180deg,#f6faf8 0%,#f3f6f5 100%);background-size:64px,auto;box-shadow:0 30px 80px -30px rgba(6,78,59,.35),0 0 0 1px rgba(6,78,59,.05)}
+/* hero & kepala: zamrud dalam + cahaya emas */
+.hero{padding-bottom:104px;background:radial-gradient(110% 75% at 100% 0%,rgba(214,183,121,.42),transparent 55%),radial-gradient(90% 70% at -10% 100%,rgba(52,211,153,.4),transparent 60%),linear-gradient(160deg,#022c22 0%,#064E3B 40%,#047857 80%,#0b9a72 100%)}
+.hero h1{font-size:29px;letter-spacing:-.6px;max-width:250px;text-shadow:0 2px 0 rgba(0,0,0,.18),0 10px 24px rgba(0,0,0,.25)}
+.hero .sub{max-width:230px}
+.hero .apl{background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.1));box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 8px 18px -8px rgba(0,0,0,.4)}
+.bar img{box-shadow:0 0 0 2px rgba(214,183,121,.7),0 8px 18px -4px rgba(0,0,0,.45)}
+.bar .ikon-btn{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.1));box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 -2px 0 rgba(0,0,0,.12) inset,0 10px 18px -8px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18)}
+.bar .ikon-btn i{border-color:#064E3B}
+.obj3d{position:absolute;right:6px;top:58px;width:150px;height:150px;pointer-events:none;perspective:600px}
+.bintang3d{position:absolute;right:14px;top:6px;width:112px;height:112px;filter:drop-shadow(0 18px 18px rgba(0,0,0,.35));animation:putar3d 9s ease-in-out infinite;transform-style:preserve-3d}
+@keyframes putar3d{0%,100%{transform:rotateY(-18deg) rotateX(8deg) translateY(0)}50%{transform:rotateY(18deg) rotateX(-4deg) translateY(-8px)}}
+.bola3d{position:absolute;border-radius:50%;display:block}
+.bola3d.emas{width:30px;height:30px;left:6px;top:4px;background:radial-gradient(circle at 32% 28%,#fffbeb 0,#f3e3b5 18%,#d6b779 52%,#7a5a26 100%);box-shadow:0 12px 16px -6px rgba(0,0,0,.45);animation:apung 5s ease-in-out infinite}
+.bola3d.zamrud{width:18px;height:18px;left:28px;top:104px;background:radial-gradient(circle at 32% 28%,#ecfdf5 0,#6ee7b7 22%,#059669 60%,#022c22 100%);box-shadow:0 10px 14px -6px rgba(0,0,0,.5);animation:apung 6.5s ease-in-out infinite reverse}
+.kaca3d{position:absolute;left:-6px;top:52px;width:54px;height:40px;border-radius:14px;background:linear-gradient(135deg,rgba(255,255,255,.35),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(4px);transform:rotate(-14deg);box-shadow:0 14px 22px -10px rgba(0,0,0,.4);animation:apung 7s ease-in-out infinite}
+@keyframes apung{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.kaca3d{animation-name:apungMiring}@keyframes apungMiring{0%,100%{transform:rotate(-14deg) translateY(0)}50%{transform:rotate(-10deg) translateY(-7px)}}
+.hero::after{bottom:100px;color:rgba(243,227,181,.22)}
+.kepala{background:radial-gradient(90% 80% at 100% 0%,rgba(214,183,121,.38),transparent 60%),linear-gradient(160deg,#022c22,#064E3B 45%,#047857)}
+.kepala.hijau{background:radial-gradient(90% 80% at 100% 0%,rgba(214,183,121,.38),transparent 60%),linear-gradient(160deg,#022c22,#065f46 55%,#10b981)}
+.kepala.biru{background:radial-gradient(90% 80% at 100% 0%,rgba(147,197,253,.4),transparent 60%),linear-gradient(160deg,#0b1336,#172554 45%,#1d4ed8)}
+.kepala.oranye{background:radial-gradient(90% 80% at 100% 0%,rgba(253,230,138,.45),transparent 60%),linear-gradient(160deg,#422006,#8a6a32 50%,#c9a45f)}
+.kepala.ungu{background:radial-gradient(90% 80% at 100% 0%,rgba(196,181,253,.4),transparent 60%),linear-gradient(160deg,#1e1b4b,#3730a3 50%,#6366f1)}
+.kepala::after{width:120px;height:120px;right:18px;top:18px;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55),rgba(255,255,255,.12) 45%,rgba(0,0,0,.12) 100%);box-shadow:0 20px 30px -12px rgba(0,0,0,.4);animation:apung 6s ease-in-out infinite}
+.kepala .baris button{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1));border:1px solid rgba(255,255,255,.2);box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 -2px 0 rgba(0,0,0,.15) inset,0 10px 16px -8px rgba(0,0,0,.45);transition:transform .25s var(--pegas)}
+.kepala .baris button:active{transform:translateY(2px) scale(.95)}
+.kepala h1{text-shadow:0 2px 0 rgba(0,0,0,.15),0 8px 20px rgba(0,0,0,.25)}
+/* kartu melayang */
+.kartu{border:1px solid rgba(255,255,255,.9);box-shadow:var(--b3d);border-radius:26px;transform-style:preserve-3d;will-change:transform}
+.kartu,.ubin,.banner,.dompet{transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .4s}
+/* kartu anak / kehadiran */
+.anak{background:radial-gradient(120% 90% at 100% 0%,rgba(214,183,121,.16),transparent 55%),linear-gradient(160deg,#ffffff 0%,#f2fbf7 60%,#fbf8ef 100%)}
+.av{border-radius:18px;background:radial-gradient(circle at 30% 25%,#a7f3d0 0,#10b981 40%,#064E3B 100%);box-shadow:inset 0 2px 1px rgba(255,255,255,.55),inset 0 -4px 6px rgba(2,44,34,.45),0 5px 0 -1px #064E3B,0 14px 20px -8px rgba(4,120,87,.6);text-shadow:0 2px 2px rgba(0,0,0,.3);transform:translateY(-2px)}
+.anak-atas .av{width:56px;height:56px;font-size:19px}
+.anak-atas small{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.pil-kelas,.pil-status{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:800}
+.pil-kelas{background:#ecfdf5;color:#047857;box-shadow:0 0 0 1px rgba(4,120,87,.15) inset}
+.pil-status{background:linear-gradient(180deg,#fbf1d3,#efdcaa);color:#6b4f1d;box-shadow:0 1px 0 #fff inset,0 2px 4px -1px rgba(138,106,50,.4)}
+.chip-kecil{background:linear-gradient(180deg,#ffffff,#eef7f3);color:#064E3B;border:1px solid rgba(4,120,87,.18);box-shadow:0 1px 0 #fff inset,0 -2px 0 rgba(4,120,87,.08) inset,0 8px 16px -8px rgba(6,78,59,.45);padding:7px 14px;transition:transform .25s var(--pegas)}
+.chip-kecil:active{transform:translateY(2px)}
+.persen .angka{font-size:46px;letter-spacing:-2px;background:linear-gradient(180deg,#047857,#064E3B);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 3px 0 rgba(6,78,59,.12))}
+.persen .btn-mini,.tombol{background:linear-gradient(180deg,#10b981 0%,#047857 55%,#065f46 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -3px 0 rgba(2,44,34,.35),0 4px 0 -1px #064E3B,0 14px 22px -10px rgba(4,120,87,.75);transition:transform .2s,box-shadow .2s}
+.persen .btn-mini:active,.tombol:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(2,44,34,.35),0 1px 0 -1px #064E3B,0 6px 12px -8px rgba(4,120,87,.75)}
+.tombol2{background:linear-gradient(180deg,#f3fbf7,#e3f4ec);box-shadow:inset 0 1px 0 #fff,0 3px 0 -1px #b7e3cf,0 10px 18px -12px rgba(6,78,59,.5)}
+.tombol2:active{transform:translateY(2px)}
+.bar-hadir{height:14px;background:linear-gradient(180deg,#dfe7e3,#eef3f1);box-shadow:inset 0 2px 4px rgba(6,78,59,.18),inset 0 -1px 0 #fff;padding:2px;margin-top:12px}
+.bar-hadir span{position:relative;background:linear-gradient(180deg,#6ee7b7 0%,#10b981 50%,#047857 100%);box-shadow:0 0 14px rgba(16,185,129,.55),inset 0 -2px 2px rgba(2,44,34,.25);animation:isiBar 1.4s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+.bar-hadir span::after{content:"";position:absolute;left:6px;right:6px;top:2px;height:3px;border-radius:99px;background:rgba(255,255,255,.6)}
+@keyframes isiBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.mini3{border-top:0;padding-top:14px;gap:8px}
+.mini3>div{background:linear-gradient(180deg,#fff,#f5f9f7);border-radius:16px;padding:9px 8px;box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(6,78,59,.06),0 8px 14px -10px rgba(6,78,59,.4)}
+.mini3 b{font-size:17px}
+/* ikon 3D (tanah liat mengilap) */
+.i3d{--a:#6ee7b7;--b:#059669;--c:#064e3b;position:relative;overflow:visible!important;color:#fff!important;border-radius:32%!important;background:radial-gradient(130% 100% at 30% 12%,var(--a) 0%,var(--b) 48%,var(--c) 115%)!important;box-shadow:inset 0 2px 1px rgba(255,255,255,.6),inset 0 -6px 9px -2px color-mix(in srgb,var(--c) 75%,transparent),0 5px 0 -1px var(--c),0 16px 20px -8px color-mix(in srgb,var(--b) 75%,transparent)!important;transform:translateY(-3px);transition:transform .35s var(--pegas),box-shadow .35s}
+.i3d::before{content:"";position:absolute;left:16%;right:16%;top:7%;height:36%;border-radius:50%/60% 60% 40% 40%;background:linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,0));pointer-events:none}
+.i3d::after{display:none!important}
+.i3d svg{position:relative;filter:drop-shadow(0 2px 1px rgba(0,0,0,.28))}
+.i3d.kecil{width:32px!important;height:32px!important;border-radius:11px!important;box-shadow:inset 0 1.5px 1px rgba(255,255,255,.6),inset 0 -4px 6px -2px color-mix(in srgb,var(--c) 75%,transparent),0 3px 0 -1px var(--c),0 10px 12px -6px color-mix(in srgb,var(--b) 75%,transparent)!important}
+.lay .ik{width:58px;height:58px}
+.lay .i3d{animation:apungIk 4.8s ease-in-out infinite}
+.lay:nth-child(2) .i3d{animation-delay:-.6s}.lay:nth-child(3) .i3d{animation-delay:-1.2s}.lay:nth-child(4) .i3d{animation-delay:-1.8s}.lay:nth-child(5) .i3d{animation-delay:-2.4s}.lay:nth-child(6) .i3d{animation-delay:-3s}.lay:nth-child(7) .i3d{animation-delay:-3.6s}.lay:nth-child(8) .i3d{animation-delay:-4.2s}.lay:nth-child(9) .i3d{animation-delay:-.3s}
+@keyframes apungIk{0%,100%{transform:translateY(-3px)}50%{transform:translateY(-6px)}}
+.lay{gap:10px;font-size:11.5px;color:#1e293b;padding:6px 0 2px}
+.lay:hover .i3d{transform:translateY(-8px) scale(1.06) rotateX(10deg);animation-play-state:paused}
+.lay:active .i3d{animation:none;transform:translateY(1px) scale(.95);box-shadow:inset 0 2px 1px rgba(255,255,255,.5),inset 0 -3px 6px -2px color-mix(in srgb,var(--c) 75%,transparent),0 1px 0 -1px var(--c),0 6px 10px -6px color-mix(in srgb,var(--b) 75%,transparent)!important}
+.lay em{top:-4px;right:6px;box-shadow:0 4px 8px -2px rgba(225,29,72,.6);z-index:2}
+.grid4{gap:14px 8px}
+.judul-bag h2{font-size:17px;letter-spacing:-.2px;color:#0b2a22}
+.judul-bag h2 .ik{width:32px;height:32px;border-radius:11px;box-shadow:inset 0 1px 0 #fff,0 3px 0 -1px rgba(6,78,59,.18),0 8px 14px -8px currentColor}
+/* ubin akses cepat */
+.ubin{border-radius:24px;min-height:128px;padding:13px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -4px 0 rgba(0,0,0,.12),0 6px 0 -2px var(--tepi,#0b1336),0 20px 28px -14px var(--bay,rgba(23,37,84,.6))}
+.ubin::after{width:110px;height:110px;right:-34px;bottom:-40px;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.4),rgba(255,255,255,.06) 60%)}
+.u-biru{--tepi:#0b1336;--bay:rgba(29,78,216,.6);background:radial-gradient(110% 80% at 0% 0%,#60a5fa 0,transparent 60%),linear-gradient(155deg,#2563eb,#172554)}
+.u-oranye{--tepi:#5c4520;--bay:rgba(138,106,50,.65);background:radial-gradient(110% 80% at 0% 0%,#fbf1d3 0,transparent 55%),linear-gradient(155deg,#d6b779,#8a6a32)}
+.u-ungu{--tepi:#022c22;--bay:rgba(4,120,87,.65);background:radial-gradient(110% 80% at 0% 0%,#6ee7b7 0,transparent 55%),linear-gradient(155deg,#10b981,#064E3B)}
+.ubin .ik{width:40px;height:40px;border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(4px)}
+.ubin b{font-size:14px;margin-top:12px;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.ubin:hover{transform:translateY(-4px)}
+.ubin:active{transform:translateY(4px) scale(.98);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.12),0 2px 0 -2px var(--tepi),0 8px 14px -10px var(--bay)}
+/* spanduk */
+.banner{border-radius:28px;padding:20px 18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 0 -2px rgba(0,0,0,.25),0 26px 40px -22px rgba(6,78,59,.8);background:radial-gradient(100% 90% at 100% 0%,rgba(214,183,121,.55),transparent 55%),linear-gradient(130deg,#022c22,#064E3B 45%,#047857)}
+.banner.ungu{background:radial-gradient(100% 90% at 100% 0%,rgba(196,181,253,.5),transparent 55%),linear-gradient(130deg,#1e1b4b,#3730a3 50%,#6366f1);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 0 -2px #1e1b4b,0 26px 40px -22px rgba(55,48,163,.85)}
+.banner.oranye{background:radial-gradient(100% 90% at 100% 0%,rgba(253,230,138,.6),transparent 55%),linear-gradient(130deg,#422006,#8a6a32 55%,#c9a45f);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 0 -2px #422006,0 26px 40px -22px rgba(138,106,50,.85)}
+.banner::before{content:"";position:absolute;width:150px;height:150px;right:-40px;top:-50px;border-radius:50%;border:16px solid rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.banner::after{content:"";position:absolute;width:64px;height:64px;left:58%;bottom:-24px;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.5),rgba(255,255,255,.05) 60%);animation:apung 6s ease-in-out infinite}
+.banner>*{position:relative;z-index:1}
+.banner .gbr{position:absolute;z-index:1;filter:drop-shadow(0 14px 14px rgba(0,0,0,.35));animation:apung 5s ease-in-out infinite}
+.banner h3{font-size:21px;letter-spacing:-.3px;text-shadow:0 2px 10px rgba(0,0,0,.25)}
+.banner .tag{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.12));box-shadow:0 1px 0 rgba(255,255,255,.35) inset}
+.banner .cta{background:linear-gradient(180deg,#fbf1d3,#d6b779);color:#3b2a0c;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(92,69,32,.35),0 4px 0 -1px #5c4520,0 12px 18px -8px rgba(0,0,0,.5);transition:transform .2s}
+.banner .cta:active{transform:translateY(3px)}
+/* daftar & ikon lain */
+.peng .ik,.kosong .ik,.kunci-kartu .gbr{box-shadow:inset 0 1px 0 #fff,inset 0 -3px 4px -1px rgba(6,78,59,.12),0 4px 0 -1px rgba(6,78,59,.12),0 10px 14px -8px rgba(6,78,59,.35)}
+.kunci-kartu .gbr{background:radial-gradient(circle at 30% 25%,#fffbeb,#f3e3b5 45%,#d6b779);color:#6b4f1d!important}
+.ag{border-top:0;border-radius:22px;box-shadow:var(--b3d);position:relative;overflow:hidden}
+.ag::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(180deg,var(--w),color-mix(in srgb,var(--w) 50%,#000))}
+.ag .tg,.agenda .tg{box-shadow:inset 0 1px 0 #fff,0 3px 0 -1px color-mix(in srgb,var(--w) 35%,transparent),0 8px 12px -8px var(--w)}
+.chip button{box-shadow:0 1px 0 #fff inset,0 3px 0 -1px #e2e8f0}
+.chip button.on{background:linear-gradient(180deg,#10b981,#047857);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 -1px #064E3B,0 8px 14px -8px rgba(4,120,87,.7)}
+.kal .d{box-shadow:inset 0 1px 0 #fff,0 2px 0 -1px rgba(15,23,42,.08)}
+.pin-papan button{box-shadow:inset 0 1px 0 #fff,0 4px 0 -1px #dbe3e0,0 10px 16px -10px rgba(6,78,59,.35);transition:transform .15s}
+.pin-papan button:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #fff,0 1px 0 -1px #dbe3e0}
+.dompet,.kamar{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 0 -2px rgba(0,0,0,.28),0 26px 40px -22px rgba(4,120,87,.85)}
+.lembar{border-radius:30px 30px 0 0;box-shadow:0 -20px 50px -20px rgba(2,44,34,.5)}
+/* navigasi bawah: kaca melayang, tombol aktif timbul */
+.bawah nav{background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(246,250,248,.88));backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.9);border-radius:28px;box-shadow:inset 0 1px 0 #fff,0 18px 40px -16px rgba(2,44,34,.45),0 2px 6px rgba(6,78,59,.06)}
+.bawah button{transition:color .25s,transform .35s var(--pegas)}
+.bawah button svg{transition:transform .35s var(--pegas)}
+.bawah button.on{color:#047857;background:transparent}
+.bawah button.on svg{color:#fff;background:radial-gradient(130% 100% at 30% 12%,#6ee7b7 0%,#059669 50%,#064e3b 115%);border-radius:14px;padding:7px;width:38px;height:38px;margin-top:-20px;box-shadow:inset 0 2px 1px rgba(255,255,255,.55),inset 0 -4px 6px -2px rgba(2,44,34,.6),0 4px 0 -1px #064E3B,0 14px 18px -8px rgba(4,120,87,.75)}
+.bawah button:active svg{transform:translateY(2px) scale(.94)}
+/* kerangka muat premium */
+.muat{background:linear-gradient(100deg,#e7eeeb 20%,#f7faf9 40%,#e7eeeb 60%);background-size:220% 100%;animation:geser 1.3s linear infinite;border-radius:10px}
+.muat.bulat{width:56px;height:56px;border-radius:18px;margin:0}.muat.kotak{height:128px;border-radius:24px;margin:0}.muat.ikon{width:58px;height:58px;border-radius:19px;margin:6px auto}
+.kerangka .kartu{opacity:1}
+.persen .lbl{background:none!important;color:var(--abu)!important;padding:0;margin:0;font-size:12.5px;border-radius:0;display:block}
+.obj3d{width:128px;top:52px}.bintang3d{width:96px;height:96px;right:6px}.kaca3d{left:2px;top:70px;width:40px;height:30px;border-radius:11px}.bola3d.zamrud{left:40px;top:96px}.bola3d.emas{left:0;top:0}
+.hero .sub{max-width:215px}
+@media(max-width:360px){.lay .ik{width:50px;height:50px}.grid4{gap:12px 4px}.lay{font-size:10.5px}.hero h1{font-size:25px}.obj3d{transform:scale(.8);transform-origin:top right}}
+@media(hover:hover){.kartu:hover{box-shadow:0 1px 0 rgba(255,255,255,.95) inset,0 2px 3px rgba(6,78,59,.05),0 22px 36px -16px rgba(6,78,59,.32),0 44px 70px -40px rgba(23,37,84,.5)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.kartu.timbul{opacity:1;transform:none}}
 </style>
 </head>
 <body>
 <div class="app">
   <div id="atas"></div>
-  <main id="isi"><div class="kartu" style="margin-top:90px"><div class="muat"></div><div class="muat" style="width:70%"></div><div class="muat" style="width:50%"></div></div></main>
+  <main id="isi"><div class="kerangka" style="padding-top:120px"><div class="kartu"><div style="display:flex;gap:12px;align-items:center"><div class="muat bulat"></div><div style="flex:1"><div class="muat" style="width:60%"></div><div class="muat" style="width:35%"></div></div></div><div class="muat" style="height:34px;width:40%;margin-top:16px"></div><div class="muat" style="height:10px"></div></div><div class="ubin3"><div class="muat kotak"></div><div class="muat kotak"></div><div class="muat kotak"></div></div><div class="kartu"><div class="grid4"><div class="muat ikon"></div><div class="muat ikon"></div><div class="muat ikon"></div><div class="muat ikon"></div><div class="muat ikon"></div><div class="muat ikon"></div><div class="muat ikon"></div><div class="muat ikon"></div></div></div></div></main>
   <div class="kaki">Portal Wali Santri merupakan bagian dari<br><b>Aplikasi Kantor &amp; Kelas PKBM Al Umm Barabai</b></div>
 </div>
 <div class="bawah"><nav id="nav"></nav></div>
@@ -309,7 +435,10 @@ const IK = {
   hati: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
 };
 const ik = (n, s = 20, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${IK[n] || ""}</svg>`;
-const LANSKAP = `<svg class="lanskap" viewBox="0 0 470 120" preserveAspectRatio="none"><path d="M0 70 C60 40 120 52 170 66 S280 40 340 54 S430 70 470 50 V120 H0Z" fill="#6ee7b7" opacity=".35"/><path d="M0 92 C70 70 140 80 210 90 S330 72 400 84 S450 92 470 86 V120 H0Z" fill="#a7f3d0" opacity=".45"/><g transform="translate(330 46)" opacity=".9"><rect x="0" y="22" width="64" height="34" rx="3" fill="#fff"/><path d="M-6 24 32 4 70 24Z" fill="#fde68a"/><rect x="26" y="34" width="12" height="22" rx="2" fill="#34d399"/><rect x="8" y="32" width="10" height="9" rx="2" fill="#99f6e4"/><rect x="46" y="32" width="10" height="9" rx="2" fill="#99f6e4"/><path d="M32 4V-14" stroke="#fff" stroke-width="2"/><path d="M32 -14h14l-4 4 4 4H32" fill="#fde047"/></g><g fill="#34d399" opacity=".8"><circle cx="300" cy="96" r="12"/><circle cx="312" cy="90" r="10"/><circle cx="420" cy="96" r="12"/><circle cx="432" cy="102" r="9"/></g><path d="M0 108 C90 96 180 104 260 106 S400 100 470 104 V120 H0Z" fill="#f1f6f4"/></svg>`;
+// palet ikon 3D (--a terang, --b inti, --c bayangan tepi)
+const W3 = Object.fromEntries(Object.entries({ zamrud: ["#6ee7b7", "#059669", "#064e3b"], mint: ["#a7f3d0", "#10b981", "#065f46"], tosca: ["#99f6e4", "#0d9488", "#134e4a"], navy: ["#93c5fd", "#1d4ed8", "#172554"], biru: ["#bfdbfe", "#3b82f6", "#1e3a8a"], nila: ["#c7d2fe", "#6366f1", "#312e81"], emas: ["#f3e3b5", "#d6b779", "#8a6a32"], mawar: ["#fbcfe8", "#ec4899", "#831843"], hijau: ["#bbf7d0", "#22c55e", "#14532d"], kaca: ["rgba(255,255,255,.75)", "rgba(255,255,255,.32)", "rgba(0,0,0,.28)"] }).map(([k, [a, b, c]]) => [k, `--a:${a};--b:${b};--c:${c}`]));
+const LANSKAP = `<svg class="lanskap" viewBox="0 0 470 120" preserveAspectRatio="none"><defs><linearGradient id="lk1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".45"/><stop offset="1" stop-color="#34d399" stop-opacity=".05"/></linearGradient><linearGradient id="lk2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6b779" stop-opacity=".5"/><stop offset="1" stop-color="#d6b779" stop-opacity="0"/></linearGradient></defs><path d="M0 62 C80 30 150 58 230 52 S380 20 470 44 V120 H0Z" fill="url(#lk1)"/><path d="M0 84 C90 64 170 86 260 80 S400 60 470 74 V120 H0Z" fill="url(#lk2)"/><path d="M0 104 C100 92 200 100 290 102 S420 96 470 100 V120 H0Z" fill="#f4f8f6"/></svg>`;
+const OBJ3D = `<div class="obj3d" aria-hidden="true"><svg class="bintang3d" viewBox="0 0 120 120"><defs><linearGradient id="b3e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf1d3"/><stop offset=".45" stop-color="#d6b779"/><stop offset="1" stop-color="#8a6a32"/></linearGradient><radialGradient id="b3z" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#6ee7b7"/><stop offset=".5" stop-color="#059669"/><stop offset="1" stop-color="#064e3b"/></radialGradient></defs><g transform="translate(60 66)" fill="#5c4520"><rect x="-32" y="-32" width="64" height="64" rx="7"/><rect x="-32" y="-32" width="64" height="64" rx="7" transform="rotate(45)"/></g><g transform="translate(60 60)" fill="url(#b3e)"><rect x="-32" y="-32" width="64" height="64" rx="7"/><rect x="-32" y="-32" width="64" height="64" rx="7" transform="rotate(45)"/></g><g transform="translate(60 60)" fill="none" stroke="#fff7e0" stroke-opacity=".55" stroke-width="1.4"><rect x="-25" y="-25" width="50" height="50" rx="5"/><rect x="-25" y="-25" width="50" height="50" rx="5" transform="rotate(45)"/></g><circle cx="60" cy="60" r="17" fill="url(#b3z)"/><ellipse cx="55" cy="52" rx="8" ry="4.5" fill="#fff" opacity=".45"/></svg><i class="bola3d emas"></i><i class="bola3d zamrud"></i><i class="kaca3d"></i></div>`;
 const TAB = [["beranda", "rumah", "Beranda"], ["kalender", "kalender", "Kalender"], ["ujian", "ujian", "Ujian"], ["hadir", "hadir", "Kehadiran"], ["survei", "survei", "Survei"]];
 async function ambil(q) {
   const r = await fetch("/api/wali?" + q).then((x) => x.json()).catch(() => ({ ok: false, galat: "Tidak tersambung. Periksa internet lalu coba lagi." }));
@@ -362,10 +491,22 @@ function animasiHalaman() {
     [...isi.querySelectorAll(".kartu, .dompet, .banner")].forEach((k, n) => { if (k.getBoundingClientRect().top > innerHeight * 0.9) { k.classList.add("timbul"); io.observe(k); } });
   }
 }
-document.addEventListener("pointerdown", (ev) => { const b = ev.target.closest("button, .lay, .ubin, .tombol, .tombol2"); if (!b || !_gerakHalus) return;
+document.addEventListener("pointerdown", (ev) => { const b = ev.target.closest("button, .ubin, .tombol, .tombol2"); if (!b || !_gerakHalus || b.closest(".lay, .bawah, .kepala")) return;
   const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height), s = document.createElement("span"); s.className = "riak";
   s.style.cssText = `width:${d}px;height:${d}px;left:${ev.clientX - r.left - d / 2}px;top:${ev.clientY - r.top - d / 2}px`;
   if (getComputedStyle(b).position === "static") b.style.position = "relative"; b.style.overflow = "hidden"; b.appendChild(s); setTimeout(() => s.remove(), 650); }, { passive: true });
+// kartu miring 3D mengikuti kursor (hanya tetikus; di HP cukup efek tekan)
+let _miring = null;
+if (_gerakHalus && matchMedia("(hover: hover) and (pointer: fine)").matches) {
+  document.addEventListener("pointermove", (ev) => {
+    const k = ev.target.closest && ev.target.closest(".kartu, .ubin, .banner, .dompet");
+    if (_miring && _miring !== k) { _miring.style.transform = ""; _miring = null; }
+    if (!k || k.closest(".lembar")) return;
+    const r = k.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width - 0.5, y = (ev.clientY - r.top) / r.height - 0.5, kuat = r.height > 240 ? 2 : 5;
+    k.style.transform = `perspective(900px) rotateX(${(-y * kuat).toFixed(2)}deg) rotateY(${(x * kuat).toFixed(2)}deg) translateY(-2px)`; _miring = k;
+  }, { passive: true });
+  document.addEventListener("pointerleave", () => { if (_miring) { _miring.style.transform = ""; _miring = null; } });
+}
 function keTab(k) { W.tab = k; gambar(); scrollTo(0, 0); }
 function keluar() { if (W.anak) hapusAkunWali(W.anak.id); localStorage.removeItem("wali_w"); W.w = ""; W.anak = null; W.hadir = {}; W.nilai = undefined; W.portal = {}; W.ks = undefined; const lain = akunWali()[0]; if (lain) pakaiAnak(lain); tutupLembar(); gambar(); }
 // ── PIN wali (6 angka) ──
@@ -413,7 +554,7 @@ const pengBaru = () => W.umum.pengumuman.filter((p) => Date.now() - (p.t || 0) <
 
 function heroHtml() {
   const nb = W.umum ? pengBaru() : 0;
-  return `<header class="hero"><div class="bintang"></div><div class="bulan"></div>${LANSKAP}
+  return `<header class="hero"><div class="bintang"></div>${OBJ3D}${LANSKAP}
     <div class="bar"><img src="assets/logo-pkbm-256.png" width="46" height="46" alt="Logo PKBM Al Umm Barabai"/><div class="nm"><b>PKBM Al Umm Barabai</b><small>Paket B &amp; C Putra</small></div>
       <button class="ikon-btn" onclick="lihatPengumuman()" aria-label="Pengumuman">${ik("lonceng", 20)}${nb ? `<i>${nb}</i>` : ""}</button></div>
     <h1>Portal Wali Santri</h1>
@@ -428,29 +569,29 @@ function beranda() {
   if (W.anak) {
     const d = W.hadir[bulanIni()], siap = Array.isArray(d), { n } = hitungHadir(d);
     const [, m] = bulanIni().split("-").map(Number);
-    h += `<div class="kartu anak anim"><div class="anak-atas"><span class="av">${inisial(W.anak.nama)}</span><div><b>${e(W.anak.nama)}</b><small>${e(W.anak.kelas)} · Wali Santri</small></div><button class="chip-kecil" onclick="bukaAkun()">Akun</button></div>
+    h += `<div class="kartu anak anim"><div class="anak-atas"><span class="av">${inisial(W.anak.nama)}</span><div><b>${e(W.anak.nama)}</b><small><span class="pil-kelas">${e(W.anak.kelas)}</span><span class="pil-status">${ik("centang", 11, 3)} Wali Santri</span></small></div><button class="chip-kecil" onclick="bukaAkun()">Akun</button></div>
       <div class="persen"><div><div class="lbl">Kehadiran ${BLN[m - 1]}</div><div class="angka">${!siap ? "…" : n.persen == null ? `<span style="font-size:15px;letter-spacing:0">Belum ada catatan</span>` : `<span data-naik="${n.persen}">0</span>%`}</div></div><button class="btn-mini" onclick="keTab('hadir')">Lihat Detail</button></div>
       <div class="bar-hadir"><span style="width:${n.persen || 0}%"></span></div>
-      <div class="mini3"><div><span class="ik s-hadir">${ik("centang", 16, 2.6)}</span><span><b>${siap ? n.hadir : "-"}</b>Hadir</span></div><div><span class="ik s-izin">${ik("jam", 16)}</span><span><b>${siap ? n.izin + n.sakit : "-"}</b>Izin/Sakit</span></div><div><span class="ik s-alpha">${ik("silang", 16, 2.6)}</span><span><b>${siap ? n.alpha : "-"}</b>Alpha</span></div></div></div>`;
+      <div class="mini3"><div><span class="ik i3d kecil" style="${W3.zamrud}">${ik("centang", 15, 2.8)}</span><span><b ${siap ? `data-naik="${n.hadir}"` : ""}>${siap ? n.hadir : "-"}</b>Hadir</span></div><div><span class="ik i3d kecil" style="${W3.biru}">${ik("jam", 15, 2.4)}</span><span><b ${siap ? `data-naik="${n.izin + n.sakit}"` : ""}>${siap ? n.izin + n.sakit : "-"}</b>Izin/Sakit</span></div><div><span class="ik i3d kecil" style="${W3.mawar}">${ik("silang", 15, 2.8)}</span><span><b ${siap ? `data-naik="${n.alpha}"` : ""}>${siap ? n.alpha : "-"}</b>Alpha</span></div></div></div>`;
   } else {
     h += `<div class="kartu anim"><div class="kunci-kartu"><div class="gbr" style="color:#b45309">${ik("kunci", 30)}</div><div><b>Assalamu'alaikum, Bapak/Ibu</b><p>Masuk untuk melihat kehadiran, nilai rapor ananda, dan mengisi survei.</p></div></div>
       <button class="tombol" onclick="bukaMasuk()">${ik("kunci", 18)} Masuk sebagai Wali Santri</button></div>`;
   }
   h += `<div class="ubin3 anim">
-    <button class="ubin u-biru" onclick="keTab('kalender')"><span class="ik">${ik("kalender", 19)}</span><b>Kalender</b><small>Agenda &amp; hari libur</small></button>
-    <button class="ubin u-oranye" onclick="keTab('ujian')"><span class="ik">${ik("ujian", 19)}</span><b>Jadwal Ujian</b><small>Mapel &amp; jam ujian</small></button>
-    <button class="ubin u-ungu" onclick="keTab('hadir')"><span class="ik">${ik("hadir", 19)}</span><b>Kehadiran</b><small>Rekap per bulan</small></button></div>`;
+    <button class="ubin u-biru" onclick="keTab('kalender')"><span class="ik i3d" style="${W3.kaca}">${ik("kalender", 20)}</span><b>Kalender</b><small>Agenda &amp; hari libur</small></button>
+    <button class="ubin u-oranye" onclick="keTab('ujian')"><span class="ik i3d" style="${W3.kaca}">${ik("ujian", 20)}</span><b>Jadwal Ujian</b><small>Mapel &amp; jam ujian</small></button>
+    <button class="ubin u-ungu" onclick="keTab('hadir')"><span class="ik i3d" style="${W3.kaca}">${ik("hadir", 20)}</span><b>Kehadiran</b><small>Rekap per bulan</small></button></div>`;
   const nb = pengBaru();
   h += `<div class="kartu anim"><div class="judul-bag" style="margin-top:0"><h2>Layanan Wali</h2></div><div class="grid4">
-    <button class="lay" onclick="lihatPengumuman()"><span class="ik" style="background:linear-gradient(135deg,#34d399,#059669)">${ik("toa", 24)}</span>Pengumuman${nb ? `<em>Baru</em>` : ""}</button>
-    <button class="lay" onclick="keTab('bayar')"><span class="ik" style="background:linear-gradient(135deg,#60a5fa,#1d4ed8)">${ik("kunci", 24)}</span>Pembayaran</button>
-    <button class="lay" onclick="keTab('tahfizh')"><span class="ik" style="background:linear-gradient(135deg,#2dd4bf,#0f766e)">${ik("buku", 24)}</span>Hafalan &amp; Setoran</button>
-    <button class="lay" onclick="keTab('asrama')"><span class="ik" style="background:linear-gradient(135deg,#818cf8,#4338ca)">${ik("rumah", 24)}</span>Asrama</button>
-    <button class="lay" onclick="keTab('portal')"><span class="ik" style="background:linear-gradient(135deg,#34d399,#047857)">${ik("bintang", 24)}</span>Murojaah &amp; Adab</button>
-    <button class="lay" onclick="keTab('nilai')"><span class="ik" style="background:linear-gradient(135deg,#fbbf24,#d97706)">${ik("ujian", 24)}</span>Nilai Rapor</button>
-    <button class="lay" onclick="keTab('survei')"><span class="ik" style="background:linear-gradient(135deg,#f472b6,#db2777)">${ik("survei", 24)}</span>Survei</button>
-    ${noAdmin() ? `<a class="lay" target="_blank" rel="noopener" href="${waUrl(`Assalamu'alaikum, saya wali ${sapaAnak()}. `)}"><span class="ik" style="background:linear-gradient(135deg,#4ade80,#16a34a)">${ik("chat", 24)}</span>Chat Admin</a>` : ""}
-    <button class="lay" onclick="bukaPanduan()"><span class="ik" style="background:linear-gradient(135deg,#60a5fa,#4f46e5)">${ik("panduan", 24)}</span>Panduan</button></div></div>`;
+    <button class="lay" onclick="lihatPengumuman()"><span class="ik i3d" style="${W3.zamrud}">${ik("toa", 24)}</span>Pengumuman${nb ? `<em>Baru</em>` : ""}</button>
+    <button class="lay" onclick="keTab('bayar')"><span class="ik i3d" style="${W3.navy}">${ik("dompet", 24)}</span>Pembayaran</button>
+    <button class="lay" onclick="keTab('tahfizh')"><span class="ik i3d" style="${W3.tosca}">${ik("buku", 24)}</span>Hafalan &amp; Setoran</button>
+    <button class="lay" onclick="keTab('asrama')"><span class="ik i3d" style="${W3.nila}">${ik("rumah", 24)}</span>Asrama</button>
+    <button class="lay" onclick="keTab('portal')"><span class="ik i3d" style="${W3.mint}">${ik("bintang", 24)}</span>Murojaah &amp; Adab</button>
+    <button class="lay" onclick="keTab('nilai')"><span class="ik i3d" style="${W3.emas}">${ik("ujian", 24)}</span>Nilai Rapor</button>
+    <button class="lay" onclick="keTab('survei')"><span class="ik i3d" style="${W3.mawar}">${ik("survei", 24)}</span>Survei</button>
+    ${noAdmin() ? `<a class="lay" target="_blank" rel="noopener" href="${waUrl(`Assalamu'alaikum, saya wali ${sapaAnak()}. `)}"><span class="ik i3d" style="${W3.hijau}">${ik("chat", 24)}</span>Chat Admin</a>` : ""}
+    <button class="lay" onclick="bukaPanduan()"><span class="ik i3d" style="${W3.biru}">${ik("panduan", 24)}</span>Panduan</button></div></div>`;
   // banner sorotan
   const ujianDekat = u.ujian.find((j) => j.selesai >= t);
   const libur = u.kaldik.find((k) => k.jenis === "libur" && (k.tanggal_selesai || k.tanggal_mulai) >= t);

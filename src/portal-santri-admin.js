@@ -33,11 +33,11 @@ function psaGambar() {
   const root = qs("portal-santri-root"), s = PSA.siswa, hariIni = new Set(Object.keys(PSA.hari).map((k) => k.split("|")[0]));
   const masuk = s.filter((x) => PSA.akun[x.id] && PSA.akun[x.id].h).length, main = s.filter((x) => hariIni.has(x.id)).length, sidik = s.filter((x) => ((PSA.akun[x.id] || {}).sj || []).length).length;
   const kelasList = [...new Set(s.map((x) => x.kelas))].sort((a, b) => (parseInt(a.replace(/\D/g, "")) || 0) - (parseInt(b.replace(/\D/g, "")) || 0));
-  root.innerHTML = `<div class="card" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
-      <div><div style="font-size:12px;color:var(--text-secondary)">Link Portal Santri ${_psaNamaRuang()}</div><div style="font-weight:800;font-size:15px;word-break:break-all">${_psaLink()}</div></div>
+  _psaGaya(); root.classList.add("psa3d");
+  root.innerHTML = `<div class="card psa-kepala"><div class="psa-kepala-kiri"><span class="psa-i3d" style="--a:#6ee7b7;--b:#059669;--c:#064e3b">🎓</span><div><div class="psa-kecil">Link Portal Santri ${_psaNamaRuang()}</div><div class="psa-link">${_psaLink()}</div></div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" onclick="psaSalin()">📋 Salin Link</button><button class="btn btn-outline" onclick="psaBagikan()">💬 Bagikan WA</button><a class="btn btn-accent" href="/portal?r=${_psaRuang()}" target="_blank" rel="noopener">👁️ Lihat Portal</a><button class="btn btn-outline" onclick="psaUjiCoba()" title="Masuk sebagai santri maya untuk mencoba semua fitur. Tidak ada data yang tersimpan.">🧪 Akun Uji Coba</button></div></div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0">
-      ${[["Sudah Masuk", masuk, s.length], ["Murojaah Hari Ini", main, s.length], ["Sidik Jari Aktif", sidik, masuk]].map(([n, a, b]) => `<div class="card" style="margin:0"><div style="font-size:12px;color:var(--text-secondary)">${n}</div><div style="font-size:24px;font-weight:800">${a}<span style="font-size:13px;color:var(--text-secondary)"> / ${b}</span></div></div>`).join("")}${_psaRuang() === "Pa" ? `<div class="card" style="margin:0;cursor:pointer" onclick="psaInfoTahfizh()" title="Sambungan ke aplikasi tahfizh (menu Hafalan Saya)"><div style="font-size:12px;color:var(--text-secondary)">Sambungan Tahfizh</div><div id="psa-tfz" style="font-size:15px;font-weight:800;margin-top:6px">${_psaTfzRingkas()}</div></div>` : ""}</div>
+    <div class="psa-stat-grid">
+      ${[["Sudah Masuk", masuk, s.length, "🔓", "--a:#6ee7b7;--b:#059669;--c:#064e3b"], ["Murojaah Hari Ini", main, s.length, "📖", "--a:#f3e3b5;--b:#d6b779;--c:#8a6a32"], ["Sidik Jari Aktif", sidik, masuk, "👆", "--a:#bfdbfe;--b:#3b82f6;--c:#172554"]].map(([n, a, b, i, w]) => `<div class="card psa-stat"><span class="psa-i3d" style="${w}">${i}</span><div><div class="psa-kecil">${n}</div><div class="psa-angka">${a}<span> / ${b}</span></div><div class="psa-pita"><i style="width:${b ? Math.round((a / b) * 100) : 0}%;background:linear-gradient(90deg,var(--b),var(--a))" ></i></div></div></div>`).join("")}${_psaRuang() === "Pa" ? `<div class="card psa-stat" style="cursor:pointer" onclick="psaInfoTahfizh()" title="Sambungan ke aplikasi tahfizh (menu Hafalan Saya)"><span class="psa-i3d" style="--a:#c7d2fe;--b:#6366f1;--c:#312e81">🔗</span><div><div class="psa-kecil">Sambungan Tahfizh</div><div id="psa-tfz" style="font-size:15px;font-weight:800;margin-top:6px">${_psaTfzRingkas()}</div></div></div>` : ""}</div>
     <div class="pwl-tab">${[["santri", "🎓 Santri"], ["nilai", "📊 Nilai"], ["olimpiade", "🏅 Olimpiade"], ["amal", "🤲 Indikator Mutaba'ah"], ["atur", "⏰ Jam Buka"]].map(([k, l]) => `<button class="${PSA.tab === k ? "on" : ""}" onclick="PSA.tab='${k}';psaGambar()">${l}</button>`).join("")}</div>
     ${PSA.tab === "atur" ? psaHtmlAtur() : PSA.tab === "amal" ? psaHtmlAmal() : PSA.tab === "nilai" ? `<div id="psa-nilai" class="card">${loadingHTML()}</div>` : PSA.tab === "olimpiade" ? `<div id="psa-ol">${loadingHTML()}</div>` : `${psaHtmlSantri(s, hariIni, kelasList)}`}`;
 }
@@ -56,7 +56,39 @@ function _psaGaya() {
 .psa-chip.ok{background:#dcfce7;color:#15803d}.psa-chip.no{background:#f1f5f9;color:#64748b}.psa-chip.bhy{background:#fee2e2;color:#b91c1c}.psa-chip.hp{background:#ffedd5;color:#c2410c}
 .psa-st{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.psa-st span{min-width:54px;text-align:center;border-radius:11px;background:var(--bg-secondary,#f8fafc);border:1px solid var(--border);padding:4px 6px;line-height:1.15}.psa-st span b{display:block;font-size:14px;font-variant-numeric:tabular-nums}.psa-st span small{font-size:10px;color:var(--text-secondary);white-space:nowrap}
 .psa-ak{grid-column:2/-1;display:flex;gap:6px;justify-content:flex-end}
-@media(max-width:640px){.psa-row{grid-template-columns:40px minmax(0,1fr)}.psa-st{grid-column:1/-1;justify-content:flex-start}.psa-st span{flex:1;min-width:0}.psa-ak{grid-column:1/-1;justify-content:flex-start}}`;
+@media(max-width:640px){.psa-row{grid-template-columns:42px minmax(0,1fr)}.psa-st{grid-column:1/-1;justify-content:flex-start}.psa-st span{flex:1;min-width:0}.psa-ak{grid-column:1/-1;justify-content:flex-start}}`;
+  st.textContent += `
+/* ── gaya 3D premium (20 Des 2026) ── */
+.psa3d{--b3d:0 1px 0 rgba(255,255,255,.95) inset,0 2px 3px rgba(6,78,59,.05),0 14px 28px -14px rgba(6,78,59,.28),0 30px 50px -34px rgba(23,37,84,.4)}
+.psa3d>.card,.psa3d .psa-stat{border-radius:22px;border:1px solid rgba(6,78,59,.07);box-shadow:var(--b3d)}
+.psa-kepala{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:radial-gradient(100% 140% at 100% 0%,rgba(214,183,121,.28),transparent 55%),linear-gradient(135deg,#022c22,#064e3b 50%,#047857)!important;color:#fff;border:0!important;position:relative;overflow:hidden}
+.psa-kepala::after{content:"";position:absolute;width:160px;height:160px;right:-50px;top:-70px;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.35),rgba(255,255,255,.05) 60%);pointer-events:none}
+.psa-kepala>*{position:relative;z-index:1}.psa-kepala-kiri{display:flex;gap:12px;align-items:center;min-width:0}
+.psa-kepala .psa-kecil{color:rgba(255,255,255,.75)}.psa-link{font-weight:800;font-size:15px;word-break:break-all}
+.psa-kepala .btn{border-radius:99px!important;font-weight:700;transition:transform .2s}
+.psa-kepala .btn-outline{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08))!important;color:#fff!important;border:1px solid rgba(255,255,255,.3)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 0 -1px rgba(0,0,0,.25),0 10px 16px -10px rgba(0,0,0,.5)}
+.psa-kepala .btn-accent{background:linear-gradient(180deg,#fbf1d3,#d6b779)!important;color:#3b2a0c!important;border:0!important;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(92,69,32,.3),0 3px 0 -1px #5c4520,0 10px 16px -8px rgba(0,0,0,.5)}
+.psa-kepala .btn:active{transform:translateY(2px)}
+.psa-i3d{--a:#6ee7b7;--b:#059669;--c:#064e3b;position:relative;flex:0 0 46px;width:46px;height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:21px;background:radial-gradient(130% 100% at 30% 12%,var(--a) 0%,var(--b) 50%,var(--c) 115%);box-shadow:inset 0 2px 1px rgba(255,255,255,.6),inset 0 -5px 8px -2px color-mix(in srgb,var(--c) 75%,transparent),0 4px 0 -1px var(--c),0 14px 18px -8px color-mix(in srgb,var(--b) 75%,transparent);transform:translateY(-2px)}
+.psa-i3d::before{content:"";position:absolute;left:16%;right:16%;top:7%;height:36%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,0))}
+.psa-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0}
+.psa-stat{margin:0!important;display:flex;gap:12px;align-items:center;transition:transform .35s cubic-bezier(.3,1.6,.5,1),box-shadow .35s}.psa-stat>div{flex:1;min-width:0}
+.psa-stat:hover{transform:translateY(-4px)}
+.psa-kecil{font-size:12px;color:var(--text-secondary);font-weight:600}
+.psa-angka{font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.psa-angka span{font-size:13px;color:var(--text-secondary);font-weight:700}
+.psa-pita{height:8px;border-radius:99px;background:#e8eeeb;box-shadow:inset 0 1px 3px rgba(6,78,59,.18);margin-top:6px;overflow:hidden}.psa-pita i{display:block;height:100%;border-radius:99px;box-shadow:0 0 8px rgba(16,185,129,.4)}
+.psa3d .pwl-tab button{border-radius:99px;box-shadow:inset 0 1px 0 #fff,0 3px 0 -1px rgba(6,78,59,.12),0 8px 14px -10px rgba(6,78,59,.4);transition:transform .2s}
+.psa3d .pwl-tab button.on{background:linear-gradient(180deg,#10b981,#047857)!important;color:#fff!important;border-color:transparent!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 -1px #064e3b,0 10px 16px -8px rgba(4,120,87,.7)}
+.psa3d .pwl-tab button:active,.psa-kls button:active{transform:translateY(2px)}
+.psa3d .psa-kls button{box-shadow:inset 0 1px 0 #fff,0 3px 0 -1px rgba(15,23,42,.1);transition:transform .2s}
+.psa3d .psa-kls button.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 0 -1px rgba(0,0,0,.3),0 10px 16px -8px rgba(0,0,0,.35)}
+.psa3d .psa-alat input{border-radius:14px!important;border:1px solid rgba(6,78,59,.12)!important;background:linear-gradient(180deg,#f4f7f6,#fff)!important;box-shadow:inset 0 2px 4px rgba(6,78,59,.1)!important;padding:10px 14px!important;font:inherit;font-size:14px;min-height:42px;outline:none}
+.psa3d .psa-alat input:focus{box-shadow:inset 0 2px 4px rgba(6,78,59,.1),0 0 0 3px rgba(16,185,129,.25)!important}
+.psa3d .psa-row{border-bottom:0;margin:0 0 10px;padding:12px;border-radius:18px;background:linear-gradient(180deg,#fff,#fafcfb);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(6,78,59,.06),0 10px 18px -14px rgba(6,78,59,.45);transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .3s}
+.psa3d .psa-row:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(6,78,59,.08),0 18px 26px -16px rgba(6,78,59,.5)}
+.psa3d .psa-av{--w:#64748b;width:42px;height:42px;border-radius:14px;background:radial-gradient(130% 100% at 30% 12%,color-mix(in srgb,var(--w) 45%,#fff) 0%,var(--w) 50%,color-mix(in srgb,var(--w) 60%,#000) 115%);box-shadow:inset 0 2px 1px rgba(255,255,255,.55),inset 0 -4px 6px -2px color-mix(in srgb,var(--w) 50%,#000),0 4px 0 -1px color-mix(in srgb,var(--w) 55%,#000),0 12px 16px -8px var(--w);text-shadow:0 2px 2px rgba(0,0,0,.3);transform:translateY(-2px)}
+.psa3d .psa-st span{border:0;background:linear-gradient(180deg,#f6f9f8,#eef3f1);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(6,78,59,.07),0 3px 0 -1px rgba(6,78,59,.1);border-radius:13px;padding:5px 8px}
+@media (prefers-reduced-motion:reduce){.psa3d *{transition:none!important}}`;
   document.head.appendChild(st);
 }
 function psaHtmlSantri(s, hariIni, kelasList) {
@@ -67,7 +99,7 @@ function psaHtmlSantri(s, hariIni, kelasList) {
     <div class="psa-alat"><input class="form-control" placeholder="Cari nama santri" value="${_psaE(PSA.cari || "")}" oninput="PSA.cari=this.value;clearTimeout(PSA._tc);PSA._tc=setTimeout(()=>{psaGambar();const el=document.querySelector('.psa-alat input');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},300)"><button class="btn btn-outline" onclick="psaSalinBelum()">📋 Salin Daftar Belum Murojaah</button></div>
     ${daftar.length ? daftar.map((x) => { const a = PSA.akun[x.id] || {}, r = PSA.rekap[x.id] || {}, v = Object.values(PSA.mtb[x.id] || {}).filter(Boolean), hp = v.filter((m) => m & 8192).length;
       const st = a.h ? `<span class="psa-chip ok">Aktif</span>${(a.sj || []).length ? '<span class="psa-chip">Sidik Jari</span>' : ""}` : '<span class="psa-chip no">Belum Masuk</span>';
-      return `<div class="psa-row"><div class="psa-av" style="background:${_psaWk(x.kelas)}">${_psaE(x.nama.trim()[0] || "?")}</div>
+      return `<div class="psa-row"><div class="psa-av" style="--w:${_psaWk(x.kelas)}">${_psaE(x.nama.trim()[0] || "?")}</div>
         <div class="psa-nm"><b title="${_psaE(x.nama)}">${_psaE(x.nama)}</b><small><span class="psa-chip" style="background:${_psaWk(x.kelas)}1a;color:${_psaWk(x.kelas)}">${_psaE(x.kelas)}</span>${st}${a.kunci && a.kunci > Date.now() ? '<span class="psa-chip bhy">Terkunci</span>' : ""}${hariIni.has(x.id) ? '<span class="psa-chip ok">✓ Murojaah Hari Ini</span>' : ""}${r.kk ? `<span class="psa-chip bhy" title="Keluar aplikasi saat murojaah">Keluar ${r.kk}x</span>` : ""}${hp ? `<span class="psa-chip hp" title="Hari dengan HP lebih dari 2 jam bulan ini">HP &gt;2 jam ${hp}x</span>` : ""}</small></div>
         <div class="psa-st"><span><b>${Number(r.p || 0).toLocaleString("id-ID")}</b><small>Poin</small></span><span><b>${r.s || 0}</b><small>Beruntun</small></span><span><b>${(r.lj || []).length}/30</b><small>Juz Tuntas</small></span><span title="Mutaba'ah bulan ini"><b>${v.length ? Math.round(v.reduce((t, m) => t + _psaBit(m), 0) / v.length) + "/" + nAmal : "–"}</b><small>${v.length ? v.length + " hari" : "Mutaba'ah"}</small></span></div>
         ${a.h || a.kunci ? `<div class="psa-ak"><button class="btn btn-sm btn-outline" onclick="psaReset('${x.id}')">🔑 Reset PIN</button></div>` : ""}</div>`; }).join("") : `<div class="empty-state" style="padding:20px;text-align:center;color:var(--text-secondary)">Tidak ada santri yang cocok.</div>`}</div>`;
@@ -83,7 +115,7 @@ function _psaTfzRingkas() {
 async function psaCekTahfizh() {
   if (PSA._tfzJalan) return; PSA._tfzJalan = true;
   try {
-    const { data } = await supa.auth.getSession(), tok = data && data.session && data.session.access_token;
+    const tok = typeof _arsipToken === "function" ? await _arsipToken() : null;
     const r = await fetch("/api/portal?b=cekTahfizh&r=Pa", { headers: { Authorization: "Bearer " + tok } });
     PSA.tfz = r.headers.get("content-type")?.includes("json") ? await r.json() : { galat: "Hanya bisa dicek di situs online" };
   } catch (e) { PSA.tfz = { galat: "Hanya bisa dicek di situs online" }; }
@@ -135,7 +167,8 @@ async function psaSimpanAmal() {
 async function psaUjiCoba() {
   const w = window.open("about:blank", "_blank");
   try {
-    const { data } = await supa.auth.getSession(), tok = data && data.session && data.session.access_token;
+    const tok = typeof _arsipToken === "function" ? await _arsipToken() : null;
+    if (!tok) throw new Error("sesi akun tidak ditemukan. Keluar lalu masuk lagi dengan akun (email) admin.");
     const r = await fetch("/api/portal", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ aksi: "ujiToken", r: _psaRuang() }) });
     const d = await r.json(); if (!d.ok) throw new Error(d.galat || "Gagal");
     const url = `/portal?r=${_psaRuang()}#uji=${encodeURIComponent(d.token)}`; if (w) w.location = url; else location.href = url;
