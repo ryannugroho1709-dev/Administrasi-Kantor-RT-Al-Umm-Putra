@@ -272,7 +272,7 @@ function htmlBeranda() {
 // ── Video Panduan: video disimpan di YouTube (bukan di server kita), diputar di dalam portal.
 // yt = ID video YouTube Shorts (bagian setelah /shorts/ pada tautan). Kosong = kartu "Segera Tayang".
 const VIDEO_PANDUAN = [
-  { judul: "Mengenal Portal Santri", durasi: "2:41", gambar: "assets/panduan/portal-santri.webp", yt: "" },
+  { judul: "Mengenal Portal Santri", durasi: "2:41", gambar: "assets/panduan/portal-santri.webp", yt: "4ztBb7hMo38" },
   { judul: "Al-Umm Of Champions (AOC)", durasi: "", gambar: "", yt: "" },
 ];
 function htmlVideoPanduan() {
