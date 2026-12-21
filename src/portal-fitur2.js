@@ -426,11 +426,18 @@ async function duelSelesai(gugur) {
   kerangkaGame("Hasil Duel", `JUZ ${G.juz} · DUEL`, `<div class="kartu kaca masuk" style="text-align:center;padding:24px 14px">${icP(D.piala, gugur ? 2 : 3, 70, 24, 30)}
     <h3 style="margin:14px 0 4px;color:var(--tx)">${gugur ? "Duel Gugur" : !l ? "Menunggu Lawan" : seri ? "Seri!" : menang ? "Kamu Menang!" : "Lawan Menang"}</h3>
     <p style="margin:0;color:#5a5474;font-size:13px">Kamu ${gugur ? 0 : b}/${n} benar dalam ${d} detik${l ? ` · Lawan ${l.b}/${l.n} dalam ${l.d} detik` : ". Hasil akan terlihat setelah lawan bermain."}</p>${galat ? `<p style="color:#e11d48;font-size:12px">${escP(galat)}</p>` : ""}</div>
+    ${!gugur && !l && !galat && !(P.data && P.data.uji) ? `<button class="tombol lebar" style="margin-bottom:8px;background:linear-gradient(135deg,#16a34a,#15803d)" onclick="duelKabariWa(${G.juz})">Kabari Lawan Lewat WhatsApp</button>` : ""}
     <button class="tombol lebar" onclick="keluarGame();bukaDuel()">Kembali ke Duel</button>`);
   if (menang) { konfeti(160); bunyi(true); }
   G.mode = "harian";
 }
 
+// pengingat lewat WhatsApp (tanpa nomor: santri memilih kontak temannya sendiri). Teks tanpa emoji.
+function duelKabariWa(juz) {
+  const nama = (P.data && P.data.santri && P.data.santri.nama) || "Temanmu", url = location.origin + "/portal?r=" + encodeURIComponent((P.data && P.data.ruang) || "Pa");
+  const t = `Assalamu'alaikum. Aku ${nama} menantangmu Duel Murojaah Juz ${juz} di Portal Santri. Hasilku sudah masuk, sekarang giliranmu. Buka portal lalu ketuk Terima di Beranda:\n${url}`;
+  window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank");
+}
 // ── Kabar duel di Beranda: tantangan masuk & hasil duel — ikut data Beranda, tanpa realtime ──
 function _duelLihat() { try { return JSON.parse(localStorage.getItem("ps:duelLihat") || "[]"); } catch (e) { return []; } }
 function duelTandaiLihat(id) { const l = _duelLihat().filter((x) => x !== id).concat(id).slice(-40); localStorage.setItem("ps:duelLihat", JSON.stringify(l)); const el = document.getElementById("dk-" + id); if (el) el.remove(); }

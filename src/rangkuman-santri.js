@@ -5,7 +5,7 @@
 //  Data dibaca dari kv Portal Santri (muroj:rekap, muroj:h:<tgl>, mutabaah:<bln>, portal:akun, muroj:rekam) — hanya baca.
 //  Uji coba: Portal Santri (ujiToken), Portal Wali (ujiWali, santri contoh 3 jam), layar AOC uji coba.
 // ============================================================
-const RKS = { tab: "ringkas", kelas: "", data: null, lingkup: "pekan" };
+const RKS = { tab: "santri", saring: "semua", cari: "", buka: "", kelas: "", data: null, lingkup: "pekan" };
 const RS_BAWAAN = { Pa: ["Ryan Nugroho", "Nur Adli Zal Farizi", "Yusuf Duwi Ramadhan", "Fauzan", "Muhammad Amin Aziz"], Pi: ["Melda Nurhamna", "Nurul Mizaniah", "Dewi Susilawati"], A: [] };
 const RS_WARNA = { Pa: ["#1d4ed8", "#0ea5e9", "#1e3a8a"], Pi: ["#db2777", "#a855f7", "#831843"], A: ["#16a34a", "#0d9488", "#14532d"] };
 const _rsNama = (n) => String(n || "").split(",")[0].toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
@@ -24,8 +24,9 @@ async function renderRangkumanSantriInit() {
     if (Array.isArray(akses.nama)) localStorage.setItem("rangkuman:akses:" + _rsRuang(), JSON.stringify(akses.nama));
     if (!bolehRangkuman()) { root.innerHTML = `<div class="card empty-state">🔒 Rangkuman Santri hanya untuk ustadz/ustadzah yang diberi akses oleh admin.</div>`; if (typeof renderSidebar === "function") renderSidebar(); return; }
     const t14 = [...Array(14)].map((_, i) => _rsHari(13 - i)), bln = _rsHari().slice(0, 7);
-    const [akun, rekap, atur, mtb, rekam, kelas, siswa, ...harian] = await Promise.all([_rsKv("portal:akun"), _rsKv("muroj:rekap"), _rsKv("portal:atur"), _rsKv("mutabaah:" + bln), _rsKv("muroj:rekam"),
-      supa.from("kelas").select("id,nama_kelas"), supa.from("siswa").select("id,nama,kelas_id,status_aktif,no_wa_ayah,no_wa_ibu").order("nama"), ...t14.map((t) => _rsKv("muroj:h:" + t))]);
+    const blnLalu = t14[0].slice(0, 7);
+    const [akun, rekap, atur, mtb, rekam, kelas, siswa, mtbLalu, ...harian] = await Promise.all([_rsKv("portal:akun"), _rsKv("muroj:rekap"), _rsKv("portal:atur"), _rsKv("mutabaah:" + bln), _rsKv("muroj:rekam"),
+      supa.from("kelas").select("id,nama_kelas"), supa.from("siswa").select("id,nama,kelas_id,status_aktif,no_wa_ayah,no_wa_ibu").order("nama"), blnLalu !== bln ? _rsKv("mutabaah:" + blnLalu) : Promise.resolve({}), ...t14.map((t) => _rsKv("muroj:h:" + t))]);
     const nk = Object.fromEntries((kelas.data || []).map((k) => [k.id, k.nama_kelas]));
     const amal = (Array.isArray(atur.amal) && atur.amal.length ? atur.amal : [...Array(12)].map((_, b) => ({ b, n: ["Sholat Subuh", "Sholat Dzuhur", "Sholat Ashar", "Sholat Maghrib", "Sholat Isya", "Tilawah Al-Qur'an", "Murojaah Hafalan", "Dzikir Pagi", "Dzikir Petang", "Sholat Dhuha", "Qiyamul Lail", "Berbakti & Membantu"][b] }))).filter((a) => !a.mati && a.b < 12);
     const hariBerjalan = +_rsHari().slice(8, 10), kemarin = _rsHari(1), hariIni = _rsHari();
@@ -38,7 +39,9 @@ async function renderRangkumanSantriInit() {
       const rkm = Object.values(rekam).filter((x) => x && x.sid === s.id && x.n), musabaqah = rkm.length ? Math.round(rkm.reduce((t, x) => t + (+x.n.tot || 0), 0) / rkm.length) : null;
       return { id: s.id, nama: s.nama, kelas: nk[s.kelas_id], wa: [s.no_wa_ayah, s.no_wa_ibu].find((x) => x && String(x).replace(/\D/g, "").length >= 9) || "", masuk: !!a.h,
         p: +rk.p || 0, streak: rk.th === hariIni || rk.th === kemarin ? +rk.s || 0 : 0, tepat: rk.n ? Math.round((100 * (rk.b || 0)) / rk.n) : null, nSoal: +rk.n || 0, juz: (rk.lj || []).length, keluar: +rk.kk || 0,
-        aktif14, aktif7, poin7, poin14, per, mtbPersen, musabaqah };
+        aktif14, aktif7, poin7, poin14, per, mtbPersen, musabaqah,
+        // mutaba'ah per hari (jumlah amalan dicentang) untuk 14 hari, null = belum diisi
+        mtbHari: t14.map((t) => { const sumber = t.slice(0, 7) === bln ? mtb : mtbLalu, m = ((sumber || {})[s.id] || {})[t.slice(8, 10)]; return m == null ? null : amal.filter((am) => +m & (1 << am.b)).length; }) };
     });
     const mtbAmal = amal.map((am) => { let n = 0; santri.forEach((s) => Object.values(mtb[s.id] || {}).forEach((m) => { if (+m & (1 << am.b)) n++; })); return { n: am.n, persen: santri.length && hariBerjalan ? Math.round((100 * n) / (santri.length * hariBerjalan)) : 0 }; });
     RKS.data = { santri, t14, mtbAmal, amal };
@@ -77,10 +80,41 @@ function _rsGambar() {
       <div class="rs-bulat"><i></i><i></i><i></i></div></div>
     <div class="rs-kls">${["", ...kelasList].map((k) => `<button class="${RKS.kelas === k ? "on" : ""}" onclick="RKS.kelas='${_rsE(k)}';_rsGambar()">${k ? _rsE(k) : "Semua Kelas"}</button>`).join("")}</div>
     <div class="rs-stat">${[["👥", "Santri", pilih.length, ""], ["🔓", "Sudah Masuk Portal", masuk, pilih.length ? Math.round((100 * masuk) / pilih.length) + "%" : ""], ["📖", "Aktif Pekan Ini", aktifPekan, pilih.length ? Math.round((100 * aktifPekan) / pilih.length) + "%" : ""], ["🎯", "Rata-rata Ketepatan", rataTepat + "%", ""]].map(([i, n, v, k], j) => `<div class="card rs-st rs-muncul" style="animation-delay:${j * 70}ms"><span class="rs-ik">${i}</span><div><small>${n}</small><b data-angka="${String(v).replace(/\D/g, "")}">${v}</b>${k ? `<em>${k}</em>` : ""}</div></div>`).join("")}</div>
-    <div class="rs-tab">${[["ringkas", "📈 Ringkasan"], ["peringkat", "🏆 Peringkat"], ["teladan", `🌟 Santri Teladan (${teladan.length})`], ["perhatian", `🤲 Perlu Nasihat (${perlu.length})`], ["uji", "🧪 Uji Coba"], ...(typeof isAdmin === "function" && isAdmin() ? [["akses", "🔒 Akses"]] : [])].map(([k, l]) => `<button class="${RKS.tab === k ? "on" : ""}" onclick="RKS.tab='${k}';_rsGambar()">${l}</button>`).join("")}</div>
-    <div id="rs-isi" class="rs-muncul">${RKS.tab === "ringkas" ? _rsRingkas(pilih) : RKS.tab === "peringkat" ? _rsPeringkat(pilih) : RKS.tab === "teladan" ? _rsDaftarTeladan(teladan) : RKS.tab === "perhatian" ? _rsPerhatian(perlu) : RKS.tab === "uji" ? _rsUji() : _rsAkses()}</div>`;
+    <div class="rs-tab">${[["santri", "👥 Daftar Santri"], ["ringkas", "📈 Grafik"], ["peringkat", "🏆 Peringkat"], ["teladan", `🌟 Santri Teladan (${teladan.length})`], ["perhatian", `🤲 Perlu Nasihat (${perlu.length})`], ["uji", "🧪 Uji Coba"], ...(typeof isAdmin === "function" && isAdmin() ? [["akses", "🔒 Akses"]] : [])].map(([k, l]) => `<button class="${RKS.tab === k ? "on" : ""}" onclick="RKS.tab='${k}';_rsGambar()">${l}</button>`).join("")}</div>
+    <div id="rs-isi" class="rs-muncul">${RKS.tab === "santri" ? _rsDaftar(pilih) : RKS.tab === "ringkas" ? _rsRingkas(pilih) : RKS.tab === "peringkat" ? _rsPeringkat(pilih) : RKS.tab === "teladan" ? _rsDaftarTeladan(teladan) : RKS.tab === "perhatian" ? _rsPerhatian(perlu) : RKS.tab === "uji" ? _rsUji() : _rsAkses()}</div>`;
   root.querySelectorAll("[data-angka]").forEach((el) => _rsHitungNaik(el));
   if (RKS.tab === "uji") _rsMuatAoc();
+  if (RKS.tab === "santri" && RKS._fokus) { const c = document.getElementById("rs-cari"); if (c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } RKS._fokus = false; }
+}
+// ── Daftar Santri: siapa yang sudah terdaftar, progres harian per santri & gabungan ──
+const _rsTglPanjang = (t) => { const d = new Date(t + "T00:00:00Z"); return ["Ahad", "Senin", "Selasa", "Rabu", "Kamis", "Jum'at", "Sabtu"][d.getUTCDay()] + ", " + d.getUTCDate() + " " + ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][d.getUTCMonth()]; };
+function _rsDaftar(pilih) {
+  const { t14, amal } = RKS.data, iH = t14.length - 1, daftar = pilih.filter((s) => s.masuk);
+  const murHari = pilih.filter((s) => s.per[iH].n).length, mtbHari = pilih.filter((s) => s.mtbHari[iH] != null).length;
+  const gabung = t14.map((t, i) => ({ t, mur: pilih.filter((s) => s.per[i].n).length, poin: pilih.reduce((x, s) => x + s.per[i].p, 0), mtb: pilih.filter((s) => s.mtbHari[i] != null).length })).reverse();
+  const dasar = Math.max(1, daftar.length);
+  const saring = pilih.filter((s) => (RKS.saring === "daftar" ? s.masuk : RKS.saring === "belum" ? !s.masuk : true) && (!RKS.cari || s.nama.toLowerCase().includes(RKS.cari.toLowerCase())))
+    .sort((a, b) => (b.masuk - a.masuk) || (b.per[iH].n ? 1 : 0) - (a.per[iH].n ? 1 : 0) || b.poin7 - a.poin7 || a.nama.localeCompare(b.nama));
+  const kotak = (s) => t14.map((t, i) => { const m = s.per[i].n, u = s.mtbHari[i] != null; return `<i class="${m ? "m" : u ? "u" : ""}" title="${_rsTglPanjang(t)}: ${m ? "murojaah " + s.per[i].p + " poin" : "tidak murojaah"}${u ? ", mutaba'ah diisi" : ""}"></i>`; }).join("");
+  const rinci = (s) => `<div class="rsd-rinci">
+      <div class="rsd-angka"><span><b>${s.p}</b>Total Poin</span><span><b>${s.aktif14}</b>Hari Aktif (14 hari)</span><span><b>${s.streak}</b>Hari Beruntun</span><span><b>${s.tepat != null ? s.tepat + "%" : "-"}</b>Ketepatan</span><span><b>${s.juz}</b>Juz Tuntas</span><span><b>${s.mtbPersen}%</b>Mutaba'ah Bulan Ini</span></div>
+      <table class="rsd-tabel"><thead><tr><th>Tanggal</th><th>Murojaah</th><th>Mutaba'ah</th></tr></thead><tbody>${t14.map((t, i) => [t, i]).reverse().map(([t, i]) => `<tr><td>${_rsTglPanjang(t)}${i === iH ? " <em>hari ini</em>" : ""}</td><td>${s.per[i].n ? `<span class="rsd-ya">✓ ${s.per[i].p} poin</span>` : '<span class="rsd-tidak">Belum</span>'}</td><td>${s.mtbHari[i] != null ? `<span class="rsd-ya">✓ ${s.mtbHari[i]} dari ${amal.length} amalan</span>` : '<span class="rsd-tidak">Belum diisi</span>'}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="rsd-hariini card rs-kartu"><h4>📅 Hari Ini · ${_rsTglPanjang(t14[iH])}</h4>
+      <div class="rsd-tiga">
+        <div><b data-angka="${daftar.length}">${daftar.length}</b><span>dari ${pilih.length} santri<br><strong>sudah daftar Portal</strong></span></div>
+        <div><b data-angka="${murHari}">${murHari}</b><span>santri<br><strong>sudah murojaah</strong></span></div>
+        <div><b data-angka="${mtbHari}">${mtbHari}</b><span>santri<br><strong>sudah isi mutaba'ah</strong></span></div>
+      </div></div>
+    <div class="card rs-kartu"><h4>👥 Gabungan Semua Santri · 14 Hari Terakhir</h4><small>Panjang garis = berapa persen santri yang sudah daftar ikut murojaah hari itu</small>
+      ${gabung.map((g, i) => `<div class="rsd-hari${i === 0 ? " kini" : ""}"><span class="rsd-tgl">${_rsTglPanjang(g.t)}</span><div class="rsd-garis"><i style="width:${Math.min(100, (100 * g.mur) / dasar)}%"></i></div><span class="rsd-ket"><b>${g.mur}</b> murojaah · <b>${g.mtb}</b> mutaba'ah · ${g.poin} poin</span></div>`).join("")}</div>
+    <div class="card rs-kartu"><h4>📋 Daftar Santri</h4><small>Ketuk nama santri untuk melihat progres hariannya.</small>
+      <div class="rsd-alat"><input id="rs-cari" class="rsd-cari" placeholder="🔎 Cari nama santri" value="${_rsE(RKS.cari)}" oninput="clearTimeout(window._rsCariT);const v=this.value;window._rsCariT=setTimeout(()=>{RKS.cari=v;RKS._fokus=true;_rsGambar()},300)">
+        <div class="rs-kls kecil">${[["semua", "Semua (" + pilih.length + ")"], ["daftar", "✓ Sudah Daftar (" + daftar.length + ")"], ["belum", "Belum Daftar (" + (pilih.length - daftar.length) + ")"]].map(([k, l]) => `<button class="${RKS.saring === k ? "on" : ""}" onclick="RKS.saring='${k}';_rsGambar()">${l}</button>`).join("")}</div></div>
+      <div class="rsd-leg"><span><i class="m"></i>Murojaah</span><span><i class="u"></i>Hanya Mutaba'ah</span><span><i></i>Tidak Ada</span><span style="margin-left:auto">← 14 hari lalu · hari ini →</span></div>
+      ${saring.length ? saring.map((s) => `<div class="rsd-santri${RKS.buka === s.id ? " buka" : ""}"><button class="rsd-baris" onclick="RKS.buka=RKS.buka==='${s.id}'?'':'${s.id}';_rsGambar()">
+          <div class="rsd-nm"><b>${_rsE(s.nama)}</b><small>${_rsE(s.kelas)} · ${s.masuk ? `<span class="rsd-lencana ya">✓ Sudah Daftar</span>` : `<span class="rsd-lencana">Belum Daftar</span>`}${s.masuk ? ` · hari ini ${s.per[iH].n ? "✓ murojaah" : "belum murojaah"}` : ""}</small></div>
+          <div class="rsd-kotak">${kotak(s)}</div><span class="rsd-panah">${RKS.buka === s.id ? "▲" : "▼"}</span></button>
+          ${RKS.buka === s.id ? rinci(s) : ""}</div>`).join("") : `<p class="rs-kosong">Tidak ada santri yang cocok.</p>`}</div>`;
 }
 function _rsHitungNaik(el) { const akhir = +el.dataset.angka || 0, suf = el.textContent.replace(/[\d.]/g, ""), t0 = performance.now(); if (!akhir) return; const f = (t) => { const k = Math.min(1, (t - t0) / 700); el.textContent = Math.round(akhir * (1 - Math.pow(1 - k, 3))) + suf; if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 
@@ -178,6 +212,23 @@ function _rsGaya() {
   if (document.getElementById("rs-gaya")) return;
   const st = document.createElement("style"); st.id = "rs-gaya";
   st.textContent = `#rangkuman-santri-root{--rs1:#1d4ed8;--rs2:#0ea5e9;--rs3:#1e3a8a}
+.rsd-tiga{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}.rsd-tiga>div{border-radius:16px;padding:14px 10px;text-align:center;background:color-mix(in srgb,var(--rs1) 8%,transparent)}
+.rsd-tiga b{display:block;font-size:34px;line-height:1.1;color:var(--rs1)}.rsd-tiga span{font-size:12.5px;color:var(--text-secondary)}.rsd-tiga strong{color:var(--text-primary)}
+.rsd-hari{display:grid;grid-template-columns:118px 1fr auto;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--border-color,rgba(0,0,0,.06));font-size:13px}.rsd-hari.kini{font-weight:700}
+.rsd-tgl{color:var(--text-primary)}.rsd-garis{height:12px;border-radius:99px;background:rgba(0,0,0,.06);overflow:hidden}.rsd-garis i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--rs2),var(--rs1))}
+.rsd-ket{font-size:12px;color:var(--text-secondary);white-space:nowrap}.rsd-ket b{color:var(--text-primary)}
+.rsd-alat{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.rsd-cari{flex:1;min-width:180px;padding:10px 14px;border-radius:12px;border:1px solid var(--border-color,#d4d4d8);font:inherit;background:var(--surface,#fff);color:var(--text-primary)}
+.rsd-leg{display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--text-secondary);margin-bottom:6px}.rsd-leg span{display:flex;align-items:center;gap:5px}
+.rsd-leg i,.rsd-kotak i{width:12px;height:12px;border-radius:3px;background:rgba(0,0,0,.08);display:inline-block}.rsd-leg i.m,.rsd-kotak i.m{background:#16a34a}.rsd-leg i.u,.rsd-kotak i.u{background:#86efac}
+.rsd-santri{border-radius:14px;margin-bottom:6px;border:1px solid var(--border-color,rgba(0,0,0,.07));overflow:hidden}.rsd-santri.buka{border-color:var(--rs1)}
+.rsd-baris{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;background:none;font:inherit;text-align:left;cursor:pointer;color:inherit}.rsd-baris:hover{background:color-mix(in srgb,var(--rs1) 5%,transparent)}
+.rsd-nm{flex:1;min-width:0}.rsd-nm b{display:block;font-size:14.5px;color:var(--text-primary)}.rsd-nm small{font-size:12px;color:var(--text-secondary)}
+.rsd-lencana{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;background:rgba(0,0,0,.07)}.rsd-lencana.ya{background:#dcfce7;color:#15803d}
+.rsd-kotak{display:flex;gap:3px;flex-wrap:nowrap}.rsd-panah{font-size:11px;color:var(--text-secondary)}
+.rsd-rinci{padding:4px 12px 12px}.rsd-angka{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}.rsd-angka span{border-radius:12px;padding:8px;text-align:center;font-size:11px;color:var(--text-secondary);background:color-mix(in srgb,var(--rs1) 6%,transparent)}.rsd-angka b{display:block;font-size:18px;color:var(--text-primary)}
+.rsd-tabel{width:100%;border-collapse:collapse;font-size:12.5px}.rsd-tabel th{text-align:left;font-size:11.5px;color:var(--text-secondary);padding:6px;border-bottom:2px solid var(--border-color,rgba(0,0,0,.1))}.rsd-tabel td{padding:6px;border-bottom:1px solid var(--border-color,rgba(0,0,0,.06))}.rsd-tabel tr:nth-child(even) td{background:rgba(0,0,0,.02)}.rsd-tabel em{font-style:normal;font-size:10.5px;padding:1px 6px;border-radius:99px;background:var(--rs1);color:#fff}
+.rsd-ya{color:#15803d;font-weight:700}.rsd-tidak{color:var(--text-secondary)}
+@media(max-width:600px){.rsd-hari{grid-template-columns:1fr;gap:3px}.rsd-kotak i{width:8px;height:14px}.rsd-tiga b{font-size:26px}.rsd-angka{grid-template-columns:repeat(2,1fr)}}
 .rs-muncul{animation:rsMasuk .5s cubic-bezier(.2,.8,.2,1) both}@keyframes rsMasuk{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .rs-kepala{position:relative;overflow:hidden;border-radius:22px;padding:22px 22px 26px;color:#fff;background:linear-gradient(135deg,var(--rs3),var(--rs1) 55%,var(--rs2));box-shadow:0 18px 40px -18px var(--rs1);margin-bottom:14px}
 .rs-kepala h2{margin:4px 0 6px;font-size:24px}.rs-kepala p{margin:0;opacity:.9;font-size:13.5px;max-width:560px}.rs-sub{font-size:11px;font-weight:800;letter-spacing:.14em;opacity:.85}.rs-kepala-isi{position:relative;z-index:1}
