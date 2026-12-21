@@ -229,3 +229,21 @@ export async function buatUjiCoba(lid) {
   const soal = await kv("champ:soal:" + lid); if (Object.keys(soal).length) await kvG("champ:soal:" + uid, soal);
   return { ok: true, lid: uid };
 }
+
+// ── Berita AOC untuk Portal Santri & Wali: pendaftaran dibuka + pengumuman juara (lomba resmi, bukan uji coba) ──
+const tglIndo = (t) => { const [y, m, d] = String(t).split("-"); return +d + " " + ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"][+m - 1] + " " + y; };
+export async function beritaChamp(hari) {
+  const [semua, hasil] = await Promise.all([kv("champ:lomba"), kv("champ:hasil")]), isi = [];
+  const musim = (l) => "AOC" + (l.angkatan ? " Season " + l.angkatan : "");
+  for (const [lid, l] of Object.entries(semua)) {
+    if (!l || l.hapus || l.uji) continue;
+    if (regBuka(l, hari)) isi.push({ aoc: "buka", lid, judul: `Telah Dibuka ${musim(l)}. Segera Daftar dan Ikuti Tantangan yang Seru Ini`, sub: bersih(l.judul, 90) + (l.regSelesai ? " · daftar sampai " + tglIndo(l.regSelesai) : ""), tgl: l.regMulai || hari });
+    const h = hasil[lid];
+    if (h && Array.isArray(h.podium) && h.podium.length && Date.now() - (h.t || 0) < 45 * 864e5) {
+      const p = await kv("champ:peserta:" + lid);
+      const nama = h.podium.map((x) => bersih((x && (x.nama || (p[x.pid] || {}).nama)) || "", 40)).filter(Boolean);
+      isi.push({ aoc: "juara", lid, judul: `Selamat kepada Para Juara ${musim(l)}`, sub: bersih(l.judul, 90), juara: nama.slice(0, 3), tgl: new Date((h.t || 0) + 8 * 3600e3).toISOString().slice(0, 10) });
+    }
+  }
+  return isi.sort((a, b) => (a.aoc === "juara" ? 0 : 1) - (b.aoc === "juara" ? 0 : 1) || String(b.tgl).localeCompare(String(a.tgl))).slice(0, 4);
+}

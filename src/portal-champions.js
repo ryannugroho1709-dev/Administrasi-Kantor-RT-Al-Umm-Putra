@@ -11,7 +11,7 @@ async function muatChampions() {
 }
 function htmlChampSlot() {
   const l = (P.champ || []).filter((x) => x.bisaDaftar || (x.terdaftar && x.status !== "selesai"));
-  return l.map((x) => `<button class="champ-banner pegas masuk" onclick="bukaChampions('${x.lid}')"><span class="champ-mahkota">🏆</span><span style="flex:1;min-width:0"><small>${x.terdaftar ? (x.status === "berlangsung" ? "LOMBA SEDANG BERLANGSUNG" : "KAMU SUDAH TERDAFTAR") : "PENDAFTARAN DIBUKA"}</small><b>${escP((x.angkatan ? "AOC Angkatan " + x.angkatan + " · " : "") + x.judul)}</b><span>${x.terdaftar ? `Lomba ${tglChamp(x.mulai)}` : `${escP(x.katTeks)} · daftar sampai ${tglChamp(x.regSelesai)}`}</span></span><span class="chip">${x.terdaftar ? (x.status === "berlangsung" ? "Masuk" : "Lihat") : "Daftar"}</span></button>`).join("");
+  return htmlAocAula(l) + l.map((x) => `<button class="champ-banner pegas masuk" onclick="bukaChampions('${x.lid}')"><span class="champ-mahkota">🏆</span><span style="flex:1;min-width:0"><small>${x.terdaftar ? (x.status === "berlangsung" ? "LOMBA SEDANG BERLANGSUNG" : "KAMU SUDAH TERDAFTAR") : "PENDAFTARAN DIBUKA"}</small><b>${escP((x.angkatan ? "AOC Angkatan " + x.angkatan + " · " : "") + x.judul)}</b><span>${x.terdaftar ? `Lomba ${tglChamp(x.mulai)}` : `${escP(x.katTeks)} · daftar sampai ${tglChamp(x.regSelesai)}`}</span></span><span class="chip">${x.terdaftar ? (x.status === "berlangsung" ? "Masuk" : "Lihat") : "Daftar"}</span></button>`).join("");
 }
 async function bukaChampions(lid) {
   kerangkaGame("Al-Umm Of Champions", "LOMBA TAHFIZH & BAHASA ARAB", `<div class="kartu kaca" style="text-align:center;padding:30px;color:#5a5474">Memuat lomba</div>`, "gambarUtama(P.tab||'beranda')");
@@ -34,4 +34,11 @@ async function daftarChampions(lid) {
   if (P.data && P.data.uji) return toastP("Akun uji coba tidak bisa mendaftar lomba");
   try { await kirim("champDaftar", { l: lid }); getar(40); if (typeof konfeti === "function") konfeti(60); toastP("Pendaftaran berhasil. Simpan kode masuk lombamu."); bukaChampions(lid); }
   catch (e) { toastP(e.message); }
+}
+
+// ── Aula Juara AOC di beranda: selalu tampil, nuansa piala emas supaya santri tergugah ikut ──
+function htmlAocAula(l) {
+  const x = l[0], st = !x ? ["MUSIM BERIKUTNYA", "Siapkan hafalan & bahasa Arabmu", "Lihat"] : x.terdaftar ? (x.status === "berlangsung" ? ["LOMBA SEDANG BERLANGSUNG", "Ayo masuk ke arena sekarang", "Masuk"] : ["KAMU SUDAH TERDAFTAR", "Lomba " + tglChamp(x.mulai), "Lihat"]) : ["PENDAFTARAN DIBUKA", "Daftar sampai " + tglChamp(x.regSelesai), "Daftar"];
+  return `<button class="aoc-aula pegas masuk" onclick="bukaChampions(${x ? `'${x.lid}'` : ""})"><span class="aa-sinar"></span><span class="aa-bintang">✦ ✧ ✦ ✧ ✦</span>
+    <span class="aa-piala"><i>🏆</i></span><span class="aa-teks"><small>${st[0]}</small><b>Al-Umm Of Champions</b><span>${x && x.angkatan ? "Season " + escP(x.angkatan) + " · " : ""}${escP(st[1])}</span></span><span class="aa-chip">${st[2]}</span></button>`;
 }

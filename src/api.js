@@ -1439,7 +1439,16 @@ async function apiGetSlipGajiBulan(bulan, tahun) {
 async function apiGetGuruIdsDenganJadwal() {
   try {
     const rows = unwrap(await supa.from("jadwal_pelajaran").select("guru_id").eq("aktif", true));
-    return [...new Set(rows.map((r) => r.guru_id).filter(Boolean))];
+    const ids = new Set(rows.map((r) => r.guru_id).filter(Boolean));
+    // guru yang hanya MENGAWAS ujian (termasuk ustadz PENGGANTI pengawas) juga punya JP → ikut slip & laporan
+    try {
+      const kv = unwrap(await supa.from("kuliah_pengaturan").select("kunci,nilai").or("kunci.eq.ujian:jadwal,kunci.like.ujian:hadir:%"));
+      (kv || []).forEach((r) => {
+        if (r.kunci === "ujian:jadwal") (Array.isArray(r.nilai) ? r.nilai : []).forEach((j) => Object.values(j.slot || {}).forEach((sl) => (sl.p || []).forEach((g) => g && ids.add(g))));
+        else Object.keys(r.nilai || {}).forEach((k) => { const g = k.split("|")[3]; if (g) ids.add(g); });
+      });
+    } catch (e) { console.warn("Guru pengawas:", e); }
+    return [...ids];
   } catch (e) {
     throw new Error(_pesanErrorRamah(e) || e.message);
   }

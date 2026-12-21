@@ -13,7 +13,7 @@
 import { sb, json, cekAdmin, cekRangkuman, kodeWali } from "../_wali.js";
 import { fiturGet, fiturPost, cekTahfizh } from "../_portal-fitur.js";
 import { perbaruiPeta, catatZiyadah, petaSantri } from "../_muroj-peta.js";
-import { lombaUntukSantri, daftarSantri as champDaftar } from "../_champions.js";
+import { lombaUntukSantri, daftarSantri as champDaftar, beritaChamp } from "../_champions.js";
 import { simpanSetorDiam } from "../_musabaqah.js";
 import { kirimRekaman, rekamanSantri, BATAS_HARI } from "../_musabaqah.js";
 
@@ -161,6 +161,14 @@ async function klasemen(ctx, r, lingkup, juz) {
 export async function onRequestGet(ctx) {
   const { request, env } = ctx, u = new URL(request.url), b = u.searchParams.get("b") || "";
   try {
+    if (b === "cekArsip") { // khusus admin: apakah rekaman santri bisa masuk Google Drive (tanpa menyimpan berkas)
+      if (!(await cekAdmin(request))) return json({ ok: false, galat: "Khusus admin" }, 403);
+      if (!env.ARSIP_KUNCI) return json({ ok: false, galat: "Secret ARSIP_KUNCI belum dipasang di Cloudflare" });
+      const [row] = (await sb("kuliah_pengaturan?kunci=eq.bosp:arsip-drive&ruang_id=eq.*&select=nilai", {}, "Pa").catch(() => [])) || [];
+      const url = row && row.nilai && row.nilai.url; if (!url) return json({ ok: false, galat: "Arsip Google Drive belum disambungkan" });
+      const j = await (await fetch(url, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ aksi: "rekamSantri", kunci: env.ARSIP_KUNCI }) })).json().catch(() => ({ galat: "Balasan skrip tidak terbaca" }));
+      return json(j.galat === "Berkas kosong" ? { ok: true } : { ok: false, galat: j.galat === "Kunci tidak cocok" ? "ARSIP_KUNCI tidak sama dengan BOT_KUNCI di skrip" : j.galat === "Aksi tidak dikenal" ? "Skrip Arsip belum versi baru" : j.galat || "Gagal" });
+    }
     if (b === "cekTahfizh") { // khusus admin: apakah TAHFIZH_KUNCI berfungsi & nama santri cocok
       if (!(await cekAdmin(request))) return json({ ok: false, galat: "Khusus admin" }, 403);
       if (u.searchParams.get("r") !== "Pa") return json({ ok: true, kunci: !!env.TAHFIZH_KUNCI, bukanPa: true });
@@ -172,7 +180,7 @@ export async function onRequestGet(ctx) {
       const kt = await kontak(r, "");
       return json({ ok: true, ruang: RUANG[r], kontak: kt.lapor, santri: s.filter((x) => !x.uji).map((x) => ({ id: x.id, nama: x.nama, kelas: x.kelas, pin: !!(akun[x.id] && akun[x.id].h) })) });
     }
-    if (b === "berita") return json({ ok: true, berita: await berita(ctx) });
+    if (b === "berita") { const [w, c] = await Promise.all([berita(ctx).catch(() => []), beritaChamp(hariIni()).catch(() => [])]); return json({ ok: true, berita: [...c, ...w] }); }
     if (b === "tantangan") return json({ ok: true, tantangan: await buatTantangan(env) });
     const ses = await sesi(env, request);
     if (!ses) return json({ ok: false, galat: "Sesi habis, silakan masuk lagi", keluar: true }, 401);
