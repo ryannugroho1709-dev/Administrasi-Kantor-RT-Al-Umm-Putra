@@ -263,7 +263,7 @@ async function buatDuel(lawan) {
   const juz = +($p("duel-juz") || {}).value || 30;
   try { const r = await kirim("duelBuat", { lawan, juz }); tutupLembar(); toastP("Tantangan terkirim. Sekarang giliranmu!"); mainDuel(r.id, r.juz); } catch (e) { toastP(e.message); }
 }
-function mainDuel(id, juz) { tutupLembar(); G.duelId = id; G.mode = "duel"; aturanMulai(juz); }
+function mainDuel(id, juz) { if (P.data && P.data.duelMasuk && P.data.duelMasuk.some((x) => x.id === id)) { P.data.duelMasuk = P.data.duelMasuk.filter((x) => x.id !== id); P.data.duelMasukN = Math.max(0, (P.data.duelMasukN || 1) - 1); } tutupLembar(); G.duelId = id; G.mode = "duel"; aturanMulai(juz); }
 async function duelSelesai(gugur) {
   const n = G.soal.length, b = G.jawab.filter(Boolean).length, d = Math.max(n * 2, Math.round((Date.now() - G.mulai) / 1000));
   kerangkaGame("Hasil Duel", `JUZ ${G.juz} · DUEL`, `<div class="kartu kaca masuk" style="text-align:center;padding:24px 14px"><p style="margin:0;color:#5a5474;font-weight:700">Menyimpan hasil…</p></div>`);
@@ -275,6 +275,19 @@ async function duelSelesai(gugur) {
     <button class="tombol lebar" onclick="keluarGame();bukaDuel()">Kembali ke Duel</button>`);
   if (menang) { konfeti(160); bunyi(true); }
   G.mode = "harian";
+}
+
+// ── Kabar duel di Beranda: tantangan masuk & hasil duel — ikut data Beranda, tanpa realtime ──
+function _duelLihat() { try { return JSON.parse(localStorage.getItem("ps:duelLihat") || "[]"); } catch (e) { return []; } }
+function duelTandaiLihat(id) { const l = _duelLihat().filter((x) => x !== id).concat(id).slice(-40); localStorage.setItem("ps:duelLihat", JSON.stringify(l)); const el = document.getElementById("dk-" + id); if (el) el.remove(); }
+function htmlDuelKabar() {
+  const d = P.data || {}, masuk = d.duelMasuk || [], lihat = _duelLihat(), hasil = (d.duelHasil || []).filter((x) => !lihat.includes(x.id));
+  if (!masuk.length && !hasil.length) return "";
+  const kartuMasuk = masuk.length ? `<div class="duel-kabar masuk"><span class="dk-pedang">⚔️</span><div class="dk-teks"><small>KAMU DITANTANG DUEL!</small><b>${escP(masuk[0].nama)}</b><em>Juz ${masuk[0].juz} · 10 soal · ${d.duelMasukN > 1 ? `+${d.duelMasukN - 1} tantangan lain` : "lawan sudah menunggu"}</em></div>
+    <button class="dk-tombol pegas" onclick="mainDuel('${escP(masuk[0].id)}', ${+masuk[0].juz})">Terima</button>${d.duelMasukN > 1 ? `<button class="dk-semua" onclick="bukaDuel()">Lihat Semua</button>` : ""}</div>` : "";
+  const kartuHasil = hasil.map((x) => `<div class="duel-kabar ${x.hasil}" id="dk-${escP(x.id)}"><span class="dk-pedang">${x.hasil === "menang" ? "🏆" : x.hasil === "seri" ? "🤝" : "💪"}</span><div class="dk-teks"><small>HASIL DUEL · JUZ ${x.juz}</small><b>${x.hasil === "menang" ? "Kamu Menang" : x.hasil === "seri" ? "Seri" : "Belum Menang"} vs ${escP(x.nama)}</b><em>Kamu ${x.s} benar · Lawan ${x.l} benar${x.hasil === "kalah" ? " · Ayo murojaah lagi!" : ""}</em></div>
+    <button class="dk-x" aria-label="Tutup" onclick="duelTandaiLihat('${escP(x.id)}')">✕</button></div>`).join("");
+  return kartuMasuk + kartuHasil;
 }
 
 // ════════════ OLIMPIADE (bank soal dari ustadz) ════════════

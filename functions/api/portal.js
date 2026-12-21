@@ -185,14 +185,22 @@ export async function onRequestGet(ctx) {
     const ses = await sesi(env, request);
     if (!ses) return json({ ok: false, galat: "Sesi habis, silakan masuk lagi", keluar: true }, 401);
     if (b === "beranda") {
-      const [santri, rekap, atur, petaKv, hariIniKv] = await Promise.all([daftarSantri(ses.r), kv(ses.r, "muroj:rekap"), kv(ses.r, "portal:atur"), kv(ses.r, "muroj:peta"), kv(ses.r, "muroj:h:" + hariIni())]);
+      const [santri, rekap, atur, petaKv, hariIniKv, duelKv] = await Promise.all([daftarSantri(ses.r), kv(ses.r, "muroj:rekap"), kv(ses.r, "portal:atur"), kv(ses.r, "muroj:peta"), kv(ses.r, "muroj:h:" + hariIni()), ses.uji ? {} : kv(ses.r, "portal:duel")]);
+      // tantangan duel yang menunggu giliran santri ini — ikut terbawa saat Beranda dimuat (tanpa realtime, tanpa panggilan tambahan)
+      const nmS = Object.fromEntries(santri.map((x) => [x.id, x.nama])), batasDuel = Date.now() - 14 * 864e5;
+      const duelMasuk = Object.entries(duelKv || {}).filter(([, v]) => v && v.b === ses.id && !v.hb && v.t > batasDuel).sort((p, q) => q[1].t - p[1].t).map(([id, v]) => ({ id, juz: v.juz, nama: nmS[v.a] || "Temanmu" }));
+      // duel yang sudah selesai (dua-duanya main) dalam 3 hari terakhir → kabar hasil di Beranda (yang sudah dilihat disaring di HP)
+      const duelHasil = Object.entries(duelKv || {}).filter(([, v]) => v && v.ha && v.hb && v.t > Date.now() - 3 * 864e5 && (v.a === ses.id || v.b === ses.id)).map(([id, v]) => {
+        const saya = v.a === ses.id ? v.ha : v.hb, lw = v.a === ses.id ? v.hb : v.ha;
+        return { id, juz: v.juz, nama: nmS[v.a === ses.id ? v.b : v.a] || "Temanmu", hasil: saya.b > lw.b || (saya.b === lw.b && saya.d < lw.d) ? "menang" : saya.b === lw.b && saya.d === lw.d ? "seri" : "kalah", s: saya.b, l: lw.b };
+      }).slice(0, 5);
       const s = santri.find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan", keluar: true }, 404);
       const rk = rekap[ses.id] || {};
       const urut = Object.entries(rekap).sort((a, b) => (+b[1].p || 0) - (+a[1].p || 0)).map((x) => x[0]);
       const selesai = Object.keys(hariIniKv).filter((k) => k.startsWith(ses.id + "|") && k.split("|").length === 2).map((k) => +k.split("|")[1]);
       return json({ ok: true, ruang: ses.r, hariIni: hariIni(), santri: { id: s.id, nama: s.nama, kelas: s.kelas, jk: ses.akun.jk || "" }, av: ses.akun.av || null, sidik: (ses.akun.sj || []).map((x) => x.id),
         rekap: { p: rk.p || 0, m: rk.m || 0, s: rk.th === hariIni() || rk.th === tglMundur(1) ? rk.s || 0 : 0, jz: rk.jz || {}, lj: rk.lj || [], kk: rk.kk || 0, b: rk.b || 0, n: rk.n || 0, sp: rk.sp || 0, sm: rk.sm || 0, peringkat: rk.p ? urut.indexOf(ses.id) + 1 : 0, dari: urut.length },
-        harianSelesai: selesai, peta: petaSantri(petaKv[ses.id], hariIni()), tutup: ses.uji ? false : sedangTutup(atur), uji: !!ses.uji, jamTutup: atur.tutup || [["21:00", "04:00"]], kontak: await kontak(ses.r, ses.akun.jk || "") });
+        harianSelesai: selesai, duelMasuk: duelMasuk.slice(0, 3), duelMasukN: duelMasuk.length, duelHasil, peta: petaSantri(petaKv[ses.id], hariIni()), tutup: ses.uji ? false : sedangTutup(atur), uji: !!ses.uji, jamTutup: atur.tutup || [["21:00", "04:00"]], kontak: await kontak(ses.r, ses.akun.jk || "") });
     }
     if (b === "champ") { // Al Umm Champions: lomba yang terbuka untuk jenjang & kelas santri
       const s = (await daftarSantri(ses.r)).find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" });
