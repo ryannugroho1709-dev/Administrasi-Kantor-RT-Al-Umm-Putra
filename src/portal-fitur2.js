@@ -85,7 +85,7 @@ async function _ayatSurah(s) {
 }
 async function bukaSetor() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) return lembar("Setor Suara", kosongP(D.mik, "Belum Didukung di HP Ini", "Pakai Google Chrome di Android agar suaramu bisa disimak sistem."));
+  if (!SR && !(navigator.mediaDevices && window.AudioContext || window.webkitAudioContext)) return lembar("Setor Suara", kosongP(D.mik, "Belum Didukung di HP Ini", "Pakai Google Chrome agar suaramu bisa disimak sistem."));
   hentikanSetor(true); muatLembar("Setor Suara");
   let surahJuz, ayatS;
   try {
@@ -135,10 +135,10 @@ function _jajarkan(H, nFinal) {
   }
   return { st, salah, pos, nSalah, nRagu };
 }
-async function _mulaiRekamDiam() {
-  if (lsP.get("setor:tr", 0) || !navigator.mediaDevices || !window.MediaRecorder) return;
+async function _mulaiRekamDiam(aliran) {
+  if ((!aliran && lsP.get("setor:tr", 0)) || !navigator.mediaDevices || !window.MediaRecorder) return;
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    const stream = aliran || await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     const tipe = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
     const mr = new MediaRecorder(stream, tipe ? { mimeType: tipe, audioBitsPerSecond: 24000 } : undefined), ch = [];
     mr.ondataavailable = (e) => e.data && e.data.size && ch.push(e.data); mr.start(1000);
@@ -151,7 +151,7 @@ function _hentikanRekamDiam(buang) {
 }
 async function mulaiSetor() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  _siapkanKata(); ST.finalLama = ""; ST.fin = ""; ST.sem = ""; ST.selesai = false; ST.t0 = Date.now(); ST.dengar = 0; ST.galat = ""; ST.kode = ""; ST.mikOn = false; ST.ulang = 0; ST.tRekam = 0; ST.gagalBeruntun = 0; ST.tAwalRek = 0;
+  _siapkanKata(); ST.finalLama = ""; ST.fin = ""; ST.sem = ""; ST.selesai = false; ST.t0 = Date.now(); ST.dengar = 0; ST.galat = ""; ST.kode = ""; ST.mikOn = false; ST.ulang = 0; ST.tRekam = 0; ST.gagalBeruntun = 0; ST.tAwalRek = 0; ST._menutup = false; ST.mesin = "chrome";
   // musik/murojaah portal dijeda dulu agar penyimak hanya mendengar suara santri
   try { if (typeof NS !== "undefined" && NS.a && !NS.a.paused) { NS.a.pause(); if (typeof nsSegarkan === "function") nsSegarkan(); } } catch (e) {}
   try { document.querySelectorAll("audio,video").forEach((a) => { if (!a.paused) a.pause(); }); } catch (e) {}
@@ -180,7 +180,7 @@ async function mulaiSetor() {
     r.onend = () => { if (ST.rek !== r) return; ST.finalLama += ST.fin + " "; ST.fin = ""; ST.sem = ""; ST.mikOn = false; if (ST.selesai) return;
       const gagal = ST.kode === "network" || (!ST.adaHasil && Date.now() - ST.tAwalRek < 3000);
       ST.gagalBeruntun = gagal ? ST.gagalBeruntun + 1 : 0;
-      if (ST.gagalBeruntun >= 6) return _setorPutus();
+      if (ST.kode === "network" && ST.gagalBeruntun >= 2 || ST.gagalBeruntun >= 4) return _gantiKeAlumm();
       const jeda = gagal ? Math.min(20000, 1500 * 2 ** (ST.gagalBeruntun - 1)) : 300;
       if (gagal && ST.kode === "network") { ST.galat = `Penyimak suara Google belum tersambung. Mencoba lagi dalam ${Math.round(jeda / 1000)} detik…`; _statusSetor(); }
       clearTimeout(ST._ulangT); ST._ulangT = setTimeout(jalankan, jeda); };
@@ -189,6 +189,8 @@ async function mulaiSetor() {
   ST._jalankan = jalankan; ST.tMulai = Date.now();
   clearInterval(ST._jaga); ST._jaga = setInterval(_jagaPenyimak, 1000);
   _gambarSetorLangsung();
+  // penyimak bawaan Chrome tidak ada, atau baru saja gagal tersambung di HP ini → langsung Penyimak Al Umm
+  if (!SR || +lsP.get("setor:alumm", 0) > Date.now()) return _alummMulai();
   jalankan();
 }
 // penjaga penyimak:
@@ -196,6 +198,7 @@ async function mulaiSetor() {
 // • mikrofon belum tersambung lama → penyimak dibuat ulang
 function _jagaPenyimak() {
   if (ST.selesai) return clearInterval(ST._jaga);
+  if (ST.mesin === "alumm") return _statusSetor();
   const kini = Date.now(), sepi = (kini - (ST.dengar || ST.tMulai)) / 1000;
   if (ST.rekam && ST.tRekam && ST.dengar < ST.tRekam && kini - ST.tRekam > 7000) { lsP.set("setor:tr", 1); ST.tRekam = 0; _hentikanRekamDiam(true).then(() => { const r = ST.rek; ST.rek = null; try { r && r.abort(); } catch (e) {} ST._jalankan && ST._jalankan(); }); }
   else if (!ST.mikOn && ST.rek && !ST.gagalBeruntun && kini - ST.tMulai > 5000 && kini - ST.tAwalRek > 5000 && sepi > 5 && !ST.galat) { const r = ST.rek; ST.rek = null; ST.tMulai = kini; try { r.abort(); } catch (e) {} ST._jalankan && ST._jalankan(); }
@@ -206,8 +209,83 @@ function _statusSetor(sepi) {
   if (sepi == null) sepi = (Date.now() - (ST.dengar || ST.tMulai || Date.now())) / 1000;
   const teks = normAr(ST.finalLama + " " + ST.fin + " " + ST.sem).length ? (ST.finalLama + " " + ST.fin + " " + ST.sem).trim().split(/\s+/).slice(-5).join(" ") : "";
   const [kelas, pesan] = ST.galat ? ["galat", ST.galat] : !ST.dengar && sepi > 4 ? ["sepi", ST.mikOn ? "Mikrofon aktif, tapi belum ada bacaan yang tertangkap. Baca lebih keras dan dekatkan HP ke mulut." : "Menyambungkan mikrofon… Pastikan mikrofon diizinkan dan tidak dipakai aplikasi lain."] : ST.dengar && sepi > 12 ? ["sepi", "Lanjutkan bacaanmu, sistem masih mendengarkan."] : ["hidup", ST.dengar ? "Terdengar" : "Mendengarkan…"];
+  if (ST.mesin === "alumm" && !ST.galat) {
+    const k = ST.alLevel > 0 ? "hidup" : ST.alTunggu ? "hidup" : "diam";
+    el.className = "setor-status " + (ST.mode === "tarteel" ? "" : "terang ") + k;
+    el.innerHTML = `<span class="ss-gel"><i></i><i></i><i></i></span><span class="ss-teks"><span class="ss-mesin">Penyimak Al Umm</span> ${ST.alLevel > 0 ? "Mendengarkan bacaanmu…" : ST.alTunggu ? "Menyimak…" : ST.dengar ? "Lanjutkan bacaanmu" : "Silakan mulai membaca"}${teks ? ` <b class="quran">${escP(teks)}</b>` : ""}</span>`;
+    return;
+  }
   el.className = "setor-status " + (ST.mode === "tarteel" ? "" : "terang ") + kelas;
   el.innerHTML = `<span class="ss-gel"><i></i><i></i><i></i></span><span class="ss-teks">${escP(pesan)}${ST.kode && ST.kode !== "no-speech" && ST.kode !== "aborted" ? ` <small style="opacity:.6;font-weight:600">(kode: ${escP(ST.kode)})</small>` : ""}${kelas === "hidup" && teks ? ` <b class="quran">${escP(teks)}</b>` : ""}</span>`;
+}
+// ════════ PENYIMAK AL UMM ════════
+// Mikrofon dibaca sendiri (Web Audio), dipotong di jeda napas, tiap potongan (WAV 16 kHz) disimak server
+// (Workers AI Whisper / Gemini) → teks Arab masuk ke penilaian kata yang sama. Tidak bergantung layanan suara Chrome.
+function _gantiKeAlumm() {
+  const r = ST.rek; ST.rek = null; try { r && r.abort(); } catch (e) {}
+  lsP.set("setor:alumm", Date.now() + 3 * 3600e3); ST.galat = ""; ST.kode = ""; ST.gagalBeruntun = 0;
+  _hentikanRekamDiam(true).then(() => { if (!ST.selesai) _alummMulai(); });
+  toastP("Beralih ke Penyimak Al Umm");
+}
+async function _alummMulai() {
+  ST.mesin = "alumm"; ST.alSeq = 0; ST.alLanjut = 0; ST.alHasil = {}; ST.alTunggu = 0; ST.alGagal = 0; ST.alLevel = 0;
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch (e) { hentikanSetor(true); return _setorTakBisa(e && e.name === "NotAllowedError" ? "not-allowed" : "audio-capture"); }
+  if (ST.selesai) { stream.getTracks().forEach((t) => t.stop()); return; }
+  const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+  try { await ctx.resume(); } catch (e) {}
+  const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), nol = ctx.createGain(); nol.gain.value = 0;
+  const rasio = ctx.sampleRate / 16000, V = { seg: [], n: 0, ucap: false, sunyi: 0, dasar: 0.01 };
+  proc.onaudioprocess = (e) => {
+    if (ST.selesai || ST.mesin !== "alumm") return;
+    const x = e.inputBuffer.getChannelData(0); let jum = 0; for (let i = 0; i < x.length; i++) jum += x[i] * x[i];
+    const rms = Math.sqrt(jum / x.length), dtk = x.length / ctx.sampleRate;
+    const ambang = Math.max(0.012, V.dasar * 2.6), bicara = rms > ambang;
+    if (!bicara) V.dasar = V.dasar * 0.97 + rms * 0.03;
+    ST.alLevel = bicara ? rms : 0;
+    const m = Math.floor(x.length / rasio), y = new Float32Array(m); // turunkan ke 16 kHz
+    for (let i = 0; i < m; i++) { const a = Math.floor(i * rasio), b = Math.min(x.length, Math.floor((i + 1) * rasio)); let s = 0; for (let k = a; k < b; k++) s += x[k]; y[i] = s / Math.max(1, b - a); }
+    V.seg.push(y); V.n += m;
+    if (bicara) { V.ucap = true; V.sunyi = 0; } else V.sunyi += dtk;
+    const pjg = V.n / 16000;
+    if (V.ucap && ((V.sunyi >= 0.45 && pjg >= 1.2) || pjg >= 6.5)) { _alummKirim(V.seg); V.seg = []; V.n = 0; V.ucap = false; V.sunyi = 0; }
+    else if (!V.ucap && pjg > 1.5) { const sisa = V.seg.slice(-2); V.seg = sisa; V.n = sisa.reduce((t, z) => t + z.length, 0); } // sunyi: simpan sedikit awalan saja
+  };
+  src.connect(proc); proc.connect(nol); nol.connect(ctx.destination);
+  ST.al = { stream, ctx, proc, src, V }; ST.mikOn = true; ST.tMulai = Date.now();
+  if (!lsP.get("setor:trA", 0)) _mulaiRekamDiam(stream);
+  _statusSetor();
+}
+function _alummWav(potong) {
+  const n = potong.reduce((t, z) => t + z.length, 0), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const tulis = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  tulis(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); tulis(8, "WAVE"); tulis(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); tulis(36, "data"); v.setUint32(40, n * 2, true);
+  let o = 44; potong.forEach((z) => { for (let i = 0; i < z.length; i++, o += 2) { const s = Math.max(-1, Math.min(1, z[i])); v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true); } });
+  const u = new Uint8Array(buf); let bin = ""; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function _alummKirim(potong) {
+  const seq = ST.alSeq++, a = _alummWav(potong); ST.alTunggu++; _statusSetor();
+  const coba = (ke) => kirim("dengar", { a }).then((h) => { ST.alGagal = 0; if (ST.galat) { ST.galat = ""; } return h.teks || ""; })
+    .catch((e) => { if (ke < 2) return new Promise((ok) => setTimeout(ok, 1200)).then(() => coba(ke + 1)); ST.alGagal++; ST.galat = ST.alGagal >= 3 ? "Penyimak Al Umm tidak bisa dihubungi: " + (e.message || "sambungan terputus") : ""; return ""; });
+  coba(1).then((teks) => {
+    ST.alTunggu--; ST.alHasil[seq] = teks;
+    while (ST.alLanjut in ST.alHasil) { const t = ST.alHasil[ST.alLanjut]; delete ST.alHasil[ST.alLanjut]; ST.alLanjut++; if (t) { ST.finalLama += t + " "; ST.dengar = Date.now(); } }
+    if (!ST.selesai) { _perbaruiSetor(); _statusSetor(); }
+  });
+}
+async function _alummTuntas() {
+  const al = ST.al; if (!al) return;
+  if (al.V.ucap && al.V.n > 16000 * 0.4) { _alummKirim(al.V.seg); al.V.seg = []; al.V.n = 0; al.V.ucap = false; }
+  const batas = Date.now() + 9000; while (ST.alTunggu > 0 && Date.now() < batas) await new Promise((ok) => setTimeout(ok, 200));
+}
+function _alummBerhenti() {
+  const al = ST.al; if (!al) return; ST.al = null;
+  try { al.proc.onaudioprocess = null; al.src.disconnect(); al.proc.disconnect(); } catch (e) {}
+  try { al.ctx.close(); } catch (e) {}
+  setTimeout(() => { try { al.stream.getTracks().forEach((t) => t.stop()); } catch (e) {} }, 300); // beri waktu perekam diam menutup berkasnya
 }
 // penyimak gagal tersambung berkali-kali → berhenti mencoba (tidak membebani jaringan), beri pilihan coba lagi
 function _setorPutus() {
@@ -279,9 +357,13 @@ function _perbaruiSetor() {
   }
   if (ST.pos >= ST.E.length) { clearTimeout(ST._akhir); ST._akhir = setTimeout(selesaiSetor, 1400); }
 }
-function hentikanSetor(buang) { const r = ST.rek; ST.rek = null; ST.selesai = true; clearInterval(ST._jaga); clearTimeout(ST._ulangT); try { r && r.stop(); } catch (e) {} clearTimeout(ST._akhir); const l = $p("lembar"); if (l) l.classList.remove("setor-gelap"); if (buang) _hentikanRekamDiam(true); }
+function hentikanSetor(buang) { const r = ST.rek; ST.rek = null; ST.selesai = true; clearInterval(ST._jaga); clearTimeout(ST._ulangT); _alummBerhenti(); try { r && r.stop(); } catch (e) {} clearTimeout(ST._akhir); const l = $p("lembar"); if (l) l.classList.remove("setor-gelap"); if (buang) _hentikanRekamDiam(true); }
 async function selesaiSetor() {
-  if (ST.selesai) return; ST.finalLama += ST.fin + " " + ST.sem; ST.fin = ST.sem = ""; _perbaruiSetor(); hentikanSetor(false);
+  if (ST.selesai || ST._menutup) return;
+  if (ST.mesin === "alumm") { // tunggu potongan suara terakhir selesai disimak
+    ST._menutup = true; const info = $p("setor-info"); if (info) info.textContent = "Menyelesaikan penilaian…";
+    await _alummTuntas(); ST._menutup = false; if (ST.selesai) return;
+  } ST.finalLama += ST.fin + " " + ST.sem; ST.fin = ST.sem = ""; _perbaruiSetor(); hentikanSetor(false);
   const d = Math.round((Date.now() - ST.t0) / 1000), total = ST.E.length, benar = ST.st.filter((s, i) => s === 1 && !ST.bantu[i]).length, persen = total ? Math.round((benar / total) * 100) : 0;
   const warna = (x) => { const s = ST.st[x.k]; return s === 1 ? (ST.bantu[x.k] ? "#ea580c" : "#15803d") : s === 2 || s === 3 ? "#dc2626" : "#94a3b8"; };
   const html = ST.ayat.map((ay, ai) => `${ai && ay[4] !== ST.ayat[ai - 1][4] ? `<div class="hasil-hal">Halaman ${ay[4]}</div>` : ""}<p class="quran" style="margin:6px 0;font-size:21px;text-align:right;line-height:2.1">${ST.tampil.filter((x) => x.ai === ai).map((x) => `<span style="color:${warna(x)}">${escP(x.w)}</span>`).join(" ")} <span style="color:#94a3b8;font-size:15px">﴿${ay[2]}﴾</span></p>`).join("");

@@ -405,6 +405,11 @@ export async function onRequestPost(ctx) {
       const h = await kirimRekaman(env, { ses, santri, q, kv, kvG, sb, hari: hariIni() });
       return json(h, h.status || 200);
     }
+    if (q.aksi === "dengar") { // Penyimak Al Umm: potongan suara (WAV 16 kHz) → teks Arab. Dipakai bila penyimak bawaan Chrome gagal/tidak ada.
+      const a = String(q.a || ""); if (a.length < 2000 || a.length > 700000) return json({ ok: false, galat: "Potongan suara tidak sah" }, 400);
+      const teks = await dengarSuara(env, a);
+      return json({ ok: true, teks });
+    }
     if (q.aksi === "setorSuara") { // Setor Suara (latihan pengenal suara): poin klasemen kecil + rekaman disimpan untuk admin
       const atur = await kv(ses.r, "portal:atur");
       if (!ses.uji && sedangTutup(atur)) return json({ ok: false, galat: "Portal sedang tutup. Hasil tidak disimpan." }, 403);
@@ -437,4 +442,28 @@ export async function onRequestPost(ctx) {
     const f = await fiturPost(q, { ses, kv, kvGabung: kvG, daftarSantri, json }); if (f) return f;
     return json({ ok: false, galat: "Aksi tidak dikenal" }, 400);
   } catch (e) { return json({ ok: false, galat: String(e.message || e) }, 500); }
+}
+
+// ── Penyimak Al Umm: Workers AI Whisper (bila binding AI terpasang), cadangan Gemini (GEMINI_KEY) ──
+async function dengarSuara(env, b64) {
+  if (env.AI) {
+    try {
+      const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: b64, language: "ar", task: "transcribe", vad_filter: true, condition_on_previous_text: false, initial_prompt: "تلاوة القرآن الكريم" });
+      const t = (r && (r.text || (r.transcription_info && r.transcription_info.text))) || "";
+      return String(t).trim();
+    } catch (e) { if (!env.GEMINI_KEY) throw new Error("Penyimak Al Umm gagal: " + e.message); }
+  }
+  if (!env.GEMINI_KEY) throw new Error("Penyimak Al Umm belum aktif (Workers AI belum dipasang)");
+  const MODEL = (env.GEMINI_MODEL ? [env.GEMINI_MODEL] : []).concat(["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3-flash", "gemini-2.5-flash"]);
+  let galat = "";
+  for (const m of MODEL) {
+    const panggil = (pikir) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
+      body: JSON.stringify({ contents: [{ parts: [{ text: "Tuliskan persis bacaan Al-Qur'an berbahasa Arab yang terdengar dalam rekaman ini, kata demi kata, apa adanya termasuk bila keliru. Jangan menambah, membetulkan, atau melengkapi ayat. Bila tidak ada bacaan, kembalikan teks kosong. Keluarkan hanya teks Arab." }, { inline_data: { mime_type: "audio/wav", data: b64 } }] }],
+        generationConfig: { temperature: 0, maxOutputTokens: 400, ...(pikir ? { thinkingConfig: /^gemini-2/.test(m) ? { thinkingBudget: 0 } : { thinkingLevel: "minimal" } } : {}) } }) });
+    let r = await panggil(true), j = await r.json().catch(() => ({}));
+    if (r.status === 400 && /think/i.test(JSON.stringify(j))) { r = await panggil(false); j = await r.json().catch(() => ({})); }
+    if (r.ok) return ((j.candidates || [])[0]?.content?.parts || []).map((x) => x.text || "").join("").replace(/[^\u0600-\u06FF\u0750-\u077F\s]/g, " ").replace(/\s+/g, " ").trim();
+    galat = (j.error && j.error.message) || r.status;
+  }
+  throw new Error("Penyimak Al Umm sibuk: " + galat);
 }
