@@ -143,10 +143,13 @@ async function _mulaiRekamDiam(aliran) {
     const mr = new MediaRecorder(stream, tipe ? { mimeType: tipe, audioBitsPerSecond: 24000 } : undefined), ch = [];
     mr.ondataavailable = (e) => e.data && e.data.size && ch.push(e.data); mr.start(1000);
     ST.rekam = { mr, ch, stream, tipe: mr.mimeType || tipe || "audio/webm" };
+    // pengukur kekerasan suara (hanya saat memakai penyimak Chrome): untuk mengetahui santri sedang membaca tetapi penyimak tidak menangkap apa pun
+    if (!aliran) try { const ac = ST._ukurAC || new (window.AudioContext || window.webkitAudioContext)(); ST._ukurAC = null; try { ac.resume(); } catch (e) {} const an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an); ST.rekam.ukur = { ac, an, buf: new Float32Array(an.fftSize), dasar: 0.01 }; } catch (e) {}
   } catch (e) { ST.rekam = null; }
 }
 function _hentikanRekamDiam(buang) {
   const r = ST.rekam; if (!r) return Promise.resolve(null); ST.rekam = null;
+  if (r.ukur) try { r.ukur.ac.close(); } catch (e) {}
   return new Promise((ok) => { const akhir = () => { r.stream.getTracks().forEach((t) => t.stop()); ok(buang || !r.ch.length ? null : new Blob(r.ch, { type: r.tipe })); }; if (r.mr.state === "inactive") return akhir(); r.mr.onstop = akhir; try { r.mr.stop(); } catch (e) { akhir(); } });
 }
 async function mulaiSetor() {
@@ -155,14 +158,18 @@ async function mulaiSetor() {
   // musik/murojaah portal dijeda dulu agar penyimak hanya mendengar suara santri
   try { if (typeof NS !== "undefined" && NS.a && !NS.a.paused) { NS.a.pause(); if (typeof nsSegarkan === "function") nsSegarkan(); } } catch (e) {}
   try { document.querySelectorAll("audio,video").forEach((a) => { if (!a.paused) a.pause(); }); } catch (e) {}
-  if (SR && !(+lsP.get("setor:alumm", 0) > Date.now())) { await _mulaiRekamDiam(); if (ST.rekam) ST.tRekam = Date.now(); }
+  ST.suaraTanpaHasil = 0;
+  if (SR && !(+lsP.get("setor:alumm", 0) > Date.now())) {
+    try { if (!lsP.get("setor:tr", 0)) { ST._ukurAC = new (window.AudioContext || window.webkitAudioContext)(); ST._ukurAC.resume(); } } catch (e) { ST._ukurAC = null; }
+    await _mulaiRekamDiam(); if (ST.rekam) ST.tRekam = Date.now();
+  }
   const jalankan = () => {
     if (ST.selesai) return;
     const r = new SR(); ST.rek = r; ST.tAwalRek = Date.now(); ST.adaHasil = false; r.lang = "ar-SA"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
     r.onaudiostart = () => { ST.mikOn = true; _statusSetor(); };
     r.onresult = (e) => {
       if (ST.rek !== r) return;
-      const pertama = !ST.dengar; ST.dengar = Date.now(); ST.galat = ""; ST.kode = ""; ST.adaHasil = true; ST.gagalBeruntun = 0; let f = "", s = "";
+      const pertama = !ST.dengar; ST.dengar = Date.now(); ST.suaraTanpaHasil = 0; ST.galat = ""; ST.kode = ""; ST.adaHasil = true; ST.gagalBeruntun = 0; let f = "", s = "";
       const pasti = [];
       for (let i = 0; i < e.results.length; i++) { const tx = String(e.results[i][0].transcript || "").trim(); if (!tx) continue;
         if (!e.results[i].isFinal) { s += tx + " "; continue; }
@@ -203,7 +210,19 @@ function _jagaPenyimak() {
   if (ST.selesai) return clearInterval(ST._jaga);
   if (ST.mesin === "alumm") return _statusSetor();
   const kini = Date.now(), sepi = (kini - (ST.dengar || ST.tMulai)) / 1000;
-  // (tanpa pembuatan ulang paksa: perebutan mikrofon ditangani lewat galat audio-capture seperti semula)
+  const u = ST.rekam && ST.rekam.ukur;
+  if (u && ST.rek) {
+    u.an.getFloatTimeDomainData(u.buf); let j = 0; for (let i = 0; i < u.buf.length; i++) j += u.buf[i] * u.buf[i];
+    const rms = Math.sqrt(j / u.buf.length), keras = rms > Math.max(0.015, u.dasar * 3);
+    if (!keras) u.dasar = u.dasar * 0.9 + rms * 0.1;
+    // hitung hanya bila sejak hasil terakhir sudah >2 detik (hasil Chrome memang datang sedikit terlambat)
+    if (keras && kini - (ST.dengar || 0) > 2000) ST.suaraTanpaHasil++;
+    if (ST.suaraTanpaHasil >= 4) { // penyimak tuli karena mikrofon dipakai perekam → perekam dilepas & diingat untuk HP ini, penyimak disambung ulang
+      ST.suaraTanpaHasil = 0; lsP.set("setor:tr", 1); ST.tRekam = 0;
+      _simpanSesi(); const r = ST.rek; ST.rek = null; try { r.abort(); } catch (e) {}
+      _hentikanRekamDiam(true).then(() => { if (!ST.selesai && ST.mesin !== "alumm") { clearTimeout(ST._ulangT); ST._ulangT = setTimeout(ST._jalankan, 400); } });
+    }
+  }
   _statusSetor(sepi);
 }
 // kata yang sudah tertangkap di sesi penyimak yang sedang berjalan dipindahkan ke catatan tetap sebelum sesi itu dihentikan paksa
