@@ -221,8 +221,11 @@ async function _insentifWaliRapor(bulanYM) {
   const [th, bl] = bulanYM.split("-").map(Number);
   // guru yang sudah dapat "Tunjangan Wali Kelas" lama (Ubah Tarif) bulan ini tidak dihitung dua kali
   const sudah = new Set(((await apiGetSlipGajiBulan(bl, th).catch(() => [])) || []).filter((r) => Number(r.tunjangan_wali_kelas) > 0).map((r) => r.guru_id));
-  return (LOOKUP.guruAll || []).filter((g) => g.wali_kelas_id && g.status_aktif !== false && !sudah.has(g.id)).map((g) => {
-    const kelas = ((LOOKUP.kelas || []).find((x) => x.id === g.wali_kelas_id)?.nama_kelas || "").replace(/^kelas\s+/i, "");
+  // hanya kelas yang benar-benar ada di ruang ini (sama seperti lencana Wali di Data Guru);
+  // tautan wali ke kelas lama/terhapus/ruang lain diabaikan
+  const kelasAda = (id) => (LOOKUP.kelas || []).find((x) => x.id === id && x.nama_kelas);
+  return (LOOKUP.guruAll || []).filter((g) => g.wali_kelas_id && kelasAda(g.wali_kelas_id) && g.status_aktif !== false && !sudah.has(g.id)).map((g) => {
+    const kelas = kelasAda(g.wali_kelas_id).nama_kelas.replace(/^kelas\s+/i, "");
     return { id: "otomatis-wali-" + g.id, guru_id: g.id, otomatis: true, jabatan: "Wali Kelas " + kelas,
       ket: `Insentif Wali Kelas ${kelas} · ${k.judul} (${tgl})`, qty: 1, tarif: +atur.jumlah, jumlah: +atur.jumlah };
   });
