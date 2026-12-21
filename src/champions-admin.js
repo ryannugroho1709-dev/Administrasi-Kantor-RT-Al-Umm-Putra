@@ -27,7 +27,7 @@ const chEl = () => qs("champions-root");
 async function renderChampionsInit() {
   const el = chEl(); if (!el) return;
   chGaya(); el.classList.add("ch-arena");
-  el.innerHTML = `<div class="ch-kepala"><div class="ch-logo">AL-UMM OF CHAMPIONS</div><div class="ch-logo-s">AOC · LOMBA TAHFIZH & BAHASA ARAB · PKBM AL UMM BARABAI</div><p>Buka pendaftaran per jenjang atau gabungan, santri mendapat pemberitahuan di Portal Santri, lalu lomba berjalan langsung di layar proyektor dan HP peserta.</p><div class="ch-aksi-atas"><button class="btn btn-accent" onclick="chForm()">➕ Buat Lomba</button><button class="btn ch-uji-btn" onclick="chUjiCepat()">🧪 Uji Coba Cepat (8 Bot)</button></div></div><div id="ch-isi">${loadingHTML()}</div>`;
+  el.innerHTML = `<div class="ch-kepala"><div class="ch-logo">AL-UMM OF CHAMPIONS</div><div class="ch-logo-s">AOC · LOMBA TAHFIZH & BAHASA ARAB · PKBM AL UMM BARABAI</div><p>Buka pendaftaran per jenjang atau gabungan, santri mendapat pemberitahuan di Portal Santri, lalu lomba berjalan langsung di layar proyektor dan HP peserta.</p><div class="ch-aksi-atas"><button class="btn btn-accent" onclick="chForm()">➕ Buat Lomba</button><button class="btn ch-uji-btn" onclick="chUjiCepat()">🧪 Uji Coba Cepat (8 Bot)</button><button class="btn btn-outline" onclick="chSuaraAi()">🔊 Suara AI</button></div></div><div id="ch-isi">${loadingHTML()}</div>`;
   try { const d = await chApi("GET", "b=admin"); CH.lomba = d.lomba; CH.lid && CH.lomba[CH.lid] ? chBukaLomba(CH.lid) : chDaftar(); }
   catch (e) { qs("ch-isi").innerHTML = `<div class="card">${chE(e.message)}</div>`; }
 }
@@ -677,4 +677,33 @@ async function chAjSimpan(susun) {
   try { const d = await chApi("POST", { aksi: "simpanLomba", lid: CH.lid, lomba: l }); CH.lomba[d.lid] = d.lomba; toast("Pengaturan soal tersimpan", "success");
     if (susun) { const l2 = CH.lomba[CH.lid]; const isi = await chSusun(l2, l2.babak.flatMap((b, bi) => Array.from({ length: b.n }, (_, k) => [bi, k])), {}); await chSimpanSoal(isi, "Semua soal disusun ulang sesuai pilihan"); } else chSoal();
   } catch (e) { toast(e.message, "error"); }
+}
+// ── SUARA AI PEMBAWA ACARA: membacakan nama penjawab tercepat & poinnya di layar proyektor (default mati, uji dulu) ──
+async function chSuaraAiApi(isi) {
+  const tok = typeof _arsipToken === "function" ? await _arsipToken() : null, h = { Authorization: "Bearer " + tok };
+  return isi ? fetch("/api/suara-ai", { method: "POST", headers: { ...h, "Content-Type": "application/json" }, body: JSON.stringify(isi) }) : fetch("/api/suara-ai?atur=1", { headers: h });
+}
+async function chSuaraAi() {
+  openModal(`<h3>🔊 Suara AI Pembawa Acara</h3><div id="ch-sai" style="padding:4px 2px">${loadingHTML()}</div>`);
+  let d; try { const r = await chSuaraAiApi(); d = await r.json(); if (!d.ok) throw new Error(d.galat); } catch (e) { qs("ch-sai").innerHTML = `<div class="card">${chE(e.message || "Hanya berjalan di situs online")}</div>`; return; }
+  CH.sai = d.atur;
+  qs("ch-sai").innerHTML = `<p style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin:0 0 12px">Suara laki-laki dari kecerdasan buatan (Gemini) yang membacakan <b>nama penjawab tercepat dan poinnya</b> di layar proyektor setiap kunci jawaban dibuka, setelah suara Afri. ${d.siap ? "" : `<br><b style="color:#d97706">GEMINI_KEY belum terbaca di Cloudflare.</b>`}</p>
+    <label class="ch-lbl">Pilih Suara</label><div class="ch-cek" style="margin-bottom:10px">${Object.entries(d.pilihan).map(([k, ket]) => `<label><input type="radio" name="sai-suara" value="${k}" ${CH.sai.suara === k ? "checked" : ""}> ${k} <small>${chE(ket)}</small></label>`).join("")}</div>
+    <label class="ch-lbl">Kalimat Uji Coba</label><input class="input" id="sai-teks" maxlength="200" value="Penjawab tercepat, Muhammad Rizki! Mendapat 140 poin. Masya Allah!">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px"><button class="btn btn-accent" id="sai-coba" onclick="chSuaraAiCoba()">▶ Dengarkan</button><audio id="sai-audio" controls style="height:36px;flex:1;min-width:200px;display:none"></audio></div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="sai-aktif" ${CH.sai.aktif ? "checked" : ""}> Pakai di lomba (layar proyektor)</label>
+    <div style="display:flex;margin-top:12px"><button class="btn btn-accent" style="margin-left:auto" onclick="chSuaraAiSimpan()">💾 Simpan</button></div>`;
+}
+const chSaiSuara = () => (document.querySelector('input[name="sai-suara"]:checked') || {}).value || "Charon";
+async function chSuaraAiCoba() {
+  const b = qs("sai-coba"), a = qs("sai-audio"); b.disabled = true; b.textContent = "Membuat suara…";
+  try { const r = await chSuaraAiApi({ teks: qs("sai-teks").value, suara: chSaiSuara() });
+    if (!(r.headers.get("content-type") || "").includes("audio")) { const j = await r.json().catch(() => ({})); throw new Error(j.galat || "Gagal membuat suara"); }
+    a.src = URL.createObjectURL(await r.blob()); a.style.display = ""; a.play().catch(() => {});
+  } catch (e) { toast(e.message, "error"); }
+  b.disabled = false; b.textContent = "▶ Dengarkan";
+}
+async function chSuaraAiSimpan() {
+  try { const r = await chSuaraAiApi({ aksi: "atur", aktif: qs("sai-aktif").checked, suara: chSaiSuara() }), j = await r.json(); if (!j.ok) throw new Error(j.galat);
+    toast(j.atur.aktif ? "Suara AI dipakai di lomba (suara " + j.atur.suara + ")" : "Pengaturan tersimpan. Suara AI belum dipakai di lomba", "success"); closeModal(); } catch (e) { toast(e.message, "error"); }
 }
