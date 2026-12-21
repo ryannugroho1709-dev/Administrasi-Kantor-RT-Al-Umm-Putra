@@ -317,6 +317,12 @@ export async function onRequestPost(ctx) {
     if (!ses) return json({ ok: false, galat: "Sesi habis, silakan masuk lagi", keluar: true }, 401);
     const kvG = ses.uji ? async () => null : kvGabung; // akun uji coba tidak menyimpan apa pun
     const a = ses.akun;
+    if (q.aksi === "online") { // tanda santri sedang membuka portal (dipantau admin di Monitor Online), tiap ±1 menit
+      if (ses.uji) return json({ ok: true });
+      const s = (await daftarSantri(ses.r)).find((x) => x.id === ses.id);
+      await kvGabung("Pa", "online:santri", { [ses.r + ":" + ses.id]: { n: s ? s.nama : "", k: s ? s.kelas : "", r: ses.r, hal: String(q.hal || "").slice(0, 30), t: Date.now() } });
+      return json({ ok: true });
+    }
     if (q.aksi === "sidikDaftar") {
       const { tantangan, rp } = bacaClientData(q.clientData, "webauthn.create");
       if (!(await tantanganSah(env, tantangan))) return json({ ok: false, galat: "Waktu habis, coba lagi" }, 401);
