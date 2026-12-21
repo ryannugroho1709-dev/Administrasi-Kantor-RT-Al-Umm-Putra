@@ -151,17 +151,17 @@ function _hentikanRekamDiam(buang) {
 }
 async function mulaiSetor() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  _siapkanKata(); ST.finalLama = ""; ST.fin = ""; ST.sem = ""; ST.selesai = false; ST.t0 = Date.now(); ST.dengar = 0; ST.galat = ""; ST.kode = ""; ST.mikOn = false; ST.ulang = 0; ST.tRekam = 0;
+  _siapkanKata(); ST.finalLama = ""; ST.fin = ""; ST.sem = ""; ST.selesai = false; ST.t0 = Date.now(); ST.dengar = 0; ST.galat = ""; ST.kode = ""; ST.mikOn = false; ST.ulang = 0; ST.tRekam = 0; ST.gagalBeruntun = 0; ST.tAwalRek = 0;
   // musik/murojaah portal dijeda dulu agar penyimak hanya mendengar suara santri
   try { if (typeof NS !== "undefined" && NS.a && !NS.a.paused) { NS.a.pause(); if (typeof nsSegarkan === "function") nsSegarkan(); } } catch (e) {}
   try { document.querySelectorAll("audio,video").forEach((a) => { if (!a.paused) a.pause(); }); } catch (e) {}
   const jalankan = () => {
     if (ST.selesai) return;
-    const r = new SR(); ST.rek = r; r.lang = "ar-SA"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+    const r = new SR(); ST.rek = r; ST.tAwalRek = Date.now(); ST.adaHasil = false; r.lang = "ar-SA"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
     r.onaudiostart = () => { ST.mikOn = true; _statusSetor(); };
     r.onresult = (e) => {
       if (ST.rek !== r) return;
-      const pertama = !ST.dengar; ST.dengar = Date.now(); ST.galat = ""; ST.kode = ""; let f = "", s = "";
+      const pertama = !ST.dengar; ST.dengar = Date.now(); ST.galat = ""; ST.kode = ""; ST.adaHasil = true; ST.gagalBeruntun = 0; let f = "", s = "";
       for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (f += e.results[i][0].transcript + " ") : (s += e.results[i][0].transcript + " "));
       ST.fin = f; ST.sem = s; _perbaruiSetor();
       // perekam diam baru dinyalakan setelah penyimak terbukti mendengar → tidak pernah merebut mikrofon di awal
@@ -177,7 +177,13 @@ async function mulaiSetor() {
       _statusSetor();
     };
     // setiap kali penyimak berhenti sendiri, dibuat penyimak BARU (memakai ulang yang lama sering membuatnya diam)
-    r.onend = () => { if (ST.rek !== r) return; ST.finalLama += ST.fin + " "; ST.fin = ""; ST.sem = ""; ST.mikOn = false; if (!ST.selesai) { ST.ulang++; setTimeout(jalankan, ST.ulang > 20 ? 1500 : 200); } };
+    r.onend = () => { if (ST.rek !== r) return; ST.finalLama += ST.fin + " "; ST.fin = ""; ST.sem = ""; ST.mikOn = false; if (ST.selesai) return;
+      const gagal = ST.kode === "network" || (!ST.adaHasil && Date.now() - ST.tAwalRek < 3000);
+      ST.gagalBeruntun = gagal ? ST.gagalBeruntun + 1 : 0;
+      if (ST.gagalBeruntun >= 6) return _setorPutus();
+      const jeda = gagal ? Math.min(20000, 1500 * 2 ** (ST.gagalBeruntun - 1)) : 300;
+      if (gagal && ST.kode === "network") { ST.galat = `Penyimak suara Google belum tersambung. Mencoba lagi dalam ${Math.round(jeda / 1000)} detik…`; _statusSetor(); }
+      clearTimeout(ST._ulangT); ST._ulangT = setTimeout(jalankan, jeda); };
     try { r.start(); } catch (e) { ST.galat = "Mikrofon tidak bisa dibuka. Tutup aplikasi lain yang memakai mikrofon lalu coba lagi."; _statusSetor(); }
   };
   ST._jalankan = jalankan; ST.tMulai = Date.now();
@@ -192,7 +198,7 @@ function _jagaPenyimak() {
   if (ST.selesai) return clearInterval(ST._jaga);
   const kini = Date.now(), sepi = (kini - (ST.dengar || ST.tMulai)) / 1000;
   if (ST.rekam && ST.tRekam && ST.dengar < ST.tRekam && kini - ST.tRekam > 7000) { lsP.set("setor:tr", 1); ST.tRekam = 0; _hentikanRekamDiam(true).then(() => { const r = ST.rek; ST.rek = null; try { r && r.abort(); } catch (e) {} ST._jalankan && ST._jalankan(); }); }
-  else if (!ST.mikOn && ST.rek && kini - ST.tMulai > 5000 && sepi > 5 && !ST.galat) { const r = ST.rek; ST.rek = null; ST.tMulai = kini; try { r.abort(); } catch (e) {} ST._jalankan && ST._jalankan(); }
+  else if (!ST.mikOn && ST.rek && !ST.gagalBeruntun && kini - ST.tMulai > 5000 && kini - ST.tAwalRek > 5000 && sepi > 5 && !ST.galat) { const r = ST.rek; ST.rek = null; ST.tMulai = kini; try { r.abort(); } catch (e) {} ST._jalankan && ST._jalankan(); }
   _statusSetor(sepi);
 }
 function _statusSetor(sepi) {
@@ -202,6 +208,15 @@ function _statusSetor(sepi) {
   const [kelas, pesan] = ST.galat ? ["galat", ST.galat] : !ST.dengar && sepi > 4 ? ["sepi", ST.mikOn ? "Mikrofon aktif, tapi belum ada bacaan yang tertangkap. Baca lebih keras dan dekatkan HP ke mulut." : "Menyambungkan mikrofon… Pastikan mikrofon diizinkan dan tidak dipakai aplikasi lain."] : ST.dengar && sepi > 12 ? ["sepi", "Lanjutkan bacaanmu, sistem masih mendengarkan."] : ["hidup", ST.dengar ? "Terdengar" : "Mendengarkan…"];
   el.className = "setor-status " + (ST.mode === "tarteel" ? "" : "terang ") + kelas;
   el.innerHTML = `<span class="ss-gel"><i></i><i></i><i></i></span><span class="ss-teks">${escP(pesan)}${ST.kode && ST.kode !== "no-speech" && ST.kode !== "aborted" ? ` <small style="opacity:.6;font-weight:600">(kode: ${escP(ST.kode)})</small>` : ""}${kelas === "hidup" && teks ? ` <b class="quran">${escP(teks)}</b>` : ""}</span>`;
+}
+// penyimak gagal tersambung berkali-kali → berhenti mencoba (tidak membebani jaringan), beri pilihan coba lagi
+function _setorPutus() {
+  const sudah = ST.dengar; if (sudah) { selesaiSetor(); return toastP("Sambungan penyimak terputus, hasil dinilai sampai bacaan terakhir"); }
+  hentikanSetor(true);
+  const el = $p("setor-isi"); if (!el) return;
+  el.innerHTML = `<div class="kaca setor-tolong"><b>Penyimak Suara Sedang Tidak Tersambung</b>
+    <p>Layanan pengenal suara Google tidak bisa dihubungi dari jaringan ini. Biasanya pulih sendiri dalam beberapa menit. Coba juga pindah ke data seluler atau Wi-Fi lain, dan matikan VPN bila ada.</p>
+    <button class="tombol lebar" onclick="bukaSetor()">Coba Lagi</button></div>`;
 }
 function _setorTakBisa(jenis) {
   const dalamApl = /FBAN|FBAV|Instagram|Line\/|WhatsApp|; wv\)|TikTok/i.test(navigator.userAgent);
@@ -264,7 +279,7 @@ function _perbaruiSetor() {
   }
   if (ST.pos >= ST.E.length) { clearTimeout(ST._akhir); ST._akhir = setTimeout(selesaiSetor, 1400); }
 }
-function hentikanSetor(buang) { const r = ST.rek; ST.rek = null; ST.selesai = true; clearInterval(ST._jaga); try { r && r.stop(); } catch (e) {} clearTimeout(ST._akhir); const l = $p("lembar"); if (l) l.classList.remove("setor-gelap"); if (buang) _hentikanRekamDiam(true); }
+function hentikanSetor(buang) { const r = ST.rek; ST.rek = null; ST.selesai = true; clearInterval(ST._jaga); clearTimeout(ST._ulangT); try { r && r.stop(); } catch (e) {} clearTimeout(ST._akhir); const l = $p("lembar"); if (l) l.classList.remove("setor-gelap"); if (buang) _hentikanRekamDiam(true); }
 async function selesaiSetor() {
   if (ST.selesai) return; ST.finalLama += ST.fin + " " + ST.sem; ST.fin = ST.sem = ""; _perbaruiSetor(); hentikanSetor(false);
   const d = Math.round((Date.now() - ST.t0) / 1000), total = ST.E.length, benar = ST.st.filter((s, i) => s === 1 && !ST.bantu[i]).length, persen = total ? Math.round((benar / total) * 100) : 0;
