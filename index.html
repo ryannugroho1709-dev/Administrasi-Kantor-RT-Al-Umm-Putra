@@ -4103,7 +4103,8 @@ async function renderDashboard() {
   if (qs("dash-ring-percent") && STATE.guruId) {
     try {
       const { dari, sampai } = rentangBulan(bulanIniISO());
-      const sesiBulan = await apiGetRiwayatAbsenGuru(STATE.guruId, dari, sampai);
+      let sesiBulan = await apiGetRiwayatAbsenGuru(STATE.guruId, dari, sampai);
+      if (typeof amGabungRiwayat === "function") sesiBulan = await amGabungRiwayat(sesiBulan, dari, sampai, STATE.guruId); // sesi mengawas ujian ikut dihitung
       // Gunakan fungsi yang sama dengan Riwayat Absen supaya hadir/izin/sakit/alpha dan % konsisten
       const { daftar } = await hitungRingkasanKehadiran(dari, sampai, STATE.guruId, sesiBulan);
       const ringkas = daftar[0] || { hadir: 0, izin: 0, sakit: 0, alpha: 0, persen: 0 };
@@ -12446,9 +12447,11 @@ async function renderSlipTable(gagalHitung) {
       .ig-stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.ig-stat>div{border-radius:16px;padding:14px 16px;background:var(--card-bg,#fff);border:1px solid var(--border);box-shadow:0 6px 18px -14px rgba(15,23,42,.35)}
       .ig-stat small{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary)}.ig-stat b{display:block;font-size:22px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
       .ig-stat .uang b{color:#047857}
-      .ig-tabel{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
-      .ig-tabel th{position:sticky;top:0;background:var(--accent-soft,#eef2ff);color:var(--text-primary);font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:11px 12px;text-align:left;border-bottom:1px solid var(--border)}
-      .ig-tabel td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+      .ig-tabel{width:100%;border-collapse:collapse;font-size:13px;--ig-garis:rgba(100,116,139,.32)}
+      .ig-tabel th{position:sticky;top:0;background:var(--accent-soft,#eef2ff);color:var(--text-primary);font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:11px 12px;text-align:left;border:1px solid var(--ig-garis);border-bottom-width:2px}
+      .ig-tabel td{padding:9px 12px;border:1px solid var(--ig-garis);vertical-align:middle}
+      .ig-tabel tbody tr:nth-child(even) td{background:rgba(100,116,139,.05)}
+      .ig-tabel th.tengah,.ig-tabel td.tengah{width:110px}.ig-tabel th.uang,.ig-tabel td.uang{width:150px}
       .ig-tabel tbody tr:hover td{background:rgba(99,102,241,.05)}
       .ig-tabel .no{width:44px;color:var(--text-secondary);text-align:center;font-variant-numeric:tabular-nums}
       .ig-tabel .tengah{text-align:center;font-variant-numeric:tabular-nums}
@@ -12458,7 +12461,7 @@ async function renderSlipTable(gagalHitung) {
       .ig-jp{display:inline-flex;min-width:30px;justify-content:center;padding:3px 9px;border-radius:99px;font-weight:800;background:rgba(100,116,139,.1)}.ig-jp.nol{opacity:.35}
       .ig-awas{display:block;font-size:10.5px;color:var(--text-secondary);margin-top:3px;white-space:nowrap}
       .ig-nol{color:var(--text-secondary);font-weight:600}
-      .ig-tabel tfoot td{border-bottom:0;background:var(--accent-soft,#eef2ff);font-weight:800;font-size:14px}
+      .ig-tabel tfoot td{border-top:2px solid var(--ig-garis);background:var(--accent-soft,#eef2ff);font-weight:800;font-size:14px}
       @media (max-width:640px){.ig-stat{grid-template-columns:1fr 1fr}.ig-stat>div:last-child{grid-column:span 2}}
     </style><div class="ig-wrap">
       <div class="ig-stat"><div><small>Guru Menerima</small><b>${rows.length} orang</b></div><div><small>Total JP ${escapeHtml(namaBulan)}</small><b>${totalJP} JP</b>${totalAwas ? `<span class="ig-awas">termasuk ${totalAwas} JP mengawas ujian</span>` : ""}</div><div class="uang"><small>Total Honor Mengajar</small><b>${formatRupiah(totalSemua)}</b></div></div>
@@ -12470,7 +12473,7 @@ async function renderSlipTable(gagalHitung) {
         <td><div class="ig-nama"><i style="background:${wr(nm)}">${escapeHtml(ini(nm))}</i><b>${escapeHtml(nm)}</b></div></td>
         <td class="tengah"><span class="ig-jp ${+r.jp_paket_b ? "" : "nol"}">${r.jp_paket_b || 0}</span></td>
         ${STATE.ruang === "A" ? "" : `<td class="tengah"><span class="ig-jp ${+r.jp_paket_c ? "" : "nol"}">${r.jp_paket_c || 0}</span></td>`}
-        <td class="tengah"><b>${r.jumlah_jp || 0}</b>${r.jp_mengawas ? `<span class="ig-awas" title="Kehadiran mengawas ujian dihitung seperti JP mengajar">${+r.jp_mengawas === +r.jumlah_jp ? "semua dari mengawas" : r.jp_mengawas + " JP mengawas"}</span>` : ""}</td>
+        <td class="tengah"><b>${r.jumlah_jp || 0}</b>${r.jp_mengawas && +r.jp_mengawas !== +r.jumlah_jp ? `<span class="ig-awas" title="Kehadiran mengawas ujian dihitung seperti JP mengajar">📝 ${r.jp_mengawas} mengawas</span>` : ""}</td>
         ${tampilkanTunjangan ? `<td class="uang">${formatRupiah(Number(r.tunjangan_wali_kelas || 0))}</td>` : ""}
         <td class="uang ${tot ? "" : "ig-nol"}">${formatRupiah(tot)}</td>
       </tr>`; }).join("")}</tbody>
@@ -13286,7 +13289,10 @@ function _simpanCatatanKepsekSementara() {
 function _ringkasKehadiranSesi(sesiList, tanpaKbm) {
   // hari tanpa KBM (libur, ujian, setelah UAS sampai Awal KBM) tidak boleh ada Alpha: sesi yang tidak hadir/izin/sakit di tanggal itu tidak dihitung
   tanpaKbm = tanpaKbm || window._lkTanpaKbm;
-  if (tanpaKbm && tanpaKbm.size) sesiList = (sesiList || []).filter((s) => !tanpaKbm.has(s.tanggal) || s.status_kehadiran === "hadir" || s.hadir_bersyarat || s.status_kehadiran === "izin" || s.status_kehadiran === "sakit");
+  // sesi MENGAWAS ujian dihitung seperti sesi mengajar biasa (hadir = hadir, tidak mengawas = Alpha);
+  // pengawas yang sudah DIGANTIKAN tidak punya kewajiban lagi → sesinya tidak dihitung
+  sesiList = (sesiList || []).filter((s) => !(s._awas && s._ganti));
+  if (tanpaKbm && tanpaKbm.size) sesiList = sesiList.filter((s) => s._awas || !tanpaKbm.has(s.tanggal) || s.status_kehadiran === "hadir" || s.hadir_bersyarat || s.status_kehadiran === "izin" || s.status_kehadiran === "sakit");
   // Gunakan status_kehadiran sebagai sumber utama supaya konsisten dengan Riwayat Absen.
   // ✅ Hadir: Termasuk status "hadir" AND status "hadir_bersyarat" (field tambahan)
   // Fallback ke jam_masuk+jam_pulang hanya jika status belum diset (sesi lama/migrasi).
@@ -13348,8 +13354,10 @@ async function renderLaporanKinerja() {
       // Tukar/pindah jam yang DISETUJUI bulan ini, dihitung per guru pengaju
       const tukarPerGuru = {};
       try { (await apiGetRiwayatTukarJadwalSemua(dari, sampai)).filter((x) => x.status === "disetujui").forEach((x) => { tukarPerGuru[x.guru_pengaju_id] = (tukarPerGuru[x.guru_pengaju_id] || 0) + 1; }); } catch (e) { console.warn("Gagal hitung tukar jam:", e); }
+      // sesi mengawas ujian semua guru (sekali muat), digabung ke kehadiran masing-masing guru
+      const awasSemua = typeof amGabungRiwayat === "function" ? await amGabungRiwayat([], dari, sampai, null) : [];
       const baris = await Promise.all(daftarGuruGabungan.map(async (g) => {
-        const sesi = await apiGetRiwayatAbsenGuru(g.id, dari, sampai);
+        const sesi = (await apiGetRiwayatAbsenGuru(g.id, dari, sampai)).concat(awasSemua.filter((r) => r.guru_id === g.id));
         const ring = _ringkasKehadiranSesi(sesi);
         const s = slip.find((x) => x.guru_id === g.id);
         const honor = s?.total || 0;
@@ -13440,7 +13448,7 @@ async function renderLaporanKinerja() {
     // Asrama), ambil sekalian bulan yang sama supaya bisa digabung jadi 1 laporan — tapi tetap
     // dirinci per jenis insentif (mengajar vs musyrif), bukan dicampur jadi satu angka buta.
     const [sesi, jurnal, musyrifRows] = await Promise.all([
-      apiGetRiwayatAbsenGuru(guruId, dari, sampai),
+      apiGetRiwayatAbsenGuru(guruId, dari, sampai).then(async (r) => (typeof amGabungRiwayat === "function" ? amGabungRiwayat(r, dari, sampai, guruId) : r)),
       apiGetJurnalBulanan(guruId, bulanYM),
       apiGetInsentifMusyrifGuru(guruId, bulan, tahun).catch(() => []),
     ]);
@@ -16474,7 +16482,7 @@ async function handleImportSiswa(evt) {
 <script src="src/pengumuman.js?v=5"></script>
 <script src="src/pengumuman-isi.js?v=1"></script>
 <script src="src/kesimpulan.js?v=4"></script>
-<script src="src/profil.js?v=7"></script>
+<script src="src/profil.js?v=8"></script>
 <script src="src/kaldik-desain.js?v=22"></script>
 <script src="src/nilai-uraian.js?v=1"></script>
 <script src="src/ujian.js?v=39"></script>

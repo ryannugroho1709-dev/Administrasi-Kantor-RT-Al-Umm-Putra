@@ -63,7 +63,7 @@ async function bukaProfilGuru(guruId) {
       apiGetGuruDetail(guruId),
       apiGetPendidikanGuru(guruId).catch(() => []),
       supa.from("jadwal_pelajaran").select("hari,jam_mulai,jam_selesai,kelas(nama_kelas),mapel(nama_mapel)").eq("guru_id", guruId).eq("aktif", true).then((r) => r.data || []),
-      apiGetRiwayatAbsenGuru(guruId, dari, sampai).catch(() => []),
+      apiGetRiwayatAbsenGuru(guruId, dari, sampai).catch(() => []).then(async (r) => (typeof amGabungRiwayat === "function" ? amGabungRiwayat(r, dari, sampai, guruId) : r)),
       _ambilPinGuru(guruId),
       _kvAmbil("profil:prestasi:" + guruId, []),
       supa.from("jurnal_kelas").select("tanggal,materi_pokok,kelas(nama_kelas),mapel(nama_mapel)").eq("guru_id", guruId).gte("tanggal", dari).lte("tanggal", sampai).order("tanggal", { ascending: false }).then((x) => x.data || []),
