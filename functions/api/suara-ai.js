@@ -1,5 +1,5 @@
 // ============================================================
-//  SUARA AI PEMBAWA ACARA AOC (Gemini TTS, suara laki-laki)
+//  SUARA AI PEMBAWA ACARA AOC: suara Afri (ElevenLabs, secret ELEVEN_KUNCI) atau Gemini TTS (suara laki-laki)
 //  GET  /api/suara-ai?l=<lid>&q=<b-k>  → layar proyektor: bacakan penjawab tercepat & poinnya (teks disusun server dari data live; 204 bila dimatikan)
 //  GET  /api/suara-ai?atur=1            → pengaturan (khusus admin)
 //  POST /api/suara-ai {teks, suara}     → uji coba suara (khusus admin)
@@ -39,17 +39,29 @@ async function buatSuara(env, teks, suara) {
   throw new Error("Suara AI gagal dibuat (" + galat + ")");
 }
 
-async function sajikan(env, teks, suara, ctx) { // pakai cache Cloudflare per teks+suara
+// ── ElevenLabs (suara Afri, sama dengan suara MC rekaman) ──
+async function buatAfri(env, teks, voiceId) {
+  const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`, { method: "POST",
+    headers: { "Content-Type": "application/json", "xi-api-key": env.ELEVEN_KUNCI, Accept: "audio/mpeg" },
+    body: JSON.stringify({ text: teks, model_id: "eleven_multilingual_v2", voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.35 } }) });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); const d = j.detail || {}; throw new Error("ElevenLabs: " + (d.message || d.status || (typeof d === "string" ? d : "") || r.status)); }
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+async function sajikan(env, teks, suara, ctx) { // pakai cache Cloudflare per teks+suara (suara "afri:<id>" = ElevenLabs)
   const kunciCache = new Request("https://cache.aoc/suara/" + encodeURIComponent(suara + "|" + teks));
   const cache = typeof caches !== "undefined" ? caches.default : null;
   if (cache) { const ada = await cache.match(kunciCache); if (ada) return ada; }
-  const bin = await buatSuara(env, teks, suara);
-  const res = new Response(bin, { headers: { "Content-Type": "audio/wav", "Cache-Control": "public, max-age=86400" } });
+  const afri = suara.startsWith("afri:"), bin = afri ? await buatAfri(env, teks, suara.slice(5)) : await buatSuara(env, teks, suara);
+  const res = new Response(bin, { headers: { "Content-Type": afri ? "audio/mpeg" : "audio/wav", "Cache-Control": "public, max-age=604800" } });
   if (cache) { const p = cache.put(kunciCache, res.clone()); ctx && ctx.waitUntil ? ctx.waitUntil(p) : await p; }
   return res;
 }
 
-const angkaKata = (n) => String(n); // Gemini membaca angka dengan wajar
+const angkaKata = (n) => String(n); // kedua mesin membaca angka dengan wajar
+const idAfri = (x) => String(x || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40);
+const suaraDipakai = (atur, env) => (atur.penyedia === "afri" && idAfri(atur.afriId) && env.ELEVEN_KUNCI ? "afri:" + idAfri(atur.afriId) : SUARA_LAKI[atur.suara] ? atur.suara : "Charon");
+const siapPakai = (atur, env) => (atur.penyedia === "afri" ? !!env.ELEVEN_KUNCI && !!idAfri(atur.afriId) : !!env.GEMINI_KEY);
 const rapiNama = (s) => String(s || "").replace(/[^\p{L}\p{N}\s.'-]/gu, "").trim().slice(0, 60);
 
 export async function onRequestGet({ request, env, waitUntil }) {
@@ -57,16 +69,16 @@ export async function onRequestGet({ request, env, waitUntil }) {
     const u = new URL(request.url), atur = (await kvAmbil("champ:suaraAI", RUANG_PUSAT)) || {};
     if (u.searchParams.get("atur")) {
       if (!(await cekAdmin(request))) return json({ ok: false, galat: "Khusus admin" }, 401);
-      return json({ ok: true, atur: { aktif: !!atur.aktif, suara: atur.suara || "Charon" }, pilihan: SUARA_LAKI, siap: !!env.GEMINI_KEY });
+      return json({ ok: true, atur: { aktif: !!atur.aktif, suara: atur.suara || "Charon", penyedia: atur.penyedia === "afri" ? "afri" : "gemini", afriId: idAfri(atur.afriId) }, pilihan: SUARA_LAKI, siap: !!env.GEMINI_KEY, siapAfri: !!env.ELEVEN_KUNCI });
     }
-    if (!atur.aktif || !env.GEMINI_KEY) return new Response(null, { status: 204 });
+    if (!atur.aktif || !siapPakai(atur, env)) return new Response(null, { status: 204 });
     const lid = String(u.searchParams.get("l") || ""); if (!/^[a-z0-9]{4,16}$/.test(lid)) return new Response(null, { status: 204 });
     const v = (await kvAmbil("champ:live:" + lid, RUANG_PUSAT)) || {};
     if (v.fase !== "jawaban" || [v.b, v.k].join("-") !== u.searchParams.get("q") || !(v.cepat || []).length) return new Response(null, { status: 204 });
     const [pid, , poin] = v.cepat[0], nama = rapiNama(((v.nama || {})[pid] || [])[0]);
     if (!nama) return new Response(null, { status: 204 });
     const teks = `Penjawab tercepat, ${nama}! Mendapat ${angkaKata(poin)} poin. Masya Allah!`;
-    return await sajikan(env, teks, SUARA_LAKI[atur.suara] ? atur.suara : "Charon", { waitUntil });
+    return await sajikan(env, teks, suaraDipakai(atur, env), { waitUntil });
   } catch (e) { return json({ ok: false, galat: e.message }, 500); }
 }
 
@@ -75,12 +87,17 @@ export async function onRequestPost({ request, env, waitUntil }) {
     if (!(await cekAdmin(request))) return json({ ok: false, galat: "Khusus admin" }, 401);
     const b = await request.json().catch(() => ({}));
     if (b.aksi === "atur") {
-      const isi = { aktif: !!b.aktif, suara: SUARA_LAKI[b.suara] ? b.suara : "Charon", t: Date.now() };
+      const isi = { aktif: !!b.aktif, suara: SUARA_LAKI[b.suara] ? b.suara : "Charon", penyedia: b.penyedia === "afri" ? "afri" : "gemini", afriId: idAfri(b.afriId), t: Date.now() };
       await kvGabung("champ:suaraAI", isi, RUANG_PUSAT); return json({ ok: true, atur: isi });
     }
-    if (!env.GEMINI_KEY) return json({ ok: false, galat: "GEMINI_KEY belum dipasang di Cloudflare" }, 400);
     const teks = String(b.teks || "").replace(/\s+/g, " ").trim().slice(0, 200);
     if (!teks) return json({ ok: false, galat: "Tulis kalimat yang ingin dicoba" }, 400);
+    if (b.penyedia === "afri") {
+      if (!env.ELEVEN_KUNCI) return json({ ok: false, galat: "ELEVEN_KUNCI belum dipasang di Cloudflare" }, 400);
+      if (!idAfri(b.afriId)) return json({ ok: false, galat: "Isi Voice ID suara Afri dari ElevenLabs" }, 400);
+      return await sajikan(env, teks, "afri:" + idAfri(b.afriId), { waitUntil });
+    }
+    if (!env.GEMINI_KEY) return json({ ok: false, galat: "GEMINI_KEY belum dipasang di Cloudflare" }, 400);
     return await sajikan(env, teks, SUARA_LAKI[b.suara] ? b.suara : "Charon", { waitUntil });
   } catch (e) { return json({ ok: false, galat: e.message }, 500); }
 }

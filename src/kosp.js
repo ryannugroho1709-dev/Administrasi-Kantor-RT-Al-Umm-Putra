@@ -138,6 +138,8 @@ async function kospGantiTahun(th) { KOSP.tahun = th; KOSP.indeks = null; await k
 
 // ── Beranda KOSP: hero + statistik + kartu bab ──
 function _kospHtmlSampulKartu(th) {
+  // sampul bergambar (poster resmi TP 2026/2027) — tahun lain memakai kartu teks di bawah supaya tahunnya tidak salah
+  if (th === "2026/2027") return `<div class="kosp-apung"><div class="kosp-dok kosp-dok-gbr" onmousemove="kospMiring(event,this)" onmouseleave="kospMiring(null,this)"><img src="assets/kosp-sampul.webp" alt="Sampul KOSP PKBM Al Umm Barabai Tahun Pelajaran 2026/2027"><div class="kosp-dok-kilau"></div></div></div>`;
   const logo = window.LOGO_PKBM_DEFAULT || (typeof urlLogoSekolah === "function" ? urlLogoSekolah() : "") || "assets/logo-pkbm-default.png";
   return `<div class="kosp-dok"><div class="kosp-dok-kilau"></div>
     <div class="kosp-dok-atas"><img src="${_kE(logo)}" alt="" onerror="this.style.display='none'"><div><b>PKBM Al Umm Barabai</b><small>Satuan Pendidikan Kesetaraan</small></div></div>
@@ -949,3 +951,9 @@ function kospPilihAdopsi() {
   if (typeof CF_FITUR !== "undefined") CF_FITUR.push({ j: "KOSP (Kurikulum Operasional Satuan Pendidikan)", i: "📚", l: "Menu KOSP › Sampul › BAB I–V", k: "kosp ksp kurikulum operasional satuan pendidikan visi misi tujuan struktur kurikulum skk tahfizh kokurikuler ekstrakurikuler iht dokumen kurikulum", a: () => kospBuka(0) });
   if (typeof CF_KATA_MENU !== "undefined") CF_KATA_MENU.kosp = "kosp ksp kurikulum operasional satuan pendidikan dokumen kurikulum";
 })();
+
+function kospMiring(e, el) { // kartu sampul 3D mengikuti arah kursor
+  if (!e) { el.style.transform = ""; return; }
+  const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+  el.style.transform = `rotateY(${(x * 22).toFixed(1)}deg) rotateX(${(-y * 16).toFixed(1)}deg) scale(1.03)`; el.style.setProperty("--kx", (x + 0.5) * 100 + "%"); el.style.setProperty("--ky", (y + 0.5) * 100 + "%");
+}

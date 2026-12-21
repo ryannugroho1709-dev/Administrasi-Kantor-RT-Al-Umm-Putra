@@ -46,7 +46,7 @@
 <link rel="stylesheet" href="src/jadwal-susun.css?v=1">
 <link rel="stylesheet" href="src/sop.css?v=5">
 <link rel="stylesheet" href="src/cari-fitur.css?v=1">
-<link rel="stylesheet" href="src/kosp.css?v=3">
+<link rel="stylesheet" href="src/kosp.css?v=4">
 <link rel="stylesheet" href="src/kas.css?v=9">
 <link rel="stylesheet" href="src/hp.css?v=3">
 <link rel="stylesheet" href="src/kuliah.css?v=6">
@@ -12321,12 +12321,15 @@ async function sinkronSlipDiamDiam() {
     // sekolah dengan puluhan guru ini jadi puluhan round-trip berurutan setiap kali halaman Insentif
     // dibuka. Sekarang dijalankan paralel (Promise.all), sama seperti pola yang sudah benar di
     // _sinkronInsentifUntukLaporanKinerja().
-    await Promise.all(
+    // allSettled: satu guru gagal dihitung tidak boleh membuat tabel tetap memakai angka lama (dulu jadi beda dengan Laporan Kinerja)
+    const hasil = await Promise.allSettled(
       LOOKUP.guruAll
         .filter((g) => g.status_aktif !== false && guruIdDenganJadwal.has(g.id))
         .map((g) => apiHitungSlipGaji(g.id, bulan, tahun))
     );
-    await renderSlipTable();
+    const gagal = hasil.filter((x) => x.status === "rejected");
+    if (gagal.length) console.warn("Sebagian slip gagal dihitung:", gagal.map((x) => x.reason));
+    await renderSlipTable(gagal.length);
   } catch (e) { console.warn("Gagal sinkron otomatis insentif:", e); }
 }
 async function renderTarifList() {
@@ -12417,7 +12420,7 @@ async function prosesSlipBulanan() {
     renderSlipTable();
   } catch (e) { console.error(e); toast("Gagal menghitung slip: " + e.message, "err"); }
 }
-async function renderSlipTable() {
+async function renderSlipTable(gagalHitung) {
   const ym = qs("ins-bulan").value || bulanIniISO();
   const [tahun, bulan] = ym.split("-").map(Number);
   const target = qs("slip-gaji-table");
@@ -12433,20 +12436,46 @@ async function renderSlipTable() {
     // Kolom Tunjangan Wali Kelas hanya ditampilkan kalau admin sudah mengaktifkannya lewat "Ubah
     // Tarif" (belum diberlakukan bulan ini = disembunyikan dulu). Kolom Status dihapus permanen.
     const tampilkanTunjangan = !!STATE.pengaturan?.tunjangan_wali_kelas_aktif;
-    target.innerHTML = `<div class="card" style="overflow-x:auto;"><table class="simple-table">
-      <thead><tr><th>${t("noKolom")}</th><th>${t("namaKolom")}</th><th>${t("jpPaketB")}</th><th>${t("jpPaketC")}</th><th>${t("totalJP")}</th>${tampilkanTunjangan ? `<th>${t("tunjanganWaliKelas")}</th>` : ""}<th>${t("jumlahHonor")}</th></tr></thead>
-      <tbody>${rows.map((r, i) => `<tr>
-        <td>${i + 1}</td>
-        <td style="white-space:nowrap;font-weight:700;">${escapeHtml(r.guru?.nama || "-")}</td>
-        <td style="text-align:center;">${r.jp_paket_b || 0}</td>
-        <td style="text-align:center;">${r.jp_paket_c || 0}</td>
-        <td style="text-align:center;">${r.jumlah_jp || 0}${r.jp_mengawas ? `<div style="font-size:10px;color:var(--text-secondary);white-space:nowrap" title="Kehadiran mengawas ujian dihitung seperti JP mengajar">📋 ${r.jp_mengawas} JP mengawas</div>` : ""}</td>
-        ${tampilkanTunjangan ? `<td style="white-space:nowrap;">${formatRupiah(Number(r.tunjangan_wali_kelas || 0))}</td>` : ""}
-        <td style="white-space:nowrap;"><b>${formatRupiah(Number(r.total || 0))}</b></td>
-      </tr>`).join("")}
-      <tr style="font-weight:800;background:var(--accent-soft);"><td colspan="${tampilkanTunjangan ? 6 : 5}" style="text-align:right;">Total</td><td style="white-space:nowrap;">${formatRupiah(totalSemua)}</td></tr>
-      </tbody>
-    </table></div>
+    const totalJP = rows.reduce((a, r) => a + Number(r.jumlah_jp || 0), 0), totalAwas = rows.reduce((a, r) => a + Number(r.jp_mengawas || 0), 0);
+    const ini = (n) => (String(n || "?").split(",")[0].trim().split(/\s+/).length > 2 ? String(n).replace(/^(muhammad|m\.|ahmad|akhmad)\s+/i, "") : String(n || "?")).split(/[\s,]+/).filter((w) => /^[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+    const WARNA = ["#0ea5e9", "#16a34a", "#d97706", "#9333ea", "#dc2626", "#0d9488", "#4f46e5", "#db2777"];
+    const wr = (s) => WARNA[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % WARNA.length];
+    const namaBulan = new Date(tahun, bulan - 1, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+    target.innerHTML = `<style>
+      .ig-wrap{display:flex;flex-direction:column;gap:12px}
+      .ig-stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.ig-stat>div{border-radius:16px;padding:14px 16px;background:var(--card-bg,#fff);border:1px solid var(--border);box-shadow:0 6px 18px -14px rgba(15,23,42,.35)}
+      .ig-stat small{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary)}.ig-stat b{display:block;font-size:22px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+      .ig-stat .uang b{color:#047857}
+      .ig-tabel{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+      .ig-tabel th{position:sticky;top:0;background:var(--accent-soft,#eef2ff);color:var(--text-primary);font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:11px 12px;text-align:left;border-bottom:1px solid var(--border)}
+      .ig-tabel td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+      .ig-tabel tbody tr:hover td{background:rgba(99,102,241,.05)}
+      .ig-tabel .no{width:44px;color:var(--text-secondary);text-align:center;font-variant-numeric:tabular-nums}
+      .ig-tabel .tengah{text-align:center;font-variant-numeric:tabular-nums}
+      .ig-tabel .uang{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:800}
+      .ig-nama{display:flex;align-items:center;gap:10px;min-width:220px}.ig-nama i{flex:0 0 34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-size:12px;font-weight:800}
+      .ig-nama b{font-weight:700;line-height:1.25}
+      .ig-jp{display:inline-flex;min-width:30px;justify-content:center;padding:3px 9px;border-radius:99px;font-weight:800;background:rgba(100,116,139,.1)}.ig-jp.nol{opacity:.35}
+      .ig-awas{display:block;font-size:10.5px;color:var(--text-secondary);margin-top:3px;white-space:nowrap}
+      .ig-nol{color:var(--text-secondary);font-weight:600}
+      .ig-tabel tfoot td{border-bottom:0;background:var(--accent-soft,#eef2ff);font-weight:800;font-size:14px}
+      @media (max-width:640px){.ig-stat{grid-template-columns:1fr 1fr}.ig-stat>div:last-child{grid-column:span 2}}
+    </style><div class="ig-wrap">
+      <div class="ig-stat"><div><small>Guru Menerima</small><b>${rows.length} orang</b></div><div><small>Total JP ${escapeHtml(namaBulan)}</small><b>${totalJP} JP</b>${totalAwas ? `<span class="ig-awas">termasuk ${totalAwas} JP mengawas ujian</span>` : ""}</div><div class="uang"><small>Total Honor Mengajar</small><b>${formatRupiah(totalSemua)}</b></div></div>
+      ${gagalHitung ? `<div class="card" style="border-color:#f59e0b;color:#92400e;font-size:12.5px">${gagalHitung} guru gagal dihitung ulang, angka mereka mungkin belum terbaru. Muat ulang halaman ini.</div>` : ""}
+      <div class="card" style="overflow-x:auto;padding:0"><table class="ig-tabel">
+      <thead><tr><th class="no">No</th><th>Nama</th><th class="tengah">JP ${labelPaket("B")}</th>${STATE.ruang === "A" ? "" : `<th class="tengah">JP Paket C</th>`}<th class="tengah">Total JP</th>${tampilkanTunjangan ? `<th class="uang">${t("tunjanganWaliKelas")}</th>` : ""}<th class="uang">Jumlah Honor</th></tr></thead>
+      <tbody>${rows.map((r, i) => { const nm = r.guru?.nama || "-", tot = Number(r.total || 0); return `<tr>
+        <td class="no">${i + 1}</td>
+        <td><div class="ig-nama"><i style="background:${wr(nm)}">${escapeHtml(ini(nm))}</i><b>${escapeHtml(nm)}</b></div></td>
+        <td class="tengah"><span class="ig-jp ${+r.jp_paket_b ? "" : "nol"}">${r.jp_paket_b || 0}</span></td>
+        ${STATE.ruang === "A" ? "" : `<td class="tengah"><span class="ig-jp ${+r.jp_paket_c ? "" : "nol"}">${r.jp_paket_c || 0}</span></td>`}
+        <td class="tengah"><b>${r.jumlah_jp || 0}</b>${r.jp_mengawas ? `<span class="ig-awas" title="Kehadiran mengawas ujian dihitung seperti JP mengajar">${+r.jp_mengawas === +r.jumlah_jp ? "semua dari mengawas" : r.jp_mengawas + " JP mengawas"}</span>` : ""}</td>
+        ${tampilkanTunjangan ? `<td class="uang">${formatRupiah(Number(r.tunjangan_wali_kelas || 0))}</td>` : ""}
+        <td class="uang ${tot ? "" : "ig-nol"}">${formatRupiah(tot)}</td>
+      </tr>`; }).join("")}</tbody>
+      <tfoot><tr><td></td><td>Total</td><td></td>${STATE.ruang === "A" ? "" : "<td></td>"}<td class="tengah">${totalJP}</td>${tampilkanTunjangan ? "<td></td>" : ""}<td class="uang">${formatRupiah(totalSemua)}</td></tr></tfoot>
+    </table></div></div>
     <div style="font-size:10.5px;color:var(--text-secondary);margin-top:8px;" data-i18n="kirimSlipPindahKeterangan">Kirim slip via Email/WA sekarang ada di menu Laporan Kinerja, sekaligus dengan rangkuman kehadiran &amp; penilaian.</div>`;
   } catch (e) { console.error(e); target.innerHTML = `<div class="card empty-state">Gagal memuat slip gaji.</div>`; }
 }
@@ -12693,7 +12722,7 @@ async function sinkronInsentifMusyrifDiamDiam() {
     const ym = qs("ims-bulan").value || bulanIniISO();
     const [tahun, bulan] = ym.split("-").map(Number);
     // PERBAIKAN PERFORMA: sama seperti sinkronSlipDiamDiam() — paralel, bukan satu-satu berurutan.
-    await Promise.all(IMS_PENUGASAN_CACHE.map((p) => apiHitungInsentifMusyrif(p, bulan, tahun)));
+    await Promise.allSettled(IMS_PENUGASAN_CACHE.map((p) => apiHitungInsentifMusyrif(p, bulan, tahun)));
     await renderInsentifMusyrif();
   } catch (e) { console.warn("Gagal sinkron insentif musyrif:", e); }
 }
@@ -13234,7 +13263,7 @@ async function _sinkronInsentifUntukLaporanKinerja(bulan, tahun) {
     const guruIdDenganJadwal = new Set(await apiGetGuruIdsDenganJadwal());
     const guruAktifJadwal = (LOOKUP.guruAll || []).filter((g) => g.status_aktif !== false && guruIdDenganJadwal.has(g.id));
     const penugasanMusyrifAktif = await apiGetMusyrifPenugasan();
-    await Promise.all([
+    await Promise.allSettled([
       ...guruAktifJadwal.map((g) => apiHitungSlipGaji(g.id, bulan, tahun)),
       ...penugasanMusyrifAktif.map((p) => apiHitungInsentifMusyrif(p, bulan, tahun)),
     ]);
@@ -13254,7 +13283,10 @@ function _simpanCatatanKepsekSementara() {
 
 // Hitung ringkasan kehadiran (jumlah sesi hadir/izin/sakit/alpha + persentase) dari daftar
 // absensi_sesi milik satu guru dalam rentang tanggal — dipakai baik mode Semua Guru maupun Perorangan.
-function _ringkasKehadiranSesi(sesiList) {
+function _ringkasKehadiranSesi(sesiList, tanpaKbm) {
+  // hari tanpa KBM (libur, ujian, setelah UAS sampai Awal KBM) tidak boleh ada Alpha: sesi yang tidak hadir/izin/sakit di tanggal itu tidak dihitung
+  tanpaKbm = tanpaKbm || window._lkTanpaKbm;
+  if (tanpaKbm && tanpaKbm.size) sesiList = (sesiList || []).filter((s) => !tanpaKbm.has(s.tanggal) || s.status_kehadiran === "hadir" || s.hadir_bersyarat || s.status_kehadiran === "izin" || s.status_kehadiran === "sakit");
   // Gunakan status_kehadiran sebagai sumber utama supaya konsisten dengan Riwayat Absen.
   // ✅ Hadir: Termasuk status "hadir" AND status "hadir_bersyarat" (field tambahan)
   // Fallback ke jam_masuk+jam_pulang hanya jika status belum diset (sesi lama/migrasi).
@@ -13285,6 +13317,7 @@ async function renderLaporanKinerja() {
     // ditampilkan di sini selalu angka terbaru — persis sama dengan yang tampil kalau admin buka
     // halaman Insentif/Insentif Musyrif langsung, walau belum sempat mampir ke sana bulan ini.
     await _sinkronInsentifUntukLaporanKinerja(bulan, tahun);
+    window._lkTanpaKbm = typeof apiTanggalTanpaKbm === "function" ? await apiTanggalTanpaKbm(dari, sampai) : null;
     const slip = await apiGetSlipGajiBulan(bulan, tahun);
     const guruAktif = (LOOKUP.guruAll || []).filter((g) => g.status_aktif !== false);
 
@@ -16518,7 +16551,7 @@ async function handleImportSiswa(evt) {
 <script src="src/bayar-wali.js?v=3"></script>
 <script src="src/portal-santri-admin.js?v=14"></script>
 <script src="src/monitor-online.js?v=2"></script>
-<script src="src/champions-admin.js?v=12"></script>
+<script src="src/champions-admin.js?v=13"></script>
 <script src="src/rangkuman-santri.js?v=1"></script>
 <script src="src/kantor-mewah.js?v=8"></script>
 <script src="src/kantor-istirahat.js?v=4"></script>
@@ -16544,7 +16577,7 @@ async function handleImportSiswa(evt) {
 <script src="src/cari-fitur.js?v=5"></script>
 <script src="src/sop-data.js?v=1"></script>
 <script src="src/sop.js?v=3"></script>
-<script src="src/kosp.js?v=3"></script>
+<script src="src/kosp.js?v=4"></script>
 <script src="src/alumni.js?v=9"></script>
 <script src="src/alumni-ijazah.js?v=3"></script>
 <script src="src/buku-induk.js?v=11"></script>

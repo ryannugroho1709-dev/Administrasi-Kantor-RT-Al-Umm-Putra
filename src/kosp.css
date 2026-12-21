@@ -329,3 +329,14 @@ mark.kd-isi { background: rgba(250,204,21,.28); color: inherit; border: 1px dash
 .kosp-cek.ok i { background: #10b981; } .kosp-cek.isi i { background: #f59e0b; } .kosp-cek.kosong i { background: #ef4444; }
 .kosp-cek small { margin-left: auto; font-size: 10.5px; color: var(--text-secondary); }
 .kosp-cek-isi { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+
+/* sampul bergambar 3D */
+.kosp-apung { width: min(100%, 290px); animation: kosp-apung 6s ease-in-out infinite; perspective: 1200px; }
+@keyframes kosp-apung { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+.kosp-dok.kosp-dok-gbr { padding: 0; width: 100%; aspect-ratio: 1024 / 1536; border: 1px solid rgba(255,255,255,.28); background: #0b2a5c; transition: transform .25s ease-out; transform-style: preserve-3d;
+  box-shadow: 0 50px 80px -34px rgba(0,0,0,.85), 0 0 60px -20px rgba(45,212,191,.45), inset 0 1px 0 rgba(255,255,255,.3); }
+.kosp-dok.kosp-dok-gbr:not([style*="transform"]) { transform: rotateY(-12deg) rotateX(6deg); }
+.kosp-dok-gbr img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.kosp-dok-gbr::before { background: radial-gradient(circle at var(--kx,30%) var(--ky,20%), rgba(255,255,255,.22), transparent 45%); z-index: 1; }
+.kosp-dok-gbr .kosp-dok-kilau { z-index: 2; }
+@media (max-width: 980px) { .kosp-hero-dok:has(.kosp-dok-gbr) { display: flex; margin-top: 18px; } .kosp-apung { width: 210px; } }

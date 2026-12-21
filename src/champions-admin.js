@@ -690,23 +690,28 @@ async function chSuaraAi() {
   openModal(`<h3>🔊 Suara AI Pembawa Acara</h3><div id="ch-sai" style="padding:4px 2px">${loadingHTML()}</div>`);
   let d; try { const r = await chSuaraAiApi(); d = await r.json(); if (!d.ok) throw new Error(d.galat); } catch (e) { qs("ch-sai").innerHTML = `<div class="card">${chE(e.message || "Hanya berjalan di situs online")}</div>`; return; }
   CH.sai = d.atur;
-  qs("ch-sai").innerHTML = `<p style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin:0 0 12px">Suara laki-laki dari kecerdasan buatan (Gemini) yang membacakan <b>nama penjawab tercepat dan poinnya</b> di layar proyektor setiap kunci jawaban dibuka, setelah suara Afri. ${d.siap ? "" : `<br><b style="color:#d97706">GEMINI_KEY belum terbaca di Cloudflare.</b>`}</p>
-    <label class="ch-lbl">Pilih Suara</label><div class="ch-cek" style="margin-bottom:10px">${Object.entries(d.pilihan).map(([k, ket]) => `<label><input type="radio" name="sai-suara" value="${k}" ${CH.sai.suara === k ? "checked" : ""}> ${k} <small>${chE(ket)}</small></label>`).join("")}</div>
+  qs("ch-sai").innerHTML = `<p style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin:0 0 12px">Membacakan <b>nama penjawab tercepat dan poinnya</b> di layar proyektor setiap kunci jawaban dibuka, setelah suara MC. Nama dan angka dibuat otomatis, tidak perlu rekam satu per satu.</p>
+    <label class="ch-lbl">Sumber Suara</label><div class="ch-cek" style="margin-bottom:10px"><label><input type="radio" name="sai-peny" value="afri" ${CH.sai.penyedia === "afri" ? "checked" : ""} onchange="chSaiPeny()"> Afri (ElevenLabs) <small>sama dengan suara MC${d.siapAfri ? "" : " · ELEVEN_KUNCI belum terpasang"}</small></label><label><input type="radio" name="sai-peny" value="gemini" ${CH.sai.penyedia !== "afri" ? "checked" : ""} onchange="chSaiPeny()"> Gemini <small>suara laki-laki lain${d.siap ? "" : " · GEMINI_KEY belum terbaca"}</small></label></div>
+    <div id="sai-afri" style="margin-bottom:10px"><label class="ch-lbl">Voice ID Afri <small>(di ElevenLabs: Voices → Afri → salin ID)</small></label><input class="input" id="sai-afri-id" maxlength="40" value="${chE(CH.sai.afriId || "")}" placeholder="Contoh: 21m00Tcm4TlvDq8ikWAM"></div>
+    <div id="sai-gem"><label class="ch-lbl">Pilih Suara Gemini</label><div class="ch-cek" style="margin-bottom:10px">${Object.entries(d.pilihan).map(([k, ket]) => `<label><input type="radio" name="sai-suara" value="${k}" ${CH.sai.suara === k ? "checked" : ""}> ${k} <small>${chE(ket)}</small></label>`).join("")}</div></div>
     <label class="ch-lbl">Kalimat Uji Coba</label><input class="input" id="sai-teks" maxlength="200" value="Penjawab tercepat, Muhammad Rizki! Mendapat 140 poin. Masya Allah!">
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px"><button class="btn btn-accent" id="sai-coba" onclick="chSuaraAiCoba()">▶ Dengarkan</button><audio id="sai-audio" controls style="height:36px;flex:1;min-width:200px;display:none"></audio></div>
     <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="sai-aktif" ${CH.sai.aktif ? "checked" : ""}> Pakai di lomba (layar proyektor)</label>
     <div style="display:flex;margin-top:12px"><button class="btn btn-accent" style="margin-left:auto" onclick="chSuaraAiSimpan()">💾 Simpan</button></div>`;
+  chSaiPeny();
 }
+const chSaiPenyedia = () => (document.querySelector('input[name="sai-peny"]:checked') || {}).value || "gemini";
+function chSaiPeny() { const a = chSaiPenyedia() === "afri"; if (qs("sai-afri")) qs("sai-afri").style.display = a ? "" : "none"; if (qs("sai-gem")) qs("sai-gem").style.display = a ? "none" : ""; }
 const chSaiSuara = () => (document.querySelector('input[name="sai-suara"]:checked') || {}).value || "Charon";
 async function chSuaraAiCoba() {
   const b = qs("sai-coba"), a = qs("sai-audio"); b.disabled = true; b.textContent = "Membuat suara…";
-  try { const r = await chSuaraAiApi({ teks: qs("sai-teks").value, suara: chSaiSuara() });
+  try { const r = await chSuaraAiApi({ teks: qs("sai-teks").value, suara: chSaiSuara(), penyedia: chSaiPenyedia(), afriId: qs("sai-afri-id").value.trim() });
     if (!(r.headers.get("content-type") || "").includes("audio")) { const j = await r.json().catch(() => ({})); throw new Error(j.galat || "Gagal membuat suara"); }
     a.src = URL.createObjectURL(await r.blob()); a.style.display = ""; a.play().catch(() => {});
   } catch (e) { toast(e.message, "error"); }
   b.disabled = false; b.textContent = "▶ Dengarkan";
 }
 async function chSuaraAiSimpan() {
-  try { const r = await chSuaraAiApi({ aksi: "atur", aktif: qs("sai-aktif").checked, suara: chSaiSuara() }), j = await r.json(); if (!j.ok) throw new Error(j.galat);
-    toast(j.atur.aktif ? "Suara AI dipakai di lomba (suara " + j.atur.suara + ")" : "Pengaturan tersimpan. Suara AI belum dipakai di lomba", "success"); closeModal(); } catch (e) { toast(e.message, "error"); }
+  try { const r = await chSuaraAiApi({ aksi: "atur", aktif: qs("sai-aktif").checked, suara: chSaiSuara(), penyedia: chSaiPenyedia(), afriId: qs("sai-afri-id").value.trim() }), j = await r.json(); if (!j.ok) throw new Error(j.galat);
+    toast(j.atur.aktif ? "Suara AI dipakai di lomba (" + (j.atur.penyedia === "afri" ? "Afri" : "Gemini " + j.atur.suara) + ")" : "Pengaturan tersimpan. Suara AI belum dipakai di lomba", "success"); closeModal(); } catch (e) { toast(e.message, "error"); }
 }
