@@ -224,10 +224,16 @@ export async function dataAdmin(lid) {
 export { kv as kvPusat, kvG as kvGPusat };
 
 // ── UJI COBA: salinan lomba (tidak tampil di Portal Santri, hasil tidak disimpan) dengan 8 peserta bot ──
-export async function buatUjiCoba(lid) {
+export async function buatUjiCoba(lid, bersama) {
   const semua = await kv("champ:lomba"), l = semua[lid]; if (!l) return { ok: false, galat: "Lomba tidak ditemukan" };
   const uid = "u" + Date.now().toString(36), NAMA = ["Bot Abdullah", "Bot Hasan", "Bot Husain", "Bot Zaid", "Bot Umar", "Bot Ali", "Bot Salman", "Bot Bilal"];
-  await kvG("champ:lomba", { [uid]: { ...l, judul: "Uji Coba · " + String(l.judul || "").replace(/^Uji Coba · /, ""), uji: true, asal: lid, status: "tutup", luar: false, t: Date.now() } });
+  const judulAsli = String(l.judul || "").replace(/^(Uji Coba|Try Out) · /, "");
+  if (bersama) { // TRY OUT BERSAMA: santri & ustadz/ustadzah ikut sungguhan dari HP masing-masing lewat kode lomba, tanpa bot, hasil tidak disimpan
+    await kvG("champ:lomba", { [uid]: { ...l, judul: "Try Out · " + judulAsli, uji: true, tryout: true, asal: lid, status: "buka", luar: true, kodeLuar: Math.random().toString(36).slice(2, 7).toUpperCase(), regMulai: "", regSelesai: "", sasaran: ["A:A", "Pa:B", "Pi:B", "Pa:C", "Pi:C"], t: Date.now() } });
+    const soal = await kv("champ:soal:" + lid); if (Object.keys(soal).length) await kvG("champ:soal:" + uid, soal);
+    return { ok: true, lid: uid };
+  }
+  await kvG("champ:lomba", { [uid]: { ...l, judul: "Uji Coba · " + judulAsli, uji: true, asal: lid, status: "tutup", luar: false, t: Date.now() } });
   await kvG("champ:peserta:" + uid, Object.fromEntries(NAMA.map((n, i) => ["bot" + (i + 1), { nama: n, asal: "PKBM Al Umm Barabai", kelas: "Uji Coba", r: "", sid: null, kode: kode6(), bot: true, t: Date.now() }])));
   const soal = await kv("champ:soal:" + lid); if (Object.keys(soal).length) await kvG("champ:soal:" + uid, soal);
   return { ok: true, lid: uid };

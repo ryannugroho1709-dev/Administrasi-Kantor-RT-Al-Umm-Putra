@@ -77,7 +77,7 @@ export async function onRequestPost({ request, env }) {
       await kvGPusat("champ:peserta:" + l, { [pid]: { nama, asal, kelas: String(q.kelas || "").slice(0, 30), r: "", sid: null, kode, t: Date.now() } });
       return json({ ok: true, pid, kode });
     }
-    if (q.aksi === "ujiCoba") { const d = await buatUjiCoba(l); return json(d, d.ok ? 200 : 400); }
+    if (q.aksi === "ujiCoba") { const d = await buatUjiCoba(l, !!q.bersama); return json(d, d.ok ? 200 : 400); }
     if (q.aksi === "panggung") { const d = await panggung({ ...q, l }); return json(d, d.ok ? 200 : 400); }
     return json({ ok: false, galat: "Aksi tidak dikenal" }, 400);
   } catch (e) { return json({ ok: false, galat: e.message }, 500); }
