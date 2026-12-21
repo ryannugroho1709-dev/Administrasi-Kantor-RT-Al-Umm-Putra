@@ -19,7 +19,8 @@ async function bukaChampions(lid) {
   const isi = document.querySelector("#app .isi.halaman"); if (!isi) return;
   const daftar = (P.champ || []).filter((x) => !lid || x.lid === lid);
   isi.innerHTML = daftar.length ? daftar.map(htmlLombaP).join("") + (lid && (P.champ || []).length > 1 ? `<button class="tombol2-p" onclick="bukaChampions()">Lihat Semua Lomba</button>` : "")
-    : `<div class="kartu kaca" style="text-align:center;padding:26px"><div style="font-size:44px">🏆</div><b style="display:block;margin:6px 0;color:var(--tx)">Belum Ada Lomba</b><p style="margin:0;font-size:13px;color:#5a5474;line-height:1.6">Bila Al-Umm Of Champions membuka pendaftaran untuk jenjang dan kelasmu, pemberitahuannya muncul di beranda.</p></div>`;
+    : `<div class="kartu kaca masuk" style="text-align:center;padding:20px 18px"><div class="aoc-segera">AKAN SEGERA HADIR</div><p style="margin:6px 0 0;font-size:13px;color:#5a5474;line-height:1.6">Pemberitahuan pendaftaran muncul di Beranda saat AOC dibuka untuk jenjang dan kelasmu. Siapkan dirimu dari sekarang!</p></div>` + htmlAocKenal(true);
+  if (daftar.length) isi.innerHTML += htmlAocKenal(false);
 }
 function htmlLombaP(x) {
   const info = [["Lomba", escP(x.katTeks)], ["Peserta", escP(x.sasaran.map((s) => NAMA_SAS_P[s]).join(", "))], ["Pendaftaran", rentangDaftar(x.regMulai, x.regSelesai, tglChamp)], ["Waktu Lomba", tglChamp(x.mulai)]].concat(x.tempat ? [["Tempat", escP(x.tempat)]] : []).concat([["Babak", x.babak.map((b) => escP(b.nama)).join(", ")]]);
@@ -38,7 +39,25 @@ async function daftarChampions(lid) {
 
 // ── Aula Juara AOC di beranda: selalu tampil, nuansa piala emas supaya santri tergugah ikut ──
 function htmlAocAula(l) {
-  const x = l[0], st = !x ? ["MUSIM BERIKUTNYA", "Siapkan hafalan & bahasa Arabmu", "Lihat"] : x.terdaftar ? (x.status === "berlangsung" ? ["LOMBA SEDANG BERLANGSUNG", "Ayo masuk ke arena sekarang", "Masuk"] : ["KAMU SUDAH TERDAFTAR", "Lomba " + tglChamp(x.mulai), "Lihat"]) : ["PENDAFTARAN DIBUKA", "Daftar sampai " + tglChamp(x.regSelesai), "Daftar"];
+  const x = l[0], st = !x ? ["AKAN SEGERA HADIR", "Kenali tantangannya dari sekarang", "Kenali"] : x.terdaftar ? (x.status === "berlangsung" ? ["LOMBA SEDANG BERLANGSUNG", "Ayo masuk ke arena sekarang", "Masuk"] : ["KAMU SUDAH TERDAFTAR", "Lomba " + tglChamp(x.mulai), "Lihat"]) : ["PENDAFTARAN DIBUKA", "Daftar sampai " + tglChamp(x.regSelesai), "Daftar"];
   return `<button class="aoc-aula pegas masuk" onclick="bukaChampions(${x ? `'${x.lid}'` : ""})"><span class="aa-sinar"></span><span class="aa-bintang">✦ ✧ ✦ ✧ ✦</span>
     <span class="aa-piala"><i>🏆</i></span><span class="aa-teks"><small>${st[0]}</small><b>Al-Umm Of Champions</b><span>${x && x.angkatan ? "Season " + escP(x.angkatan) + " · " : ""}${escP(st[1])}</span></span><span class="aa-chip">${st[2]}</span></button>`;
+}
+
+// ── Pengenalan AOC & jenis tantangan (tampil saat belum ada lomba, dan bisa dibuka di bawah daftar lomba) ──
+const AOC_JENIS_P = [
+  ["Sambung Ayat", "★1", "Satu ayat tampil, pilih lanjutannya yang benar."], ["Tebak Surah", "★1", "Ayat ini ada di surah apa?"], ["Awal Surah", "★1", "Surah apa yang dibuka dengan ayat ini?"],
+  ["Kata Hilang", "★1", "Ada kata yang dikosongkan, lengkapi dengan tepat."], ["Ayat Sebelumnya", "★2", "Pilih ayat yang datang SEBELUM ayat yang tampil."], ["Memori Kilat", "★2", "Ayat tampil beberapa detik lalu menghilang. Ingat baik-baik!"],
+  ["Hitung Cepat", "★2", "Berapa jumlah ayatnya, surah ke berapa, di juz berapa?"], ["Loncat Ayat", "★3", "Lompati satu ayat: pilih DUA ayat sesudahnya."], ["Nomor Ayat", "★3", "Ayat ini ayat ke berapa dalam surahnya?"],
+  ["Susun Urutan", "★3", "Empat ayat diacak, susun urutan yang benar."], ["Akhir Surah", "★3", "Ayat mana yang menjadi penutup surah ini?"], ["Sambung Mundur", "★4", "Mundur dua ayat dari ayat yang tampil."],
+  ["Kata Ditukar", "★4", "Satu kata sengaja ditukar. Temukan yang salah!"], ["Ayat Mirip", "★4", "Awalnya mirip, lanjutannya beda. Jangan sampai tertukar."], ["Posisi Halaman", "★5", "Di halaman berapa ayat ini dalam Mushaf Madinah?"],
+  ["Tebak Potongan", "★5", "Hanya dua tiga kata: surah apa dan ayat berapa?"],
+];
+function htmlAocKenal(buka) {
+  return `<div class="kartu kaca masuk aoc-kenal"><span class="champ-pil">Kenali AOC</span><p style="margin:8px 0 6px;font-size:18px;font-weight:800;color:var(--tx)">Al-Umm Of Champions</p>
+    <p style="margin:0 0 12px;font-size:13px;color:#5a5474;line-height:1.65">Ajang adu hafalan Al-Qur'an dan bahasa Arab antarsantri. Soal tampil di layar besar dan dijawab dari HP masing-masing. Makin tepat dan makin cepat, makin besar poinnya. Babak demi babak, hanya yang terbaik yang melaju sampai final!</p>
+    <div class="aoc-mode">${[["Poin Normal", "Benar 100 + bonus cepat sampai 50"], ["Poin Ganda", "Semua nilai dikali dua"], ["Bertahan 3 Nyawa", "Salah atau tidak menjawab, nyawa berkurang"]].map(([a, b]) => `<div><b>${a}</b><small>${b}</small></div>`).join("")}</div>
+    <details class="champ-aturan" ${buka ? "open" : ""}><summary>Jenis Tantangan Tahfizh</summary>
+      <div class="aoc-jenis">${AOC_JENIS_P.map(([n, lv, k]) => `<div><span>${lv}</span><b>${n}</b><small>${k}</small></div>`).join("")}</div>
+      <p class="aoc-catatan">Jenis tantangan <b>selalu diperbarui</b> dan tidak sama tiap musim. Bisa saja muncul tantangan baru yang belum pernah keluar. Jadi kuatkan murojaahmu, bukan menghafal bentuk soalnya!</p></details></div>`;
 }

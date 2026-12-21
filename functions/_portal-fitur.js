@@ -26,7 +26,11 @@ export async function fiturGet(b, x) {
   const saya = async () => (await daftarSantri(ses.r)).find((s) => s.id === ses.id);
 
   if (b === "hafalan") {
-    if (ses.r !== "Pa") return json({ ok: true, siap: false, ket: "Data hafalan jenjang ini akan disambungkan menyusul." });
+    if (ses.r !== "Pa") { // jenjang tanpa aplikasi tahfizh: hafalan diisi admin (Portal Santri → Hafalan Santri), kv "portal:hafalan"
+      const h = (await kv(ses.r, "portal:hafalan"))[ses.id];
+      if (!h) return json({ ok: true, siap: true, ada: false, ket: "Data hafalanmu belum diisi. Tanyakan ke ustadzah pembimbing." });
+      return json({ ok: true, siap: true, ada: true, manual: true, data: { totalJuz: (+h.juz || 0) + (+h.hal || 0) / 20, juz: +h.juz || 0, hal: +h.hal || 0, prog: h.prog || "", targetJuz: 0, tglData: h.t || 0 }, bulanan: [], setoran: [] });
+    }
     if (!env.TAHFIZH_KUNCI) return json({ ok: true, siap: false, ket: "Sedang disambungkan ke aplikasi tahfizh. Insya Allah segera tampil." });
     const s = await saya(); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" }, 404);
     const c = caches.default, ck = new Request(`https://cache.portal/hafalan-v1/${ses.id}`);

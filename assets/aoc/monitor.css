@@ -398,3 +398,15 @@ canvas.m-fx{position:absolute;inset:0;z-index:60;pointer-events:none}
 .m-opt .ot.ar,.qs-text.ar{font-family:var(--f-ar);direction:rtl}
 .lb-wait b{font-weight:700}
 #monWrap .emblem.school{filter:drop-shadow(0 0 18px rgba(34,211,155,.45))}
+/* ── SIAP-SIAP sebelum babak pertama ── */
+.sp{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:118px}
+.sp-kick{font:700 22px var(--f-tech);letter-spacing:.4em;color:var(--amber,#f5b41a);text-transform:uppercase;animation:glowIn .8s both}
+.sp-title{font:400 96px/1 var(--f-disp);letter-spacing:.2em;color:#fff;margin-top:10px;text-shadow:0 0 34px rgba(46,230,214,.65),0 0 2px #fff;animation:glowIn .9s .1s both}
+.sp-sub{font:700 20px var(--f-tech);letter-spacing:.3em;color:var(--tosca2);margin-top:14px}
+.sp-cd{position:relative;width:230px;height:230px;margin:26px 0 22px}.sp-cd svg{width:100%;height:100%;transform:rotate(-90deg)}
+.sp-cd circle{fill:none;stroke-width:10}.sp-cd .bg{stroke:rgba(255,255,255,.1)}.sp-cd .fg{stroke:var(--tosca2);stroke-linecap:round;filter:drop-shadow(0 0 12px var(--tosca2));transition:stroke-dashoffset .1s linear}
+.sp-cd b{position:absolute;inset:0;display:grid;place-items:center;font:400 110px var(--f-disp);color:#fff;text-shadow:0 0 30px rgba(46,230,214,.8)}.sp-cd b.pop{animation:glowIn .45s var(--ease-back) both}
+.sp-cd b.ar{font:700 44px 'Amiri Quran',serif;color:#f5d27a;text-shadow:0 0 24px rgba(245,180,26,.7)}
+.sp-grid{display:grid;gap:10px;width:calc(100% - 180px);align-content:start}
+.sp-chip{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(46,230,214,.3);animation:glowIn .6s var(--ease-back) both;min-width:0}
+.sp-chip .ava{--s:46px}.sp-chip .en{font:800 18px/1.1 var(--f-body);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sp-chip .er{font:700 12px var(--f-tech);color:var(--muted);letter-spacing:.12em}

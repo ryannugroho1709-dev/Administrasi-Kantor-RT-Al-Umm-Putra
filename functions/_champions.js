@@ -127,6 +127,9 @@ export async function panggung(q) {
     const p = await kv("champ:peserta:" + lid), pids = Object.keys(p).filter((k) => p[k]);
     if (!pids.length) return { ok: false, galat: "Belum ada peserta terdaftar" };
     baru = { fase: "lobi", b: 0, k: -1, q: null, kunci: null, stat: null, akhir: null, skor: {}, wkt: {}, total: {}, aktif: pids, gugur: [], podium: null, butir: {}, koreksi: [], nama: Object.fromEntries(pids.map((k) => [k, [p[k].nama, p[k].asal === "PKBM Al Umm Barabai" ? p[k].kelas : p[k].asal]])), t0: 0, dur: 0 };
+  } else if (q.langkah === "siap") { // layar Siap-Siap: hitung mundur sebelum babak pertama
+    if (live.fase !== "lobi") return { ok: false, galat: "Layar Siap-Siap dipakai setelah lobi, sebelum babak pertama" };
+    baru = { fase: "siap", tMulai: Date.now(), t0: Date.now() + Math.max(5, Math.min(60, Math.round(+q.detik) || 10)) * 1000, dur: 0 };
   } else if (q.langkah === "babak") {
     const b = Math.round(+q.b); if (!bab[b]) return { ok: false, galat: "Babak tidak ada" };
     // nilai babak sebelumnya disimpan ke total, skor babak baru mulai dari nol
@@ -201,7 +204,7 @@ export async function simpanLomba(q) {
   if (bersih(x.judul).length < 3) return { ok: false, galat: "Isi judul lomba" };
   if (!KATEGORI[x.kat]) return { ok: false, galat: "Pilih kategori" };
   if (!sasaran.length) return { ok: false, galat: "Pilih minimal satu jenjang peserta" };
-  const babak = (Array.isArray(x.babak) ? x.babak : []).slice(0, 6).map((b) => ({ nama: bersih(b.nama, 40) || "Babak", n: Math.max(1, Math.min(30, Math.round(+b.n) || 10)), waktu: Math.max(5, Math.min(120, Math.round(+b.waktu) || 20)), lolos: Math.max(0, Math.min(400, Math.round(+b.lolos) || 0)), lv: Math.max(0, Math.min(6, Math.round(+b.lv) || 0)), mode: ["ganda", "nyawa"].includes(b.mode) ? b.mode : "biasa" }));
+  const babak = (Array.isArray(x.babak) ? x.babak : []).slice(0, 6).map((b) => ({ nama: bersih(b.nama, 40) || "Babak", n: Math.max(1, Math.min(30, Math.round(+b.n) || 10)), waktu: Math.max(5, Math.min(120, Math.round(+b.waktu) || 20)), lolos: Math.max(0, Math.min(400, Math.round(+b.lolos) || 0)), lv: Math.max(0, Math.min(6, Math.round(+b.lv) || 0)), mode: ["ganda", "nyawa"].includes(b.mode) ? b.mode : "biasa", jenis: (Array.isArray(b.jenis) ? b.jenis : []).map((j) => String(j).replace(/[^a-zA-Z]/g, "").slice(0, 20)).filter(Boolean).slice(0, 20) }));
   if (!babak.length) return { ok: false, galat: "Tambahkan minimal satu babak" };
   // juz yang diujikan: daftar bebas (mis. 1, 5, 30) + sebaran soal "rata" (bagi rata) atau "dominan" (persen tertentu dari juz unggulan)
   const juzPilih = [...new Set((Array.isArray(x.juzPilih) ? x.juzPilih : []).map((j) => Math.round(+j)).filter((j) => j >= 1 && j <= 30))].sort((a, b) => a - b);

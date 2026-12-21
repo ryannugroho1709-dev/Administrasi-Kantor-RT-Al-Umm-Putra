@@ -38,8 +38,8 @@ function psaGambar() {
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" onclick="psaSalin()">📋 Salin Link</button><button class="btn btn-outline" onclick="psaBagikan()">💬 Bagikan WA</button><a class="btn btn-accent" href="/portal?r=${_psaRuang()}" target="_blank" rel="noopener">👁️ Lihat Portal</a><button class="btn btn-outline" onclick="psaUjiCoba()" title="Masuk sebagai santri maya untuk mencoba semua fitur. Tidak ada data yang tersimpan.">🧪 Akun Uji Coba</button></div></div>
     <div class="psa-stat-grid">
       ${[["Sudah Masuk", masuk, s.length, "🔓", "--a:#6ee7b7;--b:#059669;--c:#064e3b"], ["Murojaah Hari Ini", main, s.length, "📖", "--a:#f3e3b5;--b:#d6b779;--c:#8a6a32"], ["Sidik Jari Aktif", sidik, masuk, "👆", "--a:#bfdbfe;--b:#3b82f6;--c:#172554"]].map(([n, a, b, i, w]) => `<div class="card psa-stat"><span class="psa-i3d" style="${w}">${i}</span><div><div class="psa-kecil">${n}</div><div class="psa-angka">${a}<span> / ${b}</span></div><div class="psa-pita"><i style="width:${b ? Math.round((a / b) * 100) : 0}%;background:linear-gradient(90deg,var(--b),var(--a))" ></i></div></div></div>`).join("")}${_psaRuang() === "Pa" ? `<div class="card psa-stat" style="cursor:pointer" onclick="psaInfoTahfizh()" title="Sambungan ke aplikasi tahfizh (menu Hafalan Saya)"><span class="psa-i3d" style="--a:#c7d2fe;--b:#6366f1;--c:#312e81">🔗</span><div><div class="psa-kecil">Sambungan Tahfizh</div><div id="psa-tfz" style="font-size:15px;font-weight:800;margin-top:6px">${_psaTfzRingkas()}</div></div></div>` : ""}</div>
-    <div class="pwl-tab">${[["santri", "🎓 Santri"], ["nilai", "📊 Nilai"], ["olimpiade", "🏅 Olimpiade"], ["peta", "🗺️ Peta Hafalan"], ["musabaqah", "🎙️ Musabaqah"], ...(typeof isAdmin === "function" && isAdmin() ? [["setor", "🔒 Rekaman Setor Suara"]] : []), ...(typeof isAdmin === "function" && isAdmin() ? [["nasyid", "🎵 Nasyid Al-Umm"]] : []), ["amal", "🤲 Indikator Mutaba'ah"], ["atur", "⏰ Jam Buka"]].map(([k, l]) => `<button class="${PSA.tab === k ? "on" : ""}" onclick="PSA.tab='${k}';psaGambar()">${l}</button>`).join("")}</div>
-    ${PSA.tab === "atur" ? psaHtmlAtur() : PSA.tab === "amal" ? psaHtmlAmal() : PSA.tab === "nilai" ? `<div id="psa-nilai" class="card">${loadingHTML()}</div>` : PSA.tab === "olimpiade" ? `<div id="psa-ol">${loadingHTML()}</div>` : PSA.tab === "peta" ? `<div id="psa-peta">${loadingHTML()}</div>` : PSA.tab === "musabaqah" ? `<div id="psa-ms">${loadingHTML()}</div>` : PSA.tab === "setor" ? `<div id="psa-ss">${loadingHTML()}</div>` : PSA.tab === "nasyid" ? `<div id="psa-ns">${loadingHTML()}</div>` : `${psaHtmlSantri(s, hariIni, kelasList)}`}`;
+    <div class="pwl-tab">${[["santri", "🎓 Santri"], ["nilai", "📊 Nilai"], ["olimpiade", "🏅 Olimpiade"], ["peta", "🗺️ Peta Hafalan"], ...(_psaRuang() !== "Pa" ? [["hafal", "📖 Hafalan"]] : []), ["musabaqah", "🎙️ Musabaqah"], ...(typeof isAdmin === "function" && isAdmin() ? [["setor", "🔒 Rekaman Setor Suara"]] : []), ...(typeof isAdmin === "function" && isAdmin() ? [["nasyid", "🎵 Nasyid Al-Umm"]] : []), ["amal", "🤲 Indikator Mutaba'ah"], ["atur", "⏰ Jam Buka"]].map(([k, l]) => `<button class="${PSA.tab === k ? "on" : ""}" onclick="PSA.tab='${k}';psaGambar()">${l}</button>`).join("")}</div>
+    ${PSA.tab === "hafal" ? psaHtmlHafal() : PSA.tab === "atur" ? psaHtmlAtur() : PSA.tab === "amal" ? psaHtmlAmal() : PSA.tab === "nilai" ? `<div id="psa-nilai" class="card">${loadingHTML()}</div>` : PSA.tab === "olimpiade" ? `<div id="psa-ol">${loadingHTML()}</div>` : PSA.tab === "peta" ? `<div id="psa-peta">${loadingHTML()}</div>` : PSA.tab === "musabaqah" ? `<div id="psa-ms">${loadingHTML()}</div>` : PSA.tab === "setor" ? `<div id="psa-ss">${loadingHTML()}</div>` : PSA.tab === "nasyid" ? `<div id="psa-ns">${loadingHTML()}</div>` : `${psaHtmlSantri(s, hariIni, kelasList)}`}`;
 }
 // ── daftar santri: kartu per santri (rapi di HP maupun laptop) ──
 const PSA_WK = { 1: "#db2777", 2: "#ea580c", 3: "#ca8a04", 4: "#16a34a", 5: "#0891b2", 6: "#4f46e5", 7: "#0284c7", 8: "#15803d", 9: "#d97706", 10: "#9333ea", 11: "#dc2626", 12: "#334155" };
@@ -129,7 +129,7 @@ function psaInfoTahfizh() {
 }
 function psaHtmlAtur() {
   const t = PSA.atur.tutup || [["21:00", "04:00"]], H = ["Ahd", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
-  return `<div class="card"><p style="margin-top:0;font-size:13px;color:var(--text-secondary)">Di jam ini portal santri tertutup (tampil "Portal Sedang Istirahat") dan hasil murojaah tidak disimpan. Hari kosong = berlaku setiap hari. <b>Hanya berlaku untuk ${({ A: "Paket A", Pa: "Paket B & C Putra", Pi: "Paket B & C Putri" })[_psaRuang()] || _psaRuang()}</b>; jenjang lain diatur dari ruangnya masing-masing (bawaan 21:00–04:00).</p>
+  return `<div class="card"><p style="margin-top:0;font-size:13px;color:var(--text-secondary)">Di jam ini portal santri tertutup (tampil "Portal Sedang Istirahat") dan hasil murojaah tidak disimpan. Hari kosong = berlaku setiap hari. <b>Berlaku sekaligus untuk ketiga jenjang (Paket A, B&C Putra, B&C Putri)</b>; jenjang lain diatur dari ruangnya masing-masing (bawaan 21:00–04:00).</p>
     <div id="psa-jam">${t.map((x, i) => `<div class="psa-baris" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:12px">
       <input type="time" class="form-control" style="max-width:130px" value="${x[0]}"> s.d. <input type="time" class="form-control" style="max-width:130px" value="${x[1]}">
       <span style="display:flex;gap:4px;flex-wrap:wrap">${H.map((h, d) => `<label style="font-size:12px;display:flex;gap:2px;align-items:center"><input type="checkbox" value="${d}" ${Array.isArray(x[2]) && x[2].includes(d) ? "checked" : ""}>${h}</label>`).join("")}</span>
@@ -139,8 +139,17 @@ function psaHtmlAtur() {
 }
 function psaTambahJam() { PSA.atur = { ...PSA.atur, tutup: [...psaBacaJam(), ["07:30", "12:00", [1, 2, 3, 4]]] }; psaGambar(); }
 function psaBacaJam() { return [...document.querySelectorAll("#psa-jam .psa-baris")].map((b) => { const i = b.querySelectorAll('input[type="time"]'), hari = [...b.querySelectorAll('input[type="checkbox"]:checked')].map((c) => +c.value); return hari.length ? [i[0].value, i[1].value, hari] : [i[0].value, i[1].value]; }).filter((x) => x[0] && x[1]); }
+// gabungkan satu kunci kv ke ruang tertentu (bukan hanya ruang aktif) memakai sesi admin
+async function _psaKvGabungRuang(ruang, kunci, isi) {
+  const tok = typeof _arsipToken === "function" ? await _arsipToken() : null;
+  const r = await fetch(window.SUPABASE_URL + "/rest/v1/rpc/kv_gabung", { method: "POST", headers: { apikey: window.SUPABASE_ANON_KEY, Authorization: "Bearer " + (tok || window.SUPABASE_ANON_KEY), "Content-Type": "application/json", "x-ruang": ruang }, body: JSON.stringify({ p_kunci: kunci, p_isi: isi }) });
+  if (!r.ok) throw new Error((await r.text()).slice(0, 160) || "Gagal menyimpan ke " + ruang);
+}
 async function psaSimpanAtur() {
-  try { const tutup = psaBacaJam(); await _kvGabung("portal:atur", { tutup }); PSA.atur.tutup = tutup; toast("Jam buka portal disimpan", "success"); psaGambar(); }
+  try { const tutup = psaBacaJam(); await _kvGabung("portal:atur", { tutup }); // ruang aktif dulu, lalu dua jenjang lainnya
+    const lain = ["A", "Pa", "Pi"].filter((x) => x !== _psaRuang()), gagal = [];
+    for (const x of lain) { try { await _psaKvGabungRuang(x, "portal:atur", { tutup }); } catch (e) { gagal.push(x); } }
+    if (gagal.length) toast("Tersimpan, tetapi gagal untuk jenjang: " + gagal.join(", "), "warn"); PSA.atur.tutup = tutup; if (!gagal.length) toast("Jam buka portal disimpan untuk ketiga jenjang", "success"); psaGambar(); }
   catch (e) { toast("Gagal menyimpan: " + e.message, "error"); }
 }
 // ── Indikator Mutaba'ah (adab & ibadah harian) — bit tidak pernah dipakai ulang supaya catatan lama tidak tertukar ──
@@ -455,4 +464,41 @@ async function psaNsDengar(id, btn) {
     const r = await fetch("/api/nasyid?f=" + encodeURIComponent(id)); if (!r.ok) throw new Error(await r.text());
     const a = new Audio(URL.createObjectURL(await r.blob())); PSA._nsA = a; PSA._nsId = id; a.onended = () => (btn.textContent = "▶"); await a.play(); btn.textContent = "⏸";
   } catch (e) { btn.textContent = "▶"; toast("Gagal memutar: " + e.message, "error"); }
+}
+
+// ── HAFALAN SANTRI (jenjang tanpa aplikasi tahfizh, mis. B&C Putri): admin menempel daftar dari WA → dicocokkan → kv "portal:hafalan" ──
+function psaHtmlHafal() { setTimeout(psaHfIsi, 0); return `<div id="psa-hf" class="card">${loadingHTML()}</div>`; }
+async function psaHfIsi() {
+  const el = qs("psa-hf"); if (!el) return;
+  PSA.hf = await _psaKv("portal:hafalan");
+  const urut = PSA.siswa.slice().sort((a, b) => (parseInt(a.kelas.replace(/\D/g, "")) || 0) - (parseInt(b.kelas.replace(/\D/g, "")) || 0) || a.nama.localeCompare(b.nama));
+  const isi = urut.filter((s) => PSA.hf[s.id]), belum = urut.filter((s) => !PSA.hf[s.id]);
+  const teks = (h) => (h.prog ? h.prog : `${h.juz} Juz${h.hal ? " " + h.hal + " Halaman" : ""}`);
+  el.innerHTML = `<b>📖 Hafalan Santri</b><p style="font-size:13px;color:var(--text-secondary);margin:4px 0 10px">Tampil di Portal Santri menu <b>Hafalan Saya</b>. Tempel daftar dari WhatsApp dengan format <code>1. Nama: 4 juz 10 halaman</code> di bawah judul <code>*Kelas 8*</code>. Nama dicocokkan otomatis dengan data santri kelas itu.</p>
+    <textarea id="psa-hf-teks" class="input form-control" rows="7" placeholder="*Kelas 8*&#10;1. Nama Santri: 4 juz 10 halaman&#10;2. Nama Santri: Tajwid Syafi'i"></textarea>
+    <div style="display:flex;gap:8px;margin:8px 0 14px"><button class="btn btn-accent" onclick="psaHfBaca()">🔍 Baca & Cocokkan</button></div><div id="psa-hf-hasil"></div>
+    <div class="psa-kecil" style="margin:6px 0">Sudah terisi: <b>${isi.length}</b> dari ${urut.length} santri${belum.length ? ` · belum: ${belum.length}` : ""}</div>
+    ${isi.map((s) => `<div class="psa-row" style="grid-template-columns:minmax(0,1fr) auto"><div class="psa-nm"><b>${_psaE(s.nama)}</b><small><span class="psa-chip">${_psaE(s.kelas)}</span></small></div><span class="psa-chip ok">${_psaE(teks(PSA.hf[s.id]))}</span></div>`).join("")}
+    ${belum.length ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12.5px;font-weight:700">Lihat ${belum.length} santri yang belum terisi</summary>${belum.map((s) => `<div style="font-size:12.5px;padding:4px 0">${_psaE(s.nama)} · ${_psaE(s.kelas)}</div>`).join("")}</details>` : ""}`;
+}
+function psaHfBaca() {
+  const norm = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[^a-z ]/g, "").replace(/\s+/g, " ").trim(), rapat = (s) => norm(s).replace(/ /g, "");
+  let kls = "", baris = [];
+  for (const b of String(qs("psa-hf-teks").value || "").replace(/[\u200e\u200f]/g, "").split(/\r?\n/)) {
+    const k = b.match(/kelas\s*(\d+)/i); if (k && !/:/.test(b)) { kls = k[1]; continue; }
+    const m = b.match(/^\s*\d+[.)]\s*(.+?)\s*[:\-–]\s*(.+?)\s*$/); if (!m) continue;
+    const nama = m[1].trim(), isi = m[2].trim(), j = isi.match(/(\d+)\s*juz(?:\s*(\d+))?/i);
+    const calon = PSA.siswa.filter((s) => (!kls || String(s.kelas).replace(/\D/g, "") === kls) && (norm(s.nama) === norm(nama) || rapat(s.nama).includes(rapat(nama))));
+    baris.push({ nama, isi, juz: j ? +j[1] : null, hal: j && j[2] ? +j[2] : 0, prog: /tajwid/i.test(isi) ? "Tajwid Asy-Syafi'i" : "", s: calon.length === 1 ? calon[0] : null, ganda: calon.length > 1 });
+  }
+  PSA.hfBaru = baris;
+  const ok = baris.filter((x) => x.s && (x.juz != null || x.prog)), gagal = baris.filter((x) => !ok.includes(x));
+  qs("psa-hf-hasil").innerHTML = !baris.length ? `<p style="color:var(--text-secondary)">Tidak ada baris yang terbaca.</p>` : `<div class="card" style="background:var(--bg-secondary,#f8fafc)"><b>${ok.length} cocok</b>${gagal.length ? ` · <span style="color:#b91c1c">${gagal.length} belum cocok</span>` : ""}
+    ${gagal.map((x) => `<div style="font-size:12.5px;color:#b91c1c;padding:2px 0">• ${_psaE(x.nama)}: ${x.ganda ? "lebih dari satu santri bernama mirip" : x.s ? "isi hafalan tidak terbaca" : "tidak ada di data santri kelas ini"}</div>`).join("")}
+    <div style="margin-top:8px"><button class="btn btn-accent" ${ok.length ? "" : "disabled"} onclick="psaHfSimpan()">💾 Simpan ${ok.length} Hafalan</button></div></div>`;
+}
+async function psaHfSimpan() {
+  const t = Date.now(), isi = {};
+  (PSA.hfBaru || []).filter((x) => x.s && (x.juz != null || x.prog)).forEach((x) => { isi[x.s.id] = x.prog ? { juz: 0, hal: 0, prog: x.prog, t } : { juz: x.juz, hal: x.hal, t }; });
+  try { await _kvGabung("portal:hafalan", isi); toast(Object.keys(isi).length + " hafalan disimpan dan tampil di Portal Santri", "success"); psaHfIsi(); } catch (e) { toast("Gagal menyimpan: " + e.message, "error"); }
 }

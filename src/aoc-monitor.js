@@ -55,6 +55,21 @@ const MON = (() => {
       <div class="lb-stats"><div class="stat-card"><b>${n}</b><span>Peserta</span></div><div class="stat-card"><b id="lbOn">${v.nHadir || 0}</b><span>HP Terhubung</span></div><div class="stat-card"><b>${l.babak.length}</b><span>Babak</span></div></div>
       <div class="lb-wait">Peserta: buka <b style="color:var(--tosca2)">${esc(location.host)}/champions</b> lalu masukkan kode <i></i><i></i><i></i></div></div>`);
   }
+  // ---------- SIAP-SIAP: papan nama semua peserta + hitung mundur besar ----------
+  function siap(l, v) {
+    const ps = (v.aktif || []).slice().sort((a, b) => String(NAMA(v, a)[0]).localeCompare(String(NAMA(v, b)[0]))), n = ps.length, kol = n <= 8 ? 4 : n <= 15 ? 5 : n <= 24 ? 6 : 8;
+    tampil(`<div class="sp"><div class="sp-kick">${esc(l.judul)}</div><div class="sp-title">BERSIAPLAH</div><div class="sp-sub">${n} PESERTA · ${l.babak.length} BABAK · DIMULAI DENGAN ${esc(String((l.babak[0] || {}).nama || "").toUpperCase())}</div>
+      <div class="sp-cd"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" class="bg"/><circle cx="100" cy="100" r="88" class="fg" id="spRing"/></svg><b id="spN">10</b></div>
+      <div class="sp-grid" style="grid-template-columns:repeat(${kol},1fr)">${ps.map((p, i) => { const nm = NAMA(v, p); return `<div class="sp-chip" style="animation-delay:${0.3 + i * 0.05}s">${ava(p, nm[0])}<div style="min-width:0"><div class="en">${esc(nm[0])}</div><div class="er">${esc(nm[1] || "")}</div></div></div>`; }).join("")}</div></div>`);
+    const total = Math.max(1000, v.t0 - (v.tMulai || kini())), ring = stage.querySelector("#spRing"), num = stage.querySelector("#spN"), keliling = 2 * Math.PI * 88; let lalu = -1;
+    (function langkah() {
+      if (!num || !num.isConnected) return;
+      const sisa = v.t0 - kini(), dt = Math.max(0, Math.ceil(sisa / 1000));
+      ring.style.strokeDasharray = keliling; ring.style.strokeDashoffset = keliling * (1 - Math.max(0, Math.min(1, sisa / Math.max(total, 10000))));
+      if (dt !== lalu) { lalu = dt; num.textContent = dt > 0 ? dt : "بِسْمِ اللّٰهِ"; num.className = dt > 0 ? "pop" : "ar"; }
+      if (sisa > -100) T(langkah, 80);
+    })();
+  }
   // ---------- INTRO BABAK ----------
   function intro(l, v) {
     const r = l.babak[v.b] || {}, judul = String(r.nama || "").toUpperCase(), akhir = v.b === l.babak.length - 1;
@@ -241,6 +256,7 @@ const MON = (() => {
     if (stopKonf && f !== "juara") { stopKonf(); stopKonf = null; }
     if (!gantiSoalKilat) glitch();
     if (!f || f === "lobi") return lobi(l, v);
+    if (f === "siap") return siap(l, v);
     if (f === "babak") return intro(l, v);
     if (f === "soal") return gantiSoalKilat ? (tampil(layarSoal(l, v, null)), (ansShown = -1), perbaruiJawab(v)) : soal(l, v);
     if (f === "jawaban") return jawaban(l, v);
