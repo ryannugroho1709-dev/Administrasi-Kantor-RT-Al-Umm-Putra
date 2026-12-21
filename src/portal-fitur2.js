@@ -151,36 +151,62 @@ function _hentikanRekamDiam(buang) {
 }
 async function mulaiSetor() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  _siapkanKata(); ST.finalLama = ""; ST.fin = ""; ST.sem = ""; ST.selesai = false; ST.t0 = Date.now();
+  _siapkanKata(); ST.finalLama = ""; ST.fin = ""; ST.sem = ""; ST.selesai = false; ST.t0 = Date.now(); ST.dengar = 0; ST.galat = "";
   await _mulaiRekamDiam();
+  ST.tMulai = Date.now(); clearInterval(ST._jaga); ST._jaga = setInterval(_jagaPenyimak, 1000);
   const jalankan = () => {
     const r = new SR(); ST.rek = r; r.lang = "ar-SA"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
-    r.onresult = (e) => { let f = "", s = ""; for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (f += e.results[i][0].transcript + " ") : (s += e.results[i][0].transcript + " ")); ST.fin = f; ST.sem = s; _perbaruiSetor(); };
+    r.onresult = (e) => { ST.dengar = Date.now(); ST.galat = ""; let f = "", s = ""; for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (f += e.results[i][0].transcript + " ") : (s += e.results[i][0].transcript + " ")); ST.fin = f; ST.sem = s; _perbaruiSetor(); };
     r.onerror = (e) => {
       if (e.error === "audio-capture" && ST.rekam) { lsP.set("setor:tr", 1); _hentikanRekamDiam(true).then(() => { if (ST.rek === r) { ST.rek = null; jalankan(); } }); return; } // HP tidak bisa dua pemakai mikrofon
-      if (e.error === "not-allowed") { toastP("Izinkan mikrofon dulu"); hentikanSetor(true); bukaSetor(); }
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") { hentikanSetor(true); return _setorTakBisa(e.error); }
+      if (e.error === "network") { ST.galat = "Penyimak butuh internet. Periksa sinyal atau kuota, sistem mencoba lagi…"; _statusSetor(); }
     };
     r.onend = () => { ST.finalLama += ST.fin; ST.fin = ""; ST.sem = ""; if (ST.rek === r && !ST.selesai) try { r.start(); } catch (e) {} };
-    try { r.start(); } catch (e) { toastP("Mikrofon tidak bisa dibuka"); }
+    try { r.start(); } catch (e) { ST.galat = "Mikrofon tidak bisa dibuka. Tutup aplikasi lain yang memakai mikrofon lalu coba lagi."; _statusSetor(); }
   };
+  ST._jalankan = jalankan;
   jalankan();
   _gambarSetorLangsung();
+}
+// penjaga penyimak: bila lama tidak ada kata terdengar padahal perekam diam aktif, HP itu kemungkinan tidak bisa
+// memakai mikrofon berdua → perekam dilepas (diingat untuk HP ini) dan penyimak dimulai ulang
+function _jagaPenyimak() {
+  if (ST.selesai) return clearInterval(ST._jaga);
+  const sepi = (Date.now() - (ST.dengar || ST.tMulai)) / 1000;
+  if (!ST.dengar && ST.rekam && sepi > 6) { lsP.set("setor:tr", 1); const r = ST.rek; ST.rek = null; try { r && r.abort(); } catch (e) {} _hentikanRekamDiam(true).then(() => { if (!ST.selesai && ST._jalankan) { ST.tMulai = Date.now(); ST._jalankan(); } }); return; }
+  _statusSetor(sepi);
+}
+function _statusSetor(sepi) {
+  const el = $p("setor-status"); if (!el) return;
+  if (sepi == null) sepi = (Date.now() - (ST.dengar || ST.tMulai || Date.now())) / 1000;
+  const teks = normAr(ST.finalLama + " " + ST.fin + " " + ST.sem).length ? (ST.finalLama + " " + ST.fin + " " + ST.sem).trim().split(/\s+/).slice(-5).join(" ") : "";
+  const [kelas, pesan] = ST.galat ? ["galat", ST.galat] : !ST.dengar && sepi > 4 ? ["sepi", "Belum terdengar suara. Baca lebih keras dan dekatkan HP ke mulut."] : ST.dengar && sepi > 12 ? ["sepi", "Lanjutkan bacaanmu, sistem masih mendengarkan."] : ["hidup", ST.dengar ? "Terdengar" : "Mendengarkan…"];
+  el.className = "setor-status " + (ST.mode === "tarteel" ? "" : "terang ") + kelas;
+  el.innerHTML = `<span class="ss-gel"><i></i><i></i><i></i></span><span class="ss-teks">${escP(pesan)}${kelas === "hidup" && teks ? ` <b class="quran">${escP(teks)}</b>` : ""}</span>`;
+}
+function _setorTakBisa(jenis) {
+  const dalamApl = /FBAN|FBAV|Instagram|Line\/|WhatsApp|; wv\)|TikTok/i.test(navigator.userAgent);
+  const el = $p("setor-isi"); if (!el) return toastP("Izinkan mikrofon dulu");
+  el.innerHTML = `<div class="kaca setor-tolong"><b>${dalamApl ? "Buka Portal di Google Chrome" : "Mikrofon Belum Diizinkan"}</b>
+    <p>${dalamApl ? "Portal sedang dibuka dari dalam aplikasi lain (WhatsApp/Instagram), yang tidak bisa memakai penyimak suara. Ketuk titik tiga di pojok kanan atas lalu pilih <b>Buka di Chrome</b>." : jenis === "service-not-allowed" ? "Penyimak suara Google di HP ini dimatikan. Pastikan aplikasi <b>Google</b> terpasang dan aktif, lalu coba lagi." : "Ketuk ikon gembok di sebelah alamat situs, pilih <b>Izin</b> lalu <b>Mikrofon</b>, ubah menjadi <b>Izinkan</b>, lalu muat ulang halaman."}</p>
+    <button class="tombol lebar" onclick="bukaSetor()">Coba Lagi</button></div>`;
 }
 function _gambarSetorLangsung() {
   const el = $p("setor-isi"); if (!el) return;
   if (ST.mode === "tarteel") {
     $p("lembar").classList.add("setor-gelap");
     el.innerHTML = `<div class="mushaf" id="mushaf"></div>
-      <div class="setor-bawah"><span class="tt-dot denyut"></span><small id="setor-info">Mendengarkan</small><button class="tombol" onclick="selesaiSetor()">Selesai</button></div><div class="setor-ragu" id="setor-ragu" hidden></div>`;
+      <div class="setor-status" id="setor-status"></div><div class="setor-bawah"><span class="tt-dot denyut"></span><small id="setor-info">Mendengarkan</small><button class="tombol" onclick="selesaiSetor()">Selesai</button></div><div class="setor-ragu" id="setor-ragu" hidden></div>`;
   } else {
     el.innerHTML = `<div class="setor-maju"><div class="setor-bar"><i id="setor-bar"></i></div><b id="setor-info">Mulai bacaan dari ${escP(_namaS(ST.s))} ayat ${ST.a1}</b></div>
-      <div class="setor-ragu terang" id="setor-ragu" hidden></div>
+      <div class="setor-status terang" id="setor-status"></div><div class="setor-ragu terang" id="setor-ragu" hidden></div>
       <div class="setor-ayat" id="setor-ayat"></div>
       <div style="text-align:center;margin:12px 0 4px"><span class="ic ic2 denyut" style="width:64px;height:64px;border-radius:50%">${svgP(D.mik, 28)}</span></div>
       <button class="tombol lebar" onclick="selesaiSetor()">Selesai Membaca</button>`;
     setTimeout(() => el.scrollIntoView({ block: "start", behavior: "smooth" }), 50);
   }
-  _perbaruiSetor();
+  _perbaruiSetor(); _statusSetor();
 }
 // satu halaman Mushaf Madinah (hanya ayat dalam rentang yang dipilih)
 function _gambarHalaman(pg) {
@@ -204,7 +230,7 @@ function _perbaruiSetor() {
   if (!ST.E.length || ST.selesai) return;
   const pasti = normAr(ST.finalLama + " " + ST.fin), semua = pasti.concat(normAr(ST.sem));
   const j = _jajarkan(semua, pasti.length);
-  ST.st = j.st; ST.pos = j.pos; ST.salah = j.salah;
+  ST.st = j.st; ST.pos = j.pos; ST.salah = j.salah; _statusSetor();
   if (j.nSalah > ST.alarmN) { ST.alarmN = j.nSalah; getar(180); _nada("salah"); _tampilRagu("Bacaan kurang tepat, coba betulkan", "salah"); const el = $p("tk-" + j.pos); if (el) { el.classList.remove("goyang"); void el.offsetWidth; el.classList.add("goyang"); } }
   else if (j.nRagu > ST.raguN) { ST.raguN = j.nRagu; _nada("ragu"); _tampilRagu("Kurang jelas, ulangi kata terakhir", "ragu"); }
   const kini = ST.tampil[Math.min(ST.pos, ST.E.length - 1)], ayatKini = kini.ai, ay = ST.ayat[ayatKini];
@@ -220,7 +246,7 @@ function _perbaruiSetor() {
   }
   if (ST.pos >= ST.E.length) { clearTimeout(ST._akhir); ST._akhir = setTimeout(selesaiSetor, 1400); }
 }
-function hentikanSetor(buang) { const r = ST.rek; ST.rek = null; ST.selesai = true; try { r && r.stop(); } catch (e) {} clearTimeout(ST._akhir); const l = $p("lembar"); if (l) l.classList.remove("setor-gelap"); if (buang) _hentikanRekamDiam(true); }
+function hentikanSetor(buang) { const r = ST.rek; ST.rek = null; ST.selesai = true; clearInterval(ST._jaga); try { r && r.stop(); } catch (e) {} clearTimeout(ST._akhir); const l = $p("lembar"); if (l) l.classList.remove("setor-gelap"); if (buang) _hentikanRekamDiam(true); }
 async function selesaiSetor() {
   if (ST.selesai) return; ST.finalLama += ST.fin + " " + ST.sem; ST.fin = ST.sem = ""; _perbaruiSetor(); hentikanSetor(false);
   const d = Math.round((Date.now() - ST.t0) / 1000), total = ST.E.length, benar = ST.st.filter((s, i) => s === 1 && !ST.bantu[i]).length, persen = total ? Math.round((benar / total) * 100) : 0;
@@ -231,14 +257,27 @@ async function selesaiSetor() {
       <div class="setor-ringkas"><span><b>${nSalah}</b>Salah Lalu Dibetulkan</span><span><b>${nLewat}</b>Terlewat</span><span><b>${nBelum}</b>Belum Dibaca</span><span><b>${ST.bantu.filter(Boolean).length}</b>Bantuan</span></div>
       <p id="setor-poin" style="margin:6px 0 0;font-size:12.5px;color:var(--tx)">${persen >= 80 ? "MasyaAllah, lancar!" : persen >= 50 ? "Lumayan, ulangi bagian yang merah" : "Murojaah lagi ya, lalu coba ulang"}</p></div>
     <div class="kaca" style="border-radius:18px;padding:10px 12px;margin-top:10px">${html}</div><p style="font-size:11px;color:#5a5474;margin:6px 0">Hijau = benar, merah = salah atau terlewat, jingga = dibantu, abu = belum terbaca.</p>
-    <button class="tombol lebar" onclick="bukaSetor()">Coba Lagi</button>`;
+    ${_rentangMerah() ? `<button class="tombol lebar" style="margin-bottom:8px" onclick="ulangiMerah()">Ulangi Bagian Merah (${escP(_rentangMerah().teks)})</button>` : ""}
+    <button class="tombol lebar ${_rentangMerah() ? "kedua" : ""}" onclick="bukaSetor()">Coba Lagi</button>`;
+  if (persen >= 90 && typeof konfeti === "function") { konfeti(120); if (typeof bunyi === "function") bunyi(true); }
   const blob = await _hentikanRekamDiam(false);
   let data = null, mime = null; if (blob && blob.size > 3000 && blob.size < 5.5e6) { data = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.onerror = () => ok(null); fr.readAsDataURL(blob); }); mime = blob.type; }
-  if (d < ST.ayat.length * 2) return;
-  kirim("setorSuara", { juz: ST.juz, n: ST.ayat.length, b: Math.max(0, benar), t: total, d, s: ST.s, a1: ST.a1, a2: ST.a2, w: ST.mode, data, mime })
+  const poinEl = () => $p("setor-poin");
+  if (!benar && !data) return; // tidak ada kata terdengar & tidak ada rekaman: tidak ada yang perlu disimpan
+  if (d < ST.ayat.length) { const el = poinEl(); if (el) el.innerHTML += ` <small style="color:#5a5474">(bacaan terlalu cepat, tidak dihitung poin)</small>`; return; }
+  const kirimSetor = (ke) => kirim("setorSuara", { juz: ST.juz, n: ST.ayat.length, b: Math.max(0, benar), t: total, d, s: ST.s, a1: ST.a1, a2: ST.a2, w: ST.mode, data, mime })
     .then((h) => { const el = $p("setor-poin"); if (el && h.poin) el.innerHTML += ` <b style="color:var(--c1b)">+${h.poin} poin klasemen</b>`; else if (el && h.batas) el.innerHTML += ` <small style="color:#5a5474">(poin setoran hari ini sudah penuh)</small>`; if (P.data && h.poin) P.data.rekap.p += h.poin; })
-    .catch(() => {});
+    .catch((e) => { if (ke < 2 && !/tutup|tidak sah/i.test(e.message || "")) return setTimeout(() => kirimSetor(ke + 1), 2500 * ke); const el = poinEl(); if (el) el.innerHTML += ` <small style="color:#dc2626;font-weight:700;display:block;margin-top:4px">Hasil belum tersimpan: ${escP(e.message || "sambungan terputus")}</small>`; });
+  kirimSetor(1);
 }
+// ayat yang masih merah (salah/terlewat/belum) → rentang untuk diulang
+function _rentangMerah() {
+  if (!ST.ayat || !ST.tampil) return null; const ai = [...new Set(ST.tampil.filter((x) => ST.st[x.k] !== 1).map((x) => x.ai))];
+  if (!ai.length || ai.length === ST.ayat.length) return null;
+  const a1 = ST.ayat[Math.min(...ai)][2], a2 = ST.ayat[Math.max(...ai)][2];
+  return { a1, a2, teks: a1 === a2 ? "ayat " + a1 : "ayat " + a1 + " sampai " + a2 };
+}
+function ulangiMerah() { const r = _rentangMerah(); if (!r) return bukaSetor(); ST.a1 = r.a1; ST.a2 = r.a2; bukaSetor(); }
 
 // ════════════ DUEL (tantang teman, soal sama) ════════════
 async function bukaDuel() {
