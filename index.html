@@ -13888,40 +13888,50 @@ async function _slipGajiKeCanvas(d, ctx) {
 }
 async function _slipGajiKePdfDanUnduh(d, ctx, namaFile) {
   const canvas = await _slipGajiKeCanvas(d, ctx);
-  const imgData = canvas.toDataURL("image/png");
+  // JPEG (bukan PNG) → ±200 KB, bukan ±9 MB. Ukuran halaman = ukuran kartu (pt), dan arah halaman
+  // ditetapkan sesuai bentuk kartu: dulu kartu pendek (lebih lebar dari tinggi) diputar jsPDF jadi tegak → sisi kanan terpotong.
+  const w = (canvas.width / 2) * 0.75, h = (canvas.height / 2) * 0.75;
   const { jsPDF } = window.jspdf;
-  const pdf = new jsPDF({ unit: "px", format: [canvas.width, canvas.height] });
-  pdf.addImage(imgData, "PNG", 0, 0, canvas.width, canvas.height);
+  const pdf = new jsPDF({ unit: "pt", format: [w, h], orientation: w > h ? "landscape" : "portrait", compress: true });
+  pdf.addImage(canvas.toDataURL("image/jpeg", 0.85), "JPEG", 0, 0, w, h, undefined, "FAST");
   pdf.save(namaFile);
 }
 
-// Kirim slip sebagai GAMBAR (bukan cuma teks) ke WA guru yang bersangkutan. SENGAJA tidak pakai
-// Web Share API (navigator.share) walau didukung — share sheet OS/browser itu generik (tidak tahu
-// guru mana yang dituju), jadi tetap harus cari-cari kontaknya manual di WhatsApp. Makanya selalu
-// lewat wa.me/{nomor} supaya LANGSUNG terbuka di chat guru itu, nomornya sudah terisi otomatis —
-// gambarnya diunduh dulu lalu tinggal dilampirkan manual sekali klik di chat yang sudah terbuka itu
-// (WhatsApp sendiri tidak mengizinkan lampiran file otomatis lewat link wa.me, itu batasannya).
+// Kirim slip sebagai FOTO ke WA guru:
+// • HP: lembar bagikan bawaan (foto langsung terlampir) → pilih WhatsApp → pilih guru (nama & pesan sudah disiapkan).
+// • Komputer: foto disalin ke papan klip + chat WA guru dibuka (nomor terisi) → cukup tekan Ctrl+V lalu Enter.
+//   Bila papan klip tidak diizinkan, foto diunduh sebagai cadangan.
 async function kirimGambarSlipGajiWa(guruId) {
   const b = _LK_CACHE.guru.find((x) => x.guru.id === guruId);
   if (!b?.guru?.no_wa) { toast("Guru ini belum punya nomor WA", "err"); return; }
   const btn = qs(`btn-wa-${guruId}`);
   if (btn) { btn.disabled = true; btn.textContent = "⏳..."; }
-  setGlobalLoading(true, "Menyiapkan gambar slip...");
+  setGlobalLoading(true, "Menyiapkan foto slip...");
   try {
     const ctx = await _siapkanKonteksSlipGaji();
     const d = await _hitungDataSlipGuru(b, ctx.bulan, ctx.tahun, ctx.rates);
     const canvas = await _slipGajiKeCanvas(d, ctx);
-    const namaFile = `Slip_Gaji_${(b.guru?.nama || "guru").replace(/[^a-zA-Z0-9]+/g, "_")}_${ctx.namaBulan}_${ctx.tahun}.png`;
-    const pesan = `Assalamu'alaikum ${b.guru.nama}, Slip Gaji ${ctx.namaBulan} ${ctx.tahun} sudah siap. Jazakumullah khairan.`;
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = namaFile;
-    document.body.appendChild(link); link.click(); link.remove();
+    const dasar = `Slip_Gaji_${(b.guru?.nama || "guru").replace(/[^a-zA-Z0-9]+/g, "_")}_${ctx.namaBulan}_${ctx.tahun}`;
+    const pesan = `Assalamu'alaikum ${b.guru.nama}, berikut Slip Gaji ${ctx.namaBulan} ${ctx.tahun}. Jazakumullah khairan.`;
     const nomor = String(b.guru.no_wa).replace(/[^0-9]/g, "").replace(/^0/, "62");
+    const jpg = await new Promise((ok) => canvas.toBlob(ok, "image/jpeg", 0.88));
+    const berkas = new File([jpg], dasar + ".jpg", { type: "image/jpeg" });
+    const layarSentuh = matchMedia("(pointer:coarse)").matches;
+    if (layarSentuh && navigator.canShare && navigator.canShare({ files: [berkas] })) {
+      setGlobalLoading(false);
+      await navigator.share({ files: [berkas], text: pesan });
+      toast("Pilih WhatsApp lalu " + b.guru.nama, "ok");
+      return;
+    }
+    let tersalin = false;
+    try {
+      const png = await new Promise((ok) => canvas.toBlob(ok, "image/png"));
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      tersalin = true;
+    } catch (e) {}
+    if (!tersalin) { const a = document.createElement("a"); a.href = URL.createObjectURL(jpg); a.download = berkas.name; document.body.appendChild(a); a.click(); a.remove(); }
     window.open(`https://wa.me/${nomor}?text=${encodeURIComponent(pesan)}`, "_blank");
-    toast("Gambar slip terunduh & chat WA " + b.guru.nama + " sudah terbuka — tinggal lampirkan manual", "ok");
+    toast(tersalin ? `Foto slip sudah disalin. Di chat WA ${b.guru.nama}, tekan Ctrl+V lalu Enter` : `Foto slip terunduh. Lampirkan di chat WA ${b.guru.nama} yang sudah terbuka`, "ok");
   } catch (e) {
     if (e.name !== "AbortError") { console.error(e); toast("Gagal: " + e.message, "err"); }
   } finally {
