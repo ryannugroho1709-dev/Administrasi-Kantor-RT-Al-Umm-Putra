@@ -906,9 +906,20 @@ function ujUnduhRekap() {
 
 // ── Kartu Dasbor: Ujian Online milik guru (sesi yang sedang dibuka + bank soalnya) ──
 // Muncul hanya untuk guru yang sudah memakai Ujian Online (punya bank soal / sesi).
+// Kartu hanya tampil selama masa UTS/UAS yang tertulis di Kaldik (semua pengguna); selesai ujian → hilang sendiri
+let _ujKaldikCache = null;
+async function _ujMasaUjianKaldik() {
+  try {
+    if (!_ujKaldikCache || Date.now() - _ujKaldikCache.t > 10 * 60e3) _ujKaldikCache = { t: Date.now(), d: await apiGetKaldikSemua() };
+    const kini = tanggalISO();
+    return (_ujKaldikCache.d || []).some((k) => k.tanggal_mulai && k.tanggal_mulai <= kini && (k.tanggal_selesai || k.tanggal_mulai) >= kini
+      && (typeof _pgKategori === "function" ? ["uas", "uts"].includes(_pgKategori(k)) : /\b(uas|uts|pas|pts|pat)\b/i.test(k.judul || "")));
+  } catch (e) { return false; }
+}
 async function _ujSisipkanKartuDasbor() {
   try {
     const page = qs("page-dashboard"); if (!page || !STATE.guruId) return;
+    if (!(await _ujMasaUjianKaldik())) { page.querySelectorAll("#uj-dasbor").forEach((x) => x.remove()); return; }
     const admin = isAdmin();
     let qSesi = supa.from("ujian_sesi").select("id,mode,kelas_id,bank_id,token,durasi_menit,created_at,guru_id,bank:ujian_bank(judul,dibuat_oleh)").eq("dibuka", true).order("created_at", { ascending: false }).limit(8);
     if (!admin) qSesi = qSesi.eq("guru_id", STATE.guruId);

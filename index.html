@@ -657,6 +657,26 @@ tr.nl-lengkap .nl-col-nama::after{content:" ✓";color:var(--ok);font-size:11px;
 .badge-bersyarat{white-space:nowrap;}
 .badge-alpha-klik{cursor:pointer;border:1px dashed currentColor;font:inherit;font-size:11px;font-weight:700;white-space:nowrap;}
 .badge-alpha-klik:hover{filter:brightness(.95);box-shadow:0 0 0 3px rgba(220,38,38,.15);}
+/* ── Dasbor bawah: tampilan ringkas & elegan (tanpa ikon berderet) ── */
+.peran-kartu{padding:18px 18px 16px!important;border-radius:20px!important}
+.peran-judul{display:flex;align-items:center;gap:8px;font-size:11px!important;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-secondary);margin:4px 2px 10px!important}
+.peran-judul::after{content:"";flex:1;height:1px;background:var(--border-soft)}
+.peran-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))!important;gap:10px!important}
+.peran-tile{display:flex!important;flex-direction:column;align-items:flex-start;gap:4px;position:relative;overflow:hidden;padding:14px 14px 13px 18px!important;border-radius:14px!important;background:var(--surface)!important;border:1px solid var(--border-soft)!important;box-shadow:none!important;transition:transform .15s,box-shadow .15s!important}
+.peran-tile::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--tile)}
+.peran-tile:hover{transform:translateY(-2px);box-shadow:0 10px 22px -14px rgba(15,23,42,.35)!important}
+.peran-tile .peran-ikon{display:none!important}
+.peran-tile .peran-nilai{font-size:24px!important;font-weight:800;color:var(--text-primary)!important;line-height:1}
+.peran-tile.ada .peran-nilai{color:var(--tile)!important}
+.peran-tile .peran-label{font-size:11.5px!important;line-height:1.35}
+.peran-tile.nol{opacity:1!important}.peran-tile.nol::before{background:var(--border-soft)}.peran-tile.nol .peran-nilai{color:var(--text-secondary)!important;opacity:.55}
+.peran-grid.pintas{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}
+.peran-grid.pintas .peran-tile{flex-direction:row-reverse;justify-content:space-between;align-items:center;padding:12px 14px 12px 18px!important}
+.peran-grid.pintas .peran-nilai{font-size:16px!important;color:var(--tile)!important}.peran-grid.pintas .peran-label{font-size:12.5px!important;font-weight:700;color:var(--text-primary)}
+.catatan-butir{background:var(--surface)!important;border:1px solid var(--border-soft)!important;border-left:3px solid var(--warn)!important;border-radius:12px!important;padding:12px 14px!important}
+.catatan-ikon{display:none!important}
+.catatan-butir details summary{cursor:pointer;font-size:11.5px;font-weight:700;color:var(--accent);margin-top:6px;list-style:none}.catatan-butir details summary::-webkit-details-marker{display:none}
+.catatan-butir details[open] summary{margin-bottom:4px}
 /* Leger nilai Excel */
 .lg-kartu{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;border-left:4px solid var(--accent);}
 .lg-ikon{font-size:26px;line-height:1;}
@@ -4189,7 +4209,7 @@ async function renderDashPeran() {
       tertunda = lalu.filter((s) => s.hadir_bersyarat && !s.jurnal_id).length;
     } catch (e) { console.warn("Gagal memuat ringkasan peran:", e); }
     const totalAksi = [izin, tukar, ajuan, lupa, ubahProfil].reduce((t, v) => t + (typeof v === "number" ? v : 0), 0);
-    isi += `<div class="peran-judul">📌 Perlu ditindaklanjuti${totalAksi ? ` <span class="peran-total">${totalAksi}</span>` : " · semua beres ✓"}</div><div class="peran-grid">
+    isi += `<div class="peran-judul">Perlu Ditindaklanjuti${totalAksi ? ` <span class="peran-total">${totalAksi}</span>` : " · Semua Beres"}</div><div class="peran-grid">
       ${ada("kepsek") ? tile("✉️", "Izin/Sakit menunggu", izin, "showPage('kepsek','page-kepsek','menuKepsek')", "var(--warn)") : ""}
       ${ada("kepsek") ? tile("🔀", "Tukar/Pindah jam menunggu", tukar, "showPage('kepsek','page-kepsek','menuKepsek')", "var(--accent)") : ""}
       ${ada("kepsek") ? tile("🙋", "Ajukan hadir / jurnal terlambat menunggu", ajuan, "showPage('kepsek','page-kepsek','menuKepsek')", "#7c3aed") : ""}
@@ -4200,7 +4220,7 @@ async function renderDashPeran() {
     </div>`;
   }
   if (bendahara) {
-    isi += `<div class="peran-judul" style="margin-top:12px;">💰 Keuangan</div><div class="peran-grid">
+    isi += `<div class="peran-judul" style="margin-top:16px;">Keuangan</div><div class="peran-grid pintas">
       ${ada("kas") ? tile("💼", "Kas Bendahara", "→", "showPage('kas','page-kas','menuKas')", "var(--accent)") : ""}
       ${ada("insentif") ? tile("💵", "Insentif & JP", "→", "showPage('insentif','page-insentif','menuInsentif')", "var(--ok)") : ""}
       ${ada("laporan-kinerja") ? tile("🧾", "Slip Gaji & Rekap", "→", "showPage('laporan-kinerja','page-laporan-kinerja','menuLaporanKinerja')", "var(--accent)") : ""}
@@ -4237,9 +4257,10 @@ async function htmlCatatanPerbaikanAdmin() {
   for (const x of bisaRapi) { try { await apiSimpanGuru({ id: x.g.id, no_wa: x.n.nomor }); x.g.no_wa = x.n.nomor; } catch (e) {} }
   const chip = (g, ket) => `<span class="nomor-wa-chip" onclick="openFormGuru((LOOKUP.guruAll||[]).find(x=>x.id==='${g.id}'))" title="${escapeHtml(ket)}">${escapeHtml(_namaSingkatTopbar(g.nama))}<small> · ${escapeHtml(ket)}</small></span>`;
   const butir = [];
-  const waMasalah = _masalahNomorWa().filter((x) => x.rusak);
+  const sembunyiData = ["A", "Pi"].includes(STATE.ruang); // sementara: data WA & rekening guru Paket A / Putri belum lengkap
+  const waMasalah = sembunyiData ? [] : _masalahNomorWa().filter((x) => x.rusak);
   if (waMasalah.length) butir.push({ ikon: "📱", judul: `${waMasalah.length} No. WA perlu dibetulkan`, ket: "Kosong, tidak wajar, atau sama dengan guru lain — pesan WA bisa nyasar/tidak terkirim.", isi: waMasalah.map((x) => chip(x.g, x.kembar ? "kembar" : x.n.alasan)).join("") });
-  const tanpaRek = (LOOKUP.guruAll || []).filter((g) => g.status_aktif !== false && g.jenis_guru !== "ekskul" && !String(g.no_rekening || "").trim());
+  const tanpaRek = sembunyiData ? [] : (LOOKUP.guruAll || []).filter((g) => g.status_aktif !== false && g.jenis_guru !== "ekskul" && !String(g.no_rekening || "").trim());
   if (tanpaRek.length) butir.push({ ikon: "🏦", judul: `${tanpaRek.length} guru belum ada No. Rekening`, ket: "Dibutuhkan di Slip Gaji.", isi: tanpaRek.map((g) => chip(g, "rekening")).join("") });
   try {
     const { data: jd } = await supa.from("jadwal_pelajaran").select("id,hari,jam_mulai,jam_selesai,guru(nama),mapel(nama_mapel),kelas(nama_kelas)").eq("aktif", true);
@@ -4250,12 +4271,12 @@ async function htmlCatatanPerbaikanAdmin() {
   const hari = _hariSejakCadangan();
   if (hari === null || hari >= 30) butir.push({ ikon: "💾", judul: hari === null ? "Belum ada cadangan data dari perangkat ini" : `Cadangan terakhir ${hari} hari lalu`, ket: "Unduh cadangan bulanan lalu simpan di Google Drive.", isi: `<button class="btn btn-accent" style="padding:6px 14px;font-size:11.5px;" onclick="buatCadanganData()">⬇️ Unduh Cadangan</button>` });
   const rapiInfo = bisaRapi.length ? `<div class="catatan-rapi">✨ ${bisaRapi.length} No. WA baru saja dirapikan otomatis.</div>` : "";
-  if (!butir.length) return `<div class="peran-judul" style="margin-top:12px;">🧰 Catatan Perbaikan Admin</div>${rapiInfo}${htmlKosong("✅", "Tidak ada yang perlu dibetulkan", "Data guru, jadwal, dan cadangan dalam kondisi baik.")}`;
-  return `<div class="peran-judul" style="margin-top:12px;">🧰 Catatan Perbaikan Admin <span class="catatan-jumlah">${butir.length}</span></div>
+  if (!butir.length) return `<div class="peran-judul" style="margin-top:16px;">Catatan Perbaikan Admin</div>${rapiInfo}${htmlKosong("✅", "Tidak ada yang perlu dibetulkan", "Data guru, jadwal, dan cadangan dalam kondisi baik.")}`;
+  return `<div class="peran-judul" style="margin-top:16px;">Catatan Perbaikan Admin <span class="catatan-jumlah">${butir.length}</span></div>
     ${rapiInfo}
     <div class="catatan-list">${butir.map((b) => `<div class="catatan-butir">
       <span class="catatan-ikon">${b.ikon}</span>
-      <div style="min-width:0;flex:1;"><b>${b.judul}</b><div class="catatan-ket">${b.ket}</div>${b.isi ? `<div style="margin-top:6px;">${b.isi}</div>` : ""}</div>
+      <div style="min-width:0;flex:1;"><b>${b.judul}</b><div class="catatan-ket">${b.ket}</div>${b.isi ? (b.isi.split("nomor-wa-chip").length > 7 ? `<details><summary>Lihat ${b.isi.split("nomor-wa-chip").length - 1} Nama</summary>${b.isi}</details>` : `<div style="margin-top:6px;">${b.isi}</div>`) : ""}</div>
     </div>`).join("")}</div>`;
 }
 
@@ -16423,7 +16444,7 @@ async function handleImportSiswa(evt) {
 <script src="src/profil.js?v=7"></script>
 <script src="src/kaldik-desain.js?v=22"></script>
 <script src="src/nilai-uraian.js?v=1"></script>
-<script src="src/ujian.js?v=38"></script>
+<script src="src/ujian.js?v=39"></script>
 <script src="src/ujian-editor.js?v=19"></script>
 <script src="src/koreksi-plus.js?v=1"></script>
 <script src="src/jurnal-otomatis.js?v=6"></script>
@@ -16496,7 +16517,7 @@ async function handleImportSiswa(evt) {
 <script src="src/lapisan-3d.js?v=2"></script>
 <script src="src/bayar-wali.js?v=3"></script>
 <script src="src/portal-santri-admin.js?v=13"></script>
-<script src="src/monitor-online.js?v=1"></script>
+<script src="src/monitor-online.js?v=2"></script>
 <script src="src/champions-admin.js?v=8"></script>
 <script src="src/rangkuman-santri.js?v=1"></script>
 <script src="src/kantor-mewah.js?v=8"></script>
