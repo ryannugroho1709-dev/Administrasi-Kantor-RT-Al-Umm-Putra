@@ -14,7 +14,7 @@ async function _monKirim() {
     await fetch("/api/online", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ hal: _monHal(), r: STATE.ruang || "", hp: matchMedia("(max-width: 768px)").matches }) });
   } catch (e) { /* diam: tanda online tidak boleh mengganggu */ }
 }
-setTimeout(_monKirim, 8000); setInterval(_monKirim, 60000);
+setTimeout(_monKirim, 8000); setInterval(_monKirim, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) _monKirim(); });
 
 async function _monAmbil() {
@@ -59,23 +59,26 @@ async function _monKartuDasbor() {
 let _monT = 0;
 async function bukaMonitorOnline() {
   _monGaya();
-  openModal(`<h3>Monitor Online</h3><div id="mon-isi">${typeof loadingHTML === "function" ? loadingHTML() : "Memuat"}</div>`);
+  openModal(`<div class="mon-jendela"><div class="mon-kepala"><span class="mon-label"><i class="mon-denyut"></i>Pantauan Langsung</span><h3>Monitor Online</h3><small>Tutor & santri yang sedang membuka aplikasi</small><div class="mon-ringkas" id="mon-ringkas"></div></div><div id="mon-isi">${typeof loadingHTML === "function" ? loadingHTML() : "Memuat"}</div></div>`);
   await _monGambar(true);
   clearInterval(_monT);
-  _monT = setInterval(() => { if (!qs("mon-isi")) return clearInterval(_monT); if (!document.hidden) _monGambar(true); }, 20000);
+  _monT = setInterval(() => { if (!qs("mon-isi")) return clearInterval(_monT); if (!document.hidden) _monGambar(true); }, 15000);
 }
 async function _monGambar(ambil) {
   const el = qs("mon-isi"); if (!el) return;
-  try { if (ambil || !MON_ON.data) await _monAmbil(); } catch (e) { el.innerHTML = `<p style="color:var(--text-secondary)">${_monE(e.message)}</p>`; return; }
-  const d = MON_ON.data, L = (MON_ON.tab === "tutor" ? d.tutor : d.santri).filter((x) => !MON_ON.ruang || x.r === MON_ON.ruang);
+  try { if (ambil || !MON_ON.data) await _monAmbil(); } catch (e) { el.innerHTML = `<p class="mon-kosong">${_monE(e.message)}</p>`; return; }
+  const d = MON_ON.data, sn = MON_ON.tab === "santri", L = (sn ? d.santri : d.tutor).filter((x) => !MON_ON.ruang || x.r === MON_ON.ruang);
   const aktif = L.filter((x) => x.aktif), tadi = L.filter((x) => !x.aktif);
-  const baris = (x) => `<div class="mon-baris ${x.aktif ? "on" : ""}"><span class="mon-titik"></span><div style="flex:1;min-width:0"><b>${_monE(x.n || "Tanpa Nama")}</b>
-    <small>${[MON_ON.tab === "santri" ? x.k : "", _monRuang[x.r] || "", x.hal ? (MON_ON.tab === "santri" ? "Menu " : "") + _monE(x.hal) : "", MON_ON.tab === "tutor" ? (x.hp ? "HP" : "Laptop") : ""].filter(Boolean).join(" · ")}</small></div><small class="mon-waktu">${x.aktif ? "Online" : _monLalu(x.t, d.kini)}</small></div>`;
-  el.innerHTML = `<div class="mon-tab">${[["tutor", "Tutor", d.tutor], ["santri", "Santri", d.santri]].map(([k, l, a]) => `<button class="${MON_ON.tab === k ? "on" : ""}" onclick="MON_ON.tab='${k}';_monGambar()">${l} <b>${a.filter((x) => x.aktif).length}</b></button>`).join("")}</div>
-    <div class="mon-ruang">${[["", "Semua"], ["Pa", "B&C Putra"], ["Pi", "B&C Putri"], ["A", "Paket A"]].map(([k, l]) => `<button class="${MON_ON.ruang === k ? "on" : ""}" onclick="MON_ON.ruang='${k}';_monGambar()">${l}</button>`).join("")}</div>
-    <div class="mon-sub">Online Sekarang (${aktif.length})</div>${aktif.length ? aktif.map(baris).join("") : `<p class="mon-kosong">Belum ada yang online.</p>`}
-    ${tadi.length ? `<div class="mon-sub">Aktif 30 Menit Terakhir (${tadi.length})</div>${tadi.map(baris).join("")}` : ""}
-    <p class="mon-kosong" style="margin-top:10px">Diperbarui otomatis tiap 20 detik. Online = membuka aplikasi dalam 3 menit terakhir.</p>`;
+  const inisial = (n) => String(n || "?").replace(/^(ust(adz|adzah)?\.?|h\.)\s+/i, "").split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
+  const r = qs("mon-ringkas");
+  if (r) r.innerHTML = [["tutor", "Tutor", d.tutor], ["santri", "Santri", d.santri]].map(([k, l, a]) => `<button class="${MON_ON.tab === k ? "on" : ""}" onclick="MON_ON.tab='${k}';_monGambar()"><b>${a.filter((x) => x.aktif).length}</b><span>${l} Online</span></button>`).join("");
+  const baris = (x) => `<div class="mon-baris ${x.aktif ? "on" : ""}"><span class="mon-av ${sn ? "s" : "t"}">${_monE(inisial(x.n))}<i></i></span><div class="mon-nama"><b>${_monE(x.n || "Tanpa Nama")}</b>
+    <small>${[sn ? x.k : "", _monRuang[x.r] || "", sn ? "" : (x.hp ? "HP" : "Laptop")].filter(Boolean).map(_monE).join(" · ")}</small></div>
+    ${x.hal ? `<span class="mon-hal">${_monE(x.hal)}</span>` : ""}<span class="mon-waktu">${x.aktif ? "Online" : _monLalu(x.t, d.kini)}</span></div>`;
+  el.innerHTML = `<div class="mon-ruang">${[["", "Semua Jenjang"], ["Pa", "B&C Putra"], ["Pi", "B&C Putri"], ["A", "Paket A"]].map(([k, l]) => `<button class="${MON_ON.ruang === k ? "on" : ""}" onclick="MON_ON.ruang='${k}';_monGambar()">${l}</button>`).join("")}</div>
+    <div class="mon-sub">Online Sekarang<em>${aktif.length}</em></div>${aktif.length ? `<div class="mon-daftar">${aktif.map(baris).join("")}</div>` : `<div class="mon-hampa">Belum ada ${sn ? "santri" : "tutor"} yang online</div>`}
+    ${tadi.length ? `<div class="mon-sub">Aktif 30 Menit Terakhir<em>${tadi.length}</em></div><div class="mon-daftar redup">${tadi.map(baris).join("")}</div>` : ""}
+    <p class="mon-kaki">Online berarti membuka aplikasi dalam 1 menit terakhir. Diperbarui otomatis tiap 15 detik.</p>`;
 }
 function _monGaya() {
   if (document.getElementById("mon-gaya")) return;
@@ -95,12 +98,28 @@ function _monGaya() {
 .mon-panah{width:34px;height:34px;flex:0 0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);color:#f3d98b}
 .mon-tombol:hover .mon-panah{background:rgba(243,217,139,.2)}
 @media(max-width:520px){.mon-tombol{gap:12px;padding:14px 16px}.mon-angka{min-width:40px}.mon-angka b{font-size:23px}.mon-panah{display:none}}
-.mon-tab{display:flex;gap:8px;margin-bottom:10px}.mon-tab button{flex:1;border:1px solid var(--border);background:var(--card-bg,#fff);color:var(--text-primary);border-radius:14px;padding:10px;font:inherit;font-weight:700;cursor:pointer}
-.mon-tab button.on{background:#059669;color:#fff;border-color:#059669}.mon-tab b{display:inline-block;min-width:22px;padding:1px 6px;border-radius:99px;background:rgba(0,0,0,.08);margin-left:4px}.mon-tab button.on b{background:rgba(255,255,255,.25)}
-.mon-ruang{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.mon-ruang button{border:1px solid var(--border);background:transparent;color:var(--text-primary);border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;cursor:pointer}.mon-ruang button.on{background:var(--text-primary);color:var(--card-bg,#fff)}
-.mon-sub{font-size:12px;font-weight:800;letter-spacing:.4px;color:var(--text-secondary);margin:12px 0 4px;text-transform:uppercase}
-.mon-baris{display:flex;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--border)}.mon-baris b{display:block;font-size:14px}.mon-baris small{display:block;font-size:12px;color:var(--text-secondary)}
-.mon-titik{flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:#cbd5e1}.mon-baris.on .mon-titik{background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.2)}
-.mon-waktu{flex:0 0 auto;font-size:11.5px!important}.mon-baris.on .mon-waktu{color:#059669!important;font-weight:700}.mon-kosong{font-size:12.5px;color:var(--text-secondary);margin:4px 0}`;
+.mon-jendela{margin:-6px -4px 0}
+.mon-kepala{position:relative;overflow:hidden;margin:0 0 14px;padding:18px 18px 16px;border-radius:18px;color:#fff;background:linear-gradient(125deg,#0b1d4a,#13306e 60%,#1a3d82);box-shadow:inset 0 0 0 1px rgba(212,175,55,.35)}
+.mon-kepala::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 120% at 100% 0%,rgba(212,175,55,.2),transparent 60%)}
+.mon-kepala h3{margin:6px 0 2px!important;font-size:21px!important;color:#fff!important}.mon-kepala>small{font-size:12.5px;color:rgba(255,255,255,.65)}
+.mon-ringkas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;position:relative;z-index:1}
+.mon-ringkas button{display:flex;align-items:baseline;gap:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;border-radius:14px;padding:10px 14px;font:inherit;cursor:pointer;text-align:left;transition:.15s}
+.mon-ringkas button b{font-size:26px;line-height:1;font-variant-numeric:tabular-nums}.mon-ringkas button span{font-size:12px;color:rgba(255,255,255,.7)}
+.mon-ringkas button.on{background:rgba(243,217,139,.16);border-color:rgba(243,217,139,.7)}.mon-ringkas button.on b{color:#f3d98b}
+.mon-ruang{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.mon-ruang button{border:1px solid var(--border);background:transparent;color:var(--text-secondary);border-radius:99px;padding:6px 13px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.mon-ruang button.on{background:#0b1d4a;border-color:#0b1d4a;color:#fff}
+.mon-sub{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-secondary);margin:16px 2px 8px}
+.mon-sub em{font-style:normal;min-width:20px;text-align:center;padding:1px 7px;border-radius:99px;background:rgba(15,23,42,.07);color:var(--text-primary);letter-spacing:0}
+.mon-sub::after{content:"";flex:1;height:1px;background:var(--border)}
+.mon-daftar{display:flex;flex-direction:column;gap:6px}.mon-daftar.redup .mon-baris{opacity:.72}
+.mon-baris{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid var(--border);background:var(--card-bg,#fff)}
+.mon-av{position:relative;flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;color:#fff;background:linear-gradient(135deg,#3b82f6,#1d4ed8)}.mon-av.s{background:linear-gradient(135deg,#34d399,#059669)}
+.mon-av i{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#cbd5e1;box-shadow:0 0 0 2px var(--card-bg,#fff)}.mon-baris.on .mon-av i{background:#10b981}
+.mon-nama{flex:1;min-width:0}.mon-nama b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mon-nama small{display:block;font-size:12px;color:var(--text-secondary);margin-top:1px}
+.mon-hal{flex:0 1 auto;max-width:34%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:99px;background:rgba(11,29,74,.07);color:#13306e}
+.mon-waktu{flex:0 0 auto;font-size:11.5px;color:var(--text-secondary);min-width:62px;text-align:right}.mon-baris.on .mon-waktu{color:#059669;font-weight:800}
+.mon-hampa{padding:22px;text-align:center;border:1px dashed var(--border);border-radius:14px;font-size:13px;color:var(--text-secondary)}
+.mon-kaki{font-size:11.5px;color:var(--text-secondary);margin:14px 2px 0;text-align:center}
+@media(max-width:520px){.mon-hal{display:none}}`;
   document.head.appendChild(st);
 }

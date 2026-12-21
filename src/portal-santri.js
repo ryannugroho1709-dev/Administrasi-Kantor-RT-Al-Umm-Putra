@@ -426,7 +426,7 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
   else mulaiPortal();
 })();
 
-// ── tanda online untuk Monitor Online admin (tiap 1 menit selama portal terbuka; akun uji coba tidak dikirim) ──
+// ── tanda online untuk Monitor Online admin (tiap 30 detik selama portal terbuka; akun uji coba tidak dikirim) ──
 function _psOnline() { if (document.hidden || !P.data || P.data.uji || !P.akun) return; kirim("online", { hal: ({ beranda: "Beranda", tahfizh: "Tahfizh", akademik: "Akademik", layanan: "Layanan" })[P.tab] || P.tab || "" }).catch(() => {}); }
-setInterval(_psOnline, 60000); setTimeout(_psOnline, 6000);
+setInterval(_psOnline, 30000); setTimeout(_psOnline, 6000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) _psOnline(); });

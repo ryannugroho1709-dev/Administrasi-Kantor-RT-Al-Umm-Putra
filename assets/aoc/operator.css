@@ -161,4 +161,4 @@
 .aoc-op .op-next[disabled]{filter:grayscale(1);opacity:.4;pointer-events:none}
 .aoc-op .op-keys{margin-top:12px;font-size:11.5px;color:var(--muted);line-height:2}
 .aoc-op .ptab tr[data-pcid]{cursor:pointer}
-.aoc-op .ptab tr[data-pcid]:hover td{background:rgba(46,230,214,.06)}
+.aoc-op .ptab tr[data-pcid]:hover td{background:rgba(46,230,214,.06)}.aoc-op .op-btn-kecil{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:inherit;border-radius:8px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;margin-right:10px}.aoc-op .op-btn-kecil:hover{background:rgba(46,230,214,.15);border-color:rgba(46,230,214,.5)}

@@ -348,7 +348,7 @@ canvas.m-fx{position:absolute;inset:0;z-index:60;pointer-events:none}
 .el-chip.out{animation:crack 1s var(--ease) both}
 .el-chip.out::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'><path d='M0 30 L40 26 L60 34 L84 18 L102 40 L130 22 L150 36 L174 28 L200 32 M84 18 L90 0 M102 40 L96 60 M150 36 L160 60' stroke='%23ff5a72' stroke-width='2' fill='none'/></svg>") center/100% 100% no-repeat;opacity:.9}
 @keyframes crack{0%{transform:none;filter:none}15%{transform:translateX(-6px) rotate(-2deg);background:rgba(200,16,46,.5)}30%{transform:translateX(6px) rotate(2deg)}50%{transform:none}100%{opacity:.22;filter:grayscale(1) blur(1px);transform:scale(.94) rotate(-1deg);background:rgba(200,16,46,.15)}}
-.el-chip.in{animation:glowIn .7s var(--ease-back) both;border-color:var(--tosca2);background:linear-gradient(90deg,rgba(46,230,214,.35),rgba(20,184,176,.12));box-shadow:0 0 26px -4px var(--tosca2)}
+.el-chip.in{position:relative;inset:auto;flex-direction:row;justify-content:flex-start;animation:glowIn .7s var(--ease-back) both;border-color:var(--tosca2);background:linear-gradient(90deg,rgba(46,230,214,.35),rgba(20,184,176,.12));box-shadow:0 0 26px -4px var(--tosca2)}
 @keyframes glowIn{0%{transform:scale(1);filter:brightness(1)}40%{transform:scale(1.08);filter:brightness(2)}100%{transform:scale(1);filter:brightness(1)}}
 
 /* Champion */

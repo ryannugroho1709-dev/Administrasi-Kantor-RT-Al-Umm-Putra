@@ -97,9 +97,9 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opac
 .wadah{position:relative;z-index:1}
 /* lambang */
 .logo{gap:12px;margin-bottom:18px}
-.emblem{position:relative;width:52px;height:52px;flex:0 0 52px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(150deg,#fde68a,#f59e0b 55%,#92400e);box-shadow:0 0 0 2px rgba(255,255,255,.35) inset,0 8px 22px -6px rgba(245,158,11,.8);overflow:hidden}
-.emblem img{width:38px!important;height:38px!important;border-radius:11px!important;padding:2px!important;background:#fff}
-.emblem i{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%);animation:kilau 3.2s ease-in-out infinite}
+.logo .emblem{position:relative;width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center}
+.logo .emblem img{width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+
 @keyframes kilau{0%,60%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
 .logo small{display:block;font-size:10.5px!important;letter-spacing:.22em!important;color:#fcd34d!important}
 .logo b{font-size:20px!important;font-weight:800;letter-spacing:.04em;background:linear-gradient(180deg,#fff,#fde68a 55%,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -135,7 +135,7 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opac
 .hitung{font-size:120px;background:linear-gradient(180deg,#fff,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 #78350f)}
 .peringkat{border:1px solid rgba(255,255,255,.08)}.peringkat:nth-of-type(1) b,.peringkat:first-of-type b{color:#fbbf24}
 /* layar proyektor */
-body.layar .emblem{width:4.6vw;height:4.6vw;min-width:52px;min-height:52px;flex-basis:auto}body.layar .emblem img{width:3.4vw!important;height:3.4vw!important;min-width:38px;min-height:38px}
+body.layar .logo .emblem{width:4.6vw;height:4.6vw;min-width:54px;min-height:54px;flex-basis:auto}body.layar .logo .emblem img{width:4.6vw;height:4.6vw;min-width:54px;min-height:54px}
 body.layar .logo b{font-size:clamp(20px,2vw,40px)!important}
 .ly-atas{padding:.8vw 1.4vw;border-radius:1.4vw;background:linear-gradient(90deg,rgba(15,23,42,.75),rgba(30,58,138,.55));border:1px solid rgba(251,191,36,.3);box-shadow:0 1vw 2.4vw -1vw rgba(0,0,0,.8)}
 .ly-pil{background:linear-gradient(180deg,#fde68a,#f59e0b);color:#1c1917}
@@ -168,7 +168,7 @@ body.layar .suara-btn{font-size:clamp(12px,1vw,20px);opacity:.55}body.layar .sua
 body.tema-tosca{background:#141618}
 body.tema-tosca::before{background:radial-gradient(60% 45% at 50% -8%,rgba(46,230,214,.22),transparent 70%),radial-gradient(50% 40% at 100% 110%,rgba(200,16,46,.16),transparent 70%),repeating-linear-gradient(115deg,transparent 0 26px,rgba(255,255,255,.018) 26px 27px),linear-gradient(180deg,#1b1f22,#141618 60%,#101214);animation:none}
 body.tema-tosca::after{opacity:.25}
-body.tema-tosca .emblem{background:linear-gradient(150deg,#9ff8ef,#2ee6d6 55%,#0a6b66);box-shadow:0 0 0 2px rgba(255,255,255,.3) inset,0 8px 22px -6px rgba(46,230,214,.7)}
+
 body.tema-tosca .logo small{color:#f5b41a!important}
 body.tema-tosca .logo b,body.tema-tosca .kartu h2,body.tema-tosca .ly-judul{background:linear-gradient(180deg,#fff,#9ff8ef 50%,#2ee6d6);-webkit-background-clip:text;background-clip:text;color:transparent}
 body.tema-tosca .ly-judul{filter:drop-shadow(0 0 1.2vw rgba(46,230,214,.35))}
@@ -203,6 +203,8 @@ body.tema-tosca .mode.ganda{background:linear-gradient(90deg,#f5b41a,#c8102e)}
 .kr-akhir{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vh;opacity:0;transition:opacity 2.5s;pointer-events:none}
 .kredit.selesai .kr-akhir{opacity:1}
 .kredit.mengecil .kr-akhir{transform:scale(.25);opacity:0;transition:transform 7s cubic-bezier(.5,0,.75,0),opacity 7s ease-in}
+.kr-pulang{position:absolute;left:50%;bottom:12vh;z-index:3;transform:translate(-50%,20px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:10px;border:1px solid rgba(245,197,66,.55);background:rgba(245,197,66,.12);color:#f5c542;border-radius:99px;padding:14px 28px;font:700 clamp(14px,1.2vw,22px) 'Plus Jakarta Sans',sans-serif;letter-spacing:.06em;cursor:pointer;transition:opacity 1s .8s,transform 1s .8s,background .2s}
+.kredit.tutup .kr-pulang{opacity:1;transform:translate(-50%,0);pointer-events:auto}.kr-pulang:hover{background:rgba(245,197,66,.25)}
 .kredit.tutup{background:#000;transition:background 1.5s}.kredit.tutup::after{content:"";position:absolute;inset:0;background:#000;animation:krTutup 1.5s both}
 @keyframes krTutup{from{opacity:0}to{opacity:1}}
 .aoc-gerbang{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(5,7,8,.85);backdrop-filter:blur(6px);cursor:pointer;text-align:center;color:#fff}
@@ -246,7 +248,7 @@ const Q = new URLSearchParams(location.search), LID = (Q.get("l") || "").replace
 const $ = (id) => document.getElementById(id), akar = $("akar");
 const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const AR = (s) => { s = String(s || ""); const ar = (s.match(/[\u0621-\u064A]/g) || []).length, la = (s.match(/[A-Za-z]/g) || []).length; return ar > 0 && ar >= la; }; // utamanya huruf Arab (teks campuran tetap kiri-ke-kanan)
-const LOGO = `<div class="logo"><div class="emblem"><img src="icons/favicon-64.png" alt=""><i></i></div><div><small>AL-UMM OF CHAMPIONS</small><b>AOC<span>PKBM Al Umm Barabai</span></b></div></div>`;
+const LOGO = `<div class="logo"><div class="emblem"><img src="assets/aoc/logo-rt.png" alt="Rumah Tahfizh Al Umm"></div><div><small>AL-UMM OF CHAMPIONS</small><b>AOC<span>PKBM Al Umm Barabai</span></b></div></div>`;
 // mode babak: Poin Ganda (nilai benar ×2) atau Bertahan 3 Nyawa (pengganti babak taruhan)
 const MODE = { ganda: ["⚡ Poin Ganda ×2", "Setiap jawaban benar bernilai dua kali lipat."], nyawa: ["❤️ Bertahan 3 Nyawa", "Setiap peserta punya 3 nyawa. Salah atau tidak menjawab mengurangi satu nyawa. Nyawa habis = berhenti menjawab di babak ini."] };
 const modeL = (m) => (MODE[m] ? `<span class="mode ${m}">${MODE[m][0]}</span>` : "");
@@ -309,7 +311,7 @@ function suaraFase(l, v, f) {
     else if (aktif) { const sdh = S.jawab[v.b + "-" + v.k], dapat = (v.akhir || {})[pid]; if (v.mode === "nyawa" && (v.nyawa || {})[pid] === 0 && sdh == null) return; /* nyawa sudah habis sebelumnya: diam */ hasilHP(dapat > 0 ? "ok" : sdh == null ? "none" : "bad", dapat); if (dapat > 0) { nada("benar"); suaraMC("benar"); } else { nada("salah"); suaraMC(sdh == null ? "tidak-menjawab" : v.mode === "nyawa" && (v.nyawa || {})[pid] === 0 ? "nyawa-habis" : "salah"); } }
   }
   else if (f === "klasemen") { nada("klasemen"); if (LAYAR) suaraMC("klasemen"); }
-  else if (f === "gugur") { nada("klasemen"); if (LAYAR) suaraMC("pengumuman-lolos"); else if (aktif) suaraMC("lolos"); else if ((v.gugurBabak || []).includes(pid)) suaraMC("belum-lolos"); }
+  else if (f === "gugur") { nada("klasemen"); if (LAYAR) suaraMC("pengumuman-lolos", "sisa-lolos-" + (v.aktif || []).length); else if (aktif) suaraMC("lolos"); else if ((v.gugurBabak || []).includes(pid)) suaraMC("belum-lolos"); }
   else if (f === "kredit") { if (LAYAR) { suaraMC("penutup#2"); kreditMusik(true); } }
   else if (f === "juara") { nada("juara"); if (LAYAR) suaraMC("juara"); else if ((v.podium || []).includes(pid)) suaraMC("juara-saya"); else if (pid) suaraMC("penutup#1"); }
 }
@@ -327,7 +329,7 @@ function kreditHTML(l, v) {
     ${semua.length ? blok("Para Peserta", `<div class="kr-kol">${semua.map((x) => org(x[1], x[0])).join("")}</div>`) : ""}
     ${blok("Terima Kasih Istimewa", `<p>Kepada <b>Ustadz Ryan Nugroho, S.H., M.A.</b><br>atas terbentuknya Al-Umm Of Champions</p>`)}
     <section><h4>Terima Kasih Banyak</h4><div class="kr-ar">جَزَاكُمُ اللّٰهُ خَيْرًا</div><p><i>Jazakumullahu khairan</i></p></section>
-  </div><div class="kr-akhir"><div class="kr-logo"><img src="assets/aoc/logo-pkbm.png" alt=""><img src="assets/aoc/logo-rt.png" alt=""></div><b>PKBM Al-Umm Barabai</b><small>Rumah Tahfizh Al Umm Barabai</small><div class="kr-ar" style="font-size:clamp(22px,3vw,48px)">جَزَاكُمُ اللّٰهُ خَيْرًا</div></div></div>`;
+  </div><div class="kr-akhir"><div class="kr-logo"><img src="assets/aoc/logo-pkbm.png" alt=""><img src="assets/aoc/logo-rt.png" alt=""></div><b>PKBM Al-Umm Barabai</b><small>Rumah Tahfizh Al Umm Barabai</small><div class="kr-ar" style="font-size:clamp(22px,3vw,48px)">جَزَاكُمُ اللّٰهُ خَيْرًا</div></div><button class="kr-pulang" onclick="kreditPulang()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Kembali ke Layar Utama</button></div>`;
 }
 const KR = { a: null };
 function kreditAkhir(el) {
@@ -335,6 +337,7 @@ function kreditAkhir(el) {
   setTimeout(() => { el.classList.add("mengecil"); kreditMusik(false, 7000); }, 9000); // perlahan mengecil, nasyid memudar
   setTimeout(() => el.classList.add("tutup"), 16500); // layar tertutup
 }
+function kreditPulang() { kreditMusik(false, 600); location.href = /\/portal/.test(document.referrer) ? "/portal" : "/champions"; }
 function kreditMusik(nyala, lama) {
   if (!nyala) { if (KR.a) { const a = KR.a, langkah = 0.75 / ((lama || 2000) / 120); KR.a = null; const t = setInterval(() => { a.volume = Math.max(0, a.volume - langkah); if (a.volume <= 0) { clearInterval(t); a.pause(); } }, 120); } return; }
   if (KR.a || !SU.nyala) return;
@@ -393,7 +396,7 @@ async function masukKode() {
   T = d.tiket; ls.set("champ:t:" + LID, T); mulaiPeserta();
 }
 async function mulaiPeserta() {
-  if (!T && /^\d{6}$/.test(Q.get("kode") || "")) { const d = await api("POST", { aksi: "masukKode", l: LID, kode: Q.get("kode") }); if (d.ok) { T = d.tiket; ls.set("champ:t:" + LID, T); history.replaceState(null, "", location.pathname + "?l=" + LID); } }
+  if (/^\d{6}$/.test(Q.get("kode") || "")) { // kode di alamat selalu dipakai (mis. admin membuka tampilan peserta), menggantikan tiket lama di perangkat ini const d = await api("POST", { aksi: "masukKode", l: LID, kode: Q.get("kode") }); if (d.ok) { T = d.tiket; ls.set("champ:t:" + LID, T); history.replaceState(null, "", location.pathname + "?l=" + LID); } }
   if (!T) return formKode();
   const h = await api("POST", { aksi: "hadir", tiket: T });
   if (!h.ok) { if (h.keluar) { T = null; ls.set("champ:t:" + LID, ""); } return formKode(h.galat); }
@@ -495,7 +498,7 @@ function gambarLayar(l, v, f, bab) {
 
 if (LAYAR && LID) {
   document.body.classList.add("layar"); S.saya = { pid: "" };
-  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "assets/aoc/monitor.css?v=1"; document.head.appendChild(css);
+  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "assets/aoc/monitor.css?v=2"; document.head.appendChild(css);
   const g = document.createElement("div"); g.className = "aoc-gerbang"; g.innerHTML = "<div><b>▶ MULAI SIARAN</b><span>Klik untuk mengaktifkan suara & layar penuh</span></div>";
   g.onclick = () => { suaraBuka(); g.remove(); try { document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} }; document.body.appendChild(g);
   const sb = document.createElement("div"); sb.className = "aoc-suara-layar"; sb.innerHTML = tombolSuara(); document.body.appendChild(sb);

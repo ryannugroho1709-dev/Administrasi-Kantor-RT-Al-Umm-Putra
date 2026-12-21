@@ -150,7 +150,7 @@ function chDetail() {
   qs("ch-isi").innerHTML = `<div class="card ch-info"><button class="btn btn-outline btn-sm" onclick="chDaftar()">‹ Semua Lomba</button>
       <div class="ch-info-j"><span class="ch-st" style="background:${st[1]}">${st[0]}</span><h3>${chE(chJudul(l))}</h3>${l.uji ? `<p style="color:#d97706;font-weight:800">🧪 UJI COBA dengan 8 peserta bot (menjawab acak saat MC menekan Tampilkan Jawaban). Tidak tampil di Portal Santri dan hasilnya tidak disimpan. Panitia boleh ikut masuk dari HP dengan menambah peserta manual.</p>` : ""}<p>${l.kat === "arab" ? "Bahasa Arab" : `Tahfizh Al-Qur'an Juz ${chTeksJuz(chJuzList(l))}`} · ${(l.sasaran || []).map((s) => CH_SASARAN[s]).join(", ")}${l.luar ? " · terbuka untuk sekolah lain" : ""}</p>
       <p>${l.gelombang ? `Gelombang ${l.gelombang} · ` : ""}Pendaftaran ${l.regMulai && l.regSelesai ? chTgl(l.regMulai) + " sampai " + chTgl(l.regSelesai) : l.regSelesai ? "sampai " + chTgl(l.regSelesai) : "sampai lomba dimulai"} · Lomba ${chTgl(l.mulai)}${l.tempat ? " · " + chE(l.tempat) : ""}</p></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">${l.uji ? `<button class="btn btn-accent btn-sm" onclick="chIkutUji()">📱 Ikut Menjawab dari HP Saya</button><button class="btn btn-outline btn-sm" style="color:#f87171" onclick="chHapusLomba('${CH.lid}')">Hapus Uji Coba</button>` : `<button class="btn btn-outline btn-sm" onclick="chUjiCoba()">🧪 Uji Coba</button>`}<button class="btn btn-outline btn-sm" onclick="chForm('${CH.lid}')">✏️ Ubah</button></div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${l.uji ? `<button class="btn btn-accent btn-sm" onclick="chIkutUji()">📱 Ikut Menjawab dari HP Saya</button><button class="btn btn-outline btn-sm" onclick="chLihatPeserta()">👁 Lihat Tampilan Peserta</button><button class="btn btn-outline btn-sm" style="color:#f87171" onclick="chHapusLomba('${CH.lid}')">Hapus Uji Coba</button>` : `<button class="btn btn-outline btn-sm" onclick="chUjiCoba()">🧪 Uji Coba</button>`}<button class="btn btn-outline btn-sm" onclick="chForm('${CH.lid}')">✏️ Ubah</button></div></div>
     <div class="ch-tab">${[["peserta", `👥 Peserta (${n})`], ["soal", "📝 Soal"], ["panggung", "🎤 Panggung MC"], ["hasil", "🏆 Hasil & Piagam"], ["bagikan", "🔗 Bagikan"]].map(([k, t]) => `<button class="${CH.tab === k ? "on" : ""}" onclick="document.body.style.overflow='';CH.tab='${k}';chDetail()">${t}</button>`).join("")}</div>
     <div id="ch-tab-isi"></div>`;
   clearInterval(CH.timer);
@@ -316,11 +316,24 @@ async function chSiapkanBabak(bi) { const l = CH.lomba[CH.lid]; const isi = awai
 async function chGantiSoal(bi, k) { const l = CH.lomba[CH.lid]; const isi = await chSusun(l, [[bi, k]], {}); await chSimpanSoal(isi, "Soal diganti"); }
 
 // ── panggung MC ──
+// semua peserta yang masih boleh menjawab sudah menjawab → kunci jawaban langsung dibuka (hemat waktu)
+function chSemuaJawab(v) {
+  if (!v || v.fase !== "soal" || v.jeda != null || Date.now() + (CH.selisihSrv || 0) < v.t0 + 1500) return false;
+  const boleh = (v.aktif || []).filter((p) => !(v.mode === "nyawa" && v.nyawa && v.nyawa[p] === 0)), sdh = new Set(v.sdh || []);
+  return boleh.length > 0 && boleh.every((p) => sdh.has(p));
+}
+async function chRevealOtomatis() {
+  const v = CH.live || {}, kunci = v.b + "-" + v.k;
+  if (!chSemuaJawab(v) || CH.revealOto === kunci || CH.auto) return;
+  CH.revealOto = kunci; await new Promise((ok) => setTimeout(ok, 1200));
+  if (!CH.live || CH.live.fase !== "soal" || CH.live.b + "-" + CH.live.k !== kunci) return;
+  try { CH.tulisT = Date.now(); const d = await chApi("POST", { aksi: "panggung", l: CH.lid, langkah: "nilai" }); CH.tulisT = Date.now(); CH.live = d.live; CH.now = Date.now(); chPanggungGambar(); toast("Semua peserta sudah menjawab, kunci jawaban dibuka", "success"); } catch (e) {}
+}
 function chPanggung() {
   chPanggungGambar();
   CH.timer = setInterval(async () => {
     if (CH.tab !== "panggung" || !qs("ch-mc")) return clearInterval(CH.timer);
-    try { const mulai = Date.now(), r = await fetch(`/api/champions?b=live&l=${CH.lid}&_=${Date.now()}`); const d = await r.json(); if (d.ok && mulai > (CH.tulisT || 0)) { CH.live = d.live; CH.now = d.now; chPanggungGambar(true); } } catch (e) {}
+    try { const mulai = Date.now(), r = await fetch(`/api/champions?b=live&l=${CH.lid}&_=${Date.now()}`); const d = await r.json(); if (d.ok && mulai > (CH.tulisT || 0)) { CH.live = d.live; CH.now = d.now; CH.selisihSrv = d.now - Date.now(); chPanggungGambar(true); chRevealOtomatis(); } } catch (e) {}
   }, 1500);
 }
 function chUrut(live) { const h = (p) => (live.mode === "nyawa" && live.nyawa && live.nyawa[p] === 0 ? 0 : 1); return (live.aktif || []).slice().sort((a, b) => h(b) - h(a) || ((live.skor || {})[b] || 0) - ((live.skor || {})[a] || 0) || ((live.wkt || {})[a] || 0) - ((live.wkt || {})[b] || 0)); }
@@ -356,7 +369,7 @@ function chPanggungGambar(halus) {
     <span class="op-phase ${fKls}">${fTeks}</span>
     <span class="op-info">BABAK <b>${v.b + 1}/${bab.length}</b> · ${chE(b.nama)}${nyw ? " · <b style='color:#ff6b80'>3 NYAWA</b>" : v.mode === "ganda" ? " · <b style='color:var(--amber)'>POIN ×2</b>" : ""} · SOAL <b>${Math.max(0, v.k + 1)}/${b.n}</b> · AKTIF <b>${(v.aktif || []).length}</b>${f === "lobi" ? ` · HP MASUK <b>${v.nHadir || 0}</b>` : ""}</span>
     ${sisa != null ? `<span class="op-timer ${sisa <= 5 ? "warn" : ""}">${sisa}s</span>` : ""}<span class="grow"></span>
-    ${l.uji ? `<label class="switch"><input type="checkbox" ${CH.auto ? "checked" : ""} onchange="chAutopilot(this.checked)"><i></i>Autopilot</label>` : ""}
+    ${l.uji ? `<button class="op-btn-kecil" onclick="chLihatPeserta()" title="Membuka layar HP peserta sebagai salah satu bot">👁 Tampilan Peserta</button>` : ""}${l.uji ? `<label class="switch"><input type="checkbox" ${CH.auto ? "checked" : ""} onchange="chAutopilot(this.checked)"><i></i>Autopilot</label>` : ""}
     <a class="btn sm" href="/champions?l=${CH.lid}&layar=1" target="_blank" rel="noopener">📺 Monitor ↗</a>
     <a class="btn sm" href="/champions?l=${CH.lid}" target="_blank" rel="noopener">📱 Tab Peserta ↗</a>
     <button class="btn sm" onclick="chOperatorTutup()">← Kembali</button>`;
@@ -409,7 +422,7 @@ function chPanggungGambar(halus) {
   // ── pasang kerangka sekali, lalu perbarui bagian yang berubah saja (kolom cari tidak kehilangan fokus)
   let el = qs("ch-mc");
   if (!el) {
-    if (!document.getElementById("ch-op-css")) { const c = document.createElement("link"); c.id = "ch-op-css"; c.rel = "stylesheet"; c.href = "assets/aoc/operator.css?v=1"; document.head.appendChild(c); }
+    if (!document.getElementById("ch-op-css")) { const c = document.createElement("link"); c.id = "ch-op-css"; c.rel = "stylesheet"; c.href = "assets/aoc/operator.css?v=2"; document.head.appendChild(c); }
     const wadah = qs("ch-tab-isi"); if (!wadah) return;
     wadah.innerHTML = `<div class="aoc-op op" id="ch-mc"><div class="op-top" id="op-atas"></div><div class="op-body"><div class="op-left" id="op-kiri"></div><div class="op-mid" id="op-tengah"></div><div class="op-right"><div class="card"><h3>Peserta Live</h3><div class="row" style="margin-bottom:10px"><input class="inp" placeholder="Cari nama" value="${chE(CH.opCari || "")}" oninput="CH.opCari=this.value;chPanggungGambar()"><select class="inp" style="max-width:130px" onchange="CH.opSaring=this.value;chPanggungGambar()">${[["semua", "Semua"], ["sudah", "Sudah"], ["belum", "Belum"], ["gugur", "Gugur"]].map(([k, t]) => `<option value="${k}" ${saring === k ? "selected" : ""}>${t}</option>`).join("")}</select></div><div class="op-ptwrap" id="op-kanan"></div></div></div></div></div>`;
     el = qs("ch-mc"); document.body.style.overflow = "hidden";
@@ -457,7 +470,7 @@ async function chAutoLangkah() {
   try { const d = await (await fetch(`/api/champions?b=live&l=${CH.lid}&_=${Date.now()}`)).json(); if (d.ok) { CH.live = d.live; CH.selisihSrv = d.now - Date.now(); } } catch (e) {} // selalu baca status terbaru
   if (!CH.auto) return;
   const l = CH.lomba[CH.lid], v = CH.live || {}, bab = l.babak, f = v.fase || "";
-  if (f === "soal") { const sisa = v.jeda != null ? 3000 : v.t0 + v.dur * 1000 - (Date.now() + (CH.selisihSrv || 0)); if (sisa > -800) { CH.autoT = setTimeout(chAutoLangkah, Math.min(Math.max(sisa + 900, 300), 3000)); return; } }
+  if (f === "soal") { const sisa = v.jeda != null ? 3000 : v.t0 + v.dur * 1000 - (Date.now() + (CH.selisihSrv || 0)); if (sisa > -800 && !chSemuaJawab(v)) { CH.autoT = setTimeout(chAutoLangkah, Math.min(Math.max(sisa + 900, 300), 3000)); return; } }
   let lj = CH.autoMulai ? ["lobi", {}, "Buka Lobi"] : chLanjut(l, v); CH.autoMulai = false;
   if (!lj) { CH.auto = false; chPanggungGambar(); return; }
   const [langkah, tambah, ket] = lj, akhir = (tambah.b != null ? tambah.b : v.b) === bab.length - 1;
@@ -466,7 +479,7 @@ async function chAutoLangkah() {
   const jeda = { lobi: Math.max(9000, chDurSuara("pembukaan") + 2500),
     babak: Math.max(9000, chDurSuara(akhir ? "babak-final" : tambah.b === 0 ? "babak-pertama" : "babak-berikutnya", "aturan-" + m, "babak-siap") + 1500),
     soal: 0, nilai: Math.max(10000, chDurSuara("jawaban-dibuka", "jawaban-banyak-benar") + 5000), klasemen: Math.max(15000, chDurSuara("klasemen") + 9000),
-    gugur: Math.max(12000, chDurSuara("pengumuman-lolos") + 9000), juara: Math.max(14000, chDurSuara("juara") + 8000), kredit: 0 }[langkah];
+    gugur: Math.max(12000, chDurSuara("pengumuman-lolos", "sisa-lolos-" + (v.aktif || []).length) + 9000), juara: Math.max(14000, chDurSuara("juara") + 8000), kredit: 0 }[langkah];
   CH.autoKet = ket; chPanggungGambar();
   try { CH.tulisT = Date.now(); const d = await chApi("POST", { aksi: "panggung", l: CH.lid, langkah, ...tambah }); CH.tulisT = Date.now(); CH.live = d.live; CH.now = Date.now(); }
   catch (e) { CH.auto = false; toast("Autopilot berhenti: " + e.message, "error"); chPanggungGambar(); return; }
@@ -574,6 +587,14 @@ async function chUjiCepat() {
     toast("Uji coba siap. Tekan Buka Lobi lalu mulai.", "success");
     const ad = await chApi("GET", "b=admin"); CH.lomba = ad.lomba; CH.tab = "panggung"; await chBukaLomba(d.lid);
   } catch (e) { toast("Gagal membuat uji coba: " + e.message, "error"); if (draf) chApi("POST", { aksi: "hapusLomba", l: draf }).catch(() => {}); }
+}
+// admin melihat layar HP peserta di lomba uji coba (masuk sebagai bot yang masih bertahan; boleh ikut menjawab atas nama bot itu)
+function chLihatPeserta() {
+  const p = CH.d.peserta || {}, v = CH.live || {}, aktif = new Set(v.aktif || []);
+  const bot = Object.keys(p).filter((k) => p[k] && p[k].bot && p[k].kode).sort((a, b) => (aktif.has(b) ? 1 : 0) - (aktif.has(a) ? 1 : 0) || a.localeCompare(b))[0];
+  if (!bot) return toast("Belum ada peserta bot di lomba ini", "error");
+  window.open(`/champions?l=${CH.lid}&kode=${p[bot].kode}`, "_blank");
+  toast("Tampilan peserta dibuka sebagai " + p[bot].nama);
 }
 // panitia ikut menjawab dari HP sendiri di lomba uji coba
 async function chIkutUji() {
