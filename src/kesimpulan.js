@@ -193,7 +193,50 @@ function _kbCetak() {
 //  tambahan disimpan per bulan di kuliah_pengaturan (kunci "insentif:tambahan:YYYY-MM") lalu
 //  dijumlahkan ke Total Gabungan Laporan Kinerja, Slip Gaji, dan nomor slip.
 // ============================================================
+// tambahan = baris tersimpan + baris OTOMATIS (Insentif Wali Kelas di bulan bagi rapor, dibaca dari Kalender Akademik)
 async function _ambilInsentifTambahan(bulanYM) {
+  const [simpan, otomatis] = await Promise.all([_ambilTambahanTersimpan(bulanYM), _insentifWaliRapor(bulanYM).catch((e) => { console.warn("Insentif wali rapor:", e); return []; })]);
+  return simpan.concat(otomatis);
+}
+// ── Insentif Wali Kelas Bagi Rapor ──
+// Pengaturan kv "insentif:wali-rapor" = { aktif, jumlah }. Bulan dianggap bulan bagi rapor bila ada kegiatan
+// Kalender Akademik berjudul rapor/raport/rapot (Pembagian Rapor, Penerimaan Rapor, dst.) di bulan itu.
+// Penerima = guru yang tercatat Wali Kelas (Data Guru > Wali Kelas dari). Tidak disimpan sebagai baris:
+// dihitung ulang tiap dibuka, jadi ganti wali kelas / geser tanggal rapor langsung ikut benar.
+const _WALI_RAPOR_BAWAAN = { aktif: true, jumlah: 200000 };
+async function _aturWaliRapor() {
+  try { const r = await supa.from("kuliah_pengaturan").select("nilai").eq("kunci", "insentif:wali-rapor").maybeSingle(); return { ..._WALI_RAPOR_BAWAAN, ...((r.data && r.data.nilai) || {}) }; }
+  catch (e) { return { ..._WALI_RAPOR_BAWAAN }; }
+}
+async function _kegiatanRaporBulan(bulanYM) {
+  const { dari, sampai } = rentangBulan(bulanYM);
+  return ((await apiGetKaldikSemua()) || []).filter((k) => /rapor|raport|rapot/i.test(k.judul || "") && k.tanggal_mulai <= sampai && (k.tanggal_selesai || k.tanggal_mulai) >= dari);
+}
+async function _insentifWaliRapor(bulanYM) {
+  const atur = await _aturWaliRapor();
+  if (!atur.aktif || !(+atur.jumlah > 0)) return [];
+  const keg = await _kegiatanRaporBulan(bulanYM);
+  if (!keg.length) return [];
+  const k = keg[0], tgl = new Date(k.tanggal_mulai + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  const [th, bl] = bulanYM.split("-").map(Number);
+  // guru yang sudah dapat "Tunjangan Wali Kelas" lama (Ubah Tarif) bulan ini tidak dihitung dua kali
+  const sudah = new Set(((await apiGetSlipGajiBulan(bl, th).catch(() => [])) || []).filter((r) => Number(r.tunjangan_wali_kelas) > 0).map((r) => r.guru_id));
+  return (LOOKUP.guruAll || []).filter((g) => g.wali_kelas_id && g.status_aktif !== false && !sudah.has(g.id)).map((g) => {
+    const kelas = ((LOOKUP.kelas || []).find((x) => x.id === g.wali_kelas_id)?.nama_kelas || "").replace(/^kelas\s+/i, "");
+    return { id: "otomatis-wali-" + g.id, guru_id: g.id, otomatis: true, jabatan: "Wali Kelas " + kelas,
+      ket: `Insentif Wali Kelas ${kelas} · ${k.judul} (${tgl})`, qty: 1, tarif: +atur.jumlah, jumlah: +atur.jumlah };
+  });
+}
+async function _simpanAturWaliRapor() {
+  if (!isAdmin()) { toast("Hanya admin utama", "err"); return; }
+  const nilai = { aktif: qs("iwr-aktif").checked, jumlah: angkaRibuan(qs("iwr-jumlah").value) };
+  const { error } = await supa.from("kuliah_pengaturan").upsert({ kunci: "insentif:wali-rapor", nilai });
+  if (error) { toast("Gagal menyimpan: " + error.message, "err"); return; }
+  toast("Pengaturan Insentif Wali Kelas disimpan ✓", "ok");
+  await bukaInsentifTambahan();
+  if (typeof renderLaporanKinerja === "function") renderLaporanKinerja();
+}
+async function _ambilTambahanTersimpan(bulanYM) {
   try {
     const r = await supa.from("kuliah_pengaturan").select("nilai").eq("kunci", "insentif:tambahan:" + bulanYM).maybeSingle();
     return Array.isArray(r.data && r.data.nilai) ? r.data.nilai : [];
@@ -206,7 +249,8 @@ async function _simpanInsentifTambahan(bulanYM, daftar) {
 async function bukaInsentifTambahan() {
   if (!isAdmin()) { toast(t("hanyaAdminHapus"), "err"); return; }
   const bulanYM = qs("lk-bulan")?.value || bulanIniISO();
-  const daftar = await _ambilInsentifTambahan(bulanYM);
+  const [daftar0, otomatis, aturWR, kegRapor] = await Promise.all([_ambilTambahanTersimpan(bulanYM), _insentifWaliRapor(bulanYM).catch(() => []), _aturWaliRapor(), _kegiatanRaporBulan(bulanYM).catch(() => [])]);
+  const daftar = daftar0.concat(otomatis);
   const guru = (LOOKUP.guruAll || []).filter((g) => g.status_aktif !== false).sort((a, b) => a.nama.localeCompare(b.nama));
   const nama = (id) => (LOOKUP.guruAll || []).find((g) => g.id === id)?.nama || "-";
   const total = daftar.reduce((a, x) => a + Number(x.jumlah || 0), 0);
@@ -214,10 +258,17 @@ async function bukaInsentifTambahan() {
     <div style="font-size:11.5px;color:var(--text-secondary);margin:-8px 0 10px;line-height:1.45;">Untuk honor di luar jam mengajar & musyrif (tahsin musyrif, ekskul, panitia, dll.). Otomatis masuk <b>Total Gabungan</b> dan tercetak di <b>Slip Gaji</b> bulan ini.</div>
     <div style="max-height:34vh;overflow-y:auto;border:1px solid var(--border-soft);border-radius:12px;padding:0 10px;margin-bottom:12px;">
       ${daftar.length ? daftar.map((x) => `<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--border-soft);font-size:12px;">
-        <div style="flex:1;min-width:0;"><b>${escapeHtml(nama(x.guru_id))}</b><br/><span style="color:var(--text-secondary);">${escapeHtml(x.ket)}</span></div>
+        <div style="flex:1;min-width:0;"><b>${escapeHtml(nama(x.guru_id))}</b>${x.jabatan ? ` <span style="font-size:10.5px;font-weight:700;color:#1d4ed8;background:#dbeafe;border-radius:99px;padding:1px 7px;">${escapeHtml(x.jabatan)}</span>` : ""}<br/><span style="color:var(--text-secondary);">${escapeHtml(x.ket)}</span></div>
         <b style="white-space:nowrap;">${formatRupiah(Number(x.jumlah || 0))}</b>
-        <button class="btn btn-ghost" style="padding:4px 8px;font-size:11px;" onclick="_hapusInsentifTambahan('${bulanYM}','${x.id}')">🗑️</button></div>`).join("") + `<div style="display:flex;justify-content:space-between;padding:8px 0;font-weight:800;font-size:12.5px;"><span>Total</span><span>${formatRupiah(total)}</span></div>`
+        ${x.otomatis ? `<span title="Otomatis dari Kalender Akademik" style="font-size:10.5px;font-weight:700;color:#15803d;background:#dcfce7;border-radius:99px;padding:3px 8px;white-space:nowrap;">Otomatis</span>` : `<button class="btn btn-ghost" style="padding:4px 8px;font-size:11px;" onclick="_hapusInsentifTambahan('${bulanYM}','${x.id}')">🗑️</button>`}</div>`).join("") + `<div style="display:flex;justify-content:space-between;padding:8px 0;font-weight:800;font-size:12.5px;"><span>Total</span><span>${formatRupiah(total)}</span></div>`
       : `<div style="font-size:12px;color:var(--text-secondary);padding:12px 0;">Belum ada insentif tambahan bulan ini.</div>`}
+    </div>
+    <div style="border:1px solid var(--border-soft);border-radius:12px;padding:10px 12px;margin-bottom:12px;background:rgba(37,99,235,.05);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><b style="font-size:13px;">📘 Insentif Wali Kelas Bagi Rapor</b>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;"><input type="checkbox" id="iwr-aktif" ${aturWR.aktif ? "checked" : ""} style="width:16px;height:16px;"/> Aktif</label></div>
+      <div style="font-size:11.5px;color:var(--text-secondary);margin:4px 0 8px;line-height:1.45;">${kegRapor.length ? `Bulan ini ada <b>${escapeHtml(kegRapor[0].judul)}</b> di Kalender Akademik → setiap Wali Kelas otomatis menerima insentif ini.` : "Bulan ini tidak ada kegiatan Rapor di Kalender Akademik, jadi insentif ini tidak muncul. Otomatis muncul di bulan bagi rapor."}</div>
+      <div style="display:flex;gap:8px;align-items:flex-end;"><div class="field" style="flex:1;margin:0;"><label class="form-label">Per Wali Kelas (Rp)</label><input id="iwr-jumlah" type="text" inputmode="numeric" class="input" value="${formatRibuan(String(aturWR.jumlah || 0))}" oninput="this.value=formatRibuan(this.value)"/></div>
+        <button class="btn btn-ghost" onclick="_simpanAturWaliRapor()">💾 Simpan</button></div>
     </div>
     <div class="field"><label class="form-label">Guru</label><select id="it-guru" class="input">${guru.map((g) => `<option value="${g.id}">${escapeHtml(g.nama)}</option>`).join("")}</select></div>
     <div class="field"><label class="form-label">Keterangan</label><input id="it-ket" class="input" placeholder="mis. Tahsin Musyrif Senin malam (Sep–Okt)"/></div>
@@ -236,7 +287,7 @@ async function _tambahInsentifTambahan(bulanYM) {
   if (qty <= 0 || tarif <= 0) { toast("Isi jumlah kali dan tarif", "err"); return; }
   const ket = qty > 1 ? `${ket0} — ${qty}x @ ${formatRupiah(tarif)}` : ket0;
   try {
-    const daftar = await _ambilInsentifTambahan(bulanYM);
+    const daftar = await _ambilTambahanTersimpan(bulanYM);
     daftar.push({ id: Date.now().toString(36), guru_id: guruId, ket, qty, tarif, jumlah: qty * tarif, oleh: STATE.guruNama || null, t: Date.now() });
     await _simpanInsentifTambahan(bulanYM, daftar);
     toast("Insentif tambahan disimpan ✓", "ok");
@@ -248,7 +299,7 @@ async function _hapusInsentifTambahan(bulanYM, id) {
   if (!isAdmin()) { toast("Hanya admin utama yang bisa menghapus insentif", "err"); return; }
   if (!(await konfirmasiTema("Hapus baris insentif tambahan ini?", { ikon: "🗑️", judul: "Hapus Tambahan" }))) return;
   try {
-    const daftar = (await _ambilInsentifTambahan(bulanYM)).filter((x) => x.id !== id);
+    const daftar = (await _ambilTambahanTersimpan(bulanYM)).filter((x) => x.id !== id);
     await _simpanInsentifTambahan(bulanYM, daftar);
     toast("Dihapus", "ok"); await bukaInsentifTambahan();
     if (typeof renderLaporanKinerja === "function") renderLaporanKinerja();
