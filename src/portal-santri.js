@@ -266,8 +266,29 @@ function htmlBeranda() {
     <button class="kartu kaca pegas masuk" onclick="G.bagian='pilihan';lsP.set('ps:bagian','pilihan');bukaMurojaah()" style="border:0;width:100%;text-align:left;display:flex;gap:12px;align-items:center;font-family:inherit">${icP(D.quran, 4, 46, 16, 22)}<span style="flex:1;min-width:0"><b style="display:block;font-size:14px;color:var(--tx)">Murojaah Pilihan</b><small style="display:block;color:#5a5474;font-size:11.5px">Perjalanan 30 Juz · ${(d.rekap.lj || []).length}/30 tuntas</small><span class="bar" style="display:block;background:rgba(0,0,0,.07);height:7px;margin-top:6px"><i style="width:${Math.round(((d.rekap.lj || []).length / 30) * 100)}%;background:linear-gradient(90deg,var(--c4a),var(--c4b))"></i></span></span>${svgP(D.kanan || D.putar, 18)}</button>
     <div class="grid2 urut">${[["Tahfizh", "Hafalan & Klasemen", D.quran, 1, "pindahTab('tahfizh')"], ["Klasemen", d.rekap.peringkat ? `Kamu di urutan ${d.rekap.peringkat}` : "Lihat peringkat", D.piala, 3, "bukaKlasemen()"], ["Akademik", "Ujian & Kehadiran", D.topi, 4, "pindahTab('akademik')"], ["Layanan", "BK, Lapor, Saran", D.chat, 2, "pindahTab('layanan')"]]
       .map(([n, s, ik, k, f]) => `<button class="bento kaca pegas" onclick="${f}">${icP(ik, k, 46, 16, 23)}<span><b style="display:block">${n}</b><small>${s}</small></span></button>`).join("")}</div>
+    ${htmlVideoPanduan()}
     <p class="judul-bag">Berita Rumah Tahfizh Al-Umm Barabai</p><div class="berita kaca" id="berita"><div style="padding:60px 0;text-align:center;color:#5a5474;font-size:13px">Memuat berita…</div></div>`;
 }
+// ── Video Panduan: video disimpan di YouTube (bukan di server kita), diputar di dalam portal.
+// yt = ID video YouTube Shorts (bagian setelah /shorts/ pada tautan). Kosong = kartu "Segera Tayang".
+const VIDEO_PANDUAN = [
+  { judul: "Mengenal Portal Santri", durasi: "2:41", gambar: "assets/panduan/portal-santri.webp", yt: "" },
+  { judul: "Al-Umm Of Champions (AOC)", durasi: "", gambar: "", yt: "" },
+];
+function htmlVideoPanduan() {
+  return `<p class="judul-bag">Video Panduan</p><div class="vp-baris">${VIDEO_PANDUAN.map((v, i) => `<button class="vp-kartu pegas${v.yt ? "" : " vp-segera"}" onclick="bukaVideoPanduan(${i})">${v.gambar ? `<img src="${v.gambar}" alt="" loading="lazy">` : `<span class="vp-kosong">🎬</span>`}<span class="vp-main">${v.yt ? "▶" : "⏳"}</span><span class="vp-teks"><b>${escP(v.judul)}</b><small>${v.yt ? (v.durasi ? v.durasi + " menit" : "Tonton") : "Segera Tayang"}</small></span></button>`).join("")}</div>`;
+}
+function bukaVideoPanduan(i) {
+  const v = VIDEO_PANDUAN[i]; if (!v) return;
+  if (!v.yt) { if (typeof toastP === "function") toastP("Videonya segera tayang, insya Allah."); return; }
+  const o = document.createElement("div"); o.className = "vp-layar"; o.id = "vp-layar";
+  o.innerHTML = `<div class="vp-bingkai"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.yt)}?autoplay=1&rel=0&playsinline=1&modestbranding=1" title="${escP(v.judul)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+    <div class="vp-bawah"><b>${escP(v.judul)}</b><a href="https://youtube.com/shorts/${encodeURIComponent(v.yt)}" target="_blank" rel="noopener">Buka di YouTube</a></div><button class="vp-tutup" onclick="tutupVideoPanduan()" aria-label="Tutup">✕</button>`;
+  document.body.appendChild(o);
+  try { if (typeof NS !== "undefined" && NS.a && !NS.a.paused) { NS.a.pause(); if (typeof nsSegarkan === "function") nsSegarkan(); } } catch (e) {}
+  if (typeof hentikanAudio === "function") hentikanAudio();
+}
+function tutupVideoPanduan() { const o = document.getElementById("vp-layar"); if (o) o.remove(); }
 let _beritaT;
 function isiBerita() {
   const el = $p("berita"); if (!el || !P.berita) return;
