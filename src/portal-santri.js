@@ -264,9 +264,9 @@ function htmlBeranda() {
       <span style="display:block;margin-top:4px;font-size:12px;opacity:.95">${sudah ? "Sudah selesai hari ini. Main lagi untuk latihan." : "Selesaikan untuk menjaga streak dan naik klasemen"}</span>
       <span class="chip" style="margin-top:10px">${sudah ? "Selesai" : "Mulai Sekarang"} ${svgP(D.putar, 12)}</span></button>
     <button class="kartu kaca pegas masuk" onclick="G.bagian='pilihan';lsP.set('ps:bagian','pilihan');bukaMurojaah()" style="border:0;width:100%;text-align:left;display:flex;gap:12px;align-items:center;font-family:inherit">${icP(D.quran, 4, 46, 16, 22)}<span style="flex:1;min-width:0"><b style="display:block;font-size:14px;color:var(--tx)">Murojaah Pilihan</b><small style="display:block;color:#5a5474;font-size:11.5px">Perjalanan 30 Juz · ${(d.rekap.lj || []).length}/30 tuntas</small><span class="bar" style="display:block;background:rgba(0,0,0,.07);height:7px;margin-top:6px"><i style="width:${Math.round(((d.rekap.lj || []).length / 30) * 100)}%;background:linear-gradient(90deg,var(--c4a),var(--c4b))"></i></span></span>${svgP(D.kanan || D.putar, 18)}</button>
-    ${typeof htmlNasyidKartu === "function" ? htmlNasyidKartu() : ""}<div class="grid2 urut">${[["Tahfizh", "Hafalan & Klasemen", D.quran, 1, "pindahTab('tahfizh')"], ["Klasemen", d.rekap.peringkat ? `Kamu di urutan ${d.rekap.peringkat}` : "Lihat peringkat", D.piala, 3, "bukaKlasemen()"], ["Akademik", "Ujian & Kehadiran", D.topi, 4, "pindahTab('akademik')"], ["Layanan", "BK, Lapor, Saran", D.chat, 2, "pindahTab('layanan')"]]
+    <div class="grid2 urut">${[["Tahfizh", "Hafalan & Klasemen", D.quran, 1, "pindahTab('tahfizh')"], ["Klasemen", d.rekap.peringkat ? `Kamu di urutan ${d.rekap.peringkat}` : "Lihat peringkat", D.piala, 3, "bukaKlasemen()"], ["Akademik", "Ujian & Kehadiran", D.topi, 4, "pindahTab('akademik')"], ["Layanan", "BK, Lapor, Saran", D.chat, 2, "pindahTab('layanan')"]]
       .map(([n, s, ik, k, f]) => `<button class="bento kaca pegas" onclick="${f}">${icP(ik, k, 46, 16, 23)}<span><b style="display:block">${n}</b><small>${s}</small></span></button>`).join("")}</div>
-    <p class="judul-bag">Berita Al Umm</p><div class="berita kaca" id="berita"><div style="padding:60px 0;text-align:center;color:#5a5474;font-size:13px">Memuat berita…</div></div>`;
+    <p class="judul-bag">Berita Rumah Tahfizh Al-Umm Barabai</p><div class="berita kaca" id="berita"><div style="padding:60px 0;text-align:center;color:#5a5474;font-size:13px">Memuat berita…</div></div>`;
 }
 let _beritaT;
 function isiBerita() {
@@ -384,7 +384,7 @@ function bukaProfil() {
     <div class="daftar-nama" style="max-height:none">${baris(D.bintang, 3, "Ubah Avatar", "Pilih hewan, warna & aksesoris", "bukaAvatar()")}
     ${bisaSidik ? baris(D.jari, 1, sidik ? "Matikan Sidik Jari" : "Aktifkan Sidik Jari", sidik ? "Sekarang aktif di HP ini" : "Masuk cukup tempel jari", sidik ? "matikanSidik()" : "daftarSidik()") : ""}
     ${baris(D.kunci, 4, "Ganti PIN", "HP lain otomatis keluar", "bukaGantiPin()")}
-    ${P.pasang ? baris(D.unduh, 2, "Pasang di HP", "Muncul sebagai aplikasi di layar HP", "pasangAplikasi()") : ""}
+    ${sudahTerpasang() ? "" : baris(D.unduh, 2, "Pasang di HP", "Jadikan aplikasi di layar depan HP", "pasangAplikasi()")}
     ${baris(D.ganti, 2, "Ganti Akun", "Kakak/adik di HP yang sama", "gantiAkun()")}
     ${baris(D.keluar, 3, "Keluar", "Hapus akun ini dari HP", "keluarAkun()")}</div>`);
 }
@@ -400,7 +400,17 @@ async function simpanPinBaru() {
 function gantiAkun() { tutupLembar(); sessionStorage.removeItem("ps:buka"); $p("nav").hidden = true; mulaiPortal(); }
 function keluarAkun() { hapusAkun(P.akun); P.akun = null; P.data = null; tutupLembar(); sessionStorage.removeItem("ps:buka"); $p("nav").hidden = true; mulaiPortal(); }
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); P.pasang = e; });
-async function pasangAplikasi() { if (!P.pasang) return; P.pasang.prompt(); await P.pasang.userChoice.catch(() => {}); P.pasang = null; tutupLembar(); }
+const sudahTerpasang = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+async function pasangAplikasi() {
+  if (P.pasang) { P.pasang.prompt(); const r = await P.pasang.userChoice.catch(() => ({})); P.pasang = null; tutupLembar(); if (r && r.outcome === "accepted") toastP("Portal Santri sedang dipasang di layar HP"); return; }
+  // peramban belum menawarkan pemasangan otomatis (iPhone, atau Chrome belum siap) → langkah manual
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), langkah = ios
+    ? [["1", "Buka halaman ini di Safari"], ["2", "Ketuk tombol Bagikan (kotak dengan panah ke atas) di bawah layar"], ["3", "Pilih Tambah ke Layar Utama, lalu ketuk Tambah"]]
+    : [["1", "Buka halaman ini di Google Chrome"], ["2", "Ketuk tombol titik tiga di kanan atas"], ["3", "Pilih Instal Aplikasi atau Tambahkan ke Layar Utama, lalu ketuk Instal"]];
+  lembar("Pasang di HP", `<div style="text-align:center;margin-bottom:12px">${icP(D.unduh, 2, 72, 24, 34)}<p style="margin:10px 0 0;font-size:13.5px;color:var(--tx)">Setelah dipasang, Portal Santri muncul di layar depan HP seperti aplikasi dan langsung terbuka tanpa mengetik alamat.</p></div>
+    <div class="daftar-nama" style="max-height:none">${langkah.map(([n, t]) => `<div class="baris-nama kaca" style="cursor:default"><span class="ic ic2" style="width:36px;height:36px;border-radius:12px;font-weight:800">${n}</span><span style="flex:1"><b style="font-size:13.5px">${t}</b></span></div>`).join("")}</div>`);
+}
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("portal-sw.js", { scope: "portal" }).catch(() => {}));
 
 // ── mulai ──
 (function () {

@@ -10,13 +10,9 @@ async function nsMuatDaftar() {
   return NS.daftar;
 }
 const nsWaktu = (d) => (isFinite(d) && d > 0 ? Math.floor(d / 60) + ":" + String(Math.floor(d % 60)).padStart(2, "0") : "0:00");
-function htmlNasyidKartu() {
-  if (NS.daftar === null) nsMuatDaftar().then(() => { const el = $p("ns-kartu"); if (el) el.outerHTML = htmlNasyidKartu(); });
-  if (NS.daftar && !NS.daftar.length) return `<div id="ns-kartu"></div>`;
-  return `<button id="ns-kartu" class="ns-kartu kaca pegas masuk" onclick="bukaNasyid()"><span class="ns-piringan"><i>♪</i></span><span style="flex:1;min-width:0"><b>Nasyid Al-Umm</b><small>${NS.daftar ? NS.daftar.length + " nasyid · dengarkan sambil murojaah" : "Memuat"}</small></span><span class="ns-gel"><i></i><i></i><i></i><i></i></span></button>`;
-}
+function htmlNasyidKartu() { return ""; } // kartu beranda dihapus: cukup pemutar melayang
 async function bukaNasyid() {
-  getar(10); document.body.classList.add("ns-lembar"); lembar("Nasyid Al-Umm", `<div style="text-align:center;padding:30px;color:#5a5474">Memuat</div>`);
+  getar(10); lembar("Nasyid Al-Umm", `<div style="text-align:center;padding:30px;color:#5a5474">Memuat</div>`);
   await nsMuatDaftar(); nsGambarLembar();
 }
 function nsGambarLembar() {
@@ -55,15 +51,34 @@ function nsPutarJeda() { if (NS.muat) return; if (!NS.a || NS.i < 0) return nsPu
 function nsLompat(arah, otomatis) { const n = (NS.daftar || []).length; if (!n) return; if (otomatis && NS.i === n - 1 && n === 1) { nsSegarkan(); return; } nsPutar((Math.max(0, NS.i) + arah + n) % n); }
 function nsGeserKe(ev) { if (!NS.a || !NS.a.duration) return; const r = ev.currentTarget.getBoundingClientRect(); NS.a.currentTime = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * NS.a.duration; }
 function nsHenti() { if (NS.a) { NS.a.pause(); NS.a.currentTime = 0; } NS.i = -1; nsSegarkan(); }
+// ── pemutar melayang gaya PSB: tombol bulat di kiri bawah, panel judul terbuka sebentar lalu mengecil lagi ──
+//    Tidak menghalangi tombol di belakangnya (hanya tombol bulat yang bisa diketuk), tersembunyi saat lembar
+//    (Profil, Nasyid, dll.) terbuka dan di layar masuk.
+let _nsTutupPanel = 0;
+function nsBukaPanel(ms) { const m = $p("ns-mini"); if (!m) return; m.classList.add("buka"); clearTimeout(_nsTutupPanel); _nsTutupPanel = setTimeout(() => m.classList.remove("buka"), ms || 3500); }
+function nsTombol() {
+  if (!NS.a || NS.i < 0) { bukaNasyid(); return; } // belum memilih: buka daftar nasyid
+  nsPutarJeda(); nsBukaPanel(NS.a.paused ? 3500 : 6000);
+}
 function nsSegarkan() {
   nsGambarLembar();
-  let m = $p("ns-mini"); const x = (NS.daftar || [])[NS.i], aktif = x && NS.a && (NS.muat || !NS.a.paused || NS.a.currentTime > 0);
-  if (!aktif) { if (m) m.remove(); return; }
+  let m = $p("ns-mini");
+  const tampil = (NS.daftar || []).length && P.data && !($p("nav") || {}).hidden;
+  if (!tampil) { if (m) m.remove(); return; }
   if (!m) { m = document.createElement("div"); m.id = "ns-mini"; m.className = "ns-mini"; document.body.appendChild(m); }
-  const main = !NS.a.paused;
-  m.innerHTML = `<button class="ns-mini-putar" aria-label="${main ? "Jeda" : "Putar"}" onclick="nsPutarJeda()">${NS.muat ? "…" : main ? "❚❚" : "▶"}</button><span class="ns-mini-judul" onclick="bukaNasyid()"><b>${escP(x.judul)}</b><small>Nasyid Al-Umm</small></span>${main ? `<span class="ns-gel kecil"><i></i><i></i><i></i></span>` : ""}<button class="ns-mini-x" aria-label="Hentikan" onclick="nsHenti()">✕</button>`;
+  const x = (NS.daftar || [])[NS.i], main = NS.a && !NS.a.paused;
+  m.classList.toggle("main", !!main);
+  m.innerHTML = `<button class="ns-bulat" aria-label="${main ? "Jeda Nasyid" : "Putar Nasyid"}" onclick="nsTombol()"><span class="ns-cakram"></span><span class="ns-ikon">${NS.muat ? "…" : main ? "❚❚" : "♫"}</span></button>
+    <div class="ns-panel"><span class="ns-gel kecil"><i></i><i></i><i></i></span><span class="ns-mini-judul" onclick="bukaNasyid()"><b>${x ? escP(x.judul) : "Nasyid Al-Umm"}</b><small>${x ? "Ketuk untuk daftar nasyid" : (NS.daftar || []).length + " nasyid"}</small></span>
+    <button class="ns-kecil" aria-label="Nasyid Berikutnya" onclick="nsLompat(1);nsBukaPanel()">⏭</button>${x ? `<button class="ns-kecil" aria-label="Matikan Nasyid" onclick="nsHenti()">✕</button>` : ""}</div>`;
 }
+
 // santri tidak bisa "simpan audio" dari menu tekan-lama
 document.addEventListener("contextmenu", (e) => { if (e.target.closest && e.target.closest(".ns-panggung,.ns-daftar,.ns-mini")) e.preventDefault(); });
-// pemutar mini disembunyikan selama lembar Nasyid terbuka, muncul lagi saat lembar ditutup
-(function () { const asli = window.tutupLembar; if (typeof asli !== "function") return; window.tutupLembar = function () { document.body.classList.remove("ns-lembar"); return asli.apply(this, arguments); }; })();
+// pemutar disembunyikan selama lembar apa pun terbuka (Profil, Nasyid, dll.), muncul lagi saat ditutup
+(function () {
+  const pasang = () => { const l = $p("lapis"); if (!l) return setTimeout(pasang, 500); new MutationObserver(() => document.body.classList.toggle("ada-lembar", l.classList.contains("buka"))).observe(l, { attributes: true, attributeFilter: ["class"] }); };
+  pasang();
+  // muncul setelah santri masuk (beranda tampil), hilang di layar masuk
+  setInterval(() => { if (NS.daftar === null && typeof P !== "undefined" && P.data) nsMuatDaftar().then(nsSegarkan); else if (NS.daftar) { const ada = !!$p("ns-mini"), harus = (NS.daftar || []).length && P.data && !($p("nav") || {}).hidden; if (ada !== !!harus) nsSegarkan(); } }, 1500);
+})();
