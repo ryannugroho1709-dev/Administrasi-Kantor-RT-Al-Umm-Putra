@@ -36,11 +36,23 @@ const sama = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 // ── kv per ruang ──
 async function kv(r, kunci) { const x = await sb(`kuliah_pengaturan?kunci=eq.${encodeURIComponent(kunci)}&select=nilai`, {}, r); return (x && x[0] && x[0].nilai) || {}; }
+// ambil satu entri saja dari kv besar (mis. akun/peta satu santri) — hemat kuota unduh Supabase
+async function kvSatu(r, kunci, id) { const x = await sb(`kuliah_pengaturan?kunci=eq.${encodeURIComponent(kunci)}&select=v:nilai->${encodeURIComponent(JSON.stringify(String(id)))}`, {}, r); return (x && x[0] && x[0].v) || null; }
+// simpanan sementara Cloudflare untuk data yang jarang berubah
+async function simpananCf(nama, detik, ambil) {
+  const c = caches.default, k = new Request("https://cache.portal/" + nama);
+  const ada = await c.match(k).catch(() => null); if (ada) return ada.json();
+  const isi = await ambil();
+  await c.put(k, new Response(JSON.stringify(isi), { headers: { "Cache-Control": "max-age=" + detik } })).catch(() => {});
+  return isi;
+}
 const kvGabung = (r, kunci, isi) => sb("rpc/kv_gabung", { method: "POST", body: JSON.stringify({ p_kunci: kunci, p_isi: isi }) }, r);
 
 // ── santri aktif per ruang ──
-async function daftarSantri(r) {
-  const [kelas, siswa] = await Promise.all([sb("kelas?select=id,nama_kelas", {}, r), sb("siswa?select=id,nama,kelas_id,status_aktif,tanggal_lahir&order=nama", {}, r)]);
+// disimpan di Cloudflare 10 menit per ruang: dulu tiap panggilan (termasuk tanda online tiap 30 detik) mengunduh seluruh tabel siswa
+const daftarSantri = (r) => simpananCf("santri-v1/" + r, 600, () => _daftarSantri(r));
+async function _daftarSantri(r) {
+  const [kelas, siswa] = await Promise.all([sb("kelas?select=id,nama_kelas", {}, r), sb("siswa?select=id,nama,kelas_id,status_aktif,tanggal_lahir&status_aktif=not.is.false&order=nama", {}, r)]);
   const nk = Object.fromEntries((kelas || []).map((k) => [k.id, k.nama_kelas]));
   const d = (siswa || []).filter((s) => s.status_aktif !== false && nk[s.kelas_id]).map((s) => ({ id: s.id, nama: s.nama, kelas_id: s.kelas_id, kelas: nk[s.kelas_id], lahir: s.tanggal_lahir || "" }));
   // Akun Uji Coba (untuk admin melihat isi portal): santri maya di kelas pertama, tidak tampil di daftar nama, tidak menyimpan data
@@ -65,7 +77,7 @@ async function sesi(env, request) {
   const o = await bacaToken(env, (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""));
   if (!o) return null;
   if (String(o.s).startsWith("uji-")) return { r: o.r, id: o.s, akun: {}, uji: true };
-  const akun = await kv(o.r, "portal:akun"), a = akun[o.s];
+  const a = await kvSatu(o.r, "portal:akun", o.s);
   if (!a || !a.h || (a.v || 0) !== (o.v || 0)) return null;
   return { r: o.r, id: o.s, akun: a };
 }
@@ -118,7 +130,7 @@ async function nomorGuru(pola, urutan) {
 }
 async function kontak(r, jk) {
   const putri = r === "Pi" || (r === "A" && /^(p|perempuan|wanita)/i.test(String(jk).trim()));
-  const [ryan, dewi] = await Promise.all([nomorGuru("*ryan*nugroho*", ["Pa", "A", "Pi"]), nomorGuru("*dewi*susilawati*", ["Pi", "A", "Pa"])]);
+  const [ryan, dewi] = await simpananCf("kontak-v1", 6 * 3600, () => Promise.all([nomorGuru("*ryan*nugroho*", ["Pa", "A", "Pi"]), nomorGuru("*dewi*susilawati*", ["Pi", "A", "Pa"])]));
   const umum = r === "Pi" ? dewi : ryan; // Lapor Kendala & Saran: per jenjang
   return { lapor: umum, saran: ryan, bk: putri ? dewi : ryan };
 }
@@ -185,7 +197,7 @@ export async function onRequestGet(ctx) {
     const ses = await sesi(env, request);
     if (!ses) return json({ ok: false, galat: "Sesi habis, silakan masuk lagi", keluar: true }, 401);
     if (b === "beranda") {
-      const [santri, rekap, atur, petaKv, hariIniKv, duelKv] = await Promise.all([daftarSantri(ses.r), kv(ses.r, "muroj:rekap"), kv(ses.r, "portal:atur"), kv(ses.r, "muroj:peta"), kv(ses.r, "muroj:h:" + hariIni()), ses.uji ? {} : kv(ses.r, "portal:duel")]);
+      const [santri, rekap, atur, petaKv, hariIniKv, duelKv] = await Promise.all([daftarSantri(ses.r), kv(ses.r, "muroj:rekap"), kv(ses.r, "portal:atur"), kvSatu(ses.r, "muroj:peta", ses.id), kv(ses.r, "muroj:h:" + hariIni()), ses.uji ? {} : kv(ses.r, "portal:duel")]);
       // tantangan duel yang menunggu giliran santri ini — ikut terbawa saat Beranda dimuat (tanpa realtime, tanpa panggilan tambahan)
       const nmS = Object.fromEntries(santri.map((x) => [x.id, x.nama])), batasDuel = Date.now() - 14 * 864e5;
       const duelMasuk = Object.entries(duelKv || {}).filter(([, v]) => v && v.b === ses.id && !v.hb && v.t > batasDuel).sort((p, q) => q[1].t - p[1].t).map(([id, v]) => ({ id, juz: v.juz, nama: nmS[v.a] || "Temanmu" }));
@@ -200,7 +212,7 @@ export async function onRequestGet(ctx) {
       const selesai = Object.keys(hariIniKv).filter((k) => k.startsWith(ses.id + "|") && k.split("|").length === 2).map((k) => +k.split("|")[1]);
       return json({ ok: true, ruang: ses.r, hariIni: hariIni(), santri: { id: s.id, nama: s.nama, kelas: s.kelas, jk: ses.akun.jk || "" }, av: ses.akun.av || null, sidik: (ses.akun.sj || []).map((x) => x.id),
         rekap: { p: rk.p || 0, m: rk.m || 0, s: rk.th === hariIni() || rk.th === tglMundur(1) ? rk.s || 0 : 0, jz: rk.jz || {}, lj: rk.lj || [], kk: rk.kk || 0, b: rk.b || 0, n: rk.n || 0, sp: rk.sp || 0, sm: rk.sm || 0, peringkat: rk.p ? urut.indexOf(ses.id) + 1 : 0, dari: urut.length },
-        harianSelesai: selesai, duelMasuk: duelMasuk.slice(0, 3), duelMasukN: duelMasuk.length, duelHasil, peta: petaSantri(petaKv[ses.id], hariIni()), tutup: ses.uji ? false : sedangTutup(atur), uji: !!ses.uji, jamTutup: atur.tutup || [["21:00", "04:00"]], kontak: await kontak(ses.r, ses.akun.jk || "") });
+        harianSelesai: selesai, duelMasuk: duelMasuk.slice(0, 3), duelMasukN: duelMasuk.length, duelHasil, peta: petaSantri(petaKv || undefined, hariIni()), tutup: ses.uji ? false : sedangTutup(atur), uji: !!ses.uji, jamTutup: atur.tutup || [["21:00", "04:00"]], kontak: await kontak(ses.r, ses.akun.jk || "") });
     }
     if (b === "champ") { // Al Umm Champions: lomba yang terbuka untuk jenjang & kelas santri
       const s = (await daftarSantri(ses.r)).find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" });

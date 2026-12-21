@@ -14,7 +14,7 @@ async function _monKirim() {
     await fetch("/api/online", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ hal: _monHal(), r: STATE.ruang || "", hp: matchMedia("(max-width: 768px)").matches }) });
   } catch (e) { /* diam: tanda online tidak boleh mengganggu */ }
 }
-setTimeout(_monKirim, 8000); setInterval(_monKirim, 30000);
+setTimeout(_monKirim, 8000); setInterval(_monKirim, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) _monKirim(); });
 
 async function _monAmbil() {
@@ -62,7 +62,7 @@ async function bukaMonitorOnline() {
   openModal(`<div class="mon-jendela"><div class="mon-kepala"><span class="mon-label"><i class="mon-denyut"></i>Pantauan Langsung</span><h3>Monitor Online</h3><small>Tutor & santri yang sedang membuka aplikasi</small><div class="mon-ringkas" id="mon-ringkas"></div></div><div id="mon-isi">${typeof loadingHTML === "function" ? loadingHTML() : "Memuat"}</div></div>`);
   await _monGambar(true);
   clearInterval(_monT);
-  _monT = setInterval(() => { if (!qs("mon-isi")) return clearInterval(_monT); if (!document.hidden) _monGambar(true); }, 15000);
+  _monT = setInterval(() => { if (!qs("mon-isi")) return clearInterval(_monT); if (!document.hidden) _monGambar(true); }, 30000);
 }
 async function _monGambar(ambil) {
   const el = qs("mon-isi"); if (!el) return;
@@ -78,7 +78,7 @@ async function _monGambar(ambil) {
   el.innerHTML = `<div class="mon-ruang">${[["", "Semua Jenjang"], ["Pa", "B&C Putra"], ["Pi", "B&C Putri"], ["A", "Paket A"]].map(([k, l]) => `<button class="${MON_ON.ruang === k ? "on" : ""}" onclick="MON_ON.ruang='${k}';_monGambar()">${l}</button>`).join("")}</div>
     <div class="mon-sub">Online Sekarang<em>${aktif.length}</em></div>${aktif.length ? `<div class="mon-daftar">${aktif.map(baris).join("")}</div>` : `<div class="mon-hampa">Belum ada ${sn ? "santri" : "tutor"} yang online</div>`}
     ${tadi.length ? `<div class="mon-sub">Aktif 30 Menit Terakhir<em>${tadi.length}</em></div><div class="mon-daftar redup">${tadi.map(baris).join("")}</div>` : ""}
-    <p class="mon-kaki">Online berarti membuka aplikasi dalam 1 menit terakhir. Diperbarui otomatis tiap 15 detik.</p>`;
+    <p class="mon-kaki">Online berarti membuka aplikasi dalam 2 menit terakhir. Diperbarui otomatis tiap 30 detik.</p>`;
 }
 function _monGaya() {
   if (document.getElementById("mon-gaya")) return;

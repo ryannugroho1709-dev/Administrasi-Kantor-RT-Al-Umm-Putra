@@ -1,13 +1,13 @@
 // ============================================================
 //  MONITOR ONLINE — siapa yang sedang membuka aplikasi (tutor) dan Portal Santri (santri)
-//  POST /api/online { hal }  (Authorization: token akun tutor) → tanda "aktif" tiap 30 detik
-//  GET  /api/online          (khusus admin) → daftar tutor & santri yang aktif dalam 1 menit terakhir + 30 menit terakhir
+//  POST /api/online { hal }  (Authorization: token akun tutor) → tanda "aktif" tiap 1 menit
+//  GET  /api/online          (khusus admin) → daftar tutor & santri yang aktif dalam 2 menit terakhir + 30 menit terakhir
 //  Data: kv "online:tutor" & "online:santri" (ruang Pa, berlaku semua jenjang) { id: { n, r, hal, t, ... } }
 //  Tanda santri dikirim lewat /api/portal aksi "online" (memakai sesi portal).
 // ============================================================
 import { sb, json, cekAdmin, kvAmbil, kvGabung, SB, ANON } from "../_wali.js";
 
-const RUANG = "Pa", AKTIF = 65e3, BARU = 30 * 60e3;
+const RUANG = "Pa", AKTIF = 130e3, BARU = 30 * 60e3;
 
 // token tutor → data guru (disimpan di cache Cloudflare 10 menit supaya tidak tiap menit bertanya ke Supabase)
 async function guruDariToken(tok) {
