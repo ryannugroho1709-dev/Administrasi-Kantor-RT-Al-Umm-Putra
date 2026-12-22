@@ -76,7 +76,7 @@ async function _bspLaporanBuat() {
     await _bspMuatUmum(th);
     let baris;
     if (cakup === "ruang") {
-      baris = _bspBarisRuang(BSP.kk, STATE.ruang).map((b) => ({ ...b, ruang: STATE.ruang, kodeRek: ((BSP.umum.rek || {})[STATE.ruang + ":" + b.id]) || (BSP_REK.find((x) => x.nama === b.rek) || {}).kode || "" }));
+      baris = _bspBarisRuang(BSP.kk, STATE.ruang).map((b) => ({ ...b, ruang: STATE.ruang, kodeRek: ((BSP.umum.rek || {})[STATE.ruang + ":" + b.id]) || b.kodeRek || (BSP_REK.find((x) => x.nama === b.rek) || {}).kode || "" }));
     } else {
       const r = await supaSemua.from("kuliah_pengaturan").select("ruang_id,nilai").eq("kunci", _bspKunciKK(th));
       if (r.error) throw r.error;

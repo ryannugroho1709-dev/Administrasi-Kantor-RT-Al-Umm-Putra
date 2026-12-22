@@ -383,7 +383,7 @@ async function bspMasukkan() {
   const hargaUtama = harga || _bspHargaKartu(E.kartu[0]);
   // batas harga SSH (seperti ARKAS: harga harus di antara batas bawah & batas atas)
   if (typeof _bspValidasiSSH === "function") { const pesan = _bspValidasiSSH(uraian, [hargaUtama, ...Object.values(bulan).map((x) => x.harga).filter(Boolean)]); if (pesan) { toast(pesan, "err"); return; } }
-  const baru = { kode: E.dasar.kode, kegiatan: E.dasar.kegiatan, rek: E.dasar.rek, jenis: E.dasar.jenis || "barang", uraian, harga: hargaUtama, bulan, oleh: STATE.guruNama || "", t: E.id ? (BSP.kk.baris[E.id].t || Date.now()) : Date.now(), ...(E.sisip ? { sisip: true } : E.id && BSP.kk.baris[E.id].sisip ? { sisip: true } : {}) };
+  const baru = { kode: E.dasar.kode, kegiatan: E.dasar.kegiatan, rek: E.dasar.rek, jenis: E.dasar.jenis || "barang", uraian, harga: hargaUtama, bulan, oleh: STATE.guruNama || "", t: E.id ? (BSP.kk.baris[E.id].t || Date.now()) : Date.now(), ...(E.ssh ? { ssh: E.ssh, kodeRek: E.ssh.kr } : { ssh: null, kodeRek: null }), ...(E.sisip ? { sisip: true } : E.id && BSP.kk.baris[E.id].sisip ? { sisip: true } : {}) };
   // tidak boleh melebihi pagu (seperti ARKAS: Belum Dianggarkan tidak boleh minus)
   const pagu = _bspPaguRuang(), lain = _bspBarisRuang(BSP.kk, STATE.ruang).filter((b) => b.id !== E.id).reduce((a, b) => a + bspTotalBaris(b), 0);
   if (pagu && lain + bspTotalBaris(baru) > pagu) { toast(`Melebihi pagu. Sisa yang belum dianggarkan ${bspRp(Math.max(0, pagu - lain))}.`, "err"); return; }
@@ -505,7 +505,7 @@ const _bspBarisPengelolaGab = () => _bspPengelola().map((p) => ({ id: p.id, ruan
   uraian: `Honor ${p.jabatan} — ${p.nama}`, harga: Number(p.honor) || 0, bulan: Object.fromEntries((p.bulan || []).map((m) => [m, { jml: 1, sat: "Orang/Bulan" }])), oleh: p.oleh,
   kodeRek: ((BSP.umum.rek || {})["Pg:" + p.id]) || (BSP_REK.find((x) => x.nama === p.rek) || {}).kode || "" }));
 function _bspBarisGab() {
-  return BSP_RUANG.flatMap((r) => _bspBaris(BSP.gab[r]).map((b) => ({ ...b, ruang: r, kodeRek: ((BSP.umum.rek || {})[r + ":" + b.id]) || (BSP_REK.find((x) => x.nama === b.rek) || {}).kode || "" }))).concat(_bspBarisPengelolaGab(), typeof kbBarisGab === "function" ? kbBarisGab() : []);
+  return BSP_RUANG.flatMap((r) => _bspBaris(BSP.gab[r]).map((b) => ({ ...b, ruang: r, kodeRek: ((BSP.umum.rek || {})[r + ":" + b.id]) || b.kodeRek || (BSP_REK.find((x) => x.nama === b.rek) || {}).kode || "" }))).concat(_bspBarisPengelolaGab(), typeof kbBarisGab === "function" ? kbBarisGab() : []);
 }
 function _bspGambarGab() {
   const sec = qs("page-rg"); if (!sec || STATE.currentPage !== "pg-bosp") return;
