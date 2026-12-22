@@ -257,8 +257,9 @@ function csGambar() {
     <div>${semua.length} rincian dicocokkan ke barang SSH. Di ARKAS harga tidak boleh di atas <u>batas atas</u> barang yang dipilih, dan <u>rekening ikut barangnya</u>.
     ${totLebih ? `Rincian yang perlu diubah bernilai <b>${_csRp(totLebih)}</b>.` : ""}</div></div></div>
   <div class="cs-stats">${kartu("aman", c.aman, "langsung bisa diinput")}${kartu("solusi", c.solusi, "ubah satuan / gabung / ganti barang")}${kartu("lebih", c.lebih + c.tanya + c.belum, "perlu keputusan")}</div>
-  <div class="cs-tabs"><button class="${CS.tab === "rinci" ? "on" : ""}" onclick="csAtur('tab','rinci')">📋 Per Rincian</button><button class="${CS.tab === "barang" ? "on" : ""}" onclick="csAtur('tab','barang')">🧩 Seragamkan Nama & Harga</button><button class="${CS.tab === "panduan" ? "on" : ""}" onclick="csAtur('tab','panduan')">📖 Cara Mengatasi</button></div>`;
-  if (CS.tab === "rinci") isi += _csGabunganKebersihan(semua.filter((h) => !CS.ruang || h.x.ruang === CS.ruang)) + _csTabelRinci(pakai);
+  <div class="cs-tabs"><button class="${CS.tab === "rinci" ? "on" : ""}" onclick="csAtur('tab','rinci')">📋 Per Rincian</button><button class="${CS.tab === "barang" ? "on" : ""}" onclick="csAtur('tab','barang')">🧩 Seragamkan Nama & Harga</button><button class="${CS.tab === "panduan" ? "on" : ""}" onclick="csAtur('tab','panduan')">📖 Cara Mengatasi</button>${typeof csArkHtml === "function" ? `<button class="${CS.tab === "arkas" ? "on" : ""}" onclick="csAtur('tab','arkas')">🏛️ Status ARKAS</button>` : ""}</div>`;
+  if (CS.tab === "arkas" && typeof csArkHtml === "function") isi += csArkHtml(CS.items.filter((x) => !CS.ruang || x.ruang === CS.ruang));
+  else if (CS.tab === "rinci") isi += _csGabunganKebersihan(semua.filter((h) => !CS.ruang || h.x.ruang === CS.ruang)) + _csTabelRinci(pakai);
   else if (CS.tab === "barang") isi += _csTabelBarang(semua.filter((h) => !CS.ruang || h.x.ruang === CS.ruang));
   else isi += _csPanduan();
   sec.innerHTML = isi + "</div>";
@@ -273,7 +274,7 @@ function _csTabelRinci(hs) {
     const x = h.x, it = h.alt || h.item, idx = CS.items.indexOf(x);
     return `<div class="cs-baris ${h.st}">
       <div class="cs-b1"><span class="cs-st">${ikon[h.st]}</span>${_csBadgeR(x.ruang)}<b>${_csE(x.uraian)}</b>
-        <span class="cs-kecil">${(Number(x.vol) || 1).toLocaleString("id-ID")} ${_csE(x.sat || "")} × ${_csRp(x.harga)}${x.frek > 1 ? " × " + x.frek + " bln" : ""} = <b>${_csRp(x.jumlah)}</b></span></div>
+        <span class="cs-kecil">${(Number(x.vol) || 1).toLocaleString("id-ID")} ${_csE(x.sat || "")} × ${_csRp(x.harga)}${x.frek > 1 ? " × " + x.frek + " bln" : ""} = <b>${_csRp(x.jumlah)}</b></span>${typeof csArkBadge === "function" ? csArkBadge(x) : ""}</div>
       ${it ? `<div class="cs-b2">🏛️ Di ARKAS: <b title="${_csE(it.nama)}">${_csE(_csBersih(it.nama))}</b> · ${_csE(it.sat)} · batas <b>${_csRp(it.atas)}</b> · rek ${_csE(it.kr)}${h.ganti ? ' <span class="cs-tag">dipilih Bendahara</span>' : ""}</div>` : ""}
       ${h.saran ? `<div class="cs-b3">${h.saran}</div>` : ""}${h.cat ? `<div class="cs-b4">ℹ️ ${_csE(h.cat)}</div>` : ""}
       ${ubah ? `<div class="cs-b5"><button class="btn btn-sm btn-ghost" onclick="csPilihBarang(${idx})">🔍 Pilih Barang</button>${h.ganti ? `<button class="btn btn-sm btn-ghost" onclick="csHapusPilihan(${idx})">↩️ Kembali ke saran otomatis</button>` : ""}</div>` : ""}
@@ -384,7 +385,8 @@ function csUnduh() {
   const strip = (s) => String(s || "").replace(/<[^>]+>/g, "");
   const baris = _csHitung(CS.items).filter((h) => !CS.ruang || h.x.ruang === CS.ruang).map((h) => { const it = h.alt || h.item || {}; return {
     Jenjang: _csNamaR(h.x.ruang), "Uraian Draft": h.x.uraian, Volume: Number(h.x.vol) || 1, Satuan: h.x.sat || "", Harga: Number(h.x.harga) || 0, "Bulan (kali)": h.x.frek || 1, Jumlah: Number(h.x.jumlah) || 0,
-    Status: lbl[h.st], "Kode Barang SSH": it.kb || "", "Nama di ARKAS": it.nama || "", "Satuan ARKAS": it.sat || "", "Batas Atas": it.atas || "", "Kode Rekening": it.kr || "", Solusi: strip(h.saran), Catatan: h.cat || "" }; });
+    Status: lbl[h.st], "Kode Barang SSH": it.kb || "", "Nama di ARKAS": it.nama || "", "Satuan ARKAS": it.sat || "", "Batas Atas": it.atas || "", "Kode Rekening": it.kr || "", Solusi: strip(h.saran), Catatan: h.cat || "",
+    ...(typeof csArkStatus === "function" ? (() => { const a = csArkStatus(h.x); return { "Status ARKAS": CS_ARK_LBL[a.s].nama + (a.berubah ? " (berubah di Draft)" : ""), "Catatan ARKAS": a.cat || "" }; })() : {}) }; });
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(baris), "Cek SSH");
   XLSX.writeFile(wb, `Cek Batas SSH ${CS.th || ""}${CS.ruang ? " " + _csNamaR(CS.ruang) : ""}.xlsx`);
 }

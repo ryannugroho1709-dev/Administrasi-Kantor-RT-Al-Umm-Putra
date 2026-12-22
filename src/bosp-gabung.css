@@ -279,3 +279,42 @@
 .cs-cat{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.5;padding:8px 10px;border-radius:10px}
 .cs-cat.info{background:rgba(59,130,246,.08)}.cs-cat.harga{background:rgba(217,119,6,.09)}.cs-cat.solusi{background:rgba(124,58,237,.08)}.cs-cat.ok{background:rgba(5,150,105,.09)}.cs-cat.tanya{background:rgba(217,119,6,.12)}
 .cs-kode{font-size:11px;color:var(--text-secondary);padding:0 16px 12px;opacity:.8;word-break:break-word}
+
+/* Status input ARKAS */
+.cs-chip.ark{background:rgba(37,99,235,.12);color:#2563eb;cursor:pointer}
+.ark-pil{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(var(--rgb),.12);color:var(--w);border:1px solid rgba(var(--rgb),.25);white-space:nowrap}
+.ark-hero{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:16px;color:#fff;background:linear-gradient(135deg,#0f766e,#059669);box-shadow:0 6px 18px rgba(5,150,105,.3);margin-bottom:12px;font-size:13px;line-height:1.5;animation:fadeInUp .3s ease}
+.ark-hero b{font-size:15px}
+.ark-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.25);margin:8px 0 4px;overflow:hidden}
+.ark-bar i{display:block;height:100%;border-radius:999px;background:#fff;transition:width .6s ease}
+.ark-kecil{font-size:11.5px;opacity:.85}
+.ark-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+.ark-stat{cursor:pointer;display:flex;gap:10px;align-items:center;padding:12px;border-radius:14px;border:1px solid rgba(var(--rgb),.25);background:linear-gradient(135deg,rgba(var(--rgb),.12),var(--surface,#fff));transition:transform .15s}
+.ark-stat:hover{transform:translateY(-2px)}.ark-stat.pilih{outline:2px solid var(--w)}
+.ark-stat b{font-size:22px;color:var(--w)}.ark-stat small{font-weight:700;font-size:12px}.ark-stat i{display:block;font-style:normal;font-size:11.5px;color:var(--text-secondary)}
+.ark-filter{font-size:12.5px;margin:0 0 8px;color:var(--text-secondary)}.ark-filter a{color:#2563eb;cursor:pointer;text-decoration:underline}
+.ark-tugas{margin-bottom:12px;border-radius:14px;border:1px solid rgba(37,99,235,.22);background:linear-gradient(135deg,rgba(37,99,235,.07),var(--surface,#fff));padding:10px 14px}
+.ark-tugas summary{cursor:pointer;font-weight:700;font-size:14px}
+.ark-tugas-g{margin-top:10px}
+.ark-tugas-h{font-weight:700;font-size:13px;color:var(--w);display:flex;gap:6px;align-items:center}
+.ark-tugas-h span{font-size:11.5px;padding:1px 8px;border-radius:999px;background:var(--w);color:#fff}
+.ark-tugas ol{margin:6px 0 0 20px;padding:0;display:grid;gap:5px;font-size:12.5px;line-height:1.45}
+.ark-kecil2{font-size:11.5px;color:var(--text-secondary)}
+.ark-baris{border-radius:12px;padding:10px 12px;background:var(--surface,#fff);border:1px solid var(--border-soft);border-left:4px solid var(--w);font-size:13px;animation:fadeInUp .25s ease}
+.ark-kel{font-size:11px;color:var(--text-secondary);padding:1px 7px;border-radius:6px;background:rgba(100,116,139,.1)}
+.ark-jml{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.ark-cat{margin-top:6px;padding:7px 10px;border-radius:10px;background:rgba(var(--rgb),.08);font-size:12.5px;line-height:1.5}
+.ark-cat.merah{background:rgba(220,38,38,.09);color:#b91c1c}
+.ark-aksi{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.ark-tb{font:inherit;font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:999px;cursor:pointer;border:1px solid var(--border-soft);background:var(--surface,#fff);color:inherit}
+.ark-tb.on{background:rgba(var(--rgb),.14);border-color:var(--w);color:var(--w)}
+/* tanda di baris Draft per jenjang */
+.rkx-baris[data-ark]{position:relative}
+.rkx-baris[data-ark]::before{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px}
+.rkx-baris[data-ark="m"]::before{content:"✅";background:rgba(5,150,105,.14)}
+.rkx-baris[data-ark="t"]::before{content:"❓";background:rgba(217,119,6,.16)}
+.rkx-baris[data-ark="l"]::before{content:"⏭️";background:rgba(124,58,237,.14)}
+.rkx-baris[data-ark="b"]::before{content:"⬜";background:rgba(100,116,139,.14)}
+.rkx-baris[data-ark="ubah"]::before{content:"⚠️";background:rgba(220,38,38,.14)}
+.rkx-baris[data-ark="t"],.rkx-baris[data-ark="b"],.rkx-baris[data-ark="l"]{background:linear-gradient(90deg,rgba(217,119,6,.05),transparent 40%)}
+@media (max-width:760px){.rkx-baris[data-ark]::before{left:auto;right:8px;top:8px;transform:none;width:20px;height:20px;font-size:11px}}
