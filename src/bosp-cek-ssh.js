@@ -274,7 +274,7 @@ function _csTabelRinci(hs) {
     return `<div class="cs-baris ${h.st}">
       <div class="cs-b1"><span class="cs-st">${ikon[h.st]}</span>${_csBadgeR(x.ruang)}<b>${_csE(x.uraian)}</b>
         <span class="cs-kecil">${(Number(x.vol) || 1).toLocaleString("id-ID")} ${_csE(x.sat || "")} × ${_csRp(x.harga)}${x.frek > 1 ? " × " + x.frek + " bln" : ""} = <b>${_csRp(x.jumlah)}</b></span></div>
-      ${it ? `<div class="cs-b2">🏛️ Di ARKAS: <b>${_csE(it.nama)}</b> · ${_csE(it.sat)} · batas <b>${_csRp(it.atas)}</b> · rek ${_csE(it.kr)}${h.ganti ? ' <span class="cs-tag">dipilih Bendahara</span>' : ""}</div>` : ""}
+      ${it ? `<div class="cs-b2">🏛️ Di ARKAS: <b title="${_csE(it.nama)}">${_csE(_csBersih(it.nama))}</b> · ${_csE(it.sat)} · batas <b>${_csRp(it.atas)}</b> · rek ${_csE(it.kr)}${h.ganti ? ' <span class="cs-tag">dipilih Bendahara</span>' : ""}</div>` : ""}
       ${h.saran ? `<div class="cs-b3">${h.saran}</div>` : ""}${h.cat ? `<div class="cs-b4">ℹ️ ${_csE(h.cat)}</div>` : ""}
       ${ubah ? `<div class="cs-b5"><button class="btn btn-sm btn-ghost" onclick="csPilihBarang(${idx})">🔍 Pilih Barang</button>${h.ganti ? `<button class="btn btn-sm btn-ghost" onclick="csHapusPilihan(${idx})">↩️ Kembali ke saran otomatis</button>` : ""}</div>` : ""}
     </div>`;
@@ -295,27 +295,41 @@ function _csGabunganKebersihan(hs) {
       <div class="cs-kecil">${lebih ? `⚠️ Ada bulan di atas ${_csRp(batas)}. Sebarkan ke minimal <b>${butuh} bulan</b> (mis. ${_csRp(Math.ceil(d.tot / butuh / 500) * 500)}/bulan), seperti RKAS 2026 yang memakai beberapa bulan dengan nominal berbeda.` : "✅ Tiap bulan masih di bawah batas — isi 1 baris per bulan dengan nominal di atas."}</div></div>`;
     }).join("")}</div>`;
 }
+// nama barang tanpa awalan/akhiran kode SSH, supaya enak dibaca
+const _csBersih = (n) => String(n || "").replace(/^(SSH|SBU)\d+\.\s*/, "").replace(/\s*\((SSH|SBU)\d+\)\s*$/, "").replace(/-+\s*$/, "").replace(/-/, " — ").trim();
 // kelompok per barang ARKAS → beda nama & beda harga antarjenjang
 function _csTabelBarang(hs) {
   const g = {};
   hs.forEach((h) => { const it = h.alt || h.item; const key = it ? it.kb : "—" + h.st; (g[key] = g[key] || { it, rows: [] }).rows.push(h); });
-  const daftar = Object.values(g).sort((a, b) => (b.rows.length - a.rows.length));
-  return `<div class="card cs-kecil" style="margin-bottom:10px">💡 Di ARKAS, <b>nama rincian otomatis ikut nama barang SSH</b> — jadi nama yang berbeda di tiap jenjang (mis. "Nasi Kotak" / "nasi kotak") akan menjadi satu nama yang sama. Harga <b>boleh berbeda</b> antarjenjang selama tidak di atas batas; kalau ingin seragam, pakai harga yang disarankan.</div>
-  <div class="cs-list">${daftar.map(({ it, rows }) => {
+  const daftar = Object.values(g).sort((a, b) => (!a.it - !b.it) || (b.rows.length - a.rows.length));
+  const urutR = { Pg: 0, A: 1, Pa: 2, Pi: 3, Bs: 4 };
+  const intro = `<div class="cs-info"><span class="cs-ikon">💡</span><div><b>Cara membaca</b><div>Di ARKAS, <b>nama rincian ikut nama barang SSH</b>. Jadi nama yang berbeda di tiap jenjang (mis. "Nasi Kotak" dan "nasi kotak") nanti menjadi <b>satu nama yang sama</b>. Harga <b>boleh berbeda</b> antarjenjang asal tidak melebihi batas atas. Harga yang <span class="cs-merah">merah</span> berarti di atas batas.</div></div></div>`;
+  return intro + `<div class="cs-grp-list">${daftar.map(({ it, rows }) => {
+    rows = rows.slice().sort((a, b) => (urutR[a.x.ruang] ?? 9) - (urutR[b.x.ruang] ?? 9));
     const nama = [...new Set(rows.map((h) => _csNorm(h.x.uraian)))], harga = [...new Set(rows.map((h) => Number(h.x.harga) || 0))].sort((a, b) => a - b);
     const okH = harga.filter((v) => !it || v <= it.atas), saran = okH.length ? okH[okH.length - 1] : it ? it.atas : 0;
     const j = (csCocok(rows[0].x).aturan || {}).j, ubahSat = ["gabung", "listrik", "pecah", "hari"].includes(j);
-    const orang = rows.every((h) => /honor|upah/i.test(h.x.uraian) && !/kebersihan|tukang/i.test(h.x.uraian)) && it && /orang/i.test(it.sat);
-    let ket = "";
-    if (nama.length > 1) ket += orang ? `👤 Honor per orang: pilih barang "<b>${_csE(it.nama)}</b>" lalu tulis nama orangnya di keterangan/spesifikasi (cara 2026). ` : `🔤 ${nama.length} nama berbeda → di ARKAS semua jadi "<b>${_csE(it ? it.nama : "")}</b>". `;
-    if (harga.length > 1) ket += ubahSat ? `🔁 Harga tiap jenjang berbeda, tetapi barang ini dihitung ulang (satuan diubah / digabung) — lihat tab Per Rincian.` : `💰 ${harga.length} harga berbeda (${harga.map(_csRp).join(", ")})${it ? ` → boleh tetap berbeda; bila ingin seragam pakai <b>${_csRp(saran)}</b>` : ""}.`;
-    if (!ket) ket = "✔️ Sudah seragam.";
-    return `<div class="cs-baris ${it ? "aman" : "tanya"}"><div class="cs-b1"><span class="cs-st">${it ? "🏛️" : "❓"}</span><b>${_csE(it ? it.nama : "Tanpa barang SSH")}</b>${it ? `<span class="cs-kecil">${_csE(it.sat)} · batas ${_csRp(it.atas)} · rek ${_csE(it.kr)}</span>` : ""}</div>
-      <div class="cs-b2">${rows.map((h) => `${_csBadgeR(h.x.ruang)} ${_csE(h.x.uraian)} @${_csRp(h.x.harga)}`).join(" &nbsp; ")}</div>
-      <div class="cs-b4">${ket}</div></div>`;
+    const orang = it && /orang/i.test(it.sat) && rows.every((h) => /honor|upah/i.test(h.x.uraian) && !/kebersihan|tukang/i.test(h.x.uraian));
+    const catatan = [];
+    if (!it) catatan.push(["tanya", "❓", "Belum ada barang SSH yang cocok — lihat tab Per Rincian untuk solusinya."]);
+    else {
+      if (nama.length > 1) catatan.push(orang ? ["info", "👤", `Honor per orang: pakai barang ini, lalu <b>nama orangnya ditulis di keterangan</b> (cara 2026).`] : ["info", "🔤", `${nama.length} nama berbeda → di ARKAS semua ditulis <b>"${_csE(_csBersih(it.nama))}"</b>.`]);
+      if (harga.length > 1) catatan.push(ubahSat ? ["solusi", "🔁", "Barang ini dihitung ulang (digabung / ganti satuan). Lihat solusinya di tab Per Rincian."] : ["harga", "💰", `${harga.length} harga berbeda. Boleh tetap begitu; kalau mau seragam pakai <b>${_csRp(saran)}</b>.`]);
+      if (!catatan.length) catatan.push(["ok", "✔️", "Nama dan harga sudah seragam."]);
+    }
+    return `<div class="cs-grp ${it ? "" : "kosong"}">
+      <div class="cs-grp-h"><span class="cs-ikon">${it ? "🏛️" : "❓"}</span>
+        <div class="cs-grp-j"><b>${_csE(it ? _csBersih(it.nama) : "Tanpa barang SSH")}</b>
+          ${it ? `<div class="cs-grp-m"><span>📦 ${_csE(it.sat)}</span><span>🔝 Batas ${_csRp(it.atas)}</span><span>🧾 ${_csE(it.kr)}</span></div>` : ""}</div>
+        <span class="cs-pill">${rows.length} rincian</span></div>
+      <div class="cs-tb-wrap"><table class="cs-tb"><thead><tr><th>Jenjang</th><th>Uraian di Draft</th><th class="kanan">Harga</th></tr></thead><tbody>
+        ${rows.map((h) => { const lebih = it && Number(h.x.harga) > it.atas; return `<tr><td>${_csBadgeR(h.x.ruang)}</td><td>${_csE(String(h.x.uraian).trim())}</td><td class="kanan${lebih ? " cs-merah" : ""}">${_csRp(h.x.harga)}${lebih ? " ⚠️" : ""}</td></tr>`; }).join("")}
+      </tbody></table></div>
+      <div class="cs-catatan">${catatan.map(([k, ik, t]) => `<div class="cs-cat ${k}"><span>${ik}</span><div>${t}</div></div>`).join("")}</div>
+      ${it ? `<div class="cs-kode">Nama lengkap di ARKAS: ${_csE(it.nama)} · kode ${_csE(it.kb)}</div>` : ""}
+    </div>`;
   }).join("")}</div>`;
-}
-function _csPanduan() {
+}function _csPanduan() {
   const p = (ikon, judul, isi) => `<div class="cs-panduan"><span class="cs-ikon">${ikon}</span><div><b>${judul}</b><div>${isi}</div></div></div>`;
   return `<div class="card">${[
     p("🔌", "Listrik → per kWh", "Barang 'Listrik / Bulan' di SSH 2027 cuma Rp 150.000. Pakai barang tagihan listrik per <b>kWh</b> sesuai golongan PLN (rek 0061): jumlah kWh = tagihan per bulan ÷ tarif. Tahun 2026 bisa Rp 5.533.000/bulan karena masuk Belanja Modal 'Tambah Daya Listrik' — barang itu sudah tidak ada di 2027."),
