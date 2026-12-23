@@ -13,7 +13,7 @@ const CS_ARK_LBL = {
 };
 // [status, jumlah Draft saat ditandai, catatan] — kunci: ruang|id rincian
 const CS_ARK_AWAL = {
-  "A|mwyjeodvhh6p": ["m", 6600000], "A|mwyjhqlf9iog": ["m", 6000000], "A|mwyjpami5fe8": ["t", 18310000, "BELUM DIRINCI: Draft hanya 1 baris borongan Rp 18.310.000. ARKAS meminta per judul buku; batas SSH27 Buku Bacaan SMP/SMA Rp 125.000/buku. Perlu daftar judul + jumlah eksemplar."],
+  "A|mwyjeodvhh6p": ["m", 6600000], "A|mwyjhqlf9iog": ["m", 6000000], "A|mwyjpami5fe8": ["m", 18310000, "Masuk Rp 18.284.000 (Rp 26.000 di bawah Draft): 05.02.03 Pengadaan Buku Teks Utama/Pendamping, rek Belanja Modal Buku Umum, April — SSH27 Buku Matematika SD @111.000 × 17 (Sprint Matematika 6); SSH27 Buku Bahasa Inggris SD (Grow with English): @135.000 × 51 (kelas 2–3), @157.000 × 30 (kelas 4), @144.000 × 18 (kelas 5), @130.000 × 17 (kelas 6)."],
   "A|mwyjyz0wqddo": ["m", 564000, "Masuk sebagai Kertas A4 70 gram @47.000 (digabung semua jenjang)."], "A|mx1bo0s6fisv": ["m", 11500000], "A|mx1bryy9945s": ["m", 3600000],
   "A|mx1c4so7ry18": ["t", 150000, "MELEBIHI SSH: Draft Bantal Rp 150.000/buah, batas SSH27 Bantal Guling Rp 129.000. Perlu turunkan harga ke maks Rp 129.000."], "A|mx71d9ghwlqk": ["m", 450000], "A|mx71xxe29ck8": ["m", 1200000, "Masuk @25.000 (harga terendah) — Draft @30.000 perlu disesuaikan."],
   "A|mxygjmhrdcu4": ["m", 2400000], "A|mwyjkbosm2no": ["m", 2442000, "Masuk per kWh (tarif Sosial); selisih pembulatan Rp 3.600."], "A|mwyjwyxfd7jj": ["m", 14400000],
