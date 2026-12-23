@@ -147,7 +147,8 @@ function _rkGambar() {
     </div>
     <div class="rkx-alat">
       ${RK.baca ? "" : `<button class="btn btn-accent btn-sm" onclick="rkTambahKel()">＋ Kelompok</button>
-      <label class="btn btn-outline btn-sm" title="Baca lembar Excel Draft RKAS (format seperti contoh)">📥 Impor Excel<input type="file" accept=".xlsx,.xls" hidden onchange="rkImpor(this)"></label>`}
+      <label class="btn btn-outline btn-sm" title="Baca lembar Excel Draft RKAS (format seperti contoh)">📥 Impor Excel<input type="file" accept=".xlsx,.xls" hidden onchange="rkImpor(this)"></label>
+      ${typeof katBuka === "function" && RK.ruang !== "A" ? `<button class="btn btn-sm" style="background:rgba(124,58,237,.1);color:#7c3aed;border:1px solid rgba(124,58,237,.2)" title="Pilih buku Paket B / C dari katalog Erlangga 2027 — langsung masuk Draft beserta harganya" onclick="katBuka()">📚 Katalog Buku</button>` : ""}`}
       <button class="btn btn-outline btn-sm" onclick="rkUnduh()">📤 Unduh Excel</button>
       ${RK.baca ? `<span class="rkx-baca">👁️ Mode lihat — disusun oleh ruang ${_rkE(nm)}</span>` : `<span id="rkx-simpan" class="rkx-simpan">${_rkE(RK.simpan || "✓ Tersimpan otomatis")}</span>`}
     </div>
