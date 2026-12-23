@@ -53,9 +53,9 @@ const CS_ARK_AWAL = {
   "Pg|pg-mwpsqlzokph1e": ["m", 6000000, "Masuk: digabung dengan Operator Dapodik jadi 1 baris SBU27 Honor Tenaga Administrasi Umum-Non PNSD Rp 1.000.000 × 12 (06.05.05)."],
   "Pg|pg-mwpsr4ac7mtwf": ["m", 9600000, "Masuk: SBU27 Upah Tenaga Administrasi Keuangan Rp 800.000 × 12 (06.05.05, rek Jasa Tenaga Administrasi) — pengganti rekening Honorarium Bendahara yang tidak ada di ARKAS."],
   "Pg|pg-mwt0zgwkm5elz": ["m", 6000000, "Masuk: digabung dengan Sekretaris jadi 1 baris SBU27 Honor Tenaga Administrasi Umum-Non PNSD Rp 1.000.000 × 12 (06.05.05)."],
-  "Bs|kb-mxy3t12zec4l8-0": ["t", 390000, "BISA MASUK (perlu setuju): Kombel Bersama di 04.06.05 Peningkatan Kompetensi Guru, Februari. Uang harian Rp 130.000 × 3 di bawah batas SBU 'Uang Harian Dalam Provinsi Kalsel - Luar Kab. HST' Rp 380.000. Kota tujuan perlu dipastikan."],
-  "Bs|kb-mxy3t12zec4l8-1": ["t", 1100000, "BISA MASUK (perlu setuju): Penginapan Rp 550.000 × 2 malam di bawah batas SBU Golongan III/II/I Kalsel (Banjarmasin/Banjarbaru Rp 697.000, Kab. Banjar Rp 580.800); kota tujuan perlu dipastikan."],
-  "Bs|kb-mxy3t12zec4l8-2": ["t", 1510000, "TIDAK ADA DI SSH: tidak ada barang 'kontribusi pelatihan/bimtek' untuk guru (yang ada hanya bidang olahraga & kesehatan). Pola 2026: semua biaya pelatihan dijadikan 1 baris 'Perjalanan Dinas--' borongan per orang/kegiatan."],
+  "Bs|kb-mxy3t12zec4l8-0": ["m", 390000, "Masuk: 04.06.05 Peningkatan Kompetensi Guru/Tutor, Februari — Uang Harian Dalam Provinsi Kalsel-Luar Kab. HST Rp 130.000 × 3 OH (batas Rp 380.000), tujuan Banjarbaru, 1 orang."],
+  "Bs|kb-mxy3t12zec4l8-1": ["m", 1100000, "Masuk: 04.06.05, Februari — Biaya Penginapan Golongan III/II/I Kalsel-Kota Banjarbaru Rp 550.000 × 2 (batas Rp 697.000)."],
+  "Bs|kb-mxy3t12zec4l8-2": ["m", 1510000, "Masuk: 04.06.05, Februari — rek Belanja Kursus Singkat/Pelatihan, uraian diketik sendiri 'Kontribusi Pelatihan Peningkatan Kompetensi Guru' Rp 1.510.000 × 1 orang (rekening ini tanpa daftar SSH)."],
   "Pi|mx44vh77mqc8": ["t", 900000, "TIDAK ADA DI SSH: Draft Model anatomi tubuh/tulang Rp 900.000; SSH27 tidak punya model anatomi/kerangka. Perlu keputusan: hapus atau tanya Dinas."], "Pi|mx44waolsbbn": ["t", 1700000, "TIDAK ADA DI SSH: Draft Torso anatomi Rp 850.000 × 2; SSH27 tidak punya torso. Perlu keputusan: hapus atau tanya Dinas."], "Pi|mxckoxd7htd4": ["m", 790230], "Pi|mxyk9ids99lb": ["m", 270000, "Masuk sebagai SSH27 Timbangan-Digital."],
 };
 // pekerjaan yang tidak terikat satu rincian Draft
