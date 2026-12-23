@@ -49,9 +49,10 @@ function rkrRingkasBulan(data, real, m, th) {
 function _rkHtmlReal() {
   const th = RK.th, sekarang = _rkrBulanIni(th);
   if (RKR.bln == null || RKR.thBln !== th) { RKR.bln = sekarang >= 1 && sekarang <= 12 ? sekarang : 1; RKR.thBln = th; }
-  const m = RKR.bln, o = rkrRingkasBulan(RK.data, RK.real, m, th), pemantau = RK.baca && _rkBolehLihatSemua(), lapor = !RK.baca && _rkBoleh();
+  const m = RKR.bln, o = rkrRingkasBulan(RK.data, RK.real, m, th), pemantau = STATE.ruang === "Pg" && _rkBolehLihatSemua(), lapor = STATE.ruang !== "Pg" && _rkBoleh();
   const chip = (b) => { const x = rkrRingkasBulan(RK.data, RK.real, b, th), w = !x.n ? "kosong" : x.selesai === x.n ? (x.tanpaNota ? "kurang" : "ok") : x.telat ? "telat" : x.sudah ? "sebagian" : "nanti"; return `<button class="rkr-bln ${w} ${b === m ? "aktif" : ""}" onclick="RKR.bln=${b};_rkGambar()"><b>${RK_BLN[b - 1]}</b><small>${x.n ? `${x.selesai}/${x.n}` : "—"}</small></button>`; };
   return `<div class="rkr">${pemantau && RKR.pantau ? `<button class="rkr-kembali" onclick="rkrBukaPantau(RK.th)">← Kembali ke Pantau Realisasi</button>` : ""}
+    ${typeof brlCetakDariDraft === "function" ? `<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn btn-sm" style="background:rgba(37,99,235,.1);color:#1d4ed8;border:1px solid rgba(37,99,235,.22)" onclick="brlCetakDariDraft()">🖨️ Cetak PDF Realisasi</button></div>` : ""}
     <div class="rkr-blns">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(chip).join("")}</div>
     <div class="rkr-legenda"><span><i class="ok"></i>Lengkap</span><span><i class="sebagian"></i>Sebagian</span><span><i class="telat"></i>Ada yang terlambat</span><span><i class="kurang"></i>Nota belum lengkap</span></div>
     <div class="rkr-ringkas">
@@ -68,7 +69,7 @@ function _rkrKartu(x, m, lapor, pemantau) {
   const k = x.id + ":" + m, r = RK.real[k] || {}, st = rkrStatus(r, m, RK.th), [ik, lbl, w] = RKR_STATUS[st], c = RK.cek[RK.ruang + ":" + k];
   const bukti = r.bukti || {}, adaBukti = Object.keys(RKR_BUKTI).some((j) => (bukti[j] || []).length);
   return `<div class="rkr-kartu st-${st}" style="--st:${w}">
-    <div class="rkr-atas"><div class="rkr-nama"><small>${_rkE(x.kelNama)}</small><b>${_rkE(x.uraian || x.kelNama || "—")}</b></div><span class="rkr-st">${ik} ${lbl}</span></div>
+    <div class="rkr-atas"><div class="rkr-nama"><small>${_rkE(x.kelNama)}${typeof brlSiplahLencana === "function" ? " " + brlSiplahLencana({ ...x, ruang: RK.ruang }, false) : ""}</small><b>${_rkE(x.uraian || x.kelNama || "—")}</b></div><span class="rkr-st">${ik} ${lbl}</span></div>
     <div class="rkr-angka"><span>Rencana <b>Rp ${_rkRp(x.rencana)}</b></span>${st === "sudah" ? `<span>Realisasi <b class="${(Number(r.rp) || 0) > x.rencana ? "rkx-merah" : ""}">Rp ${_rkRp(r.rp)}</b></span>${r.tgl ? `<span>📅 ${_rkE(new Date(r.tgl + "T00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }))}</span>` : ""}` : ""}</div>
     ${r.ket ? `<div class="rkr-ketx">📝 ${_rkE(r.ket)}</div>` : ""}
     ${adaBukti || st === "sudah" ? `<div class="rkr-bukti">${Object.entries(RKR_BUKTI).map(([j, d]) => { const n = (bukti[j] || []).length; return n ? `<button class="ada" onclick="rkrLihatDaftar('${k}','${j}')">${d.ikon} ${d.label}${n > 1 ? " ×" + n : ""}</button>` : j === "nota" && st === "sudah" ? `<span class="kurang">🧾 Nota belum diunggah</span>` : ""; }).join("")}</div>` : ""}
@@ -86,6 +87,7 @@ function rkrLapor(id, m) {
   const tgl = r.tgl || (() => { const d = new Date(); return d.getFullYear() === RK.th && d.getMonth() + 1 === m ? d.toISOString().slice(0, 10) : `${RK.th}-${String(m).padStart(2, "0")}-01`; })();
   openModal(`<div class="rkr-modal"><h3>📝 Laporan Realisasi</h3>
     <div class="rkx-jd-info"><b>${_rkE(x.uraian || x.kelNama)}</b><span>${_rkE(x.kelNama)} · ${RK_BLN_PANJANG[m - 1]} ${RK.th} · rencana <b>Rp ${_rkRp(x.rencana)}</b></span></div>
+    ${typeof brlSiplah === "function" ? (brlSiplah({ ...x, ruang: RK.ruang }) ? `<div class="rkr-sip ya">🛒 <span><b>Belanja lewat SIPLah.</b> Unggah <b>invoice / BAST dari SIPLah</b> sebagai nota.</span></div>` : `<div class="rkr-sip tidak">🧾 <span><b>Belanja di luar SIPLah</b> (toko / tunai). Unggah <b>nota atau kwitansi</b> dari penjual.</span></div>`) : ""}
     <div class="rkr-pilih">${["sudah", "tunda", "batal"].map((s) => `<label class="${RKR.edit.status === s ? "on" : ""}" style="--st:${RKR_STATUS[s][2]}"><input type="radio" name="rkr-st" value="${s}" ${RKR.edit.status === s ? "checked" : ""} onchange="RKR.edit.status=this.value;document.querySelectorAll('.rkr-pilih label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));document.getElementById('rkr-sudah').style.display=this.value==='sudah'?'':'none'">${RKR_STATUS[s][0]} ${RKR_STATUS[s][1]}</label>`).join("")}</div>
     <div id="rkr-sudah" style="${RKR.edit.status === "sudah" ? "" : "display:none"}">
       <div class="rkr-dua"><div class="field"><label>Nominal Realisasi (Rp)</label><input id="rkr-rp" class="input" inputmode="numeric" oninput="_rkFormatKetik(this)" value="${_rkTampil(Math.round(Number(r.rp) || x.rencana))}" onblur="this.value=_rkTampil(_rkAngka(this.value))"></div>
@@ -100,11 +102,11 @@ function _rkrHtmlUnggah() {
   const b = RKR.edit.bukti;
   return Object.entries(RKR_BUKTI).map(([j, d]) => `<div class="rkr-u"><div><b>${d.ikon} ${d.label}</b>${j === "nota" ? '<small class="wajib">wajib bila sudah dilaksanakan</small>' : "<small>opsional</small>"}</div>
     <div class="rkr-u-daftar">${(b[j] || []).map((f, i) => `<span><a href="#" onclick="event.preventDefault();rkrLihat(RKR.edit.bukti['${j}'][${i}])">${_rkE(f.nama.length > 28 ? f.nama.slice(0, 26) + "…" : f.nama)}</a><button title="Lepas" onclick="RKR.edit.bukti['${j}'].splice(${i},1);document.getElementById('rkr-unggah').innerHTML=_rkrHtmlUnggah()">✕</button></span>`).join("")}
-      <button class="rkr-tambah" onclick="rkrUnggah('${j}')">＋ ${j === "foto" ? "Foto" : "Berkas"}</button></div></div>`).join("");
+      <button class="rkr-tambah" onclick="rkrUnggah('${j}')">＋ ${j === "foto" ? "Foto" : "Berkas"}</button>${j !== "lain" ? `<button class="rkr-tambah" title="Langsung buka kamera HP" onclick="rkrUnggah('${j}',1)">📷 Kamera</button>` : ""}</div></div>`).join("");
 }
-async function rkrUnggah(jenis) {
+async function rkrUnggah(jenis, kamera) {
   const d = RKR_BUKTI[jenis], E = RKR.edit; if (!E) return;
-  const f = await arsipPilihBerkas(jenis === "foto" ? "image/*" : "image/*,application/pdf"); if (!f) return;
+  const f = await arsipPilihBerkas(jenis === "foto" ? "image/*" : "image/*,application/pdf", !!kamera); if (!f) return;
   const nm = typeof _bspNamaRuang === "function" ? _bspNamaRuang(RK.ruang) : RK.ruang;
   try {
     if (typeof setGlobalLoading === "function") setGlobalLoading(true, `Mengunggah ${d.label.toLowerCase()} ke Arsip Drive…`);

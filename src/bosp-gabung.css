@@ -365,3 +365,11 @@
 .cb-lagi{text-align:center;font-size:12px;color:var(--text-secondary);padding:6px}
 .cb-tips{font-size:12px;color:var(--text-secondary);line-height:1.5;padding:10px 12px;border-radius:12px;background:rgba(59,130,246,.07)}
 @media (max-width:560px){.cb-harga{min-width:92px;font-size:14px}.cb-i1{flex-wrap:wrap}.cb-status{width:100%}}
+/* kunci Draft per jenjang */
+.gbx-kunci{margin:0 0 14px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(5,150,105,.09),var(--surface,#fff));border:1px solid rgba(5,150,105,.2)}
+.gbx-kunci-judul{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+.gbx-kunci-judul>span{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;background:rgba(5,150,105,.15);font-size:17px}
+.gbx-kunci-judul small{display:block;font-size:12px;color:var(--text-secondary,#64748b);line-height:1.45}
+.gbx-kunci-baris{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.gbx-kunci-item{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:var(--surface,#fff);border:1px solid var(--border-soft,#e2e8f0);border-left:4px solid var(--rw)}
+.gbx-kunci-item>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}

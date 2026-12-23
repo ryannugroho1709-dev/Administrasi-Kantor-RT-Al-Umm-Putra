@@ -77,8 +77,8 @@ async function arsipLihat(b) {
   }
 }
 // Pilih berkas lewat jendela pilih file → Promise<File|null>
-function arsipPilihBerkas(accept) {
-  return new Promise((res) => { const i = document.createElement("input"); i.type = "file"; i.accept = accept || "image/*,application/pdf"; i.onchange = () => res(i.files && i.files[0] || null); i.click(); });
+function arsipPilihBerkas(accept, kamera) {
+  return new Promise((res) => { const i = document.createElement("input"); i.type = "file"; i.accept = accept || "image/*,application/pdf"; if (kamera) { i.accept = "image/*"; i.setAttribute("capture", "environment"); } i.onchange = () => res(i.files && i.files[0] || null); i.click(); });
 }
 
 // ── Pengaturan Ruang → ☁️ Arsip Drive (admin) ──

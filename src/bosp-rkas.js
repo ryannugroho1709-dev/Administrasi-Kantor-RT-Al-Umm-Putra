@@ -91,6 +91,7 @@ async function _rkMuat() {
 function _rkTandaSimpan(teks) { RK.simpan = teks; const el = qs("rkx-simpan"); if (el) { el.textContent = teks; el.classList.toggle("proses", /Menyimpan/.test(teks)); el.classList.toggle("gagal", /Gagal/.test(teks)); } }
 async function _rkTulis(potongan) {
   if (RK.baca) return;
+  if (await _rkCekKunciBaru()) return;
   _rkTandaSimpan("Menyimpan…");
   try { await _kvGabung(_rkKunci(RK.th), potongan); _rkTandaSimpan("✓ Tersimpan pukul " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })); }
   catch (e) { console.error(e); _rkTandaSimpan("⚠️ Gagal menyimpan — periksa internet"); toast("Gagal menyimpan Draft RKAS: " + (e.message || e), "error"); }
@@ -114,7 +115,58 @@ async function rkBuka(th, ruang) {
   RK.baca = diPg;
   const sec = _rgBukaHal("bsp-rkas", "Draft RKAS", `<div class="card"><div class="rg-memuat">Memuat Draft RKAS…</div></div>`);
   try { await _rkMuat(); } catch (e) { sec.innerHTML = `<div class="card">Gagal memuat: ${_rkE(e.message)}</div>`; return; }
+  RK.kunci = rkKunciInfo(RK.ruang); RK.kunciCek = Date.now();
+  if (RK.kunci) RK.baca = true;
   _rkGambar();
+}
+// ============================================================
+//  KUNCI DRAFT — diatur Admin / Bendahara dari ruang Pengelola.
+//  Disimpan di data umum tahun (bosp:th:<th>).kunci_rkas = { A|Pa|Pi: { oleh, t } }.
+//  Draft yang dikunci tidak bisa diubah jenjang; laporan realisasi & nota tetap bisa.
+// ============================================================
+const rkKunciInfo = (r) => { const k = (((typeof BSP !== "undefined" && BSP.umum) || {}).kunci_rkas || {})[r]; return k && k.t ? k : null; };
+const rkBolehKunci = () => typeof bspBendahara === "function" && bspBendahara() && !STATE.modeLihat;
+// sebelum menyimpan: periksa (paling sering tiap 30 detik) apakah Draft baru saja dikunci
+async function _rkCekKunciBaru() {
+  if (STATE.ruang === "Pg" || !RK.ruang || RK.ruang === "gab") return false;
+  if (Date.now() - (RK.kunciCek || 0) > 30000) {
+    RK.kunciCek = Date.now();
+    try {
+      const a = await supaSemua.from("kuliah_pengaturan").select("nilai").eq("kunci", _bspKunciUmum(RK.th)).eq("ruang_id", "*").maybeSingle();
+      if (!a.error && a.data) { BSP.umum = a.data.nilai || {}; RK.kunci = rkKunciInfo(RK.ruang); }
+    } catch (e) { /* jaringan bermasalah: tetap simpan */ }
+  }
+  if (!RK.kunci) return false;
+  RK.baca = true; _rkTandaSimpan("🔒 Draft dikunci — perubahan tidak disimpan");
+  toast("Draft RKAS ini sudah dikunci Bendahara. Perubahan tidak disimpan.", "warn");
+  try { await _rkMuat(); RK.baca = true; _rkGambar(); } catch (e) {}
+  return true;
+}
+async function rkKunciTog(r, kunci) {
+  if (!rkBolehKunci()) { toast("Hanya Admin / Bendahara yang bisa mengunci Draft RKAS.", "warn"); return; }
+  const nm = typeof _bspNamaRuang === "function" ? _bspNamaRuang(r) : r;
+  const teks = kunci
+    ? `Kunci Draft RKAS <b>${_rkE(nm)}</b> tahun ${RK.th}?<br><br>Setelah dikunci, jenjang <b>tidak bisa lagi</b> mengubah rincian, harga, volume, atau jadwal. Laporan realisasi bulanan &amp; upload nota <b>tetap bisa</b>.`
+    : `Buka kunci Draft RKAS <b>${_rkE(nm)}</b> tahun ${RK.th}?<br><br>Jenjang bisa mengubah Draft lagi. Pastikan ARKAS ikut disesuaikan bila ada perubahan.`;
+  if (!(await konfirmasiTema(teks, { ikon: kunci ? "🔒" : "🔓", judul: kunci ? "Kunci Draft RKAS" : "Buka Kunci Draft", teksYa: kunci ? "Ya, Kunci" : "Ya, Buka Kunci" }))) return;
+  try {
+    await _bspMuatUmum(RK.th);
+    const semua = { ...((BSP.umum && BSP.umum.kunci_rkas) || {}) };
+    semua[r] = kunci ? { oleh: STATE.guruNama || "", t: Date.now() } : { oleh: STATE.guruNama || "", t: 0, dibuka: Date.now() };
+    const n = await _bspGabungUmum(_bspKunciUmum(RK.th), { kunci_rkas: semua });
+    BSP.umum = n && Object.keys(n).length ? n : { ...(BSP.umum || {}), kunci_rkas: semua };
+    toast(kunci ? `🔒 Draft RKAS ${nm} dikunci` : `🔓 Kunci Draft RKAS ${nm} dibuka`, "success");
+  } catch (e) { console.error(e); toast("Gagal mengubah kunci: " + (e.message || e), "error"); return; }
+  if (RK.ruang === "gab") { if (typeof _rkGambarGabungan === "function") _rkGambarGabungan(); }
+  else { RK.kunci = rkKunciInfo(RK.ruang); _rkGambar(); }
+}
+const _rkTglKunci = (k) => (k && k.t ? new Date(k.t).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
+// lencana + tombol kunci untuk satu jenjang (tombol hanya untuk Admin/Bendahara di ruang Pengelola)
+function rkHtmlKunci(r) {
+  const k = rkKunciInfo(r);
+  const lencana = k ? `<span class="rkx-kunci on" title="Dikunci ${_rkE(_rkTglKunci(k))}">🔒 Dikunci${k.oleh ? " · " + _rkE(k.oleh) : ""}</span>` : `<span class="rkx-kunci off">🔓 Belum dikunci</span>`;
+  if (!rkBolehKunci() || STATE.ruang !== "Pg") return lencana;
+  return `${lencana}<button class="btn btn-sm rkx-kunci-btn ${k ? "buka" : ""}" onclick="event.stopPropagation();rkKunciTog('${r}',${!k})">${k ? "🔓 Buka Kunci" : "🔒 Kunci Draft"}</button>`;
 }
 const _rkIk = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 function _rkGambar() {
@@ -134,11 +186,14 @@ function _rkGambar() {
         <div class="rkx-hero-chip">
           <span>${_rkIk('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')} Tahun
             <select onchange="rkBuka(+this.value,RK.ruang)">${[th - 1, th, th + 1].map((y) => `<option ${y === th ? "selected" : ""}>${y}</option>`).join("")}</select></span>
-          ${RK.baca ? `<span>${_rkIk('<path d="M3 21h18M5 21V8l7-5 7 5v13"/>')} Jenjang <select onchange="rkBuka(RK.th,this.value)"><option value="gab">Gabungan 3 Jenjang</option>${["A", "Pa", "Pi"].map((r) => `<option value="${r}" ${r === RK.ruang ? "selected" : ""}>${_rkE(typeof _bspNamaRuang === "function" ? _bspNamaRuang(r) : r)}</option>`).join("")}</select></span>` : ""}
+          ${STATE.ruang === "Pg" ? `<span>${_rkIk('<path d="M3 21h18M5 21V8l7-5 7 5v13"/>')} Jenjang <select onchange="rkBuka(RK.th,this.value)"><option value="gab">Gabungan 3 Jenjang</option>${["A", "Pa", "Pi"].map((r) => `<option value="${r}" ${r === RK.ruang ? "selected" : ""}>${_rkE(typeof _bspNamaRuang === "function" ? _bspNamaRuang(r) : r)}</option>`).join("")}</select></span>` : ""}
           <span>${_rkIk('<path d="M4 6h16M4 12h16M4 18h10"/>')} <b>${_rkKel().length}</b> kelompok · <b>${_rkItem().length}</b> rincian</span>
+          ${RK.kunci ? `<span title="Dikunci ${_rkE(_rkTglKunci(RK.kunci))}">🔒 <b>Dikunci</b>${RK.kunci.oleh ? " · " + _rkE(RK.kunci.oleh) : ""}</span>` : ""}
+          ${RK.data && RK.data.disamakanArkas ? `<span title="Draft sudah disamakan dengan Kertas Kerja ARKAS">✅ Sama dengan ARKAS</span>` : ""}
         </div>
       </div>
     </div>
+    ${RK.kunci && STATE.ruang !== "Pg" ? `<div class="rkx-kunci-info"><span>🔒</span><div><b>Draft RKAS ini sudah dikunci oleh Bendahara</b>${RK.kunci.oleh ? ` (${_rkE(RK.kunci.oleh)}, ${_rkE(_rkTglKunci(RK.kunci))})` : ""}.<br>Isinya sudah sama dengan ARKAS dan tidak bisa diubah lagi. Laporkan belanja tiap bulan di tab <b>✅ Realisasi</b> beserta nota &amp; foto. Bila perlu perubahan, hubungi Bendahara.</div></div>` : ""}
     <div class="rkx-ringkas">
       <button class="rkx-kartu dana" ${RK.baca ? "disabled" : 'onclick="rkUbahDana()"'}><span>Dana Anggaran ${RK.baca ? "" : "✏️"}</span><b>Rp ${_rkRp(s.dana)}</b><small>${danaSendiri ? "diisi di draft ini" : RK.pagu ? "pagu dari Bendahara" : "belum diisi — ketuk untuk mengisi"}</small></button>
       <div class="rkx-kartu"><span>Total Kebutuhan</span><b data-rk="total">Rp ${_rkRp(s.total)}</b><small data-rk="persen">${s.dana ? Math.round((s.total / s.dana) * 1000) / 10 + "% dari dana" : "—"}</small></div>
@@ -150,7 +205,7 @@ function _rkGambar() {
       <label class="btn btn-outline btn-sm" title="Baca lembar Excel Draft RKAS (format seperti contoh)">📥 Impor Excel<input type="file" accept=".xlsx,.xls" hidden onchange="rkImpor(this)"></label>
       ${typeof katBuka === "function" && RK.ruang !== "A" ? `<button class="btn btn-sm" style="background:rgba(124,58,237,.1);color:#7c3aed;border:1px solid rgba(124,58,237,.2)" title="Pilih buku Paket B / C dari katalog Erlangga 2027 — langsung masuk Draft beserta harganya" onclick="katBuka()">📚 Katalog Buku</button>` : ""}`}
       <button class="btn btn-outline btn-sm" onclick="rkUnduh()">📤 Unduh Excel</button>
-      ${RK.baca ? `<span class="rkx-baca">👁️ Mode lihat — disusun oleh ruang ${_rkE(nm)}</span>` : `<span id="rkx-simpan" class="rkx-simpan">${_rkE(RK.simpan || "✓ Tersimpan otomatis")}</span>`}
+      ${STATE.ruang === "Pg" ? `<span class="rkx-baca">👁️ Mode lihat — disusun oleh ruang ${_rkE(nm)}</span>${rkHtmlKunci(RK.ruang)}` : RK.kunci ? `<span class="rkx-baca">🔒 Dikunci — hanya bisa dilihat &amp; diunduh</span>` : `<span id="rkx-simpan" class="rkx-simpan">${_rkE(RK.simpan || "✓ Tersimpan otomatis")}</span>`}
     </div>
     <div class="rkx-tab">${[["rinci", "📋", "Rincian Kebutuhan"], ["jadwal", "📅", "Jadwal Bulanan"], ["real", "✅", "Realisasi"], ["ringkas", "📊", "Ringkasan"]].map(([k, i, n]) => `<button class="${RK.tab === k ? "aktif" : ""}" onclick="RK.tab='${k}';_rkGambar()"><span>${i}</span>${n}</button>`).join("")}</div>
     <div class="rkx-isi">${RK.tab === "jadwal" ? _rkHtmlJadwal(s) : RK.tab === "real" && typeof _rkHtmlReal === "function" ? _rkHtmlReal(s) : RK.tab === "ringkas" ? _rkHtmlRingkas(s) : _rkHtmlRinci()}</div>
@@ -200,7 +255,7 @@ function _rkHtmlBaris(x) {
     <label class="rkx-f sat"><small>Satuan</small><input value="${_rkE(x.sat || "")}" placeholder="pcs" list="rkx-satuan" ${dis} ${ub("sat")}></label>
     <label class="rkx-f harga"><small>Harga Satuan</small><input inputmode="numeric" value="${_rkTampil(Number(x.harga) || 0)}" placeholder="0" ${dis} ${ub("harga", 1)} ></label>
     <label class="rkx-f kali ${ikut ? "oto" : ""}"><small>× Kali${ikut ? " ⚙" : ""}</small><input inputmode="decimal" value="${_rkTampil(rkKali(x))}" title="${ikut ? "Otomatis = jumlah bulan di jadwal. Ubah lewat tombol jadwal." : "Berapa kali dalam setahun (mis. snack 4 kali). Bila dijadwalkan per bulan, terisi otomatis."}" ${ikut ? "disabled" : dis} ${ub("frek", 1)}></label>
-    <b class="rkx-jml" data-rk-item="${x.id}">Rp ${_rkRp(rkJumlah(x))}</b>
+    <b class="rkx-jml" data-rk-item="${x.id}">Rp ${_rkRp(rkJumlah(x))}${x.ark && x.ark.k ? `<small class="rkx-ark" title="ARKAS: ${_rkE(x.ark.k + " — " + (x.ark.u || ""))}"><b>${_rkE(x.ark.k)}</b>${typeof brlSiplah === "function" ? (brlSiplah({ ...x, ruang: RK.ruang }) ? "🛒 SIPLah" : "🧾 Non-SIPLah") : "ARKAS"}</small>` : ""}</b>
     <button class="rkx-jadwal" onclick="rkAturJadwal('${x.id}')" data-rk-pil="${x.id}">${_rkPil(x)}</button>
     ${RK.baca ? "<span></span>" : `<button class="rkx-ikon hapus" title="Hapus rincian" onclick="rkHapusItem('${x.id}')">🗑</button>`}
   </div>`;

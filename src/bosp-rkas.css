@@ -31,6 +31,15 @@
 .rkx-alat label.btn{cursor:pointer}
 .rkx-simpan{margin-left:auto;font-size:12px;color:#15803d;font-weight:600}.rkx-simpan.proses{color:#64748b}.rkx-simpan.gagal{color:#dc2626}
 .rkx-baca{margin-left:auto;font-size:12px;color:#475569;background:#f1f5f9;padding:5px 10px;border-radius:999px}
+.rkx-kunci{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px}
+.rkx-kunci.on{background:rgba(5,150,105,.12);color:#047857;border:1px solid rgba(5,150,105,.25)}
+.rkx-kunci.off{background:rgba(217,119,6,.1);color:#b45309;border:1px solid rgba(217,119,6,.22)}
+.rkx-kunci-btn{background:linear-gradient(135deg,#065f46,#059669);color:#fff;border:0;box-shadow:0 4px 12px rgba(5,150,105,.3)}
+.rkx-kunci-btn.buka{background:rgba(220,38,38,.08);color:#b91c1c;border:1px solid rgba(220,38,38,.22);box-shadow:none}
+.rkx-kunci-info{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px;padding:12px 14px;border-radius:14px;font-size:13px;line-height:1.5;background:linear-gradient(135deg,rgba(5,150,105,.12),var(--surface,#fff));border:1px solid rgba(5,150,105,.25);color:var(--text-primary,#0f172a)}
+.rkx-kunci-info>span{font-size:22px;line-height:1}
+.rkx-ark{display:block;font-size:10.5px;color:#7c3aed;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rkx-ark b{font-family:ui-monospace,Consolas,monospace;background:rgba(124,58,237,.1);padding:0 5px;border-radius:5px;margin-right:4px}
 
 .rkx-tab{display:flex;gap:6px;padding:4px;border-radius:14px;background:#eef3f2;margin:0 0 12px;overflow-x:auto}
 .rkx-tab button{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;background:transparent;color:#41536b;font:inherit;font-size:13px;font-weight:700;padding:9px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}
@@ -257,3 +266,8 @@
 .rkx-kel.rkx-sasaran-atas{box-shadow:0 -4px 0 #0f766e}.rkx-kel.rkx-sasaran-bawah{box-shadow:0 4px 0 #0f766e}
 body.rkx-menyeret{overscroll-behavior:none}body.rkx-menyeret .rkx-kel:not(.rkx-diseret){transition:box-shadow .15s}
 .rkx-kel-pindah{animation:rkxPindah .9s ease}@keyframes rkxPindah{0%{box-shadow:0 0 0 3px #34d399}100%{box-shadow:0 0 0 0 transparent}}
+/* SIPLah */
+.brl-sip{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap;vertical-align:1px}
+.brl-sip.ya{background:rgba(37,99,235,.1);color:#1d4ed8;border:1px solid rgba(37,99,235,.25)}.brl-sip.tidak{background:rgba(217,119,6,.1);color:#b45309;border:1px solid rgba(217,119,6,.25)}
+.rkr-sip{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.45;padding:8px 10px;border-radius:10px;margin:8px 0}
+.rkr-sip.ya{background:rgba(37,99,235,.08);color:#1e3a8a;border:1px solid rgba(37,99,235,.2)}.rkr-sip.tidak{background:rgba(217,119,6,.08);color:#78350f;border:1px solid rgba(217,119,6,.2)}

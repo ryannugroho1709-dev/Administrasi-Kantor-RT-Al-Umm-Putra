@@ -277,6 +277,10 @@ function _rkGambarGabungan() {
         <div class="gbx-batang">${R.map((r) => `<i style="width:${pct(perRuang[r], total)}%;background:${warna(r)}" title="${nm(r)} ${pct(perRuang[r], total).toFixed(1)}%"></i>`).join("")}</div>
         <ul>${R.map((r) => `<li><i style="background:${warna(r)}"></i>${nm(r)}<b>Rp ${rp(perRuang[r])}</b><em>${pct(perRuang[r], total).toFixed(1)}%${!m && pagu[r] ? ` · pagu ${rp(pagu[r])}` : ""}</em></li>`).join("")}</ul></div>
     </section>
+    ${typeof rkHtmlKunci === "function" ? `<section class="gbx-kunci">
+      <div class="gbx-kunci-judul"><span>🔐</span><div><b>Kunci Draft RKAS per Jenjang</b><small>${typeof rkBolehKunci === "function" && rkBolehKunci() ? "Kunci bila Draft sudah sama dengan ARKAS — jenjang tidak bisa mengubahnya lagi, tetapi tetap bisa melaporkan realisasi &amp; upload nota." : "Diatur oleh Admin / Bendahara."}</small></div></div>
+      <div class="gbx-kunci-baris">${R.map((r) => `<div class="gbx-kunci-item" style="--rw:${warna(r)}"><b>${nm(r)}</b><div>${rkHtmlKunci(r)}</div></div>`).join("")}</div>
+    </section>` : ""}
     <section class="gbx-bulanan" aria-label="Kebutuhan per bulan">${perBulan.map((v, i) => `<button class="${m === i + 1 ? "aktif" : ""}" onclick="RK.gabBulan=${m === i + 1 ? 0 : i + 1};_rkGambarGabungan()" title="${RK_BLN_PANJANG[i]}: Rp ${rp(v)}"><i style="height:${Math.max(3, (v / maksB) * 100)}%"></i><span>${RK_BLN[i]}</span></button>`).join("")}</section>
     <div class="bsp-bulan gbx-tab">${["Setahun", ...RK_BLN_PANJANG].map((n, i) => `<button class="${i === m ? "aktif" : ""} ${i && perBulan[i - 1] ? "ada" : ""}" onclick="RK.gabBulan=${i};_rkGambarGabungan()">${n}</button>`).join("")}</div>
     ${gbHtmlPeringatan(typeof kbHtmlMirip === "function" ? { ...cek, barang: [] } : cek, (h) => "Rp " + _rkRp(h))}

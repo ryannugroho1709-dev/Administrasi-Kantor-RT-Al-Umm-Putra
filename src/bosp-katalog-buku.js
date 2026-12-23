@@ -37,6 +37,7 @@ const KAT_BUKU = (typeof KB_DATA !== "undefined" ? KB_DATA : []).map(([paket, ko
 
 // ── buka katalog ──
 function katBuka() {
+  if (typeof RK !== "undefined" && RK.kunci) { toast("Draft RKAS sudah dikunci Bendahara — katalog buku tidak bisa menambah rincian.", "warn"); return; }
   if (typeof RK === "undefined" || !RK.data || RK.baca) { toast("Buka Draft RKAS ruang RT Putra / RT Putri dulu.", "warn"); return; }
   _katGaya(); KAT.pilih = {};
   openModal(`<div class="kb">
