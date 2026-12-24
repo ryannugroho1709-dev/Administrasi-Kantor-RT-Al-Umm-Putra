@@ -51,12 +51,13 @@ function getar(ms = 30) { try { navigator.vibrate && navigator.vibrate(ms); } ca
 // ── API ──
 async function api(b, q, metode) {
   const h = { "Content-Type": "application/json" }; if (P.akun && P.akun.tok) h.Authorization = "Bearer " + P.akun.tok;
+  if (P.akun && P.akun.id && typeof prSaya === "function" && prSaya(P.akun.r, P.akun.id)) h["X-PR"] = prSaya(P.akun.r, P.akun.id); // penanda HP ini (riwayat masuk)
   let r;
   try { r = metode === "POST" ? await fetch("/api/portal", { method: "POST", headers: h, body: JSON.stringify(q || {}) }) : await fetch("/api/portal?b=" + b + (q ? "&" + new URLSearchParams(q) : ""), { headers: h }); }
   catch (e) { throw new Error("Internet terputus. Periksa koneksi lalu coba lagi."); }
   const d = await r.json().catch(() => ({ ok: false, galat: "Server sedang sibuk, coba lagi" }));
   if (d.keluar && P.akun) { simpanAkun({ ...P.akun, tok: null }); P.akun.tok = null; }
-  if (!d.ok) { const e = new Error(d.galat || "Gagal"); e.keluar = d.keluar; throw e; }
+  if (!d.ok) { const e = new Error(d.galat || "Gagal"); e.keluar = d.keluar; e.data = d; throw e; }
   return d;
 }
 const kirim = (aksi, isi) => api("", { aksi, ...(isi || {}) }, "POST");
@@ -64,6 +65,13 @@ const kirim = (aksi, isi) => api("", { aksi, ...(isi || {}) }, "POST");
 // ── akun tersimpan di HP ──
 const semuaAkun = () => lsP.get("ps:akun", []);
 function simpanAkun(a) { const l = semuaAkun().filter((x) => !(x.id === a.id && x.r === a.r)); l.unshift(a); lsP.set("ps:akun", l.slice(0, 6)); }
+// sesi terbuka = sudah memasukkan PIN/sidik jari sejak aplikasi dibuka (sessionStorage hilang saat aplikasi/tab ditutup)
+const kunciSesi = (a) => a.r + ":" + a.id;
+function bukaSesi(a) { try { sessionStorage.setItem("ps:buka", kunciSesi(a)); } catch (e) {} }
+const sesiTerbuka = (a) => { try { return sessionStorage.getItem("ps:buka") === kunciSesi(a); } catch (e) { return false; } };
+// id perangkat dari server (bukti HP ini sudah pernah masuk dengan tanggal lahir + PIN), disimpan terpisah supaya tetap ada walau akun dihapus dari daftar
+const prSaya = (r, id) => (lsP.get("ps:pr", {}) || {})[r + ":" + id] || undefined;
+function simpanPr(r, id, pr) { if (!pr) return; const m = lsP.get("ps:pr", {}) || {}; m[r + ":" + id] = pr; lsP.set("ps:pr", m); }
 function hapusAkun(a) { lsP.set("ps:akun", semuaAkun().filter((x) => !(x.id === a.id && x.r === a.r))); }
 
 // ── tema ──
@@ -98,14 +106,15 @@ function kerangkaMasuk(judul, sub, isi) {
   // gaya gelap kaca, senada dengan layar Masuk Akun Guru; warna cahaya mengikuti tema jenjang
   $p("app").innerHTML = `<div class="masuk-gelap">${P.r ? `<img class="latar-foto" src="${RUANG_P[P.r].foto}" alt="">` : ""}<div class="cahaya"></div><div class="panel-masuk">
     <div class="kepala-masuk"><div class="logo-masuk"><img src="assets/logo-pkbm-256.png" alt="Logo PKBM Al Umm"></div><small>PKBM AL-UMM BARABAI${P.r ? " · " + RUANG_P[P.r].nama.toUpperCase() : ""}</small><b>Portal Santri</b><span>Murojaah, klasemen & semua kebutuhan santri</span></div>
-    <div class="halaman"><p class="sub-masuk">${sub}</p><h2>${judul}</h2>${isi}</div></div></div>`;
+    <div class="halaman"><p class="sub-masuk">${sub}</p><h2>${judul}</h2>${isi}<button class="lapor-bawah pegas" onclick="laporTanpaMasuk()">${svgP(D.wa, 15)} Ada kendala masuk? Lapor ke admin</button></div></div></div>`;
 }
 // pesan berhasil/gagal langsung di kotak masuk (selain toast), supaya santri tahu hasilnya
 function kabarMasuk(jenis, teks) {
   const h = document.querySelector(".panel-masuk .halaman"); if (!h) return toastP(teks);
   let el = h.querySelector(".kabar-masuk"); if (!el) { el = document.createElement("div"); const j = h.querySelector("h2"); j ? j.after(el) : h.prepend(el); }
   el.className = "kabar-masuk " + jenis; el.setAttribute("role", jenis === "ok" ? "status" : "alert");
-  el.innerHTML = `<span>${jenis === "ok" ? "✓" : "!"}</span><div><b>${jenis === "ok" ? "Berhasil" : "Gagal Masuk"}</b>${escP(teks)}</div>`;
+  const kd = /tanggal lahir/i.test(teks) ? "Tanggal lahir tidak cocok" : /tunggu|terkunci|terlalu banyak/i.test(teks) ? "Akun terkunci / harus menunggu" : /PIN/.test(teks) ? "Lupa PIN" : "Lainnya";
+  el.innerHTML = `<span>${jenis === "ok" ? "✓" : "!"}</span><div><b>${jenis === "ok" ? "Berhasil" : "Gagal Masuk"}</b>${escP(teks)}${jenis === "ok" ? "" : `<button class="lapor-kabar" onclick="laporTanpaMasuk('${kd}')">💬 Lapor ke admin</button>`}</div>`;
   if (jenis !== "ok") { const pn = document.querySelector(".panel-masuk"); if (pn) { pn.classList.remove("goyang"); void pn.offsetWidth; pn.classList.add("goyang"); } getar(140); }
 }
 const namaPanggil = (n) => String(n || "").trim().split(/\s+/).find((x) => !/^(muhammad|muhamad|moh\.?|m\.?|ahmad|abdul|abd\.?)$/i.test(x)) || String(n || "").trim().split(/\s+/)[0] || "";
@@ -127,7 +136,8 @@ function layarAkun(akun) {
 function pilihAkun(i) {
   const a = P._akunTampil[i]; P.akun = { ...a }; M.siswa = { id: a.id, nama: a.nama, kelas: a.kelas }; M.tgl = null;
   if (a.cred) return bukaSidik(); // sidik jari aktif → diminta setiap kali dibuka
-  if (a.tok) return masukBeranda(); // tanpa sidik jari: sesi tersimpan 90 hari
+  if (a.tok && sesiTerbuka(a)) return masukBeranda(); // aplikasi belum ditutup sejak masuk tadi
+  // selain itu WAJIB PIN (keamanan: teman yang meminjam HP tidak bisa langsung membuka akun)
   layarPin(true);
 }
 async function ambilDaftar() { if (!P.daftar) P.daftar = await api("santri", { r: P.r }); return P.daftar; }
@@ -167,7 +177,7 @@ async function cekTanggal() {
 function layarPin(punya) {
   M.pin = ""; M.pin1 = null; M.mode = punya ? "masuk" : "buat";
   const judul = punya ? "Masukkan PIN" : "Buat PIN Rahasia";
-  kerangkaMasuk(judul, escP(M.siswa.nama), `<p id="pin-ket" style="margin:0;text-align:center;font-size:13px;color:#5a5474">${punya ? "PIN 4 sampai 8 angka milikmu" : "4 sampai 8 angka. Jangan beri tahu siapa pun."}</p>
+  kerangkaMasuk(judul, escP(M.siswa.nama), `<p id="pin-ket" style="margin:0;text-align:center;font-size:13px;color:#5a5474">${punya ? "Masukkan PIN milikmu" : "6 sampai 8 angka, jangan berurutan atau tanggal lahir. Jangan beri tahu siapa pun."}</p>
     <div class="pin-titik" id="pin-titik">${[...Array(8)].map(() => "<i></i>").join("")}</div>
     <div class="papan">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button onclick="tekanPin('${n}')">${n}</button>`).join("")}<button onclick="tekanPin('h')" aria-label="Hapus">⌫</button><button onclick="tekanPin('0')">0</button><button onclick="tekanPin('ok')" aria-label="Selesai" style="color:#fff;background:linear-gradient(150deg,var(--c1a),var(--c1b))">✓</button></div>
     <div style="display:flex;gap:8px;margin-top:14px"><button class="tombol garis" style="flex:1" onclick="mulaiPortal()">Kembali</button>${punya ? `<button class="tombol garis" style="flex:1" onclick="laporTanpaMasuk(true)">Lupa PIN</button>` : ""}</div>`);
@@ -177,22 +187,69 @@ function tekanPin(k) {
   if (k === "h") M.pin = M.pin.slice(0, -1); else if (k === "ok") return selesaiPin(); else if (M.pin.length < 8) M.pin += k;
   document.querySelectorAll("#pin-titik i").forEach((i, n) => i.classList.toggle("terisi", n < M.pin.length));
 }
+// cek cepat di HP (server tetap memeriksa, termasuk tanggal lahir)
+function pinMudah(p) { if (p.length < 6) return "PIN minimal 6 angka"; if (/^(\d)\1+$/.test(p)) return "PIN tidak boleh angka yang sama semua"; if ("01234567890123456789".includes(p) || "98765432109876543210".includes(p)) return "PIN tidak boleh angka berurutan"; if (/^(\d\d)\1+$/.test(p)) return "PIN tidak boleh pola berulang"; return ""; }
 async function selesaiPin() {
-  if (M.pin.length < 4) { kabarMasuk("gagal", "PIN minimal 4 angka"); return; }
-  if (M.mode === "buat" && M.pin1 === null) { M.pin1 = M.pin; M.pin = ""; $p("pin-ket").textContent = "Ulangi PIN yang sama untuk memastikan"; document.querySelectorAll("#pin-titik i").forEach((i) => i.classList.remove("terisi")); return; }
-  if (M.mode === "buat" && M.pin1 !== M.pin) { layarPin(false); return kabarMasuk("gagal", "PIN kedua tidak sama dengan yang pertama. Ulangi dari awal."); }
+  const buat = M.mode === "buat";
+  if (M.pin.length < (buat ? 6 : 4)) { kabarMasuk("gagal", buat ? "PIN minimal 6 angka" : "PIN minimal 4 angka"); return; }
+  if (buat && M.pin1 === null) { const m = pinMudah(M.pin); if (m) { M.pin = ""; document.querySelectorAll("#pin-titik i").forEach((i) => i.classList.remove("terisi")); return kabarMasuk("gagal", m + ". Buat yang sulit ditebak teman."); } M.pin1 = M.pin; M.pin = ""; $p("pin-ket").textContent = "Ulangi PIN yang sama untuk memastikan"; document.querySelectorAll("#pin-titik i").forEach((i) => i.classList.remove("terisi")); return; }
+  if (buat && M.pin1 !== M.pin) { layarPin(false); return kabarMasuk("gagal", "PIN kedua tidak sama dengan yang pertama. Ulangi dari awal."); }
   try {
-    const d = await kirim("masuk", { r: P.r, siswa: M.siswa.id, pin: M.pin, tgl: M.tgl || undefined });
+    const d = await kirim("masuk", { r: P.r, siswa: M.siswa.id, pin: M.pin, tgl: M.tgl || undefined, pr: prSaya(P.r, M.siswa.id) });
+    simpanPr(P.r, M.siswa.id, d.perangkat);
     const lama = semuaAkun().find((a) => a.id === M.siswa.id && a.r === P.r) || {};
     P.akun = { ...lama, r: P.r, id: M.siswa.id, nama: M.siswa.nama, kelas: M.siswa.kelas, tok: d.token };
-    simpanAkun(P.akun); sessionStorage.setItem("ps:buka", "1");
+    simpanAkun(P.akun); bukaSesi(P.akun);
     if (d.baru) konfeti(80);
+    const pinLama = M.pin; M.pin = "";
     await masukBeranda();
-    if (!P.akun.cred && window.PublicKeyCredential) setTimeout(tawarSidik, 900);
+    if (d.gantiPin) return setTimeout(() => wajibGantiPin(pinLama), 700); // PIN lama terlalu mudah ditebak → wajib diganti
+    // HP dipakai beberapa anak (kakak-adik): sidik jari TIDAK ditawarkan, karena sidik jari/pola kunci HP milik siapa pun yang bisa membuka HP itu → tiap anak pakai PIN sendiri
+    if (!P.akun.cred && window.PublicKeyCredential && semuaAkun().filter((x) => !String(x.id).startsWith("uji-")).length <= 1) setTimeout(tawarSidik, 900);
   } catch (e) {
     M.pin = ""; document.querySelectorAll("#pin-titik i").forEach((i) => i.classList.remove("terisi"));
+    const dt = e.data || {};
+    if (dt.perluTgl) { try { await ambilDaftar(); M.kelas = M.siswa.kelas; pilihNama(M.siswa.id); return kabarMasuk("ok", e.message); } catch (x) { return kabarMasuk("gagal", x.message); } }
+    if (dt.pinLemah) { layarPin(false); return kabarMasuk("gagal", e.message + ". Buat PIN lain."); }
     kabarMasuk("gagal", e.message);
   }
+}
+// PIN lama (4–5 angka / mudah ditebak) wajib diganti setelah masuk
+function wajibGantiPin(lama) {
+  P._pinLama = lama;
+  lembar("🔐 Ganti PIN Dulu Ya", `<div style="text-align:center">${icP(D.kunci, 2, 60, 20, 26)}</div><p style="color:var(--tx);font-size:13.5px;margin:10px 0">PIN-mu sekarang <b>mudah ditebak teman</b> (terlalu pendek, berurutan, atau memakai tanggal lahir). Supaya akunmu tidak dibuka orang lain, buat PIN baru <b>6–8 angka</b>.</p>
+    <label class="lbl" for="wg-b">PIN Baru</label><input class="isian" id="wg-b" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" style="margin-bottom:10px">
+    <label class="lbl" for="wg-u">Ulangi PIN Baru</label><input class="isian" id="wg-u" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" style="margin-bottom:14px">
+    <button class="tombol lebar" onclick="simpanWajibPin()">${svgP(D.kunci, 18)} Simpan PIN Baru</button><p style="margin:10px 0 0;font-size:11.5px;color:#5a5474;text-align:center">Jangan beri tahu siapa pun, termasuk teman dekat.</p><button class="lapor-bawah pegas" style="color:#16a34a" onclick="laporTanpaMasuk('Lainnya')">${svgP(D.wa, 15)} Ada kendala? Lapor ke admin</button>`);
+  const x = document.querySelector("#lembar .tutup-x"); if (x) x.style.display = "none";
+}
+async function simpanWajibPin() {
+  const b = $p("wg-b").value, u = $p("wg-u").value, m = pinMudah(b);
+  if (!/^\d{6,8}$/.test(b)) return toastP("PIN baru harus 6 sampai 8 angka"); if (m) return toastP(m); if (b !== u) return toastP("Ulangan PIN baru tidak sama");
+  try { const d = await kirim("gantiPin", { lama: P._pinLama, baru: b, pr: prSaya(P.r, P.akun.id) }); P.akun.tok = d.token; simpanAkun(P.akun); P._pinLama = null; tutupLembar(); toastP("PIN baru tersimpan. Akunmu lebih aman 🔒"); konfeti(50); }
+  catch (e) { toastP(e.message); }
+}
+// ── peringatan & riwayat masuk: tahu kalau akun dibuka di perangkat lain ──
+const hpIni = (x, m) => (m.iniD && x.d ? x.d === m.iniD : x.l === m.ini);
+// kartu ringan di beranda (tidak menghalangi): "akunmu juga dibuka di …". Beda aplikasi di HP yang sama (Chrome/Opera/Google) juga tercatat, cukup tekan "Itu Saya".
+function cekMasukLain() {
+  const m = P.data && P.data.masuk; if (!m || P.data.uji) return false;
+  const kunci = "ps:lgLihat:" + P.r + ":" + P.akun.id, lihat = lsP.get(kunci, 0);
+  const lain = (m.lg || []).filter((x) => x.t > lihat && !hpIni(x, m) && x.t > Date.now() - 14 * 864e5);
+  if (!lain.length) { lsP.set(kunci, Date.now()); return false; }
+  const x = lain[lain.length - 1], isi = document.querySelector("#app .isi"); if (!isi || $p("kartu-lain")) return false;
+  isi.insertAdjacentHTML("afterbegin", `<div class="kartu kaca masuk" id="kartu-lain" style="border:2px solid #f59e0b;background:linear-gradient(150deg,rgba(254,243,199,.95),rgba(255,255,255,.9))">
+    <div style="display:flex;gap:10px;align-items:center">${icP(D.kunci, 3, 40, 14, 18)}<div style="flex:1;min-width:0"><b style="font-size:13.5px;color:var(--tx)">Akunmu juga dibuka di ${lain.length > 1 ? lain.length + " tempat lain" : "tempat lain"}</b>
+      <small style="display:block;color:#5a5474">${escP(x.l || "Perangkat")} · ${escP(new Date(x.t).toLocaleString("id-ID", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</small></div></div>
+    <p style="margin:8px 0 10px;font-size:12px;color:#5a5474">Kalau itu kamu sendiri (aplikasi atau HP lain), abaikan saja. Kalau <b>bukan kamu</b>, ganti PIN supaya semua perangkat lain keluar.</p>
+    <div style="display:flex;gap:8px"><button class="tombol garis" style="flex:1;padding:9px" onclick="lsP.set('${kunci}', Date.now());$p('kartu-lain').remove()">Itu Saya</button><button class="tombol" style="flex:1;padding:9px" onclick="lsP.set('${kunci}', Date.now());$p('kartu-lain').remove();bukaGantiPin()">${svgP(D.kunci, 15)} Ganti PIN</button></div></div>`);
+  return false; // tidak menghalangi jendela lain (nama panggilan dll.)
+}
+function bukaRiwayatMasuk() {
+  const m = (P.data && P.data.masuk) || { lg: [] };
+  lembar("Riwayat Masuk", `<p style="margin:0 0 10px;font-size:12.5px;color:#5a5474">8 kali masuk terakhir. Perangkat ini: <b>${escP(m.ini || "-")}</b></p>
+    ${(m.lg || []).slice().reverse().map((x) => `<div class="kaca" style="border-radius:14px;padding:10px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:center">${icP(hpIni(x, m) ? D.ceklis : D.orang, hpIni(x, m) ? 4 : 2, 34, 12, 15)}<div style="flex:1"><b style="font-size:13px;color:var(--tx)">${escP(x.l || "Perangkat")}</b>${hpIni(x, m) ? ' <small style="color:#16a34a;font-weight:800">· HP ini</small>' : ""}${x.b ? ' <small style="color:#d97706;font-weight:800">· perangkat baru</small>' : ""}<small style="display:block;color:#5a5474">${escP(new Date(x.t).toLocaleString("id-ID", { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</small></div></div>`).join("") || '<p style="color:#5a5474">Belum ada catatan. Riwayat mulai dicatat sejak pembaruan keamanan.</p>'}
+    <button class="tombol lebar" style="margin-top:6px" onclick="bukaGantiPin()">${svgP(D.kunci, 18)} Ganti PIN</button>`);
 }
 // ── sidik jari ──
 async function bukaSidik() {
@@ -201,8 +258,8 @@ async function bukaSidik() {
   try {
     const { tantangan } = await api("tantangan");
     const h = await navigator.credentials.get({ publicKey: { challenge: dariB64uP(tantangan), allowCredentials: [{ type: "public-key", id: dariB64uP(P.akun.cred), transports: ["internal"] }], userVerification: "required", timeout: 60000 } });
-    const d = await kirim("sidikMasuk", { r: P.r, siswa: P.akun.id, credId: P.akun.cred, clientData: b64uP(h.response.clientDataJSON), authData: b64uP(h.response.authenticatorData), signature: b64uP(h.response.signature) });
-    P.akun.tok = d.token; simpanAkun(P.akun); sessionStorage.setItem("ps:buka", "1"); getar(40); masukBeranda();
+    const d = await kirim("sidikMasuk", { r: P.r, siswa: P.akun.id, pr: prSaya(P.r, P.akun.id), credId: P.akun.cred, clientData: b64uP(h.response.clientDataJSON), authData: b64uP(h.response.authenticatorData), signature: b64uP(h.response.signature) });
+    P.akun.tok = d.token; simpanPr(P.r, P.akun.id, d.perangkat); simpanAkun(P.akun); bukaSesi(P.akun); getar(40); masukBeranda();
   } catch (e) { if (e && e.name !== "NotAllowedError" && e.name !== "AbortError") kabarMasuk("gagal", e.message || "Sidik jari gagal"); }
 }
 function tawarSidik() {
@@ -229,7 +286,8 @@ async function masukBeranda() {
   document.body.classList.toggle("mode-uji", !!P.data.uji); // pita "Mode Uji Coba" (portal.html)
   if (P.data.tutup) return layarTutup();
   gambarUtama("beranda"); salamMasuk();
-  if (!P.data.uji && !P.data.santri.pg) setTimeout(tanyaPanggilan, 1800); // nama panggilan klasemen: dipilih sekali
+  const adaPeringatan = cekMasukLain(); // akun dibuka di perangkat lain?
+  if (!adaPeringatan && !P.data.uji && !P.data.santri.pg) setTimeout(tanyaPanggilan, 1800); // nama panggilan klasemen: dipilih sekali
   if (typeof muatChampions === "function" && !P.data.uji) muatChampions();
   if (!P.berita) api("berita").then((d) => { P.berita = d.berita; if (P.tab === "beranda") isiBerita(); }).catch(() => {});
 }
@@ -384,20 +442,28 @@ function kirimLayanan(jenis) {
   window.open(`https://wa.me/${waNomor(kt.wa)}?text=${encodeURIComponent(teks)}`, "_blank"); tutupLembar();
 }
 // Lapor dari layar masuk (belum punya sesi), misalnya lupa PIN / tanggal lahir tidak cocok
-async function laporTanpaMasuk(lupaPin) {
-  let kt = null; try { kt = (await ambilDaftar()).kontak; } catch (e) {}
-  const s = M.siswa || {}, nama = s.nama || "", kelas = s.kelas || M.kelas || "";
-  lembar(lupaPin ? "Lupa PIN" : "Lapor Kendala", `<p style="margin:0 0 12px;font-size:13px;color:#5a5474">${lupaPin ? "Petugas akan me-reset PIN-mu. Setelah itu masuk lagi dengan tanggal lahir lalu buat PIN baru." : "Ceritakan kendalanya."}</p>
-    <label class="lbl" for="lt-nama">Nama</label><input class="isian" id="lt-nama" value="${escP(nama)}" style="margin-bottom:10px"><label class="lbl" for="lt-kelas">Kelas</label><input class="isian" id="lt-kelas" value="${escP(kelas)}" style="margin-bottom:10px">
-    <label class="lbl" for="lt-isi">Keterangan</label><textarea class="isian" id="lt-isi" rows="3" style="resize:none;margin-bottom:12px">${lupaPin ? "Saya lupa PIN, mohon di-reset." : ""}</textarea>
-    <button class="tombol wa lebar" onclick="kirimLaporLuar('${kt && kt.wa ? waNomor(kt.wa) : ""}','${escP(kt && kt.nama ? kt.nama : "")}')">${svgP(D.wa, 20)} Kirim Lewat WhatsApp</button>`);
+// ── Lapor kendala masuk/PIN langsung ke WA admin (permintaan admin 24 Des 2026): santri pilih kendalanya, nama & kelas terisi otomatis ──
+const WA_ADMIN_PORTAL = "6281556551629";
+const KENDALA_MASUK = [["🔑", "Lupa PIN"], ["📅", "Tanggal lahir tidak cocok"], ["⏳", "Akun terkunci / harus menunggu"], ["🕵️", "Akunku dibuka orang lain"], ["🔍", "Namaku tidak ada di daftar"], ["📵", "Aplikasi error / tidak bisa dibuka"], ["💬", "Lainnya"]];
+function laporTanpaMasuk(awal) {
+  const s = M.siswa || P.akun || {}, nama = s.nama || "", kelas = s.kelas || M.kelas || "";
+  const pilih = awal === true ? "Lupa PIN" : typeof awal === "string" ? awal : "";
+  P._kendala = pilih;
+  lembar("💬 Lapor Kendala ke Admin", `<p style="margin:0 0 10px;font-size:13px;color:#5a5474">Laporan dikirim lewat WhatsApp ke admin Portal Santri. ${pilih === "Lupa PIN" ? "Admin akan me-reset PIN-mu, lalu kamu masuk lagi dengan tanggal lahir dan membuat PIN baru." : "Pilih kendalanya, admin akan membantu."}</p>
+    <p class="lbl" style="margin:0 0 6px">Kendalanya apa?</p>
+    <div class="pil-kendala">${KENDALA_MASUK.map(([ik, n]) => `<button class="pegas${n === pilih ? " on" : ""}" onclick="P._kendala='${n}';document.querySelectorAll('.pil-kendala button').forEach(b=>b.classList.toggle('on',b.dataset.k==='${n}'))" data-k="${n}"><span>${ik}</span>${n}</button>`).join("")}</div>
+    <label class="lbl" for="lt-nama">Akun siapa? (nama lengkap)</label><input class="isian" id="lt-nama" value="${escP(nama)}" placeholder="Nama lengkap santri" style="margin-bottom:10px">
+    <label class="lbl" for="lt-kelas">Kelas</label><input class="isian" id="lt-kelas" value="${escP(kelas)}" placeholder="mis. Kelas 8" style="margin-bottom:10px">
+    <label class="lbl" for="lt-isi">Ceritakan sedikit (boleh kosong)</label><textarea class="isian" id="lt-isi" rows="3" style="resize:none;margin-bottom:12px" placeholder="mis. sudah coba 3 kali tetap salah"></textarea>
+    <button class="tombol wa lebar" onclick="kirimLaporLuar()">${svgP(D.wa, 20)} Kirim ke Admin Lewat WhatsApp</button>`);
 }
-function kirimLaporLuar(wa, namaPetugas) {
-  if (!wa) { toastP("Nomor petugas belum tercatat. Sampaikan ke wali kelas."); return; }
-  const teks = `Assalamu'alaikum ${sapaan(namaPetugas)} ${String(namaPetugas).split(",")[0]}.\n\n*Laporan Kendala Portal Santri*\nNama: ${$p("lt-nama").value}\nKelas: ${$p("lt-kelas").value} (${RUANG_P[P.r].nama})\nKendala: ${$p("lt-isi").value}\nPerangkat: ${perangkatP()}\nWaktu: ${waktuP()}\n\nJazakumullahu khairan.`;
-  window.open(`https://wa.me/${wa}?text=${encodeURIComponent(teks)}`, "_blank"); tutupLembar();
+function kirimLaporLuar() {
+  const nama = $p("lt-nama").value.trim(), kelas = $p("lt-kelas").value.trim(), kendala = P._kendala || "";
+  if (!kendala) return toastP("Pilih dulu kendalanya");
+  if (!nama) return toastP("Tulis nama lengkap pemilik akun");
+  const teks = `Assalamu'alaikum Ustadz.\n\n*Laporan Kendala Portal Santri*\nAkun: ${nama}\nKelas: ${kelas || "-"} (${P.r && RUANG_P[P.r] ? RUANG_P[P.r].nama : "-"})\nKendala: *${kendala}*${$p("lt-isi").value.trim() ? "\nKeterangan: " + $p("lt-isi").value.trim() : ""}\nPerangkat: ${perangkatP()}\nWaktu: ${waktuP()}\n\nJazakumullahu khairan.`;
+  window.open(`https://wa.me/${WA_ADMIN_PORTAL}?text=${encodeURIComponent(teks)}`, "_blank"); tutupLembar(); toastP("Laporan dibuka di WhatsApp, tinggal tekan kirim");
 }
-
 // ════════════════════ PROFIL ════════════════════
 function bukaProfil() {
   const a = P.akun, sidik = !!a.cred, bisaSidik = !!window.PublicKeyCredential;
@@ -406,18 +472,20 @@ function bukaProfil() {
     <div class="daftar-nama" style="max-height:none">${baris(D.bintang, 3, "Ubah Avatar", "Pilih hewan, warna & aksesoris", "bukaAvatar()")}
     ${bisaSidik ? baris(D.jari, 1, sidik ? "Matikan Sidik Jari" : "Aktifkan Sidik Jari", sidik ? "Sekarang aktif di HP ini" : "Masuk cukup tempel jari", sidik ? "matikanSidik()" : "daftarSidik()") : ""}
     ${baris(D.kunci, 4, "Ganti PIN", "HP lain otomatis keluar", "bukaGantiPin()")}
+    ${baris(D.jam, 1, "Riwayat Masuk", "Perangkat yang membuka akunmu", "bukaRiwayatMasuk()")}
+    ${baris(D.wa, 3, "Lapor Kendala Akun", "PIN, akun dibuka orang lain, dll.", "laporTanpaMasuk()")}
     ${sudahTerpasang() ? "" : baris(D.unduh, 2, "Pasang di HP", "Jadikan aplikasi di layar depan HP", "pasangAplikasi()")}
     ${baris(D.ganti, 2, "Ganti Akun", "Kakak/adik di HP yang sama", "gantiAkun()")}
     ${baris(D.keluar, 3, "Keluar", "Hapus akun ini dari HP", "keluarAkun()")}</div>`);
 }
 async function simpanAvatar() { try { await kirim("avatar", { av: P._av }); P.data.av = { ...P._av }; P.akun.av = P.data.av; simpanAkun(P.akun); tutupLembar(); konfeti(50); gambarUtama(P.tab); } catch (e) { toastP(e.message); } }
 function bukaGantiPin() {
-  lembar("Ganti PIN", `<label class="lbl" for="gp-l">PIN Lama</label><input class="isian" id="gp-l" type="password" inputmode="numeric" maxlength="8" style="margin-bottom:10px"><label class="lbl" for="gp-b">PIN Baru (4–8 angka)</label><input class="isian" id="gp-b" type="password" inputmode="numeric" maxlength="8" style="margin-bottom:10px"><label class="lbl" for="gp-u">Ulangi PIN Baru</label><input class="isian" id="gp-u" type="password" inputmode="numeric" maxlength="8" style="margin-bottom:14px"><button class="tombol lebar" onclick="simpanPinBaru()">Simpan PIN</button>`);
+  lembar("Ganti PIN", `<label class="lbl" for="gp-l">PIN Lama</label><input class="isian" id="gp-l" type="password" inputmode="numeric" maxlength="8" style="margin-bottom:10px"><label class="lbl" for="gp-b">PIN Baru (6–8 angka)</label><input class="isian" id="gp-b" type="password" inputmode="numeric" maxlength="8" style="margin-bottom:10px"><label class="lbl" for="gp-u">Ulangi PIN Baru</label><input class="isian" id="gp-u" type="password" inputmode="numeric" maxlength="8" style="margin-bottom:14px"><button class="tombol lebar" onclick="simpanPinBaru()">Simpan PIN</button>`);
 }
 async function simpanPinBaru() {
   const l = $p("gp-l").value, b = $p("gp-b").value, u = $p("gp-u").value;
-  if (!/^\d{4,8}$/.test(b)) return toastP("PIN baru harus 4 sampai 8 angka"); if (b !== u) return toastP("Ulangan PIN baru tidak sama");
-  try { const d = await kirim("gantiPin", { lama: l, baru: b }); P.akun.tok = d.token; simpanAkun(P.akun); tutupLembar(); toastP("PIN berhasil diganti"); } catch (e) { toastP(e.message); }
+  if (!/^\d{6,8}$/.test(b)) return toastP("PIN baru harus 6 sampai 8 angka"); if (pinMudah(b)) return toastP(pinMudah(b)); if (b !== u) return toastP("Ulangan PIN baru tidak sama");
+  try { const d = await kirim("gantiPin", { lama: l, baru: b, pr: prSaya(P.r, P.akun.id) }); P.akun.tok = d.token; simpanAkun(P.akun); tutupLembar(); toastP("PIN berhasil diganti"); } catch (e) { toastP(e.message); }
 }
 function gantiAkun() { tutupLembar(); sessionStorage.removeItem("ps:buka"); $p("nav").hidden = true; mulaiPortal(); }
 function keluarAkun() { hapusAkun(P.akun); P.akun = null; P.data = null; tutupLembar(); sessionStorage.removeItem("ps:buka"); $p("nav").hidden = true; mulaiPortal(); }
@@ -438,13 +506,13 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
 (function () {
   // Akun Uji Coba dari menu admin: /portal?r=Pa#uji=<token> (tidak menyimpan data apa pun)
   const uji = (location.hash.match(/uji=([^&]+)/) || [])[1], ru = new URLSearchParams(location.search).get("r");
-  if (uji && RUANG_P[ru]) { history.replaceState(null, "", location.pathname + location.search); pasangTema(ru); P.akun = { r: ru, id: "uji-" + ru, nama: "Santri Uji Coba", kelas: "", tok: decodeURIComponent(uji) }; simpanAkun(P.akun); sessionStorage.setItem("ps:buka", "1"); }
+  if (uji && RUANG_P[ru]) { history.replaceState(null, "", location.pathname + location.search); pasangTema(ru); P.akun = { r: ru, id: "uji-" + ru, nama: "Santri Uji Coba", kelas: "", tok: decodeURIComponent(uji) }; simpanAkun(P.akun); bukaSesi(P.akun); }
   if (P.akun && String(P.akun.id).startsWith("uji-") || semuaAkun().some((x) => String(x.id).startsWith("uji-") && x.r === ru)) document.body.classList.add("ada-uji");
   // HP yang sama dibuka lagi dalam sesi yang sama (belum ditutup) → langsung beranda tanpa sidik jari ulang
   const r = new URLSearchParams(location.search).get("r") || lsP.get("ps:r", null);
-  const a = RUANG_P[r] && semuaAkun().find((x) => x.r === r && x.tok);
+  const a = RUANG_P[r] && semuaAkun().find((x) => x.r === r && x.tok && sesiTerbuka(x));
   const satu = RUANG_P[r] && semuaAkun().filter((x) => x.r === r).length === 1;
-  if (a && (sessionStorage.getItem("ps:buka") || (satu && !a.cred))) { pasangTema(r); P.akun = { ...a }; masukBeranda(); }
+  if (a) { pasangTema(r); P.akun = { ...a }; masukBeranda(); } // tanpa sesi terbuka → pilih akun lalu PIN / sidik jari
   else mulaiPortal();
 })();
 

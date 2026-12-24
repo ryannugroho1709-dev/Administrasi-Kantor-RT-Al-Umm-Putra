@@ -84,6 +84,42 @@ async function sesi(env, request) {
   return { r: o.r, id: o.s, akun: a };
 }
 const hashPin = async (env, id, pin) => b64u((await hmac(env, "pin:" + id + ":" + pin)).slice(0, 24));
+// ── keamanan akun santri (24 Des 2026: ada santri membuka akun temannya) ──
+// • PIN baru 6–8 angka, tidak boleh mudah ditebak (1234, 111111, tanggal lahir). PIN lama yang lemah diminta diganti saat masuk.
+// • PIN wajib tiap aplikasi dibuka (src/portal-santri.js). Masuk ulang cukup PIN di aplikasi/browser mana pun (Chrome, Opera, Google) — tanggal lahir hanya saat membuat PIN.
+// • Salah 1–3 kali tanpa jeda; mulai ke-4 ada jeda 1, 5, 15, 60 menit lalu 3 jam (jedaSalah).
+// • Riwayat masuk (a.lg, 8 terakhir: waktu + perangkat) ditampilkan ke santri supaya tahu bila akunnya dibuka orang lain.
+function pinLemah(pin, lahir) {
+  const p = String(pin);
+  if (p.length < 6) return "PIN minimal 6 angka";
+  if (/^(\d)\1+$/.test(p)) return "PIN tidak boleh angka yang sama semua";
+  const naik = "01234567890123456789", turun = "98765432109876543210";
+  if (naik.includes(p) || turun.includes(p)) return "PIN tidak boleh angka berurutan (123456)";
+  if (/^(\d\d)\1+$/.test(p) || /^(\d\d\d)\1$/.test(p)) return "PIN tidak boleh pola berulang (121212)";
+  const t = String(lahir || "").slice(0, 10).split("-");
+  if (t.length === 3) { const [y, m, d] = t, yy = y.slice(2); if ([d + m + y, d + m + yy, y + m + d, yy + m + d, m + d + y, d + m, m + d, y, d + m + yy].some((x) => x.length >= 4 && p.includes(x))) return "PIN tidak boleh memakai tanggal lahirmu (teman bisa menebaknya)"; }
+  return "";
+}
+function labelPerangkat(request) {
+  const ua = request.headers.get("User-Agent") || "";
+  const os = /iPhone|iPad/.test(ua) ? "iPhone" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "Perangkat";
+  const model = (ua.match(/Android [\d.]+; (?:[a-z]{2}-[a-z]{2}; )?([^;)]+?)(?: Build|\))/i) || [])[1] || "";
+  const br = /SamsungBrowser/.test(ua) ? "Samsung Internet" : /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox/.test(ua) ? "Firefox" : /CriOS|Chrome/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "";
+  return [os, model && model !== "K" ? model.trim().slice(0, 24) : "", br].filter(Boolean).join(" · ");
+}
+const hashPr = async (env, id, pr) => b64u((await hmac(env, "pr:" + id + ":" + pr)).slice(0, 12));
+async function perangkatDikenal(env, a, id, pr) { if (!pr || !Array.isArray(a.pr)) return false; const h = await hashPr(env, id, String(pr)); return a.pr.some((x) => x.h === h); }
+async function catatMasuk(env, request, a, id, pr) { // → { akun baru, pr }
+  const idPr = pr && (await perangkatDikenal(env, a, id, pr)) ? String(pr) : crypto.randomUUID(), h = await hashPr(env, id, idPr), l = labelPerangkat(request), t = Date.now();
+  const baruPr = !(a.pr || []).some((x) => x.h === h);
+  const prL = [...(a.pr || []).filter((x) => x.h !== h), { h, l, t }].slice(-4);
+  const lg = [...(a.lg || []), { t, l, d: h.slice(0, 6), b: baruPr ? 1 : 0 }].slice(-8); // d = penanda perangkat (label UA Android sering sama semua)
+  return { akun: { ...a, pr: prL, lg, gagal: 0, kunci: null, kx: 0 }, pr: idPr };
+}
+// jeda salah PIN/tanggal lahir: percobaan 1–3 tanpa jeda; ke-4 = 1 menit, ke-5 = 5, ke-6 = 15, ke-7 = 60, ke-8 dst = 3 jam (hitungan kembali 0 setelah berhasil masuk)
+const JEDA_MENIT = [1, 5, 15, 60, 180];
+const jedaSalah = (g) => (g <= 3 ? 0 : JEDA_MENIT[Math.min(g - 4, JEDA_MENIT.length - 1)] * 6e4);
+const teksMenit = (ms) => { const m = Math.ceil(ms / 6e4); return m >= 60 ? Math.round(m / 60) + " jam" : m + " menit"; };
 
 // ── jam buka ──
 function sedangTutup(atur) {
@@ -254,7 +290,7 @@ export async function onRequestGet(ctx) {
       const sp = await setorPoin(ses.r).catch(() => ({})), pm = (id) => poinMurojaah(rekap[id], sp[id]); // peringkat = poin murojaah saja (tanpa setor suara)
       const urut = Object.keys(rekap).filter((id) => pm(id) > 0).sort((a, b) => pm(b) - pm(a));
       const selesai = Object.keys(hariIniKv).filter((k) => k.startsWith(ses.id + "|") && k.split("|").length === 2).map((k) => +k.split("|")[1]);
-      return json({ ok: true, ruang: ses.r, hariIni: hariIni(), santri: { id: s.id, nama: s.nama, kelas: s.kelas, jk: ses.akun.jk || "", pg: ses.akun.pg || "", pgUlang: !!ses.akun.pgUlang }, av: ses.akun.av || null, sidik: (ses.akun.sj || []).map((x) => x.id),
+      return json({ ok: true, ruang: ses.r, hariIni: hariIni(), santri: { id: s.id, nama: s.nama, kelas: s.kelas, jk: ses.akun.jk || "", pg: ses.akun.pg || "", pgUlang: !!ses.akun.pgUlang }, masuk: { lg: (ses.akun.lg || []).slice(-8), ini: labelPerangkat(request), iniD: request.headers.get("X-PR") ? (await hashPr(env, ses.id, String(request.headers.get("X-PR")).slice(0, 64))).slice(0, 6) : "" }, av: ses.akun.av || null, sidik: (ses.akun.sj || []).map((x) => x.id),
         rekap: { p: rk.p || 0, m: rk.m || 0, s: rk.th === hariIni() || rk.th === tglMundur(1) ? rk.s || 0 : 0, jz: rk.jz || {}, lj: rk.lj || [], kk: rk.kk || 0, b: rk.b || 0, n: rk.n || 0, sp: rk.sp || 0, sm: rk.sm || 0, peringkat: pm(ses.id) > 0 ? urut.indexOf(ses.id) + 1 : 0, dari: urut.length },
         harianSelesai: selesai, duelMasuk: duelMasuk.slice(0, 3), duelMasukN: duelMasuk.length, duelHasil, peta: petaSantri(petaKv || undefined, hariIni()), tutup: ses.uji ? false : sedangTutup(atur), uji: !!ses.uji, jamTutup: atur.tutup || [["21:00", "04:00"]], kontak: await kontak(ses.r, ses.akun.jk || "") });
     }
@@ -321,30 +357,29 @@ export async function onRequestPost(ctx) {
       const s = (await daftarSantri(r)).find((x) => x.id === q.siswa);
       if (!s || s.uji) return json({ ok: false, galat: "Nama tidak ditemukan" }, 400);
       const akun = await kv(r, "portal:akun"), a = akun[s.id] || {};
-      if (a.kunci && a.kunci > Date.now()) return json({ ok: false, galat: `Terlalu banyak salah. Coba lagi ${Math.ceil((a.kunci - Date.now()) / 60000)} menit lagi, atau lapor ke petugas untuk reset.` }, 429);
-      const pakaiTgl = q.aksi === "cek" || !a.h || q.tgl; // masuk ulang di HP yang sama cukup PIN
+      if (a.kunci && a.kunci > Date.now()) { const m = Math.ceil((a.kunci - Date.now()) / 60000); return json({ ok: false, galat: `Terlalu banyak salah. Coba lagi ${m >= 60 ? Math.ceil(m / 60) + " jam" : m + " menit"} lagi, atau lapor ke petugas untuk reset.` }, 429); }
+      const salah = async () => { const g = (a.gagal || 0) + 1, jeda = jedaSalah(g); await kvGabung(r, "portal:akun", { [s.id]: { ...a, gagal: g, kunci: jeda ? Date.now() + jeda : null } }); return { g, jeda }; };
+      const pakaiTgl = q.aksi === "cek" || !a.h || q.tgl; // masuk ulang cukup PIN (di aplikasi/browser mana pun)
       if (pakaiTgl) {
         if (!s.lahir) return json({ ok: false, galat: "Tanggal lahirmu belum tercatat di sekolah. Lapor ke petugas lewat tombol Lapor Kendala." }, 400);
-        if (String(q.tgl || "") !== String(s.lahir).slice(0, 10)) {
-          await kvGabung(r, "portal:akun", { [s.id]: { ...a, gagal: (a.gagal || 0) + 1, kunci: (a.gagal || 0) + 1 >= 5 ? Date.now() + 15 * 6e4 : null } });
-          return json({ ok: false, galat: "Tanggal lahir tidak cocok dengan data sekolah. Kalau datanya salah, lapor ke petugas." }, 403);
-        }
+        if (String(q.tgl || "") !== String(s.lahir).slice(0, 10)) { const { jeda } = await salah(); return json({ ok: false, galat: "Tanggal lahir tidak cocok dengan data sekolah." + (jeda ? ` Tunggu ${teksMenit(jeda)} sebelum mencoba lagi.` : "") + " Kalau datanya salah, lapor ke petugas." }, 403); }
       }
-      if (q.aksi === "cek") return json({ ok: true, punyaPin: !!a.h });
+      if (q.aksi === "cek") return json({ ok: true, punyaPin: !!a.h, pinPanjang: 6 });
       const pin = String(q.pin || "");
-      if (!/^\d{4,8}$/.test(pin)) return json({ ok: false, galat: "PIN harus 4 sampai 8 angka" }, 400);
-      if (!a.h) { // pertama kali: buat PIN
-        const baru = { ...a, h: await hashPin(env, s.id, pin), v: a.v || 0, gagal: 0, kunci: null, t: Date.now() };
-        await kvGabung(r, "portal:akun", { [s.id]: baru });
-        return json({ ok: true, baru: true, token: await buatToken(env, r, s.id, baru.v) });
+      if (!/^\d{4,8}$/.test(pin)) return json({ ok: false, galat: "PIN harus angka" }, 400);
+      if (!a.h) { // pertama kali: buat PIN (6–8 angka, tidak mudah ditebak)
+        const lemah = pinLemah(pin, s.lahir); if (lemah) return json({ ok: false, pinLemah: true, galat: lemah }, 400);
+        const c = await catatMasuk(env, request, { ...a, h: await hashPin(env, s.id, pin), v: a.v || 0, t: Date.now() }, s.id, q.pr);
+        await kvGabung(r, "portal:akun", { [s.id]: c.akun });
+        return json({ ok: true, baru: true, perangkat: c.pr, token: await buatToken(env, r, s.id, c.akun.v) });
       }
       if ((await hashPin(env, s.id, pin)) !== a.h) {
-        const g = (a.gagal || 0) + 1;
-        await kvGabung(r, "portal:akun", { [s.id]: { ...a, gagal: g, kunci: g >= 5 ? Date.now() + 15 * 6e4 : null } });
-        return json({ ok: false, galat: g >= 5 ? "PIN salah 5 kali. Akun dikunci 15 menit." : `PIN salah (sisa ${5 - g} kali percobaan)` }, 403);
+        const { g, jeda } = await salah();
+        return json({ ok: false, galat: jeda ? `PIN salah ${g} kali. Tunggu ${teksMenit(jeda)} sebelum mencoba lagi.` : g >= 3 ? "PIN salah. Hati-hati: kalau salah lagi, harus menunggu 1 menit." : `PIN salah. Masih bisa mencoba ${3 - g} kali lagi tanpa menunggu.` }, 403);
       }
-      if (a.gagal) await kvGabung(r, "portal:akun", { [s.id]: { ...a, gagal: 0, kunci: null } });
-      return json({ ok: true, token: await buatToken(env, r, s.id, a.v || 0) });
+      const c = await catatMasuk(env, request, a, s.id, q.pr);
+      await kvGabung(r, "portal:akun", { [s.id]: c.akun });
+      return json({ ok: true, perangkat: c.pr, gantiPin: !!pinLemah(pin, s.lahir), token: await buatToken(env, r, s.id, a.v || 0) });
     }
     // ── 2. masuk dengan sidik jari ──
     if (q.aksi === "sidikMasuk") {
@@ -361,7 +396,8 @@ export async function onRequestPost(ctx) {
       const kunci = await crypto.subtle.importKey("spki", dariB64u(k.spki), es ? { name: "ECDSA", namedCurve: "P-256" } : { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
       const sah = await crypto.subtle.verify(es ? { name: "ECDSA", hash: "SHA-256" } : { name: "RSASSA-PKCS1-v1_5" }, kunci, es ? derKeMentah(sig) : sig, sambung(ad, await sha256(cdj)));
       if (!sah) return json({ ok: false, galat: "Sidik jari tidak cocok" }, 401);
-      return json({ ok: true, token: await buatToken(env, r, q.siswa, a.v || 0) });
+      const c = await catatMasuk(env, request, a, q.siswa, q.pr); await kvGabung(r, "portal:akun", { [q.siswa]: c.akun }); // riwayat masuk
+      return json({ ok: true, perangkat: c.pr, token: await buatToken(env, r, q.siswa, a.v || 0) });
     }
     // ── Akun Uji Coba: hanya admin (Ryan Nugroho) dari aplikasi guru ──
     if (q.aksi === "ujiToken") {
@@ -399,9 +435,12 @@ export async function onRequestPost(ctx) {
     if (q.aksi === "sidikHapus") { await kvG(ses.r, "portal:akun", { [ses.id]: { ...a, sj: (a.sj || []).filter((x) => x.id !== q.credId) } }); return json({ ok: true }); }
     if (q.aksi === "gantiPin") {
       if ((await hashPin(env, ses.id, String(q.lama || ""))) !== a.h) return json({ ok: false, galat: "PIN lama salah" }, 403);
-      if (!/^\d{4,8}$/.test(String(q.baru || ""))) return json({ ok: false, galat: "PIN baru harus 4 sampai 8 angka" }, 400);
+      if (!/^\d{6,8}$/.test(String(q.baru || ""))) return json({ ok: false, galat: "PIN baru harus 6 sampai 8 angka" }, 400);
+      if (String(q.baru) === String(q.lama)) return json({ ok: false, galat: "PIN baru harus berbeda dari PIN lama" }, 400);
+      { const saya = (await daftarSantri(ses.r)).find((x) => x.id === ses.id), lemah = pinLemah(String(q.baru), saya && saya.lahir); if (lemah) return json({ ok: false, galat: lemah }, 400); }
       const v = (a.v || 0) + 1; // semua HP lain otomatis keluar
-      await kvG(ses.r, "portal:akun", { [ses.id]: { ...a, h: await hashPin(env, ses.id, String(q.baru)), v } });
+      const prIni = q.pr && (await perangkatDikenal(env, a, ses.id, q.pr)) ? await hashPr(env, ses.id, String(q.pr)) : null; // perangkat lain wajib tanggal lahir lagi
+      await kvG(ses.r, "portal:akun", { [ses.id]: { ...a, h: await hashPin(env, ses.id, String(q.baru)), v, pr: (a.pr || []).filter((x) => x.h === prIni) } });
       return json({ ok: true, token: await buatToken(env, ses.r, ses.id, v) });
     }
     if (q.aksi === "panggilan") { // nama panggilan untuk klasemen, dipilih sekali: kata dari nama lengkap atau potongannya (Danadyaksa → Aksa)
