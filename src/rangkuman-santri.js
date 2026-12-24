@@ -5,7 +5,7 @@
 //  Data dibaca dari kv Portal Santri (muroj:rekap, muroj:h:<tgl>, mutabaah:<bln>, portal:akun, muroj:rekam) — hanya baca.
 //  Uji coba: Portal Santri (ujiToken), Portal Wali (ujiWali, santri contoh 3 jam), layar AOC uji coba.
 // ============================================================
-const RKS = { tab: "santri", saring: "semua", cari: "", buka: "", kelas: "", data: null, lingkup: "pekan" };
+const RKS = { tab: "musyrif", saring: "semua", cari: "", buka: "", kelas: "", data: null, lingkup: "pekan" };
 const RS_BAWAAN = { Pa: ["Ryan Nugroho", "Nur Adli Zal Farizi", "Yusuf Duwi Ramadhan", "Fauzan", "Muhammad Amin Aziz"], Pi: ["Melda Nurhamna", "Nurul Mizaniah", "Dewi Susilawati"], A: [] };
 const RS_WARNA = { Pa: ["#1d4ed8", "#0ea5e9", "#1e3a8a"], Pi: ["#db2777", "#a855f7", "#831843"], A: ["#16a34a", "#0d9488", "#14532d"] };
 const _rsNama = (n) => String(n || "").split(",")[0].toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
@@ -13,38 +13,44 @@ const _rsRuang = () => STATE.ruang || "Pa";
 const _rsE = (s) => (typeof escapeHtml === "function" ? escapeHtml(String(s ?? "")) : String(s ?? ""));
 const _rsHari = (n = 0) => new Date(Date.now() + 8 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
 function _rsDaftarAkses(r = _rsRuang()) { try { const c = JSON.parse(localStorage.getItem("rangkuman:akses:" + r) || "null"); if (Array.isArray(c)) return c; } catch (e) {} return RS_BAWAAN[r] || []; }
-function bolehRangkuman() { if (typeof isAdmin === "function" && isAdmin()) return true; const n = _rsNama(STATE.guruNama); return !!n && _rsDaftarAkses().map(_rsNama).includes(n); }
+function _rsAksesPenuh() { if (typeof isAdmin === "function" && isAdmin()) return true; const n = _rsNama(STATE.guruNama); return !!n && _rsDaftarAkses().map(_rsNama).includes(n); }
+// musyrif halaqah (Data Halaqah) juga boleh membuka, tetapi hanya melihat santri halaqahnya (Mode Musyrif, src/rangkuman-musyrif.js)
+function bolehRangkuman() { return _rsAksesPenuh() || (typeof _rmMusyrifSaya === "function" && _rmMusyrifSaya()); }
 async function _rsKv(k) { const { data } = await supa.from("kuliah_pengaturan").select("nilai").eq("kunci", k).maybeSingle(); return (data && data.nilai) || {}; }
 
 async function renderRangkumanSantriInit() {
   const root = qs("rangkuman-santri-root"); if (!root) return;
   _rsGaya(); root.innerHTML = loadingHTML();
   try {
-    const akses = await _rsKv("rangkuman:akses");
+    RKS.musyrifSaja = "";
+    const [akses, hqKv] = await Promise.all([_rsKv("rangkuman:akses"), _rsKv("musyrif:halaqah")]);
+    if (typeof _rmSimpanMusyrif === "function" && Array.isArray(hqKv.h)) _rmSimpanMusyrif(_rsRuang(), hqKv.h);
     if (Array.isArray(akses.nama)) localStorage.setItem("rangkuman:akses:" + _rsRuang(), JSON.stringify(akses.nama));
     if (!bolehRangkuman()) { root.innerHTML = `<div class="card empty-state">🔒 Rangkuman Santri hanya untuk ustadz/ustadzah yang diberi akses oleh admin.</div>`; if (typeof renderSidebar === "function") renderSidebar(); return; }
     const t14 = [...Array(14)].map((_, i) => _rsHari(13 - i)), bln = _rsHari().slice(0, 7);
     const blnLalu = t14[0].slice(0, 7);
-    const [akun, rekap, atur, mtb, rekam, kelas, siswa, mtbLalu, ...harian] = await Promise.all([_rsKv("portal:akun"), _rsKv("muroj:rekap"), _rsKv("portal:atur"), _rsKv("mutabaah:" + bln), _rsKv("muroj:rekam"),
+    const [setorP, akun, rekap, atur, mtb, rekam, kelas, siswa, mtbLalu, ...harian] = await Promise.all([_rsSetorPoin(supa), _rsKv("portal:akun"), _rsKv("muroj:rekap"), _rsKv("portal:atur"), _rsKv("mutabaah:" + bln), _rsKv("muroj:rekam"),
       supa.from("kelas").select("id,nama_kelas"), supa.from("siswa").select("id,nama,kelas_id,status_aktif,no_wa_ayah,no_wa_ibu").order("nama"), blnLalu !== bln ? _rsKv("mutabaah:" + blnLalu) : Promise.resolve({}), ...t14.map((t) => _rsKv("muroj:h:" + t))]);
     const nk = Object.fromEntries((kelas.data || []).map((k) => [k.id, k.nama_kelas]));
     const amal = (Array.isArray(atur.amal) && atur.amal.length ? atur.amal : [...Array(12)].map((_, b) => ({ b, n: ["Sholat Subuh", "Sholat Dzuhur", "Sholat Ashar", "Sholat Maghrib", "Sholat Isya", "Tilawah Al-Qur'an", "Murojaah Hafalan", "Dzikir Pagi", "Dzikir Petang", "Sholat Dhuha", "Qiyamul Lail", "Berbakti & Membantu"][b] }))).filter((a) => !a.mati && a.b < 12);
     const hariBerjalan = +_rsHari().slice(8, 10), kemarin = _rsHari(1), hariIni = _rsHari();
     const santri = (siswa.data || []).filter((s) => s.status_aktif !== false && nk[s.kelas_id]).map((s) => {
-      const rk = rekap[s.id] || {}, a = akun[s.id] || {};
-      const per = t14.map((t, i) => { let p = 0, n = 0; Object.entries(harian[i]).forEach(([k, v]) => { if (k.split("|")[0] === s.id) { p += +v.p || 0; n++; } }); return { t, p, n }; });
+      const rk = rekap[s.id] || {}, a = akun[s.id] || {}, spS = setorP[s.id] || {};
+      // hn/hp = murojaah harian TANPA setor suara (kunci "id|juz"; setor suara = "id|juz|s…"), ts = waktu semua catatan hari itu
+      const per = t14.map((t, i) => { let p = 0, n = 0, hn = 0, hp = 0; const ts = []; Object.entries(harian[i]).forEach(([k, v]) => { const x = k.split("|"); if (x[0] === s.id) { p += +v.p || 0; n++; ts.push(+v.t || 0); if (!x[2]) { hn++; hp += +v.p || 0; } } }); return { t, p: hp, n: hn, hn, hp, ts }; }); // p/n = murojaah saja (setor suara tidak dihitung)
       const aktif14 = per.filter((x) => x.n).length, aktif7 = per.slice(7).filter((x) => x.n).length, poin7 = per.slice(7).reduce((t, x) => t + x.p, 0), poin14 = per.reduce((t, x) => t + x.p, 0);
       let isiMtb = 0; Object.values(mtb[s.id] || {}).forEach((m) => { amal.forEach((am) => { if (+m & (1 << am.b)) isiMtb++; }); });
       const mtbPersen = amal.length && hariBerjalan ? Math.min(100, Math.round((100 * isiMtb) / (amal.length * hariBerjalan))) : 0;
       const rkm = Object.values(rekam).filter((x) => x && x.sid === s.id && x.n), musabaqah = rkm.length ? Math.round(rkm.reduce((t, x) => t + (+x.n.tot || 0), 0) / rkm.length) : null;
       return { id: s.id, nama: s.nama, kelas: nk[s.kelas_id], wa: [s.no_wa_ayah, s.no_wa_ibu].find((x) => x && String(x).replace(/\D/g, "").length >= 9) || "", masuk: !!a.h,
-        p: +rk.p || 0, streak: rk.th === hariIni || rk.th === kemarin ? +rk.s || 0 : 0, tepat: rk.n ? Math.round((100 * (rk.b || 0)) / rk.n) : null, nSoal: +rk.n || 0, juz: (rk.lj || []).length, keluar: +rk.kk || 0,
-        aktif14, aktif7, poin7, poin14, per, mtbPersen, musabaqah,
+        p: Math.max(0, (+rk.p || 0) - (+spS.p || 0)), pg: a.pg || "", streak: rk.th === hariIni || rk.th === kemarin ? +rk.s || 0 : 0, tepat: rk.n ? Math.round((100 * (rk.b || 0)) / rk.n) : null, nSoal: +rk.n || 0, juz: (rk.lj || []).length, keluar: +rk.kk || 0,
+        aktif14, aktif7, poin7, poin14, per, mtbPersen, musabaqah, tLatih: +rk.t || 0, akunT: +a.t || 0, rekamTgl: [...new Set(Object.values(rekam).filter((x) => x && x.sid === s.id).map((x) => x.tgl))],
         // mutaba'ah per hari (jumlah amalan dicentang) untuk 14 hari, null = belum diisi
         mtbHari: t14.map((t) => { const sumber = t.slice(0, 7) === bln ? mtb : mtbLalu, m = ((sumber || {})[s.id] || {})[t.slice(8, 10)]; return m == null ? null : amal.filter((am) => +m & (1 << am.b)).length; }) };
     });
     const mtbAmal = amal.map((am) => { let n = 0; santri.forEach((s) => Object.values(mtb[s.id] || {}).forEach((m) => { if (+m & (1 << am.b)) n++; })); return { n: am.n, persen: santri.length && hariBerjalan ? Math.round((100 * n) / (santri.length * hariBerjalan)) : 0 }; });
     RKS.data = { santri, t14, mtbAmal, amal };
+    if (!_rsAksesPenuh() && typeof _rmBatasiMusyrif === "function") { await _rmBatasiMusyrif(); if (!["musyrif", "santri", "ringkas", "peringkat", "teladan", "perhatian"].includes(RKS.tab)) RKS.tab = "musyrif"; }
     _rsGambar();
   } catch (e) { root.innerHTML = `<div class="card empty-state">Gagal memuat rangkuman: ${_rsE(e.message)}</div>`; }
 }
@@ -78,12 +84,13 @@ function _rsGambar() {
   root.style.setProperty("--rs1", w1); root.style.setProperty("--rs2", w2); root.style.setProperty("--rs3", w3);
   root.innerHTML = `<div class="rs-kepala rs-muncul"><div class="rs-kepala-isi"><div class="rs-sub">PORTAL SANTRI · ${_rsE({ A: "PAKET A", Pa: "PAKET B & C PUTRA", Pi: "PAKET B & C PUTRI" }[r] || "")}</div><h2>📊 Rangkuman Santri</h2><p>Murojaah, mutaba'ah, peringkat, dan santri yang perlu perhatian. Data 14 hari terakhir, diperbarui setiap halaman dibuka.</p></div>
       <div class="rs-bulat"><i></i><i></i><i></i></div></div>
-    <div class="rs-kls">${["", ...kelasList].map((k) => `<button class="${RKS.kelas === k ? "on" : ""}" onclick="RKS.kelas='${_rsE(k)}';_rsGambar()">${k ? _rsE(k) : "Semua Kelas"}</button>`).join("")}</div>
+    <div class="rs-kls"${RKS.tab === "musyrif" ? ' style="display:none"' : ""}>${["", ...kelasList].map((k) => `<button class="${RKS.kelas === k ? "on" : ""}" onclick="RKS.kelas='${_rsE(k)}';_rsGambar()">${k ? _rsE(k) : "Semua Kelas"}</button>`).join("")}</div>
     <div class="rs-stat">${[["👥", "Santri", pilih.length, ""], ["🔓", "Sudah Masuk Portal", masuk, pilih.length ? Math.round((100 * masuk) / pilih.length) + "%" : ""], ["📖", "Aktif Pekan Ini", aktifPekan, pilih.length ? Math.round((100 * aktifPekan) / pilih.length) + "%" : ""], ["🎯", "Rata-rata Ketepatan", rataTepat + "%", ""]].map(([i, n, v, k], j) => `<div class="card rs-st rs-muncul" style="animation-delay:${j * 70}ms"><span class="rs-ik">${i}</span><div><small>${n}</small><b data-angka="${String(v).replace(/\D/g, "")}">${v}</b>${k ? `<em>${k}</em>` : ""}</div></div>`).join("")}</div>
-    <div class="rs-tab">${[["santri", "👥 Daftar Santri"], ["ringkas", "📈 Grafik"], ["peringkat", "🏆 Peringkat"], ["teladan", `🌟 Santri Teladan (${teladan.length})`], ["perhatian", `🤲 Perlu Nasihat (${perlu.length})`], ["uji", "🧪 Uji Coba"], ...(typeof isAdmin === "function" && isAdmin() ? [["akses", "🔒 Akses"]] : [])].map(([k, l]) => `<button class="${RKS.tab === k ? "on" : ""}" onclick="RKS.tab='${k}';_rsGambar()">${l}</button>`).join("")}</div>
-    <div id="rs-isi" class="rs-muncul">${RKS.tab === "santri" ? _rsDaftar(pilih) : RKS.tab === "ringkas" ? _rsRingkas(pilih) : RKS.tab === "peringkat" ? _rsPeringkat(pilih) : RKS.tab === "teladan" ? _rsDaftarTeladan(teladan) : RKS.tab === "perhatian" ? _rsPerhatian(perlu) : RKS.tab === "uji" ? _rsUji() : _rsAkses()}</div>`;
+    <div class="rs-tab">${[["musyrif", "🧑‍🏫 Pantauan Musyrif"], ...(typeof isAdmin === "function" && isAdmin() ? [["halaqah", "📗 Data Halaqah"]] : []), ["santri", "👥 Daftar Santri"], ["ringkas", "📈 Grafik"], ["peringkat", "🏆 Peringkat"], ["teladan", `🌟 Santri Teladan (${teladan.length})`], ["perhatian", `🤲 Perlu Nasihat (${perlu.length})`], ["uji", "🧪 Uji Coba"], ...(typeof isAdmin === "function" && isAdmin() ? [["akses", "🔒 Akses"]] : [])].filter(([k]) => !RKS.musyrifSaja || ["musyrif", "santri", "ringkas", "peringkat", "teladan", "perhatian"].includes(k)).map(([k, l]) => `<button class="${RKS.tab === k ? "on" : ""}" onclick="RKS.tab='${k}';_rsGambar()">${l}</button>`).join("")}</div>
+    <div id="rs-isi" class="rs-muncul">${RKS.tab === "halaqah" ? (typeof _dhIsi === "function" ? _dhIsi() : "") : RKS.tab === "musyrif" ? (typeof _rmIsi === "function" ? _rmIsi() : "") : RKS.tab === "santri" ? _rsDaftar(pilih) : RKS.tab === "ringkas" ? _rsRingkas(pilih) : RKS.tab === "peringkat" ? _rsPeringkat(pilih) : RKS.tab === "teladan" ? _rsDaftarTeladan(teladan) : RKS.tab === "perhatian" ? _rsPerhatian(perlu) : RKS.tab === "uji" ? _rsUji() : _rsAkses()}</div>`;
   root.querySelectorAll("[data-angka]").forEach((el) => _rsHitungNaik(el));
   if (RKS.tab === "uji") _rsMuatAoc();
+  if ((RKS.tab === "musyrif" || RKS.tab === "halaqah") && typeof _rmSetelahGambar === "function") _rmSetelahGambar();
   if (RKS.tab === "santri" && RKS._fokus) { const c = document.getElementById("rs-cari"); if (c) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } RKS._fokus = false; }
 }
 // ── Daftar Santri: siapa yang sudah terdaftar, progres harian per santri & gabungan ──
@@ -142,11 +149,45 @@ function _rsBaris(s, i, nilai, ket) {
   const med = ["🥇", "🥈", "🥉"][i];
   return `<div class="rs-baris rs-muncul" style="animation-delay:${Math.min(i, 12) * 40}ms"><b class="rs-no">${med || i + 1}</b><div class="rs-nm"><b>${_rsE(s.nama)}</b><small>${_rsE(s.kelas)}${ket ? " · " + ket : ""}</small></div><em>${nilai}</em></div>`;
 }
+// ── Peringkat: poin MUROJAAH saja (setor suara tidak dihitung). Admin bisa melihat jenjang lain atau gabungan semua jenjang dari ruang mana pun.
+const RS_NAMA_R = { A: "Paket A", Pa: "Putra", Pi: "Putri" };
+async function _rsSetorPoin(db) { // kv "muroj:setorpoin" (dibuat server); bila belum ada dihitung dari catatan harian muroj:h:* — hanya baca
+  const { data } = await db.from("kuliah_pengaturan").select("nilai").eq("kunci", "muroj:setorpoin").maybeSingle();
+  if (data && data.nilai && data.nilai._awal) return data.nilai;
+  const { data: baris } = await db.from("kuliah_pengaturan").select("nilai").like("kunci", "muroj:h:%"), isi = {};
+  (baris || []).forEach((b) => Object.entries(b.nilai || {}).forEach(([k, v]) => { const x = k.split("|"); if ((x[2] || "")[0] !== "s") return; const o = (isi[x[0]] = isi[x[0]] || { p: 0, jz: {} }); o.p += +v.p || 0; o.jz[x[1]] = (+o.jz[x[1]] || 0) + (+v.p || 0); }));
+  return isi;
+}
+function _rsDb(r) { if (r === _rsRuang()) return supa; RKS._db = RKS._db || {}; return (RKS._db[r] ||= window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, { global: { headers: { "x-ruang": r } }, auth: { persistSession: false, autoRefreshToken: false, storageKey: "sb-rs-" + r } })); }
+async function _rsMuatRuang(r) {
+  RKS._gab = RKS._gab || {};
+  if (r === _rsRuang()) return RKS.data.santri.map((s) => ({ ...s, r }));
+  if (RKS._gab[r]) return RKS._gab[r];
+  const db = _rsDb(r), kvR = async (k) => { const { data } = await db.from("kuliah_pengaturan").select("nilai").eq("kunci", k).maybeSingle(); return (data && data.nilai) || {}; };
+  const t14 = RKS.data.t14, kini = _rsHari(), kmrn = _rsHari(1);
+  const [sp, rekap, akun, kelas, siswa, ...h] = await Promise.all([_rsSetorPoin(db), kvR("muroj:rekap"), kvR("portal:akun"), db.from("kelas").select("id,nama_kelas"), db.from("siswa").select("id,nama,kelas_id,status_aktif").order("nama"), ...t14.map((t) => kvR("muroj:h:" + t))]);
+  const nk = Object.fromEntries((kelas.data || []).map((k) => [k.id, k.nama_kelas]));
+  return (RKS._gab[r] = (siswa.data || []).filter((s) => s.status_aktif !== false && nk[s.kelas_id]).map((s) => {
+    const rk = rekap[s.id] || {}, per = t14.map((_, i) => { let p = 0, n = 0; Object.entries(h[i]).forEach(([k, v]) => { const x = k.split("|"); if (x[0] === s.id && !x[2]) { p += +v.p || 0; n++; } }); return { p, n }; });
+    return { id: s.id, nama: s.nama, kelas: nk[s.kelas_id], r, pg: (akun[s.id] || {}).pg || "", p: Math.max(0, (+rk.p || 0) - (+(sp[s.id] || {}).p || 0)), poin7: per.slice(7).reduce((t, x) => t + x.p, 0), poin14: per.reduce((t, x) => t + x.p, 0), aktif14: per.filter((x) => x.n).length, streak: rk.th === kini || rk.th === kmrn ? +rk.s || 0 : 0, tepat: rk.n ? Math.round((100 * (rk.b || 0)) / rk.n) : null };
+  }));
+}
 function _rsPeringkat(pilih) {
+  const admin = typeof isAdmin === "function" && isAdmin(), jj = admin ? RKS.jenjang || "ini" : "ini";
   const kunci = RKS.lingkup === "pekan" ? "poin7" : RKS.lingkup === "dua" ? "poin14" : "p";
-  const urut = pilih.filter((s) => s[kunci] > 0).sort((a, b) => b[kunci] - a[kunci]);
-  return `<div class="card rs-kartu"><div class="rs-kls kecil">${[["pekan", "7 Hari"], ["dua", "14 Hari"], ["semua", "Sepanjang Waktu"]].map(([k, l]) => `<button class="${RKS.lingkup === k ? "on" : ""}" onclick="RKS.lingkup='${k}';_rsGambar()">${l}</button>`).join("")}</div>
-    ${urut.length ? urut.slice(0, 30).map((s, i) => _rsBaris(s, i, s[kunci] + " poin", `${s.aktif14} hari aktif${s.streak ? " · 🔥 " + s.streak : ""}${s.tepat != null ? " · " + s.tepat + "% tepat" : ""}`)).join("") : `<p class="rs-kosong">Belum ada poin pada rentang ini.</p>`}</div>`;
+  let daftar = pilih;
+  if (jj !== "ini") {
+    const rr = jj === "semua" ? ["A", "Pa", "Pi"] : [jj], ada = rr.every((r) => r === _rsRuang() || (RKS._gab || {})[r]);
+    if (!ada) { if (!RKS._muatGab) { RKS._muatGab = true; Promise.all(rr.map(_rsMuatRuang)).catch((e) => toast("Gagal memuat peringkat: " + e.message, "error")).finally(() => { RKS._muatGab = false; if (RKS.tab === "peringkat") _rsGambar(); }); } }
+    daftar = ada ? rr.flatMap((r) => (r === _rsRuang() ? RKS.data.santri.map((s) => ({ ...s, r })) : RKS._gab[r])) : null;
+  }
+  const urut = (daftar || []).filter((s) => s[kunci] > 0).sort((a, b) => b[kunci] - a[kunci]);
+  const chip = (arr, kini, aksi) => arr.map(([k, l]) => `<button class="${kini === k ? "on" : ""}" onclick="${aksi}='${k}';_rsGambar()">${l}</button>`).join("");
+  return `<div class="card rs-kartu">
+    ${admin ? `<div class="rs-kls kecil">${chip([["ini", "📍 Jenjang Ini"], ["A", "🎒 Paket A"], ["Pa", "🧑 Putra"], ["Pi", "🧕 Putri"], ["semua", "🌐 Gabungan Semua Jenjang"]], jj, "RKS.jenjang")}</div>` : ""}
+    <div class="rs-kls kecil">${chip([["pekan", "7 Hari"], ["dua", "14 Hari"], ["semua", "Sepanjang Waktu"]], RKS.lingkup, "RKS.lingkup")}</div>
+    <small style="display:block;color:var(--text-secondary);font-size:12px;margin:-2px 0 8px">📖 Peringkat hanya menghitung poin <b>murojaah</b> (tantangan harian, latihan, ujian). Poin Setor Suara tidak dihitung.${admin ? " Admin dapat melihat jenjang lain dan gabungan semua jenjang." : ""}</small>
+    ${!daftar ? `<p class="rs-kosong">⏳ Memuat peringkat ${jj === "semua" ? "semua jenjang" : RS_NAMA_R[jj]}…</p>` : urut.length ? urut.slice(0, jj === "semua" ? 50 : 30).map((s, i) => _rsBaris(s, i, s[kunci].toLocaleString("id-ID") + " poin", `${jj !== "ini" ? `<b style="color:var(--rs1)">${RS_NAMA_R[s.r]}</b> · ` : ""}${s.pg ? "“" + _rsE(s.pg) + "” · " : ""}${s.aktif14} hari aktif${s.streak ? " · 🔥 " + s.streak : ""}${s.tepat != null ? " · " + s.tepat + "% tepat" : ""}`)).join("") : `<p class="rs-kosong">Belum ada poin pada rentang ini.</p>`}</div>`;
 }
 function _rsDaftarTeladan(t) {
   return `<div class="card rs-kartu"><h4>🌟 Santri Teladan</h4><small>murojaah minimal 6 dari 14 hari, ketepatan 80% ke atas, tidak sering keluar aplikasi. Layak diberi apresiasi.</small>
@@ -258,4 +299,6 @@ function _rsGaya() {
 (function rsMuatAksesAwal(n) {
   if (typeof supa === "undefined" || !STATE || !STATE.guruNama) { if (n < 30) setTimeout(() => rsMuatAksesAwal(n + 1), 2000); return; }
   _rsKv("rangkuman:akses").then((a) => { const lama = localStorage.getItem("rangkuman:akses:" + _rsRuang()), baru = Array.isArray(a.nama) ? JSON.stringify(a.nama) : null; if (baru && baru !== lama) { localStorage.setItem("rangkuman:akses:" + _rsRuang(), baru); if (typeof renderSidebar === "function") renderSidebar(); } }).catch(() => {});
+  // daftar musyrif halaqah: supaya menu Rangkuman Santri muncul untuk musyrif (Mode Musyrif)
+  _rsKv("musyrif:halaqah").then((hq) => { if (!Array.isArray(hq.h) || typeof _rmSimpanMusyrif !== "function") return; const lama = localStorage.getItem("rangkuman:musyrif:" + _rsRuang()); _rmSimpanMusyrif(_rsRuang(), hq.h); if (lama !== localStorage.getItem("rangkuman:musyrif:" + _rsRuang()) && typeof renderSidebar === "function") renderSidebar(); }).catch(() => {});
 })(0);

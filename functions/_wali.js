@@ -61,7 +61,10 @@ export async function cekAdmin(request) {
 // ── Rangkuman Portal Santri: siapa saja yang boleh melihat (per ruang), diatur admin di menu Rangkuman Santri (kv "rangkuman:akses" {nama:[…]}) ──
 export const RANGKUMAN_BAWAAN = { Pa: ["Ryan Nugroho", "Nur Adli Zal Farizi", "Yusuf Duwi Ramadhan", "Fauzan", "Muhammad Amin Aziz"], Pi: ["Melda Nurhamna", "Nurul Mizaniah", "Dewi Susilawati"], A: [] };
 export const namaInti = (n) => String(n || "").split(",")[0].toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
-export async function cekRangkuman(request, r) {
+// musyrif=true: musyrif halaqah (kv "musyrif:halaqah" per ruang) juga boleh — untuk Pantauan Musyrif (hanya santri halaqahnya)
+const intiMusyrif = (n) => namaInti(String(n || "").replace(/\b[sm]\.\s?(ag|pd|h|e|kom|sos|hi|pdi|ip|ak|t|si|th)\b\.?/gi, " ")).split(" ").filter((w) => w.length > 1 && !/^(ust|usth|ustd|ustdz|ustadz|ustadzah|ustaz|ustazah|musyrif|musyrifah|al|hj|muhammad|muhamad|muh|moh|mohammad)$/.test(w));
+export function namaMusyrifCocok(m, nama) { const a = intiMusyrif(m), b = intiMusyrif(nama); if (!a.length || !b.length || a[0] !== b[0]) return false; return !a[1] || !b[1] || a[1].slice(0, 3) === b[1].slice(0, 3) || b.includes(a[1]); }
+export async function cekRangkuman(request, r, musyrif) {
   const tok = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (tok.length < 20) return false;
   const u = await fetch(SB + "/auth/v1/user", { headers: { apikey: ANON, Authorization: "Bearer " + tok } }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
@@ -69,7 +72,10 @@ export async function cekRangkuman(request, r) {
   const g = await sb(`guru?select=nama&auth_user_id=eq.${encodeURIComponent(u.id)}`).catch(() => []), nama = g && g[0] ? g[0].nama : "";
   if (/ryan\s*nugroho/i.test(nama)) return true;
   const atur = await kvAmbil("rangkuman:akses", r).catch(() => ({})), daftar = Array.isArray(atur.nama) ? atur.nama : RANGKUMAN_BAWAAN[r] || [];
-  return daftar.map(namaInti).includes(namaInti(nama));
+  if (daftar.map(namaInti).includes(namaInti(nama))) return true;
+  if (!musyrif) return false;
+  const hq = await kvAmbil("musyrif:halaqah", r).catch(() => ({}));
+  return (hq.h || []).some((x) => namaMusyrifCocok(x.m, nama));
 }
 // Nomor WA admin bawaan = nomor Ryan Nugroho di Data Guru (dipakai untuk lapor jurnal/tukar jadwal)
 export async function waAdminBawaan() {

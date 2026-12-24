@@ -229,6 +229,7 @@ async function masukBeranda() {
   document.body.classList.toggle("mode-uji", !!P.data.uji); // pita "Mode Uji Coba" (portal.html)
   if (P.data.tutup) return layarTutup();
   gambarUtama("beranda"); salamMasuk();
+  if (!P.data.uji && !P.data.santri.pg) setTimeout(tanyaPanggilan, 1800); // nama panggilan klasemen: dipilih sekali
   if (typeof muatChampions === "function" && !P.data.uji) muatChampions();
   if (!P.berita) api("berita").then((d) => { P.berita = d.berita; if (P.tab === "beranda") isiBerita(); }).catch(() => {});
 }
@@ -451,3 +452,35 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
 function _psOnline() { if (document.hidden || !P.data || P.data.uji || !P.akun) return; kirim("online", { hal: ({ beranda: "Beranda", tahfizh: "Tahfizh", akademik: "Akademik", layanan: "Layanan" })[P.tab] || P.tab || "" }).catch(() => {}); }
 setInterval(_psOnline, 60000); setTimeout(_psOnline, 6000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) _psOnline(); });
+
+// ════════════════════ NAMA PANGGILAN (klasemen) ════════════════════
+// Dipilih sekali: satu kata dari nama lengkap atau potongannya (Danadyaksa → Aksa), supaya podium tidak "Muhammad" semua.
+// Server memeriksa: harus dari nama sendiri; kembar di kelas yang sama → yang nama lengkapnya lebih panjang memilih lain.
+const LAZIM_P = /^(muhammad|muhamad|moh|mohammad|m|ahmad|achmad|abdul|abd|al)$/i;
+function saranPanggilan(nama) {
+  const kap = (t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(), w = String(nama || "").replace(/[^A-Za-z' ]/g, " ").trim().split(/\s+/).filter(Boolean);
+  const inti = w.filter((x) => !LAZIM_P.test(x)), s = [];
+  if (!inti.length) return [...new Set(w.map(kap))]; // namanya memang hanya "Muhammad" dst.
+  const vok = (c) => /[aiueo]/i.test(c || ""), potongan = [];
+  inti.forEach((x) => { s.push(kap(x)); const t = x.replace(/'/g, "").toLowerCase(); if (t.length < 5) return;
+    for (let i = 1; i <= t.length - 3; i++) { const ek = t.slice(i); if (ek.length <= 5 && (vok(t[i]) && !vok(t[i - 1]) || (!vok(t[i]) && vok(t[i + 1]) && !vok(t[i - 1])))) potongan.push(kap(ek)); } // potongan akhir: Danadyaksa → Aksa, Yaksa
+    for (let n = 3; n <= 5 && n < t.length; n++) if (vok(t[n - 1])) potongan.push(kap(t.slice(0, n))); }); // potongan awal: Dana
+  s.push(...potongan);
+  return [...new Set(s)].slice(0, 10);
+}
+function tanyaPanggilan(galat) {
+  if (!P.data || P.data.uji) return;
+  const s = P.data.santri, saran = saranPanggilan(s.nama);
+  lembar("Pilih Nama Panggilanmu", `<p style="margin:0 0 6px;color:var(--tx);font-size:13.5px">${s.pgUlang ? "Nama panggilanmu ternyata sama dengan teman sekelas yang namanya lebih pendek. Pilih yang lain ya." : "Nama ini tampil di <b>podium klasemen</b> supaya teman-teman tahu itu kamu. Cukup dipilih <b>sekali</b>."}</p>
+    <p style="margin:0 0 10px;font-size:12px;color:#5a5474">Ambil dari namamu sendiri: <b>${escP(s.nama)}</b></p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">${saran.map((x, i) => `<button class="chip pegas" style="border:0;padding:9px 14px;font-size:14px;font-weight:800;background:linear-gradient(150deg,var(--c${(i % 4) + 1}a),var(--c${(i % 4) + 1}b));color:#fff" onclick="$p('pg-isi').value='${escP(x)}'">${escP(x)}</button>`).join("")}</div>
+    <label class="lbl" for="pg-isi">Atau ketik potongan namamu</label>
+    <input class="isian" id="pg-isi" maxlength="15" autocomplete="off" placeholder="mis. ${escP(saran[0] || "Aksa")}" value="${escP(s.pg || "")}">
+    ${galat ? `<p style="margin:8px 0 0;color:#e11d48;font-size:12.5px;font-weight:700">${escP(galat)}</p>` : ""}
+    <button class="tombol lebar" style="margin-top:12px" onclick="simpanPanggilan()">✓ Simpan Nama Panggilan</button>`);
+}
+async function simpanPanggilan() {
+  const pg = ($p("pg-isi").value || "").trim(); if (!pg) return toastP("Pilih atau ketik nama panggilan dulu");
+  try { const h = await kirim("panggilan", { pg }); P.data.santri.pg = h.pg; P.data.santri.pgUlang = false; tutupLembar(); toastP(`Nama panggilanmu: ${h.pg}`); konfeti(60); }
+  catch (e) { tanyaPanggilan(e.message); }
+}

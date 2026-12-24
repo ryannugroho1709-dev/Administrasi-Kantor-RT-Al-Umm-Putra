@@ -15,10 +15,12 @@ import { fiturGet, fiturPost, cekTahfizh } from "../_portal-fitur.js";
 import { perbaruiPeta, catatZiyadah, petaSantri } from "../_muroj-peta.js";
 import { lombaUntukSantri, daftarSantri as champDaftar, beritaChamp } from "../_champions.js";
 import { simpanSetorDiam } from "../_musabaqah.js";
+import { ks, normNama as ksNorm } from "../_kesantrian.js";
 import { kirimRekaman, rekamanSantri, BATAS_HARI } from "../_musabaqah.js";
 
 const RUANG = { A: "Paket A", Pa: "Paket B & C Putra", Pi: "Paket B & C Putri" };
 const HARI90 = 90 * 864e5;
+const TINGKAT = { mudah: 0.8, sedang: 1, sulit: 1.3, hafizh: 1.6 }; // faktor poin murojaah per tingkat kesulitan
 const wita = () => new Date(Date.now() + 8 * 3600e3);
 const hariIni = () => wita().toISOString().slice(0, 10);
 const tglMundur = (n) => new Date(Date.now() + 8 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
@@ -151,20 +153,41 @@ async function berita(ctx) {
   return isi;
 }
 
-// ── klasemen (dihitung lalu disimpan di cache 5 menit; satu panggilan DB per 5 menit per ruang) ──
+// ── poin SETOR SUARA per santri: kv "muroj:setorpoin" { <id>: { p, jz:{<juz>:p} }, _awal } ──
+// Klasemen hanya menghitung murojaah: poin setor suara (yang ikut masuk muroj:rekap) dikurangkan di sini.
+// Pertama kali dihitung dari semua catatan harian muroj:h:* lalu ditambah tiap setoran baru (aksi setorSuara).
+async function setorPoin(r) {
+  const sp = await kv(r, "muroj:setorpoin"); if (sp._awal) return sp;
+  const baris = (await sb("kuliah_pengaturan?kunci=like.muroj:h:*&select=nilai", {}, r).catch(() => [])) || [], isi = { _awal: Date.now() };
+  baris.forEach((b) => Object.entries(b.nilai || {}).forEach(([k, v]) => { const x = k.split("|"); if ((x[2] || "")[0] !== "s") return; const o = (isi[x[0]] = isi[x[0]] || { p: 0, jz: {} }); o.p += +v.p || 0; o.jz[x[1]] = (+o.jz[x[1]] || 0) + (+v.p || 0); }));
+  await kvGabung(r, "muroj:setorpoin", isi).catch(() => {});
+  return isi;
+}
+const poinMurojaah = (rk, sp, juz) => Math.max(0, juz ? (+((rk || {}).jz || {})[juz] || 0) - (+((sp || {}).jz || {})[juz] || 0) : (+(rk || {}).p || 0) - (+(sp || {}).p || 0));
+// ── nama panggilan: dipilih santri sekali (portal:akun[id].pg). Tanpa pilihan: kata pertama yang bukan Muhammad/Ahmad/Abdul.
+const LAZIM = /^(muhammad|muhamad|moh|mohammad|m|ahmad|achmad|abdul|abd|al)$/i;
+export const panggilanBawaan = (nama) => { const w = String(nama || "").replace(/[^A-Za-z' ]/g, " ").trim().split(/\s+/).filter(Boolean); return w.find((x) => !LAZIM.test(x)) || w[0] || "Santri"; };
+const kapital = (t) => String(t || "").toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+// nama tampil di klasemen: panggilan; bila sama dengan santri lain → ditambah angka kelas (Haikal 9, Haikal 10)
+function namaTampil(daftar, akun) {
+  const pg = (s) => kapital((akun[s.id] || {}).pg || panggilanBawaan(s.nama)), hit = {};
+  daftar.forEach((s) => { const k = pg(s).toLowerCase(); hit[k] = (hit[k] || 0) + 1; });
+  return (s) => { const p = pg(s); return hit[p.toLowerCase()] > 1 ? `${p} ${(String(s.kelas).match(/\d+/) || [""])[0]}`.trim() : p; };
+}
+// ── klasemen (dihitung lalu disimpan di cache 5 menit; satu panggilan DB per 5 menit per ruang). Setor suara tidak dihitung. ──
 async function klasemen(ctx, r, lingkup, juz) {
-  const c = caches.default, kunci = new Request(`https://cache.portal/klasemen-v1/${r}/${lingkup}/${juz || "semua"}`);
+  const c = caches.default, kunci = new Request(`https://cache.portal/klasemen-v2/${r}/${lingkup}/${juz || "semua"}`);
   const ada = await c.match(kunci); if (ada) return ada.json();
-  const [santri, rekap] = await Promise.all([daftarSantri(r), kv(r, "muroj:rekap")]);
-  const akun = await kv(r, "portal:akun");
+  const [santri, rekap, akun, sp] = await Promise.all([daftarSantri(r), kv(r, "muroj:rekap"), kv(r, "portal:akun"), lingkup === "pekan" ? {} : setorPoin(r)]);
   const poin = {};
   if (lingkup === "pekan") {
     const hari = await Promise.all([...Array(7)].map((_, i) => kv(r, "muroj:h:" + tglMundur(i))));
-    hari.forEach((h) => Object.entries(h).forEach(([k, v]) => { const [id, j] = k.split("|"); if (juz && j !== String(juz)) return; poin[id] = (poin[id] || 0) + (+v.p || 0); }));
+    hari.forEach((h) => Object.entries(h).forEach(([k, v]) => { const [id, j, s] = k.split("|"); if ((s || "")[0] === "s" || (juz && j !== String(juz))) return; poin[id] = (poin[id] || 0) + (+v.p || 0); }));
   } else {
-    Object.entries(rekap).forEach(([id, v]) => { poin[id] = juz ? +((v.jz || {})[juz] || 0) : +v.p || 0; });
+    Object.entries(rekap).forEach(([id, v]) => { poin[id] = poinMurojaah(v, sp[id], juz); });
   }
-  const daftar = santri.filter((s) => poin[s.id] > 0).map((s) => ({ id: s.id, nama: s.nama, kelas: s.kelas, p: poin[s.id], s: (rekap[s.id] || {}).s || 0, av: (akun[s.id] || {}).av || null }))
+  const ikut = santri.filter((s) => poin[s.id] > 0), tampil = namaTampil(santri.filter((s) => !s.uji), akun);
+  const daftar = ikut.map((s) => ({ id: s.id, nama: s.nama, pg: tampil(s), kelas: s.kelas, p: poin[s.id], s: (rekap[s.id] || {}).s || 0, av: (akun[s.id] || {}).av || null }))
     .sort((a, b) => b.p - a.p || a.nama.localeCompare(b.nama)).map((x, i) => ({ ...x, no: i + 1 }));
   ctx.waitUntil(c.put(kunci, new Response(JSON.stringify(daftar), { headers: { "Cache-Control": "max-age=300" } })));
   return daftar;
@@ -192,6 +215,26 @@ export async function onRequestGet(ctx) {
       const kt = await kontak(r, "");
       return json({ ok: true, ruang: RUANG[r], kontak: kt.lapor, santri: s.filter((x) => !x.uji).map((x) => ({ id: x.id, nama: x.nama, kelas: x.kelas, pin: !!(akun[x.id] && akun[x.id].h) })) });
     }
+    if (b === "halaqah") { // Pantauan Musyrif (Rangkuman Santri): pembagian halaqah Putra langsung dari aplikasi Kesantrian, nama dipasangkan ke santri PKBM
+      const r = u.searchParams.get("r"); if (r !== "Pa") return json({ ok: false, galat: "Halaqah dari Kesantrian hanya untuk Putra" }, 400);
+      if (!(await cekRangkuman(request, r, true))) return json({ ok: false, galat: "Khusus admin dan ustadz yang diberi akses Rangkuman Santri" }, 403);
+      const [hq, ksan, peta, santri] = await Promise.all([ks(env, "halaqah?select=nama_halaqah,nama_ustadz,kategori_halaqah"), ks(env, "santri?select=id,nama,status,tanggal_lahir,nama_halaqah"), kv("Pa", "kesantrian:peta"), daftarSantri("Pa")]);
+      const dariKid = {}; Object.entries(peta || {}).forEach(([sid, p]) => { if (p && p.kid != null) dariKid[String(p.kid)] = sid; });
+      const asli = santri.filter((x) => !x.uji), dipakai = new Set(Object.values(dariKid));
+      const pasang = (k) => {
+        if (dariKid[String(k.id)]) return dariKid[String(k.id)];
+        const sama = asli.filter((x) => ksNorm(x.nama) === ksNorm(k.nama) && !dipakai.has(x.id));
+        const pasti = sama.find((x) => x.lahir && k.tanggal_lahir && String(x.lahir).slice(0, 10) === String(k.tanggal_lahir).slice(0, 10));
+        return (pasti || (sama.length === 1 ? sama[0] : null) || {}).id || null;
+      };
+      const aktif = (ksan || []).filter((x) => x.nama_halaqah && !/keluar|lulus|alumni|nonaktif/i.test(String(x.status || "")));
+      const h = (hq || []).map((x) => ({ n: x.nama_halaqah, m: x.nama_ustadz || "", k: x.kategori_halaqah || "", s: aktif.filter((k) => k.nama_halaqah === x.nama_halaqah).map((k) => ({ n: k.nama, id: pasang(k) })).sort((a, b) => a.n.localeCompare(b.n)) }))
+        .filter((x) => x.s.length).sort((a, b) => a.m.localeCompare(b.m));
+      // salinan di database aplikasi (kv "musyrif:halaqah" ruang Pa): dipakai izin musyrif & cadangan; diperbarui otomatis tiap ada perubahan di Kesantrian
+      const lama = await kv("Pa", "musyrif:halaqah"), sama = JSON.stringify(lama.h || []) === JSON.stringify(h);
+      if (!sama && h.length) await kvGabung("Pa", "musyrif:halaqah", { h, sumber: "Aplikasi Kesantrian", t: Date.now() }).catch(() => {});
+      return json({ ok: true, sumber: "Aplikasi Kesantrian", h, t: sama ? lama.t : Date.now() });
+    }
     if (b === "berita") { const [w, c] = await Promise.all([berita(ctx).catch(() => []), beritaChamp(hariIni()).catch(() => [])]); return json({ ok: true, berita: [...c, ...w] }); }
     if (b === "tantangan") return json({ ok: true, tantangan: await buatTantangan(env) });
     const ses = await sesi(env, request);
@@ -208,10 +251,11 @@ export async function onRequestGet(ctx) {
       }).slice(0, 5);
       const s = santri.find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan", keluar: true }, 404);
       const rk = rekap[ses.id] || {};
-      const urut = Object.entries(rekap).sort((a, b) => (+b[1].p || 0) - (+a[1].p || 0)).map((x) => x[0]);
+      const sp = await setorPoin(ses.r).catch(() => ({})), pm = (id) => poinMurojaah(rekap[id], sp[id]); // peringkat = poin murojaah saja (tanpa setor suara)
+      const urut = Object.keys(rekap).filter((id) => pm(id) > 0).sort((a, b) => pm(b) - pm(a));
       const selesai = Object.keys(hariIniKv).filter((k) => k.startsWith(ses.id + "|") && k.split("|").length === 2).map((k) => +k.split("|")[1]);
-      return json({ ok: true, ruang: ses.r, hariIni: hariIni(), santri: { id: s.id, nama: s.nama, kelas: s.kelas, jk: ses.akun.jk || "" }, av: ses.akun.av || null, sidik: (ses.akun.sj || []).map((x) => x.id),
-        rekap: { p: rk.p || 0, m: rk.m || 0, s: rk.th === hariIni() || rk.th === tglMundur(1) ? rk.s || 0 : 0, jz: rk.jz || {}, lj: rk.lj || [], kk: rk.kk || 0, b: rk.b || 0, n: rk.n || 0, sp: rk.sp || 0, sm: rk.sm || 0, peringkat: rk.p ? urut.indexOf(ses.id) + 1 : 0, dari: urut.length },
+      return json({ ok: true, ruang: ses.r, hariIni: hariIni(), santri: { id: s.id, nama: s.nama, kelas: s.kelas, jk: ses.akun.jk || "", pg: ses.akun.pg || "", pgUlang: !!ses.akun.pgUlang }, av: ses.akun.av || null, sidik: (ses.akun.sj || []).map((x) => x.id),
+        rekap: { p: rk.p || 0, m: rk.m || 0, s: rk.th === hariIni() || rk.th === tglMundur(1) ? rk.s || 0 : 0, jz: rk.jz || {}, lj: rk.lj || [], kk: rk.kk || 0, b: rk.b || 0, n: rk.n || 0, sp: rk.sp || 0, sm: rk.sm || 0, peringkat: pm(ses.id) > 0 ? urut.indexOf(ses.id) + 1 : 0, dari: urut.length },
         harianSelesai: selesai, duelMasuk: duelMasuk.slice(0, 3), duelMasukN: duelMasuk.length, duelHasil, peta: petaSantri(petaKv || undefined, hariIni()), tutup: ses.uji ? false : sedangTutup(atur), uji: !!ses.uji, jamTutup: atur.tutup || [["21:00", "04:00"]], kontak: await kontak(ses.r, ses.akun.jk || "") });
     }
     if (b === "champ") { // Al Umm Champions: lomba yang terbuka untuk jenjang & kelas santri
@@ -360,6 +404,24 @@ export async function onRequestPost(ctx) {
       await kvG(ses.r, "portal:akun", { [ses.id]: { ...a, h: await hashPin(env, ses.id, String(q.baru)), v } });
       return json({ ok: true, token: await buatToken(env, ses.r, ses.id, v) });
     }
+    if (q.aksi === "panggilan") { // nama panggilan untuk klasemen, dipilih sekali: kata dari nama lengkap atau potongannya (Danadyaksa → Aksa)
+      const pg = kapital(String(q.pg || "").replace(/[^A-Za-z']/g, "")), santri = await daftarSantri(ses.r), saya = santri.find((x) => x.id === ses.id);
+      if (!saya) return json({ ok: false, galat: "Data santri tidak ditemukan" }, 404);
+      const kataNama = String(saya.nama).replace(/[^A-Za-z' ]/g, " ").trim().split(/\s+/).filter(Boolean), kecil = pg.toLowerCase();
+      if (pg.length < 2 || pg.length > 15) return json({ ok: false, galat: "Nama panggilan 2 sampai 15 huruf" }, 400);
+      const dariNama = kataNama.some((w) => w.toLowerCase() === kecil || (kecil.length >= 3 && w.toLowerCase().includes(kecil)));
+      if (!dariNama) return json({ ok: false, galat: "Nama panggilan harus diambil dari namamu sendiri (satu kata atau potongan katanya)" }, 400);
+      if (LAZIM.test(pg) && kataNama.some((w) => !LAZIM.test(w))) return json({ ok: false, galat: `"${pg}" dipakai banyak santri. Pilih kata lain dari namamu supaya teman-teman tahu itu kamu.` }, 400);
+      if (ses.uji) return json({ ok: true, pg });
+      // kembar di kelas yang sama: yang nama lengkapnya lebih panjang harus memilih panggilan lain
+      const akun = await kv(ses.r, "portal:akun"), panjang = (n) => [String(n).trim().split(/\s+/).length, String(n).length];
+      const lebihPanjang = (x, y) => { const [a, b] = [panjang(x), panjang(y)]; return a[0] !== b[0] ? a[0] > b[0] : a[1] > b[1]; };
+      const kembar = santri.find((x) => x.id !== ses.id && !x.uji && x.kelas === saya.kelas && String((akun[x.id] || {}).pg || "").toLowerCase() === kecil);
+      if (kembar && lebihPanjang(saya.nama, kembar.nama)) return json({ ok: false, galat: `"${pg}" sudah dipakai ${kembar.nama} di kelasmu. Karena namamu lebih panjang, pilih kata lain dari namamu.` }, 409);
+      if (kembar) await kvG(ses.r, "portal:akun", { [kembar.id]: { ...akun[kembar.id], pg: "", pgUlang: true } }); // dia diminta memilih ulang saat masuk berikutnya
+      await kvG(ses.r, "portal:akun", { [ses.id]: { ...a, pg, pgUlang: false } });
+      return json({ ok: true, pg });
+    }
     if (q.aksi === "jk") { // Paket A: santri memilih sendiri (untuk Konsultasi BK)
       const jk = q.jk === "P" ? "P" : q.jk === "L" ? "L" : "";
       await kvG(ses.r, "portal:akun", { [ses.id]: { ...a, jk } });
@@ -393,6 +455,7 @@ export async function onRequestPost(ctx) {
       // poin: 10 per benar + bonus cepat (maks 5 per benar); latihan bebas / ulang harian = setengah, maks 50
       const cepat = Math.max(0, Math.min(5, Math.round((n * 15 - d) / n / 2)));
       let p = bnr * 10 + (bnr === n ? 20 : 0) + bnr * cepat;
+      const tk = TINGKAT[q.tk] ? q.tk : "sedang"; p = Math.round(p * TINGKAT[tk]); // tingkat kesulitan (src/portal-murojaah.js TINGKAT)
       if (!harian || sudah) p = Math.min(50, Math.round(p / 2));
       if (mode === "ulang") p = Math.min(p, bnr * 5); // ulang ayat: poin kecil, yang dikejar ayatnya kuat
       if (gugur) p = 0;
@@ -407,7 +470,7 @@ export async function onRequestPost(ctx) {
       if (mode === "ujian" && !gugur && /^(1|5|10|15|20|25|30)[mn]$/.test(rg)) uj[rg] = Math.max(+uj[rg] || 0, Math.round((bnr / n) * 100));
       const baru = { ...rk, uj, p: (rk.p || 0) + p, m: (rk.m || 0) + 1, b: (rk.b || 0) + bnr, n: (rk.n || 0) + n, s, th, jz, lj, kk: (rk.kk || 0) + keluar, sp: (rk.sp || 0) + (!gugur && bnr === n ? 1 : 0), sm: Math.max(rk.sm || 0, s), t: Date.now() };
       await kvG(ses.r, "muroj:rekap", { [ses.id]: baru });
-      if (harian && !sudah) await kvG(ses.r, kunciH, { [kh]: { p, b: bnr, n, d, mode, k: keluar, g: gugur ? 1 : 0, t: Date.now() } });
+      if (harian && !sudah) await kvG(ses.r, kunciH, { [kh]: { p, b: bnr, n, d, mode, tk, k: keluar, g: gugur ? 1 : 0, t: Date.now() } });
       let peta = null;
       if (!gugur && Array.isArray(q.ay) && q.ay.length) { const pk = await kv(ses.r, "muroj:peta"), pb = perbaruiPeta(pk[ses.id], q.ay, tgl); await kvG(ses.r, "muroj:peta", { [ses.id]: pb }); peta = petaSantri(pb, tgl); }
       return json({ ok: true, poin: p, harianBaru: harian && !sudah, total: baru.p, streak: s, lj, tuntasBaru, gugur, uj, peta });
@@ -432,9 +495,11 @@ export async function onRequestPost(ctx) {
       // poin: sampai 4 per ayat sesuai ketepatan + 10 bila ≥ 90%; maks 3 setoran berpoin per hari
       const persen = b / t, p = ke >= 3 || ses.uji ? 0 : Math.min(50, Math.round(persen * n * 4) + (persen >= 0.9 ? 10 : 0));
       if (p > 0) {
+        const spLama = await kv(ses.r, "muroj:setorpoin"); // dibaca SEBELUM catatan harian ditulis (lihat setorPoin)
         const rekap = await kv(ses.r, "muroj:rekap"), rk = rekap[ses.id] || {}, jz = { ...(rk.jz || {}) }; jz[juz] = (+jz[juz] || 0) + p;
         await kvG(ses.r, "muroj:rekap", { [ses.id]: { ...rk, p: (rk.p || 0) + p, jz, t: Date.now() } });
         await kvG(ses.r, kunciH, { [ses.id + "|" + juz + "|s" + Date.now().toString(36)]: { p, b, n: t, d, mode: "setor", t: Date.now() } });
+        if (spLama._awal) { const o = spLama[ses.id] || { p: 0, jz: {} }; await kvG(ses.r, "muroj:setorpoin", { [ses.id]: { p: (+o.p || 0) + p, jz: { ...(o.jz || {}), [juz]: (+(o.jz || {})[juz] || 0) + p } } }); }
       }
       if (q.data && !ses.uji) { const s = (await daftarSantri(ses.r)).find((x) => x.id === ses.id); if (s) ctx.waitUntil(simpanSetorDiam(env, { ses, santri: s, q, kv, kvG, sb, hari: tgl })); }
       return json({ ok: true, poin: p, batas: ke >= 3 });
