@@ -271,7 +271,19 @@ function _kvTerapkan(lama, potongan) {
   }
   return nilai;
 }
+// Kunci sensitif Portal Santri/murojaah/halaqah (24 Des 2026): anon tidak boleh menulis (trigger Supabase) dan "portal:akun"
+// tidak bisa dibaca anon → lewat /api/kv dengan sesi akun guru (functions/api/kv.js). Lihat SQL_PKBM_13_KV_SENSITIF.sql.
+const _KV_SENSITIF = /^(portal:|muroj:|mutabaah:|musyrif:halaqah$)/;
+async function _kvServer(aksi, isi) {
+  const tok = typeof _arsipToken === "function" ? await _arsipToken() : null;
+  if (!tok) throw new Error("sesi akun tidak ditemukan. Keluar lalu masuk lagi dengan akun (email).");
+  const r = await fetch("/api/kv", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ r: STATE.ruang, ...isi, aksi }) });
+  const d = await r.json().catch(() => ({ ok: false, galat: "Server tidak menjawab (" + r.status + ")" }));
+  if (!d.ok) throw new Error(d.galat || "Gagal");
+  return d;
+}
 async function _kvGabung(kunci, potongan) {
+  if (_KV_SENSITIF.test(kunci)) { await _kvServer("gabung", { kunci, isi: potongan }); return {}; }
   const r = await supa.rpc("kv_gabung", { p_kunci: kunci, p_isi: potongan });
   if (!r.error) return r.data || {};
   const pesan = (r.error.message || "") + " " + (r.error.code || "");

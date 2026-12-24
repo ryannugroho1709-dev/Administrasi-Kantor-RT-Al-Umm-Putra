@@ -16,13 +16,14 @@ const _psaRuang = () => STATE.ruang || "Pa";
 const _psaNamaRuang = () => ({ A: "Paket A", Pa: "Paket B & C Putra", Pi: "Paket B & C Putri" }[_psaRuang()] || "");
 const _psaLink = () => `${PSA_DOMAIN}/portal?r=${_psaRuang()}`;
 const _psaHari = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-async function _psaKv(k) { const { data } = await supa.from("kuliah_pengaturan").select("nilai").eq("kunci", k).maybeSingle(); return (data && data.nilai) || {}; }
+// "portal:akun" tidak bisa dibaca anon (24 Des 2026) → lewat /api/kv (disaring: tanpa hash PIN)
+async function _psaKv(k) { if (k === "portal:akun") return (await _kvServer("baca", { kunci: k })).isi || {}; const { data } = await supa.from("kuliah_pengaturan").select("nilai").eq("kunci", k).maybeSingle(); return (data && data.nilai) || {}; }
 
 async function renderPortalSantriInit() {
   const root = qs("portal-santri-root"); if (!root) return;
   root.innerHTML = loadingHTML();
   try {
-    const [akun, rekap, hari, atur, mtb, kelas, siswa] = await Promise.all([_psaKv("portal:akun"), _psaKv("muroj:rekap"), _psaKv("muroj:h:" + _psaHari()), _psaKv("portal:atur"), _psaKv("mutabaah:" + _psaHari().slice(0, 7)),
+    const [akun, rekap, hari, atur, mtb, kelas, siswa] = await Promise.all([_psaKv("portal:akun").catch((e) => { toast("Status masuk santri tidak bisa dimuat: " + e.message, "warn"); return {}; }), _psaKv("muroj:rekap"), _psaKv("muroj:h:" + _psaHari()), _psaKv("portal:atur"), _psaKv("mutabaah:" + _psaHari().slice(0, 7)),
       supa.from("kelas").select("id,nama_kelas"), supa.from("siswa").select("id,nama,kelas_id,status_aktif").order("nama")]);
     const nk = Object.fromEntries((kelas.data || []).map((k) => [k.id, k.nama_kelas]));
     Object.assign(PSA, { akun, rekap, hari, atur, mtb, siswa: (siswa.data || []).filter((s) => s.status_aktif !== false && nk[s.kelas_id]).map((s) => ({ ...s, kelas: nk[s.kelas_id] })) });
@@ -141,6 +142,7 @@ function psaTambahJam() { PSA.atur = { ...PSA.atur, tutup: [...psaBacaJam(), ["0
 function psaBacaJam() { return [...document.querySelectorAll("#psa-jam .psa-baris")].map((b) => { const i = b.querySelectorAll('input[type="time"]'), hari = [...b.querySelectorAll('input[type="checkbox"]:checked')].map((c) => +c.value); return hari.length ? [i[0].value, i[1].value, hari] : [i[0].value, i[1].value]; }).filter((x) => x[0] && x[1]); }
 // gabungkan satu kunci kv ke ruang tertentu (bukan hanya ruang aktif) memakai sesi admin
 async function _psaKvGabungRuang(ruang, kunci, isi) {
+  if (typeof _KV_SENSITIF !== "undefined" && _KV_SENSITIF.test(kunci)) { await _kvServer("gabung", { r: ruang, kunci, isi }); return; }
   const tok = typeof _arsipToken === "function" ? await _arsipToken() : null;
   const r = await fetch(window.SUPABASE_URL + "/rest/v1/rpc/kv_gabung", { method: "POST", headers: { apikey: window.SUPABASE_ANON_KEY, Authorization: "Bearer " + (tok || window.SUPABASE_ANON_KEY), "Content-Type": "application/json", "x-ruang": ruang }, body: JSON.stringify({ p_kunci: kunci, p_isi: isi }) });
   if (!r.ok) throw new Error((await r.text()).slice(0, 160) || "Gagal menyimpan ke " + ruang);
@@ -188,9 +190,9 @@ async function psaReset(id) {
   const ok = await konfirmasiTema(`PIN ${x.nama} akan dihapus dan semua HP yang memakai akun ini otomatis keluar (sidik jari ikut dihapus).\n\nSantri lalu masuk lagi dengan tanggal lahir dan membuat PIN baru. Poin dan klasemen tetap aman.`, { judul: "Reset PIN Santri", ikon: "🔑", teksYa: "Ya, Reset PIN" });
   if (!ok) return;
   try {
-    const terbaru = await _psaKv("portal:akun"), a = terbaru[id] || {};
-    await _kvGabung("portal:akun", { [id]: { ...a, h: null, v: (a.v || 0) + 1, gagal: 0, kunci: null, sj: [] } });
-    PSA.akun = { ...terbaru, [id]: { ...a, h: null, v: (a.v || 0) + 1, sj: [] } }; toast("PIN " + x.nama + " sudah di-reset", "success"); psaGambar();
+    // dikerjakan server (/api/kv resetPin): h:null, v+1, gagal/kunci/kx/sj/pr dikosongkan — anon tidak bisa lagi menulis portal:akun
+    const d = await _kvServer("resetPin", { r: _psaRuang(), id }), a = PSA.akun[id] || {};
+    PSA.akun = { ...PSA.akun, [id]: { ...a, h: null, v: d.v, sj: [] } }; toast("PIN " + x.nama + " sudah di-reset", "success"); psaGambar();
   } catch (e) { toast("Gagal reset: " + e.message, "error"); }
 }
 function psaSalin() { navigator.clipboard.writeText(_psaLink()).then(() => toast("Link disalin", "success")).catch(() => toast(_psaLink())); }

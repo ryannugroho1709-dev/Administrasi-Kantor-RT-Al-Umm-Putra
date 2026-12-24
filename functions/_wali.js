@@ -5,8 +5,14 @@ export const RUANG = "Pa";
 // Portal Wali untuk semua jenjang: setiap permintaan membawa ruang (A / Pa / Pi); token sesi menyimpan ruangnya.
 export const NAMA_RUANG = { A: "Paket A", Pa: "Paket B & C Putra", Pi: "Paket B & C Putri" };
 export const ruangDari = (r) => (NAMA_RUANG[r] ? r : RUANG);
+// Kunci kv sensitif (portal:*, muroj:*, mutabaah:*, musyrif:halaqah) sejak 24 Des 2026 hanya boleh ditulis server atau guru:
+// trigger di Supabase memeriksa header "x-kunci-server" (secret Cloudflare SUPABASE_KUNCI_SERVER, dipasang tiap permintaan oleh
+// functions/api/_middleware.js). Peran tetap anon supaya penyaring ruang (RLS x-ruang) tetap berlaku. SQL: SQL_PKBM_13_KV_SENSITIF.sql
+let KUNCI_SERVER = "";
+export function pasangKunciServer(env) { KUNCI_SERVER = (env && env.SUPABASE_KUNCI_SERVER) || ""; }
+export const kepalaServer = () => (KUNCI_SERVER ? { "x-kunci-server": KUNCI_SERVER } : {});
 export async function sb(path, opt = {}, ruang = RUANG) {
-  const r = await fetch(SB + "/rest/v1/" + path, { ...opt, headers: { apikey: ANON, Authorization: "Bearer " + ANON, "x-ruang": ruang, "Content-Type": "application/json", ...(opt.headers || {}) } });
+  const r = await fetch(SB + "/rest/v1/" + path, { ...opt, headers: { apikey: ANON, Authorization: "Bearer " + ANON, ...kepalaServer(), "x-ruang": ruang, "Content-Type": "application/json", ...(opt.headers || {}) } });
   const t = await r.text();
   if (!r.ok) throw new Error(`Database ${r.status}: ${t.slice(0, 160)}`);
   return t ? JSON.parse(t) : null;

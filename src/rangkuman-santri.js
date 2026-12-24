@@ -16,7 +16,7 @@ function _rsDaftarAkses(r = _rsRuang()) { try { const c = JSON.parse(localStorag
 function _rsAksesPenuh() { if (typeof isAdmin === "function" && isAdmin()) return true; const n = _rsNama(STATE.guruNama); return !!n && _rsDaftarAkses().map(_rsNama).includes(n); }
 // musyrif halaqah (Data Halaqah) juga boleh membuka, tetapi hanya melihat santri halaqahnya (Mode Musyrif, src/rangkuman-musyrif.js)
 function bolehRangkuman() { return _rsAksesPenuh() || (typeof _rmMusyrifSaya === "function" && _rmMusyrifSaya()); }
-async function _rsKv(k) { const { data } = await supa.from("kuliah_pengaturan").select("nilai").eq("kunci", k).maybeSingle(); return (data && data.nilai) || {}; }
+async function _rsKv(k) { if (k === "portal:akun") return (await _kvServer("baca", { kunci: k })).isi || {}; /* tidak bisa dibaca anon sejak 24 Des 2026 */ const { data } = await supa.from("kuliah_pengaturan").select("nilai").eq("kunci", k).maybeSingle(); return (data && data.nilai) || {}; }
 
 async function renderRangkumanSantriInit() {
   const root = qs("rangkuman-santri-root"); if (!root) return;
@@ -163,7 +163,7 @@ async function _rsMuatRuang(r) {
   RKS._gab = RKS._gab || {};
   if (r === _rsRuang()) return RKS.data.santri.map((s) => ({ ...s, r }));
   if (RKS._gab[r]) return RKS._gab[r];
-  const db = _rsDb(r), kvR = async (k) => { const { data } = await db.from("kuliah_pengaturan").select("nilai").eq("kunci", k).maybeSingle(); return (data && data.nilai) || {}; };
+  const db = _rsDb(r), kvR = async (k) => { if (k === "portal:akun") return (await _kvServer("baca", { r, kunci: k })).isi || {}; const { data } = await db.from("kuliah_pengaturan").select("nilai").eq("kunci", k).maybeSingle(); return (data && data.nilai) || {}; };
   const t14 = RKS.data.t14, kini = _rsHari(), kmrn = _rsHari(1);
   const [sp, rekap, akun, kelas, siswa, ...h] = await Promise.all([_rsSetorPoin(db), kvR("muroj:rekap"), kvR("portal:akun"), db.from("kelas").select("id,nama_kelas"), db.from("siswa").select("id,nama,kelas_id,status_aktif").order("nama"), ...t14.map((t) => kvR("muroj:h:" + t))]);
   const nk = Object.fromEntries((kelas.data || []).map((k) => [k.id, k.nama_kelas]));
