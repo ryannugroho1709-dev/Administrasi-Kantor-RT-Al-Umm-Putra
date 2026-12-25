@@ -285,10 +285,23 @@ function chSelesai(pakai, a, jenis, s) {
   pakai.add(a[0] + jenis);
   return { jenis, tanya: s.tanya, teks: s.teks || "", opsi, benar: opsi.indexOf(s.kunci), kilat: s.kilat || 0, info: s.info || "", infoUmum: CH_JENIS[jenis] ? CH_JENIS[jenis][0] : "", _id: a[0] + jenis };
 }
+// Soal Bahasa Arab diambil dari Bank Soal Satu Pintu (src/bank-soal.js; soal bertanda 🏆 AOC). Bila bank belum terisi/gagal dimuat,
+// memakai bank bawaan assets/champions/bank-arab.json seperti sebelumnya.
 async function chBankArab(l) {
+  if (!CH.bankSatu && typeof bsApi === "function") {
+    try {
+      const d = await bsApi("GET", "b=bank");
+      CH.bankSatu = ["A", "B", "C"].flatMap((jj) => Object.values((d.bank || {})[jj] || {}).filter((s) => s && s.tanya && s.guna && s.guna.aoc && /arab/i.test(s.mapel || "Bahasa Arab") && Array.isArray(s.opsi) && s.opsi[s.kunci] != null)
+        .map((s) => ({ id: s.id, lv: jj, d: Math.min(5, Math.max(1, +s.lv || 3)), topik: s.topik, tanya: s.tanya, teks: s.teks || "", opsi: [s.opsi[s.kunci], ...s.opsi.filter((_, i) => i !== s.kunci)].slice(0, 4), info: s.bahas || "", gambar: s.gambar || "" })));
+    } catch (e) { CH.bankSatu = []; }
+  }
+  const jj = new Set((l.sasaran || []).map((s) => (s.endsWith(":C") ? "C" : s.endsWith(":A") ? "A" : "B")));
+  const pilih = (bank) => bank.filter((x) => jj.size === 0 || jj.has(x.lv));
+  const dariSatu = pilih(CH.bankSatu || []);
+  if (dariSatu.length >= 10) return dariSatu;
   if (!CH.bank) CH.bank = await (await fetch("assets/champions/bank-arab.json")).json();
-  const lv = new Set((l.sasaran || []).map((s) => (s.endsWith(":C") ? "C" : "B")));
-  return CH.bank.filter((x) => lv.has(x.lv) || (lv.size === 0));
+  const bawaan = pilih(CH.bank);
+  return bawaan.length ? bawaan : CH.bank.filter((x) => x.lv === "B"); // bank bawaan tidak punya soal Paket A: pakai Paket B
 }
 function chBuatArab(bank, pakai, bi, nb, lv) {
   const target = lv ? Math.min(4, lv) : nb > 1 ? 1 + Math.round((bi / (nb - 1)) * 3) : 2; // babak awal mudah, babak akhir sulit

@@ -12,6 +12,7 @@
 // ============================================================
 import { sb, json, cekAdmin, cekRangkuman, kodeWali, SB, ANON } from "../_wali.js";
 import { fiturGet, fiturPost, cekTahfizh } from "../_portal-fitur.js";
+import { obaGet, obaPost } from "../_oba.js";
 import { perbaruiPeta, catatZiyadah, petaSantri } from "../_muroj-peta.js";
 import { lombaUntukSantri, daftarSantri as champDaftar, beritaChamp } from "../_champions.js";
 import { simpanSetorDiam } from "../_musabaqah.js";
@@ -363,6 +364,7 @@ export async function onRequestGet(ctx) {
       const amal = Array.isArray(atur.amal) && atur.amal.length ? atur.amal.filter((x) => !x.mati && x.b >= 0 && x.b < 30 && x.b !== 12 && x.b !== 13).map((x) => ({ b: x.b, n: String(x.n || "").slice(0, 40) })) : null;
       return json({ ok: true, bulan: bln, hariIni: hariIni(), isi: d[ses.id] || {}, amal });
     }
+    const o = await obaGet(b, { ses, u, kv, kvGabung: ses.uji ? async () => null : kvGabung, daftarSantri: (r) => daftarSesi(ses, r), hariIni, json }); if (o) return o; // OBA (functions/_oba.js)
     const f = await fiturGet(b, { ses, u, env, ctx, kv, daftarSantri: (r) => daftarSesi(ses, r), hariIni, json }); if (f) return f;
     return json({ ok: false, galat: "Bagian tidak dikenal" }, 400);
   } catch (e) { return json({ ok: false, galat: String(e.message || e) }, 500); }
@@ -588,6 +590,7 @@ export async function onRequestPost(ctx) {
       await kvG(ses.r, "muroj:peta", { [ses.id]: pb });
       return json({ ok: true, peta: petaSantri(pb, tgl) });
     }
+    const o = await obaPost(q, { ses, kv, kvG, daftarSantri: (r) => daftarSesi(ses, r), hariIni, json }); if (o) return o; // OBA (functions/_oba.js)
     const f = await fiturPost(q, { ses, kv, kvGabung: kvG, daftarSantri: (r) => daftarSesi(ses, r), json }); if (f) return f;
     return json({ ok: false, galat: "Aksi tidak dikenal" }, 400);
   } catch (e) { return json({ ok: false, galat: String(e.message || e) }, 500); }

@@ -1,0 +1,707 @@
+// ============================================================
+//  BANK SOAL — SATU PINTU (25 Des 2026)
+//  Satu tempat untuk semua soal pilihan ganda guru, lalu BERCABANG sesuai keperluan & kelas:
+//    🎯 Latihan OBA di Portal Santri · 📝 Tryout OBA · 🧪 Ujian OBA · 🏆 Lomba AOC (Bahasa Arab)
+//  Pintu lain yang sudah ada tetap dibuka dari sini: 📚 Ujian Online per bab (src/ujian.js) & 🏆 AOC (src/champions-admin.js).
+//  Data lewat server /api/bank (functions/api/bank.js) dengan sesi akun guru; kunci jawaban tidak pernah dikirim ke santri.
+//  OBA: ringkasan juknis OBA ke-9 2026 (Forum MGMP Bahasa Arab se-Indonesia), paket tryout/ujian & hasilnya.
+// ============================================================
+const BS = { bank: { A: {}, B: {}, C: {} }, paket: {}, peserta: {}, saya: null, tab: "soal", f: { q: "", jj: "", topik: "", lv: 0, guna: "", saya: false, mapel: "" }, tampil: {}, nUjian: null, muat: false, galat: "", edit: null, chart: null };
+const BS_JJ = { A: ["Paket A", "SD · kelas 1–6", "5,150,105", "#047857"], B: ["Paket B", "SMP · kelas 7–9", "59,130,246", "#1d4ed8"], C: ["Paket C", "SMA · kelas 10–12", "124,58,237", "#6d28d9"] };
+const BS_KELAS = { A: [1, 2, 3, 4, 5, 6], B: [7, 8, 9], C: [10, 11, 12] };
+const BS_GUNA = { latihan: ["🎯", "Latihan", "Latihan OBA di Portal Santri", "5,150,105", "#047857"], tryout: ["📝", "Tryout", "Tryout OBA", "217,119,6", "#b45309"], ujian: ["🧪", "Ujian", "Ujian OBA", "220,38,38", "#b91c1c"], aoc: ["🏆", "AOC", "Lomba AOC Bahasa Arab", "124,58,237", "#6d28d9"] };
+const BS_LV = ["", "Sangat mudah", "Mudah", "Sedang", "Sulit", "Sangat sulit"];
+const BS_SUMBER = ["Al-'Arabiyyah baina Yadai Auladina", "Silsilah Al-'Arabiyyah baina Yadaik 1a", "Silsilah Al-'Arabiyyah baina Yadaik 1b", "Silsilah Al-'Arabiyyah baina Yadaik 2a", "Silsilah Al-'Arabiyyah baina Yadaik 2b", "Buku Bahasa Arab Erlangga", "Buku soal SOBA", "Nahwu", "Sharaf", "Balaghah", "Bank soal AOC"];
+const BS_TAHAP = { K: { n: 50, menit: 45, nama: "Kab/Kota (OBA-K)" }, P: { n: 75, menit: 60, nama: "Provinsi (OBA-P)" }, N: { n: 100, menit: 75, nama: "Nasional (OBA-N)" }, X: { n: 20, menit: 20, nama: "Bebas" } };
+const _bsE = (s) => (typeof escapeHtml === "function" ? escapeHtml(String(s == null ? "" : s)) : String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])));
+const _bsA = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+const _bsAr = (s) => /[\u0600-\u06FF]/.test(String(s || ""));
+const _bsRibu = (n) => Math.round(Number(n || 0)).toLocaleString("id-ID");
+const _bsWarna = (s) => { const W = [["5,150,105", "#047857"], ["59,130,246", "#1d4ed8"], ["217,119,6", "#b45309"], ["124,58,237", "#6d28d9"], ["219,39,119", "#be185d"], ["13,148,136", "#0f766e"], ["234,88,12", "#c2410c"], ["8,145,178", "#0e7490"], ["220,38,38", "#b91c1c"], ["79,70,229", "#4338ca"]]; let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return W[h % W.length]; };
+const _bsW = (rgb, hex) => `--w:${rgb};--wt:${hex}`;
+const _bsSemua = () => ["A", "B", "C"].flatMap((jj) => Object.values(BS.bank[jj] || {}).filter((s) => s && s.tanya).map((s) => ({ ...s, jj })));
+const _bsBoleh = (s) => !!BS.saya && (BS.saya.admin || !s.og || String(s.og) === String(BS.saya.id));
+
+async function bsApi(cara, isi) {
+  const tok = typeof _arsipToken === "function" ? await _arsipToken() : null;
+  if (!tok) throw new Error("Bank Soal butuh akun (email). Keluar lalu masuk lagi dengan akun guru.");
+  const r = cara === "GET" ? await fetch("/api/bank?" + isi, { headers: { Authorization: "Bearer " + tok } })
+    : await fetch("/api/bank", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify(isi) });
+  if (!(r.headers.get("content-type") || "").includes("json")) throw new Error("Bank Soal hanya berjalan di situs online (pkbm.al-umm.or.id)");
+  const j = await r.json(); if (!j.ok) throw new Error(j.galat || "Gagal"); return j;
+}
+
+async function renderBankSoalInit(tab) {
+  if (tab) BS.tab = tab;
+  const root = qs("bank-soal-root"); if (!root) return;
+  if (!BS.muat) root.innerHTML = loadingHTML("Membuka Bank Soal…");
+  try {
+    const d = await bsApi("GET", "b=bank");
+    BS.bank = d.bank || { A: {}, B: {}, C: {} }; BS.masmu = d.masmu || { A: {}, B: {}, C: {} }; BS.hiwar = d.hiwar || { A: {}, B: {}, C: {} }; BS.paket = d.paket || {}; BS.peserta = d.peserta || {}; BS.saya = d.saya; BS.muat = true; BS.galat = "";
+  } catch (e) { BS.galat = e.message; }
+  if (BS.nUjian === null && typeof supa !== "undefined") supa.from("ujian_bank").select("id", { count: "exact", head: true }).then((r) => { BS.nUjian = r.count || 0; const el = qs("bs-n-ujian"); if (el) el.textContent = _bsRibu(BS.nUjian) + " bank"; }).catch(() => {});
+  bsGambar();
+}
+
+function bsGambar() {
+  const root = qs("bank-soal-root"); if (!root) return;
+  if (BS.galat && !BS.muat) { root.innerHTML = `<div class="bs-kosong"><span class="ik">🔐</span><b>Bank Soal belum bisa dibuka</b><br>${_bsE(BS.galat)}</div>`; return; }
+  const semua = _bsSemua(), n = { A: 0, B: 0, C: 0 }; semua.forEach((s) => n[s.jj]++);
+  const guru = new Set(semua.map((s) => s.og).filter(Boolean)).size;
+  const nPaket = Object.values(BS.paket).filter(Boolean).length;
+  const pintu = [
+    ["soal", "🗃️", "Soal Pilihan Ganda", "Satu bank untuk semua guru, semua kelas", "5,150,105", "#047857", _bsRibu(semua.length) + " soal"],
+    ["oba", "🏅", "OBA 2026", "Juknis, tryout & ujian Olimpiade Bahasa Arab", "217,119,6", "#b45309", nPaket + " paket"],
+    ["masmu", "🎧", "Fahmul Masmu'", "Dengar rekaman, tulis ulang, jawab soal", "13,148,136", "#0f766e", Object.values(BS.masmu || {}).reduce((a, x) => a + Object.values(x || {}).filter(Boolean).length, 0) + " materi"],
+    ["hiwar", "💬", "Hiwar", "Percakapan dua arah, dinilai dari ucapan", "219,39,119", "#be185d", Object.values(BS.hiwar || {}).reduce((a, x) => a + Object.values(x || {}).filter(Boolean).length, 0) + " hiwar"],
+    ["ujian", "📚", "Ujian Online per Bab", "Bank soal UH/UTS/UAS yang masuk rapor", "59,130,246", "#1d4ed8", BS.nUjian === null ? "…" : _bsRibu(BS.nUjian) + " bank"],
+    ...(isAdmin() ? [["aoc", "🏆", "Lomba AOC", "Al-Umm Of Champions memakai soal dari sini", "124,58,237", "#6d28d9", "Buka"]] : []),
+  ];
+  root.innerHTML = `<div class="bs">
+    <div class="bs-hero"><div class="bs-hero-atas"><span class="bs-hero-ik">🗃️</span><div><h2>Bank Soal · Satu Pintu</h2><p>Semua soal dikumpulkan di sini, lalu diarahkan ke latihan, tryout, ujian, atau lomba sesuai kelasnya.</p></div></div>
+      <div class="bs-stat"><div><b id="bs-st-0">0</b><span>Total soal</span></div><div><b id="bs-st-1">0</b><span>Paket A</span></div><div><b id="bs-st-2">0</b><span>Paket B</span></div><div><b id="bs-st-3">0</b><span>Paket C</span></div></div></div>
+    <div class="bs-pintu">${pintu.map(([k, ik, j, s, rgb, hex, jml], i) => `<button class="bs-p${BS.tab === k ? " on" : ""}" style="${_bsW(rgb, hex)};animation-delay:${i * 45}ms" onclick="bsPintu('${k}')"><span class="ik">${ik}</span><span><b>${j}</b><small>${s}</small></span><span class="jml"${k === "ujian" ? ' id="bs-n-ujian"' : ""}>${jml}</span></button>`).join("")}</div>
+    <div id="bs-isi"></div></div>`;
+  [semua.length, n.A, n.B, n.C].forEach((v, i) => { const el = qs("bs-st-" + i); if (el) (typeof countUp === "function" ? countUp(el, v, 900) : (el.textContent = _bsRibu(v))); });
+  BS.tab === "oba" ? bsGambarOba() : BS.tab === "masmu" ? bsGambarMasmu() : BS.tab === "hiwar" ? bsGambarHiwar() : bsGambarSoal();
+  if (guru && qs("bs-isi")) qs("bs-isi").dataset.guru = guru;
+}
+function bsPintu(k) {
+  if (k === "ujian") return showPage("ujian", "page-ujian", "menuUjian");
+  if (k === "aoc") return showPage("champions", "page-champions", "menuChampions");
+  BS.tab = k; bsGambar();
+}
+
+// ════════════ SOAL ════════════
+function _bsSaring() {
+  const f = BS.f, q = f.q.trim().toLowerCase();
+  return _bsSemua().filter((s) => (!f.jj || s.jj === f.jj) && (!f.topik || s.topik === f.topik) && (!f.lv || s.lv === f.lv) && (!f.guna || (s.guna && s.guna[f.guna]))
+    && (!f.mapel || (s.mapel || "Bahasa Arab") === f.mapel) && (!f.saya || (BS.saya && String(s.og) === String(BS.saya.id)))
+    && (!q || [s.tanya, s.teks, s.topik, s.sumber, s.bahas, s.oleh, ...(s.opsi || [])].join(" ").toLowerCase().includes(q)));
+}
+function bsGambarSoal() {
+  const el = qs("bs-isi"); if (!el) return;
+  const semua = _bsSemua(), f = BS.f, nJ = { A: 0, B: 0, C: 0 }; semua.forEach((s) => nJ[s.jj]++);
+  const topik = [...new Set(semua.filter((s) => !f.jj || s.jj === f.jj).map((s) => s.topik))].sort((a, b) => a.localeCompare(b));
+  const mapel = [...new Set(semua.map((s) => s.mapel || "Bahasa Arab"))].sort();
+  const sudahBawaan = semua.some((s) => /^AR-SM[AP]-\d+$/.test(s.id));
+  el.innerHTML = `<div class="bs-alat">
+      <div class="bs-cari">🔎<input id="bs-q" type="search" placeholder="Cari pertanyaan, kata Arab, topik, kitab, nama guru…" value="${_bsE(f.q)}" oninput="bsCari(this.value)"></div>
+      <div class="bs-baris">${[["", "Semua", semua.length], ["A", "Paket A", nJ.A], ["B", "Paket B", nJ.B], ["C", "Paket C", nJ.C]].map(([k, t, j]) => `<button class="bs-chip${f.jj === k ? " on" : ""}" onclick="bsSaring('jj','${k}')">${t}<i>${_bsRibu(j)}</i></button>`).join("")}
+        <button class="bs-chip${f.saya ? " on" : ""}" onclick="bsSaring('saya',${!f.saya})">👤 Soal saya</button></div>
+      <div class="bs-baris">
+        <select onchange="bsSaring('topik',this.value)"><option value="">🏷️ Semua topik</option>${topik.map((t) => `<option ${f.topik === t ? "selected" : ""}>${_bsE(t)}</option>`).join("")}</select>
+        <select onchange="bsSaring('lv',+this.value)"><option value="0">⭐ Semua tingkat</option>${[1, 2, 3, 4, 5].map((v) => `<option value="${v}" ${f.lv === v ? "selected" : ""}>${"★".repeat(v)} ${BS_LV[v]}</option>`).join("")}</select>
+        <select onchange="bsSaring('guna',this.value)"><option value="">🧭 Semua keperluan</option>${Object.entries(BS_GUNA).map(([k, g]) => `<option value="${k}" ${f.guna === k ? "selected" : ""}>${g[0]} ${g[2]}</option>`).join("")}</select>
+        ${mapel.length > 1 ? `<select onchange="bsSaring('mapel',this.value)"><option value="">📘 Semua mapel</option>${mapel.map((m) => `<option ${f.mapel === m ? "selected" : ""}>${_bsE(m)}</option>`).join("")}</select>` : ""}
+      </div>
+      <div class="bs-aksi">
+        <button class="bs-b" style="${_bsW("var(--accent-rgb)", "var(--accent)")}" onclick="bsEditor()"><span class="ik">➕</span>Tambah Soal</button>
+        <button class="bs-b" style="${_bsW("124,58,237", "#6d28d9")}" onclick="bsTempel()"><span class="ik">📋</span>Tempel Banyak Soal</button>
+        ${isAdmin() && !sudahBawaan ? `<button class="bs-b" style="${_bsW("59,130,246", "#1d4ed8")}" onclick="bsImporBawaan()"><span class="ik">📥</span>Masukkan 177 Soal AOC</button>` : ""}
+        ${isAdmin() ? `<button class="bs-b" style="${_bsW("217,119,6", "#b45309")}" onclick="bsImporOlimpiade()"><span class="ik">🔄</span>Pindahkan Soal Olimpiade Portal</button>` : ""}
+      </div></div>
+    <div id="bs-daftar"></div>`;
+  bsDaftar();
+}
+let _bsCariT;
+function bsCari(v) { BS.f.q = v; clearTimeout(_bsCariT); _bsCariT = setTimeout(() => { BS.tampil = {}; bsDaftar(); }, 220); }
+function bsSaring(k, v) { BS.f[k] = v; if (k === "jj") BS.f.topik = ""; BS.tampil = {}; bsGambarSoal(); }
+function bsDaftar() {
+  const el = qs("bs-daftar"); if (!el) return;
+  const daftar = _bsSaring();
+  if (!daftar.length) {
+    const kosong = !_bsSemua().length;
+    el.innerHTML = `<div class="bs-kosong"><span class="ik">${kosong ? "🗃️" : "🔍"}</span><b>${kosong ? "Bank soal masih kosong" : "Tidak ada soal yang cocok"}</b><br>${kosong ? "Tekan <b>➕ Tambah Soal</b> atau <b>📋 Tempel Banyak Soal</b> untuk mengisi." : "Coba ubah kata kunci atau saringan."}</div>`;
+    return;
+  }
+  const grup = {}; daftar.forEach((s) => { const k = s.jj + "|" + s.topik; (grup[k] = grup[k] || []).push(s); });
+  const kunciGrup = Object.keys(grup).sort((a, b) => a.localeCompare(b));
+  const bukaSemua = kunciGrup.length <= 3 || !!BS.f.q;
+  el.innerHTML = `<p class="bs-catatan" style="margin:0 4px">Menampilkan <b>${_bsRibu(daftar.length)}</b> soal dalam ${kunciGrup.length} kelompok. Ikon kanan atas tiap soal menunjukkan ke mana soal itu diarahkan: 🎯 Latihan · 📝 Tryout · 🧪 Ujian · 🏆 AOC.</p>` + kunciGrup.map((k, gi) => {
+    const [jj, topik] = k.split("|"), isi = grup[k].sort((a, b) => (a.lv || 3) - (b.lv || 3) || (a.t || 0) - (b.t || 0)), [rgb, hex] = _bsWarna(topik), batas = BS.tampil[k] || 30;
+    return `<details class="bs-grup" style="${_bsW(rgb, hex)};animation-delay:${Math.min(gi, 10) * 40}ms" ${bukaSemua || BS.tampil[k] ? "open" : ""} ontoggle="if(this.open&&!this.dataset.isi){this.dataset.isi=1;bsIsiGrup('${_bsA(k)}')}">
+      <summary><span class="titik"></span><span>${_bsE(topik)} <small style="font-weight:700;color:var(--text-secondary)">· ${BS_JJ[jj][0]}</small></span><span class="n">${_bsRibu(isi.length)} soal</span><span class="pnh">›</span></summary>
+      <div class="bs-isi" id="bs-g-${_bsA(k).replace(/[^A-Za-z0-9]/g, "_")}">${bukaSemua || BS.tampil[k] ? _bsKartuGrup(isi, batas, k) : ""}</div></details>`;
+  }).join("");
+  el.querySelectorAll("details[open]").forEach((d) => { d.dataset.isi = 1; });
+}
+function bsIsiGrup(k) {
+  const isi = _bsSaring().filter((s) => s.jj + "|" + s.topik === k).sort((a, b) => (a.lv || 3) - (b.lv || 3) || (a.t || 0) - (b.t || 0));
+  const el = qs("bs-g-" + k.replace(/[^A-Za-z0-9]/g, "_")); if (el) el.innerHTML = _bsKartuGrup(isi, BS.tampil[k] || 30, k);
+}
+function bsLagi(k) { BS.tampil[k] = (BS.tampil[k] || 30) + 30; bsIsiGrup(k); }
+function _bsKartuGrup(isi, batas, k) {
+  return isi.slice(0, batas).map((s, i) => _bsKartu(s, i)).join("") + (isi.length > batas ? `<button class="bs-b kecil bs-lagi" style="${_bsW("var(--accent-rgb)", "var(--accent)")}" onclick="bsLagi('${_bsA(k)}')">⬇️ Tampilkan ${Math.min(30, isi.length - batas)} soal lagi (sisa ${isi.length - batas})</button>` : "");
+}
+function _bsKartu(s, i) {
+  const [jr, jh] = [BS_JJ[s.jj][2], BS_JJ[s.jj][3]];
+  return `<div class="bs-k" style="--i:${Math.min(i, 12)}">
+    <div class="bs-k-atas"><span class="bs-no">${i + 1}</span><span class="bs-pil" style="${_bsW(jr, jh)}">${BS_JJ[s.jj][0]}${s.kelas && s.kelas.length ? " · Kls " + s.kelas.join(", ") : ""}</span>
+      ${(s.mapel || "Bahasa Arab") !== "Bahasa Arab" ? `<span class="bs-pil" style="${_bsW("100,116,139", "#475569")}">📘 ${_bsE(s.mapel)}</span>` : ""}
+      <span class="bs-lv" title="Tingkat: ${BS_LV[s.lv || 3]}">${[1, 2, 3, 4, 5].map((v) => `<i class="${v <= (s.lv || 3) ? "on" : ""}"></i>`).join("")}</span>
+      <span class="bs-guna">${Object.entries(BS_GUNA).map(([k, g]) => `<span class="${s.guna && s.guna[k] ? "on" : ""}" style="${_bsW(g[3], g[4])}" title="${g[2]}${s.guna && s.guna[k] ? "" : " (tidak dipakai)"}">${g[0]}</span>`).join("")}</span></div>
+    <div class="bs-tanya" dir="auto">${s.gambar ? s.gambar + " " : ""}${_bsE(s.tanya)}</div>
+    ${s.teks ? `<div class="${_bsAr(s.teks) ? "bs-ar" : "bs-tanya"}" dir="auto">${_bsE(s.teks)}</div>` : ""}
+    <div class="bs-opsi">${(s.opsi || []).map((o, n) => `<div class="${n === s.kunci ? "benar" : ""}"><b>${n === s.kunci ? "✓" : "ABCDE"[n]}</b><span class="${_bsAr(o) ? "ar" : ""}" dir="auto">${_bsE(o)}</span></div>`).join("")}</div>
+    <div class="bs-k-bawah">${s.sumber ? `<span>📖 ${_bsE(s.sumber)}</span>` : ""}<span>✍️ ${_bsE(s.oleh || "-")}</span>
+      <span class="bs-k-aksi">${_bsBoleh(s) ? `<button title="Ubah" onclick="bsEditor('${s.jj}','${_bsA(s.id)}')">✏️</button>` : ""}<button title="Gandakan (salin jadi soal baru)" onclick="bsEditor('${s.jj}','${_bsA(s.id)}',true)">📄</button>${_bsBoleh(s) ? `<button title="Hapus" onclick="bsHapus('${s.jj}','${_bsA(s.id)}')">🗑️</button>` : ""}</span>
+      ${s.bahas ? `<details><summary>💡 Pembahasan</summary><div class="bs-bahas" dir="${/[A-Za-z]/.test(s.bahas) ? "ltr" : "auto"}">${_bsE(s.bahas)}</div></details>` : ""}</div></div>`;
+}
+
+// ── editor satu soal ──
+function bsEditor(jj, id, salin) {
+  const lama = jj && id ? BS.bank[jj][id] : null;
+  const s = lama ? { ...lama, jj, opsi: [...lama.opsi], guna: { ...(lama.guna || {}) }, kelas: [...(lama.kelas || [])] } : { jj: BS.f.jj || "B", kelas: [], mapel: "Bahasa Arab", topik: BS.f.topik || "", lv: 3, sumber: "", tanya: "", teks: "", opsi: ["", "", "", ""], kunci: 0, bahas: "", guna: { latihan: true, tryout: true, ujian: true, aoc: true } };
+  if (salin) { delete s.id; s.tanya = s.tanya; }
+  BS.edit = { s, jjLama: lama && !salin ? jj : null, id: lama && !salin ? id : null };
+  const topik = [...new Set(_bsSemua().map((x) => x.topik))].sort();
+  openModal(`<h3 style="margin:0 0 4px">${lama && !salin ? "✏️ Ubah Soal" : salin ? "📄 Gandakan Soal" : "➕ Tambah Soal"}</h3><p class="bs-catatan" style="margin:0 0 12px">Soal tersimpan di Bank Soal Satu Pintu dan bisa dipakai guru lain. Kunci jawaban tidak terlihat santri.</p>
+    <div class="bs-f" id="bs-form">
+      <label>Jenjang<div class="bs-seg" id="bs-f-jj">${Object.entries(BS_JJ).map(([k, j]) => `<button type="button" class="${s.jj === k ? "on" : ""}" style="${_bsW(j[2], j[3])}" onclick="bsFJenjang('${k}')">${j[0]}<br><small style="font-weight:600">${j[1]}</small></button>`).join("")}</div></label>
+      <label>Untuk kelas <small style="font-weight:600">(kosongkan = semua kelas di jenjang itu)</small><div class="bs-seg" id="bs-f-kelas"></div></label>
+      <div class="dua"><label>Topik / Materi<input class="input" id="bs-f-topik" list="bs-dl-topik" maxlength="50" placeholder="Mis. Mufradat, Isim Isyarah, Qira'ah" value="${_bsE(s.topik)}"><datalist id="bs-dl-topik">${topik.map((t) => `<option value="${_bsE(t)}">`).join("")}</datalist></label>
+        <label>Mapel<input class="input" id="bs-f-mapel" maxlength="40" value="${_bsE(s.mapel || "Bahasa Arab")}" list="bs-dl-mapel"><datalist id="bs-dl-mapel"><option value="Bahasa Arab"><option value="Nahwu"><option value="Sharaf"></datalist></label></div>
+      <label>Tingkat kesulitan<div class="bs-seg" id="bs-f-lv">${[1, 2, 3, 4, 5].map((v) => `<button type="button" class="${s.lv === v ? "on" : ""}" style="${_bsW("217,119,6", "#b45309")}" onclick="bsFLv(${v})">${"★".repeat(v)}<br><small style="font-weight:600">${BS_LV[v]}</small></button>`).join("")}</div></label>
+      <label>Pertanyaan<textarea class="input" id="bs-f-tanya" rows="2" maxlength="1500" placeholder="Mis. Apa arti kata berikut?">${_bsE(s.tanya)}</textarea></label>
+      <label>Teks Arab / bacaan soal <small style="font-weight:600">(boleh kosong)</small><textarea class="input ar" id="bs-f-teks" rows="2" maxlength="1500" dir="rtl" placeholder="اكتب النص العربي هنا">${_bsE(s.teks)}</textarea></label>
+      <label>Pilihan jawaban <small style="font-weight:600">· ketuk huruf untuk menandai jawaban yang benar</small><div class="bs-opsi-ed" id="bs-f-opsi"></div></label>
+      <label>Pembahasan <small style="font-weight:600">(muncul setelah santri menjawab latihan)</small><textarea class="input" id="bs-f-bahas" rows="2" maxlength="1500" dir="auto">${_bsE(s.bahas)}</textarea></label>
+      <label>Sumber / kitab<input class="input" id="bs-f-sumber" maxlength="80" list="bs-dl-sumber" value="${_bsE(s.sumber)}" placeholder="Mis. Silsilah Al-'Arabiyyah baina Yadaik 1a"><datalist id="bs-dl-sumber">${BS_SUMBER.map((x) => `<option value="${_bsE(x)}">`).join("")}</datalist></label>
+      <label>Arahkan soal ini ke<div class="bs-seg" id="bs-f-guna">${Object.entries(BS_GUNA).map(([k, g]) => `<button type="button" class="${s.guna[k] ? "on" : ""}" style="${_bsW(g[3], g[4])}" onclick="bsFGuna('${k}')">${g[0]} ${g[1]}</button>`).join("")}</div></label>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px">
+        ${lama && !salin ? "" : `<button class="btn btn-outline" onclick="bsSimpanSoal(true)">💾 Simpan & Tambah Lagi</button>`}
+        <button class="btn btn-accent" onclick="bsSimpanSoal(false)">💾 Simpan Soal</button></div>
+    </div>`);
+  bsFKelas(); bsFOpsi();
+}
+function _bsBacaForm() {
+  const s = BS.edit.s, v = (id) => (qs(id) ? qs(id).value : "");
+  s.topik = v("bs-f-topik").trim(); s.mapel = v("bs-f-mapel").trim() || "Bahasa Arab"; s.tanya = v("bs-f-tanya").trim(); s.teks = v("bs-f-teks").trim(); s.bahas = v("bs-f-bahas").trim(); s.sumber = v("bs-f-sumber").trim();
+  document.querySelectorAll("#bs-f-opsi input[type=text]").forEach((x, i) => { s.opsi[i] = x.value.trim(); });
+  return s;
+}
+function bsFJenjang(k) { _bsBacaForm(); BS.edit.s.jj = k; BS.edit.s.kelas = []; document.querySelectorAll("#bs-f-jj button").forEach((b, i) => b.classList.toggle("on", "ABC"[i] === k)); bsFKelas(); }
+function bsFKelas() { const s = BS.edit.s, el = qs("bs-f-kelas"); if (el) el.innerHTML = BS_KELAS[s.jj].map((k) => `<button type="button" class="${s.kelas.includes(k) ? "on" : ""}" onclick="bsFTogKelas(${k})">Kelas ${k}</button>`).join(""); }
+function bsFTogKelas(k) { const s = BS.edit.s; s.kelas = s.kelas.includes(k) ? s.kelas.filter((x) => x !== k) : [...s.kelas, k].sort((a, b) => a - b); bsFKelas(); }
+function bsFLv(v) { BS.edit.s.lv = v; document.querySelectorAll("#bs-f-lv button").forEach((b, i) => b.classList.toggle("on", i + 1 === v)); }
+function bsFGuna(k) { const g = BS.edit.s.guna; g[k] = !g[k]; document.querySelectorAll("#bs-f-guna button").forEach((b, i) => b.classList.toggle("on", !!g[Object.keys(BS_GUNA)[i]])); }
+function bsFOpsi() {
+  const s = BS.edit.s, el = qs("bs-f-opsi"); if (!el) return;
+  el.innerHTML = s.opsi.map((o, i) => `<div class="r"><button type="button" class="kunci${s.kunci === i ? " on" : ""}" title="Tandai sebagai jawaban benar" onclick="bsFKunci(${i})">${s.kunci === i ? "✓" : "ABCDE"[i]}</button><input type="text" class="input" maxlength="400" dir="auto" value="${_bsE(o)}" placeholder="Pilihan ${"ABCDE"[i]}">${s.opsi.length > 2 ? `<button type="button" class="btn btn-sm btn-outline" title="Hapus pilihan" onclick="bsFHapusOpsi(${i})">✕</button>` : ""}</div>`).join("")
+    + (s.opsi.length < 5 ? `<button type="button" class="bs-b kecil" style="${_bsW("var(--accent-rgb)", "var(--accent)")};justify-self:start" onclick="bsFTambahOpsi()">➕ Tambah pilihan</button>` : "");
+}
+function bsFKunci(i) { _bsBacaForm(); BS.edit.s.kunci = i; bsFOpsi(); }
+function bsFTambahOpsi() { _bsBacaForm(); BS.edit.s.opsi.push(""); bsFOpsi(); }
+function bsFHapusOpsi(i) { _bsBacaForm(); const s = BS.edit.s; s.opsi.splice(i, 1); if (s.kunci >= s.opsi.length || s.kunci === i) s.kunci = 0; else if (s.kunci > i) s.kunci--; bsFOpsi(); }
+async function bsSimpanSoal(lagi) {
+  const s = _bsBacaForm();
+  if (!s.tanya) return toast("Pertanyaan belum diisi", "error");
+  if (!s.topik) return toast("Topik belum diisi", "error");
+  const opsi = s.opsi.filter(Boolean);
+  if (opsi.length < 2 || opsi.length !== s.opsi.length) return toast("Isi semua pilihan jawaban (minimal 2)", "error");
+  if (new Set(opsi).size !== opsi.length) return toast("Ada pilihan jawaban yang sama", "error");
+  if (!Object.values(s.guna).some(Boolean)) return toast("Pilih minimal satu tujuan soal", "error");
+  const kirimS = { ...s, id: BS.edit.id || undefined };
+  const pindah = BS.edit.id && BS.edit.jjLama !== s.jj ? { [BS.edit.id]: BS.edit.jjLama } : null;
+  try {
+    const r = await bsApi("POST", { aksi: "simpan", soal: [kirimS], pindah });
+    if (r.tolak) throw new Error("Soal ini milik guru lain, tidak bisa diubah");
+    toast(lagi ? "Soal tersimpan · lanjut soal berikutnya" : "Soal tersimpan di Bank Soal", "success");
+    const tetap = { jj: s.jj, topik: s.topik, mapel: s.mapel, lv: s.lv, sumber: s.sumber, guna: { ...s.guna }, kelas: [...s.kelas] };
+    await renderBankSoalInit();
+    if (lagi) { bsEditor(); Object.assign(BS.edit.s, tetap); qs("bs-f-topik").value = tetap.topik; qs("bs-f-mapel").value = tetap.mapel; qs("bs-f-sumber").value = tetap.sumber; bsFJenjang(tetap.jj); BS.edit.s.kelas = tetap.kelas; bsFKelas(); bsFLv(tetap.lv); document.querySelectorAll("#bs-f-guna button").forEach((b, i) => b.classList.toggle("on", !!tetap.guna[Object.keys(BS_GUNA)[i]])); BS.edit.s.guna = tetap.guna; setTimeout(() => qs("bs-f-tanya") && qs("bs-f-tanya").focus(), 80); }
+    else closeModal();
+  } catch (e) { toast("Gagal menyimpan: " + e.message, "error"); }
+}
+async function bsHapus(jj, id) {
+  const s = BS.bank[jj][id]; if (!s) return;
+  if (!(await konfirmasiTema(`Hapus soal ini dari Bank Soal?\n\n"${_bsE(String(s.tanya).slice(0, 120))}"\n\nSoal yang sudah dipakai di tryout/ujian yang sedang berjalan bisa membuat jumlah soal paket berkurang.`, { judul: "Hapus Soal", ikon: "🗑️", teksYa: "Ya, Hapus" }))) return;
+  try { await bsApi("POST", { aksi: "hapus", ids: [[jj, id]] }); delete BS.bank[jj][id]; toast("Soal dihapus", "success"); bsGambar(); } catch (e) { toast("Gagal: " + e.message, "error"); }
+}
+
+// ── tempel banyak soal sekaligus ──
+const BS_CONTOH = `Apa arti kata berikut? | السَّبُّورَةُ
+A. Papan tulis *
+B. Pena
+C. Penghapus
+D. Meja
+Pembahasan: السَّبُّورَةُ = papan tulis.
+
+Dhamir yang tepat untuk "kami / kita" adalah…
+A. نَحْنُ *
+B. أَنْتُمْ
+C. هُمْ
+D. أَنَا`;
+function bsTempel() {
+  BS.tempel = { jj: BS.f.jj || "B", lv: 3, guna: { latihan: true, tryout: true, ujian: true, aoc: true }, hasil: [] };
+  openModal(`<h3 style="margin:0 0 4px">📋 Tempel Banyak Soal</h3><p class="bs-catatan" style="margin:0 0 10px">Salin soal dari Word / WhatsApp lalu tempel di bawah. Pisahkan tiap soal dengan <b>baris kosong</b>. Tandai jawaban benar dengan <b>*</b> di akhir pilihan. Teks Arab boleh ditulis setelah tanda <b>|</b>.</p>
+    <div class="bs-f">
+      <label>Jenjang<div class="bs-seg" id="bs-t-jj">${Object.entries(BS_JJ).map(([k, j]) => `<button type="button" class="${BS.tempel.jj === k ? "on" : ""}" style="${_bsW(j[2], j[3])}" onclick="BS.tempel.jj='${k}';document.querySelectorAll('#bs-t-jj button').forEach((b,i)=>b.classList.toggle('on','ABC'[i]==='${k}'))">${j[0]}</button>`).join("")}</div></label>
+      <div class="dua"><label>Topik semua soal<input class="input" id="bs-t-topik" maxlength="50" placeholder="Mis. Mufradat" value="${_bsE(BS.f.topik || "")}"></label>
+        <label>Tingkat<select class="input" id="bs-t-lv">${[1, 2, 3, 4, 5].map((v) => `<option value="${v}" ${v === 3 ? "selected" : ""}>${"★".repeat(v)} ${BS_LV[v]}</option>`).join("")}</select></label></div>
+      <label>Sumber / kitab<input class="input" id="bs-t-sumber" maxlength="80" list="bs-dl-sumber2"><datalist id="bs-dl-sumber2">${BS_SUMBER.map((x) => `<option value="${_bsE(x)}">`).join("")}</datalist></label>
+      <label>Arahkan ke<div class="bs-seg" id="bs-t-guna">${Object.entries(BS_GUNA).map(([k, g]) => `<button type="button" class="on" style="${_bsW(g[3], g[4])}" onclick="BS.tempel.guna['${k}']=!BS.tempel.guna['${k}'];this.classList.toggle('on')">${g[0]} ${g[1]}</button>`).join("")}</div></label>
+      <label>Soal<textarea class="input" id="bs-t-isi" rows="10" dir="auto" placeholder="${_bsE(BS_CONTOH)}" oninput="bsTempelPeriksa()"></textarea></label>
+      <div id="bs-t-hasil" class="bs-catatan">Belum ada soal terbaca.</div>
+      <div style="display:flex;justify-content:flex-end"><button class="btn btn-accent" id="bs-t-simpan" disabled onclick="bsTempelSimpan()">💾 Simpan Soal</button></div></div>`);
+}
+function _bsUrai(teksMasuk) {
+  return String(teksMasuk || "").replace(/\r/g, "").split(/\n\s*\n/).map((blok) => {
+    const baris = blok.split("\n").map((x) => x.trim()).filter(Boolean); if (!baris.length) return null;
+    const s = { tanya: "", teks: "", opsi: [], kunci: -1, bahas: "" }; const tanya = [];
+    baris.forEach((b) => {
+      const m = b.match(/^\(?([A-Ea-e])[\.\)]\s*(.+)$/), pb = b.match(/^(pembahasan|penjelasan|bahas)\s*[:：]\s*(.*)$/i), kj = b.match(/^(kunci|jawaban)\s*[:：]\s*([A-Ea-e])\b/i);
+      if (pb) s.bahas = pb[2];
+      else if (kj) s.kunci = "ABCDE".indexOf(kj[2].toUpperCase());
+      else if (m && s.opsi.length < 5) { let o = m[2].trim(); if (/\*\s*$/.test(o)) { s.kunci = s.opsi.length; o = o.replace(/\s*\*\s*$/, ""); } s.opsi.push(o); }
+      else if (!s.opsi.length) tanya.push(b.replace(/^\d+[\.\)]\s*/, ""));
+    });
+    const t = tanya.join("\n"), bagi = t.split("|"); s.tanya = bagi[0].trim(); s.teks = bagi.slice(1).join("|").trim();
+    if (!s.tanya && _bsAr(s.teks)) s.tanya = "Pilih jawaban yang tepat!";
+    return s;
+  }).filter(Boolean);
+}
+function bsTempelPeriksa() {
+  const hasil = _bsUrai(qs("bs-t-isi").value), sah = hasil.filter((s) => s.tanya && s.opsi.length >= 2 && s.kunci >= 0), salah = hasil.length - sah.length;
+  BS.tempel.hasil = sah;
+  qs("bs-t-hasil").innerHTML = hasil.length ? `<b style="color:#047857">✅ ${sah.length} soal siap disimpan</b>${salah ? ` · <b class="bs-kurang">⚠️ ${salah} soal belum lengkap</b> (pertanyaan, minimal 2 pilihan, atau tanda * belum ada)` : ""}<div class="bs-pratinjau" style="margin-top:6px">${hasil.slice(0, 40).map((s, i) => `<div>${s.tanya && s.opsi.length >= 2 && s.kunci >= 0 ? "✅" : "⚠️"} <b>${i + 1}.</b> ${_bsE(s.tanya.slice(0, 90))}${s.teks ? ` <span style="font-family:Amiri,serif">${_bsE(s.teks.slice(0, 40))}</span>` : ""} · ${s.opsi.length} pilihan${s.kunci >= 0 ? " · kunci " + "ABCDE"[s.kunci] : ""}</div>`).join("")}</div>` : "Belum ada soal terbaca.";
+  qs("bs-t-simpan").disabled = !sah.length; qs("bs-t-simpan").textContent = sah.length ? `💾 Simpan ${sah.length} Soal` : "💾 Simpan Soal";
+}
+async function bsTempelSimpan() {
+  const t = BS.tempel, topik = qs("bs-t-topik").value.trim();
+  if (!topik) return toast("Isi topik untuk soal-soal ini", "error");
+  if (!Object.values(t.guna).some(Boolean)) return toast("Pilih minimal satu tujuan soal", "error");
+  const soal = t.hasil.map((s) => ({ ...s, jj: t.jj, topik, lv: +qs("bs-t-lv").value, sumber: qs("bs-t-sumber").value.trim(), mapel: "Bahasa Arab", guna: { ...t.guna }, kelas: [] }));
+  try { const r = await bsApi("POST", { aksi: "simpan", soal }); toast(`${r.simpan} soal tersimpan di Bank Soal`, "success"); closeModal(); BS.f.jj = t.jj; BS.f.topik = topik; await renderBankSoalInit(); }
+  catch (e) { toast("Gagal menyimpan: " + e.message, "error"); }
+}
+
+// ── impor sumber lama (sekali) ──
+async function bsImporBawaan() {
+  if (!(await konfirmasiTema("Masukkan 177 soal Bahasa Arab bawaan AOC (89 Paket B, 88 Paket C) ke Bank Soal?\n\nSetelah itu soal-soal ini bisa diubah, ditambah kelasnya, dan diarahkan ke latihan, tryout, ujian, atau lomba.", { judul: "Masukkan Soal AOC", ikon: "📥", teksYa: "Masukkan" }))) return;
+  try {
+    const bawaan = await (await fetch("assets/champions/bank-arab.json")).json();
+    const soal = bawaan.map((x) => ({ id: x.id, jj: x.lv === "C" ? "C" : "B", lv: Math.min(5, Math.max(1, +x.d || 3)), topik: x.topik || "Umum", tanya: x.tanya, teks: x.teks || "", opsi: x.opsi, kunci: 0, bahas: x.info || "", gambar: x.gambar || "", sumber: "Bank soal AOC", mapel: "Bahasa Arab", guna: { latihan: true, tryout: true, ujian: true, aoc: true }, kelas: [] }));
+    let n = 0; for (let i = 0; i < soal.length; i += 100) n += (await bsApi("POST", { aksi: "simpan", soal: soal.slice(i, i + 100) })).simpan;
+    toast(`${n} soal AOC masuk ke Bank Soal`, "success"); await renderBankSoalInit();
+  } catch (e) { toast("Gagal: " + e.message, "error"); }
+}
+async function bsImporOlimpiade() {
+  try {
+    const d = await bsApi("GET", "b=olimpiade"), ada = new Set(_bsSemua().map((s) => s.id));
+    const daftar = []; Object.entries(d.olimpiade || {}).forEach(([r, isi]) => Object.entries(isi || {}).forEach(([id, s]) => { if (s && s.tanya && Array.isArray(s.opsi)) daftar.push({ r, id: "ol" + r + "_" + String(id).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 28), s }); }));
+    const baru = daftar.filter((x) => !ada.has(x.id));
+    if (!baru.length) return toast(daftar.length ? "Semua soal Olimpiade Portal sudah ada di Bank Soal" : "Belum ada soal di Olimpiade Portal", "success");
+    if (!(await konfirmasiTema(`Salin ${baru.length} soal dari menu Olimpiade Portal (Portal Santri → Olimpiade) ke Bank Soal?\n\nSoal lama tetap ada di tempat asalnya. Di Bank Soal soal-soal ini diarahkan ke 🎯 Latihan; soal mapel selain Bahasa Arab tidak ikut ke OBA.`, { judul: "Pindahkan Soal Olimpiade", ikon: "🔄", teksYa: "Salin" }))) return;
+    const soal = baru.map(({ r, id, s }) => ({ id, jj: ["A", "B", "C"].includes(s.jj) ? s.jj : r === "A" ? "A" : "B", lv: 3, topik: s.mapel || (s.kat === "diniyyah" ? "Diniyyah" : "Umum"), mapel: /arab/i.test(s.mapel || "") ? "Bahasa Arab" : s.mapel || (s.kat === "diniyyah" ? "Diniyyah" : "Umum"), tanya: s.tanya, teks: "", opsi: s.opsi, kunci: +s.kunci || 0, bahas: s.bahas || "", sumber: "Olimpiade Portal", guna: { latihan: true }, kelas: [] }));
+    let n = 0; for (let i = 0; i < soal.length; i += 100) n += (await bsApi("POST", { aksi: "simpan", soal: soal.slice(i, i + 100) })).simpan;
+    toast(`${n} soal disalin ke Bank Soal`, "success"); await renderBankSoalInit();
+  } catch (e) { toast("Gagal: " + e.message, "error"); }
+}
+
+// ════════════ OBA ════════════
+function bsGambarOba() {
+  const el = qs("bs-isi"); if (!el) return;
+  const tahap = [
+    ["1", "Pendaftaran", "16 Mar – 16 Apr 2026", "Daring · Rp300.000 per lembaga (6 murid + 2 guru)", "100,116,139", "#475569", []],
+    ["2", "Kab/Kota · OBA-K", "Guru 9 Mei · Murid 16 Mei 2026", "Di sekolah masing-masing, diawasi Zoom", "5,150,105", "#047857", ["50 soal PG", "45 menit"]],
+    ["3", "Provinsi · OBA-P", "29 Agustus 2026", "Titik lokasi dari pengurus provinsi", "59,130,246", "#1d4ed8", ["75 soal PG", "60 menit"]],
+    ["4", "Nasional · OBA-N", "10–12 November 2026", "Asrama Haji Jakarta", "217,119,6", "#b45309", ["100 soal PG", "75 menit"]],
+  ];
+  const paket = Object.entries(BS.paket).filter(([, p]) => p).sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
+  const kini = Date.now(), st = (p) => (p.status === "draf" ? "draf" : p.status === "tutup" || (p.tutup && kini > Date.parse(p.tutup)) ? "tutup" : p.buka && kini < Date.parse(p.buka) ? "nanti" : "buka");
+  const ST = { draf: "Draf", buka: "Dibuka", nanti: "Terjadwal", tutup: "Ditutup" };
+  el.innerHTML = `<div style="display:grid;gap:12px">
+    <div class="bs-oba-kepala"><h3>🏅 Olimpiade Bahasa Arab (OBA) ke-9 · 2026</h3><p>Penyelenggara: Forum MGMP Bahasa Arab se-Indonesia · juknis terbit 8 Februari 2026. Seleksi berjenjang, semua soal <b>pilihan ganda</b> di aplikasi ujian daring (CBT).</p>
+      <div class="bs-catat-oba">📌 OBA 2026 sudah selesai (final nasional 10–12 November 2026). Paket di bawah dipakai untuk <b>persiapan OBA berikutnya</b> dengan format juknis 2026 sampai juknis baru terbit.</div></div>
+    <div class="bs-garis">${tahap.map(([ke, j, tgl, ket, rgb, hex, angka], i) => `<div class="bs-tahap" style="${_bsW(rgb, hex)};animation-delay:${i * 50}ms"><span class="ke">TAHAP ${ke}</span><b>${j}</b><small>📅 ${tgl}<br>${ket}</small>${angka.length ? `<div class="angka">${angka.map((a) => `<span>${a}</span>`).join("")}</div>` : ""}</div>`).join("")}</div>
+    <div class="bs-info">
+      <div><h4>🎓 Kategori untuk Al Umm</h4><ul><li><b>Paket A</b> → Kategori 9 (SD / PKBM Paket A), kelas 3–5</li><li><b>Paket B berasrama</b> → Kategori 6 (SMP / PKBM Paket B boarding), kelas 7–8</li><li><b>Paket C</b> → juknis hanya menyebut SMA/SMK (Kategori 1–2), kelas 10–11</li><li>Guru Bahasa Arab → Kategori 11 (S1, KTA SIMMALI), standar TOAFL</li></ul></div>
+      <div><h4>📖 Materi rujukan</h4><ul><li><b>SD/MI:</b> Al-'Arabiyyah baina Yadai Auladina, Erlangga, buku SOBA</li><li><b>SMP:</b> Silsilah Al-'Arabiyyah baina Yadaik 1a–1b, Erlangga, SOBA (+Nahwu & Sharaf berasrama)</li><li><b>SMA:</b> Erlangga, SOBA, kurikulum nasional (+baina Yadaik 2a–2b berasrama)</li></ul></div>
+      <div><h4>🏆 Penilaian & penghargaan</h4><ul><li>Lolos ke tahap berikutnya: nilai <b>≥ 80</b> (kuota sesuai jumlah peserta)</li><li>Nasional: peringkat 1–3 emas, 4–9 perak, 10–15 perunggu</li><li>Keluar dari layar ujian (tanda block) 5 kali = <b>diskualifikasi</b></li><li>Juknis tidak mengatur nilai minus untuk jawaban salah</li></ul></div>
+    </div>
+    <div class="bs-alat" style="position:static"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b style="font-size:14.5px">📦 Paket Tryout & Ujian OBA</b><div class="bs-catatan">Soal diambil acak dari Bank Soal (Bahasa Arab) sesuai jenjang & kelas, berbeda urutan tiap santri, dinilai di server. Santri mengerjakan di Portal Santri → Akademik → OBA.</div></div>
+      <button class="bs-b" style="${_bsW("217,119,6", "#b45309")}" onclick="bsPaketForm(null,'tryout')"><span class="ik">📝</span>Tryout Baru</button><button class="bs-b" style="${_bsW("220,38,38", "#b91c1c")}" onclick="bsPaketForm(null,'ujian')"><span class="ik">🧪</span>Ujian Baru</button></div></div>
+    <div class="bs-paket">${paket.length ? paket.map(([pid, p], i) => {
+      const s = st(p), tersedia = _bsSemua().filter((x) => x.jj === p.jj && /arab/i.test(x.mapel || "Bahasa Arab") && x.guna && x.guna[p.jenis === "ujian" ? "ujian" : "tryout"] && (!p.topik || !p.topik.length || p.topik.includes(x.topik))).length;
+      const [rgb, hex] = p.jenis === "ujian" ? ["220,38,38", "#b91c1c"] : ["217,119,6", "#b45309"];
+      return `<div class="bs-pk" style="${_bsW(rgb, hex)};animation-delay:${i * 40}ms"><span class="ik">${p.jenis === "ujian" ? "🧪" : "📝"}</span>
+        <div class="tengah"><b>${_bsE(p.judul)}</b><span class="bs-st ${s}">${ST[s]}</span>
+          <small>${p.jenis === "ujian" ? "Ujian" : "Tryout"} · ${BS_TAHAP[p.tahap] ? BS_TAHAP[p.tahap].nama : "Bebas"} · ${BS_JJ[p.jj][0]}${p.kelas && p.kelas.length ? " kelas " + p.kelas.join(", ") : ""} · ${p.n} soal · ${p.menit} menit</small>
+          <small>${p.buka ? "🗓️ " + _bsTgl(p.buka) : "🗓️ Bisa dikerjakan kapan saja"}${p.tutup ? " sampai " + _bsTgl(p.tutup) : ""} · 👥 ${_bsRibu(BS.peserta[pid] || 0)} santri selesai · ${tersedia < p.n ? `<span class="bs-kurang">⚠️ soal tersedia ${tersedia} dari ${p.n}</span>` : `✅ ${_bsRibu(tersedia)} soal tersedia`}${p.kunciTampil ? " · kunci tampil setelah selesai" : ""}</small></div>
+        <div class="bs-aksi">${s === "buka" || s === "nanti" ? `<button class="bs-b kecil" style="${_bsW("100,116,139", "#475569")}" onclick="bsPaketStatus('${pid}','tutup')">⏸ Tutup</button>` : `<button class="bs-b kecil" style="${_bsW("5,150,105", "#047857")}" onclick="bsPaketStatus('${pid}','buka')">▶ Buka</button>`}
+          <button class="bs-b kecil" style="${_bsW("59,130,246", "#1d4ed8")}" onclick="bsHasil('${pid}')">📊 Hasil</button><button class="bs-b kecil" style="${_bsW("124,58,237", "#6d28d9")}" onclick="bsPaketForm('${pid}')">✏️ Ubah</button><button class="bs-b kecil" style="${_bsW("220,38,38", "#b91c1c")}" onclick="bsPaketHapus('${pid}')">🗑️</button></div></div>`;
+    }).join("") : `<div class="bs-kosong"><span class="ik">📦</span><b>Belum ada paket tryout atau ujian</b><br>Buat <b>📝 Tryout Baru</b> dengan format Kab/Kota (50 soal · 45 menit), Provinsi (75 · 60), atau Nasional (100 · 75).</div>`}</div>
+    <p class="bs-catatan" style="margin:0 4px">Sumber: Petunjuk Teknis OBA Nasional ke-9 Tahun 2026, Forum MGMP Bahasa Arab se-Indonesia (salinan di Scribd).</p></div>`;
+}
+const _bsTgl = (v) => { try { return new Date(v).toLocaleString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) { return v; } };
+const _bsLokal = (v) => { if (!v) return ""; const d = new Date(v); if (isNaN(d)) return ""; const z = new Date(d.getTime() - d.getTimezoneOffset() * 60e3); return z.toISOString().slice(0, 16); };
+
+function bsPaketForm(pid, jenis) {
+  const p = pid ? { ...BS.paket[pid], pid } : { judul: "", jenis: jenis || "tryout", tahap: "K", jj: "B", kelas: [], n: 50, menit: 45, buka: "", tutup: "", topik: [], kunciTampil: (jenis || "tryout") === "tryout", status: "draf" };
+  BS.pf = p;
+  const topik = [...new Set(_bsSemua().filter((x) => /arab/i.test(x.mapel || "Bahasa Arab")).map((x) => x.topik))].sort();
+  openModal(`<h3 style="margin:0 0 4px">${pid ? "✏️ Ubah Paket" : p.jenis === "ujian" ? "🧪 Ujian OBA Baru" : "📝 Tryout OBA Baru"}</h3><p class="bs-catatan" style="margin:0 0 12px">Santri mengerjakan sekali. Soal diacak per santri dari Bank Soal, keluar aplikasi 5 kali = dihentikan (seperti juknis OBA).</p>
+    <div class="bs-f">
+      <label>Judul<input class="input" id="bs-p-judul" maxlength="80" value="${_bsE(p.judul)}" placeholder="Mis. Tryout OBA-K Paket B #1"></label>
+      <label>Jenis<div class="bs-seg" id="bs-p-jenis">${[["tryout", "📝 Tryout", "217,119,6", "#b45309"], ["ujian", "🧪 Ujian", "220,38,38", "#b91c1c"]].map(([k, t, rgb, hex]) => `<button type="button" class="${p.jenis === k ? "on" : ""}" style="${_bsW(rgb, hex)}" onclick="BS.pf.jenis='${k}';document.querySelectorAll('#bs-p-jenis button').forEach(b=>b.classList.toggle('on',b.textContent.includes('${t.slice(3)}')))">${t}</button>`).join("")}</div></label>
+      <label>Format juknis OBA<div class="bs-seg" id="bs-p-tahap">${Object.entries(BS_TAHAP).map(([k, t]) => `<button type="button" class="${p.tahap === k ? "on" : ""}" style="${_bsW("5,150,105", "#047857")}" onclick="bsPTahap('${k}')">${t.nama}<br><small style="font-weight:600">${k === "X" ? "atur sendiri" : t.n + " soal · " + t.menit + " mnt"}</small></button>`).join("")}</div></label>
+      <div class="dua"><label>Jumlah soal<input class="input" id="bs-p-n" type="number" min="5" max="100" value="${p.n}"></label><label>Waktu (menit)<input class="input" id="bs-p-menit" type="number" min="5" max="180" value="${p.menit}"></label></div>
+      <label>Jenjang<div class="bs-seg" id="bs-p-jj">${Object.entries(BS_JJ).map(([k, j]) => `<button type="button" class="${p.jj === k ? "on" : ""}" style="${_bsW(j[2], j[3])}" onclick="BS.pf.jj='${k}';BS.pf.kelas=[];document.querySelectorAll('#bs-p-jj button').forEach((b,i)=>b.classList.toggle('on','ABC'[i]==='${k}'));bsPKelas()">${j[0]}</button>`).join("")}</div></label>
+      <label>Kelas peserta <small style="font-weight:600">(kosongkan = semua kelas)</small><div class="bs-seg" id="bs-p-kelas"></div></label>
+      <label>Topik <small style="font-weight:600">(kosongkan = semua topik)</small><div class="bs-seg" id="bs-p-topik">${topik.map((t) => `<button type="button" class="${(p.topik || []).includes(t) ? "on" : ""}" onclick="this.classList.toggle('on')">${_bsE(t)}</button>`).join("") || '<small class="bs-catatan">Belum ada soal Bahasa Arab di Bank Soal.</small>'}</div></label>
+      <div class="dua"><label>Dibuka mulai <small style="font-weight:600">(boleh kosong)</small><input class="input" id="bs-p-buka" type="datetime-local" value="${_bsLokal(p.buka)}"></label><label>Ditutup <small style="font-weight:600">(boleh kosong)</small><input class="input" id="bs-p-tutup" type="datetime-local" value="${_bsLokal(p.tutup)}"></label></div>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:700;color:var(--text-primary)"><input type="checkbox" id="bs-p-kunci" ${p.kunciTampil ? "checked" : ""}> Tampilkan kunci & pembahasan setelah santri selesai</label>
+      <label>Status<select class="input" id="bs-p-status"><option value="draf" ${p.status === "draf" ? "selected" : ""}>📝 Draf (belum terlihat santri)</option><option value="buka" ${p.status === "buka" ? "selected" : ""}>▶ Dibuka</option><option value="tutup" ${p.status === "tutup" ? "selected" : ""}>⏸ Ditutup</option></select></label>
+      <div style="display:flex;justify-content:flex-end"><button class="btn btn-accent" onclick="bsPaketSimpan()">💾 Simpan Paket</button></div></div>`);
+  bsPKelas();
+}
+function bsPTahap(k) { BS.pf.tahap = k; document.querySelectorAll("#bs-p-tahap button").forEach((b, i) => b.classList.toggle("on", Object.keys(BS_TAHAP)[i] === k)); if (k !== "X") { qs("bs-p-n").value = BS_TAHAP[k].n; qs("bs-p-menit").value = BS_TAHAP[k].menit; } }
+function bsPKelas() { const p = BS.pf, el = qs("bs-p-kelas"); if (el) el.innerHTML = BS_KELAS[p.jj].map((k) => `<button type="button" class="${(p.kelas || []).includes(k) ? "on" : ""}" onclick="BS.pf.kelas=BS.pf.kelas.includes(${k})?BS.pf.kelas.filter(x=>x!==${k}):[...BS.pf.kelas,${k}];bsPKelas()">Kelas ${k}</button>`).join(""); }
+async function bsPaketSimpan() {
+  const p = BS.pf, v = (id) => qs(id).value;
+  const iso = (x) => (x ? new Date(x).toISOString() : "");
+  const kirimP = { pid: p.pid, judul: v("bs-p-judul").trim(), jenis: p.jenis, tahap: p.tahap, jj: p.jj, kelas: p.kelas || [], n: +v("bs-p-n"), menit: +v("bs-p-menit"), buka: iso(v("bs-p-buka")), tutup: iso(v("bs-p-tutup")), topik: [...document.querySelectorAll("#bs-p-topik button.on")].map((b) => b.textContent), kunciTampil: qs("bs-p-kunci").checked, status: v("bs-p-status") };
+  if (!kirimP.judul) return toast("Isi judul paket", "error");
+  if (kirimP.buka && kirimP.tutup && kirimP.tutup <= kirimP.buka) return toast("Waktu tutup harus setelah waktu buka", "error");
+  try { const r = await bsApi("POST", { aksi: "paket", p: kirimP }); BS.paket[r.pid] = r.paket; toast("Paket tersimpan", "success"); closeModal(); bsGambar(); } catch (e) { toast("Gagal: " + e.message, "error"); }
+}
+async function bsPaketStatus(pid, status) {
+  const p = BS.paket[pid]; if (!p) return;
+  const tutupLewat = status === "buka" && p.tutup && Date.now() > Date.parse(p.tutup);
+  try { const r = await bsApi("POST", { aksi: "paket", p: { ...p, pid, status, tutup: tutupLewat ? "" : p.tutup } }); BS.paket[pid] = r.paket; toast(status === "buka" ? "Paket dibuka untuk santri" : "Paket ditutup", "success"); bsGambar(); } catch (e) { toast("Gagal: " + e.message, "error"); }
+}
+async function bsPaketHapus(pid) {
+  const p = BS.paket[pid]; if (!p) return;
+  if (!(await konfirmasiTema(`Hapus paket "${_bsE(p.judul)}"?\n\n${BS.peserta[pid] ? `🗑️ <b>Hasil ${BS.peserta[pid]} santri ikut terhapus</b> dan tidak bisa dikembalikan.` : "Belum ada santri yang mengerjakan."}\n\nSoal di Bank Soal tidak ikut terhapus.`, { judul: "Hapus Paket", ikon: "🗑️", teksYa: "Hapus" }))) return;
+  try { await bsApi("POST", { aksi: "hapusPaket", pid }); delete BS.paket[pid]; toast("Paket dihapus", "success"); bsGambar(); } catch (e) { toast("Gagal: " + e.message, "error"); }
+}
+async function bsHasil(pid) {
+  const p = BS.paket[pid]; if (!p) return;
+  openModal(`<h3 style="margin:0">📊 Hasil · ${_bsE(p.judul)}</h3><div id="bs-hasil">${loadingHTML("Memuat hasil…")}</div>`, { lebar: true });
+  try {
+    const d = await bsApi("GET", "b=hasil&p=" + encodeURIComponent(pid)), semua = Object.entries(d.hasil || {}).filter(([, h]) => h);
+    const selesai = semua.filter(([, h]) => h.t).sort((a, b) => b[1].nilai - a[1].nilai || a[1].d - b[1].d), jalan = semua.filter(([, h]) => !h.t);
+    const nilai = selesai.map(([, h]) => h.nilai), rata = nilai.length ? Math.round(nilai.reduce((a, b) => a + b, 0) / nilai.length) : 0, lolos = nilai.filter((x) => x >= 80).length;
+    const mmss = (d) => `${Math.floor(d / 60)}:${String(d % 60).padStart(2, "0")}`, kls = (v) => (v >= 80 ? "t" : v >= 60 ? "s" : "r"), med = (i) => ["🥇", "🥈", "🥉"][i] || "";
+    qs("bs-hasil").innerHTML = `<div class="bs-ringkas" style="margin-top:12px">${[["👥", selesai.length, "Selesai", "59,130,246", "#1d4ed8"], ["📈", rata, "Rata-rata", "124,58,237", "#6d28d9"], ["🏆", nilai.length ? Math.max(...nilai) : 0, "Tertinggi", "217,119,6", "#b45309"], ["✅", lolos, "Lolos ≥ 80", "5,150,105", "#047857"]].map(([ik, v, t, rgb, hex]) => `<div style="${_bsW(rgb, hex)}"><b>${ik} ${_bsRibu(v)}</b><span>${t}</span></div>`).join("")}</div>
+      ${selesai.length ? `<div style="height:170px;margin-bottom:12px"><canvas id="bs-grafik"></canvas></div>` : ""}
+      ${selesai.length ? `<div style="overflow:auto"><table class="bs-tabel"><thead><tr><th>#</th><th>Nama</th><th>Kelas</th><th>Nilai</th><th>Benar</th><th>Waktu</th><th>Keluar</th><th></th></tr></thead><tbody>${selesai.map(([k, h], i) => `<tr><td>${med(i) || i + 1}</td><td><b>${_bsE(h.nama)}</b>${h.g ? ' <span class="bs-st tutup">Dihentikan</span>' : ""}${h.lewat ? ' <span class="bs-st nanti">Lewat waktu</span>' : ""}</td><td>${_bsE(h.kelas || "")}</td><td><span class="bs-nilai ${kls(h.nilai)}">${h.nilai}</span></td><td>${h.b}/${h.n}</td><td>${mmss(h.d || 0)}</td><td>${h.k ? "⚠️ " + h.k : "-"}</td><td><button class="bs-b kecil" style="${_bsW("100,116,139", "#475569")}" title="Hapus hasil ini supaya santri bisa mengerjakan ulang" onclick="bsUlang('${pid}','${_bsA(k)}')">🔁</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="bs-kosong"><span class="ik">⏳</span>Belum ada santri yang selesai.</div>`}
+      ${jalan.length ? `<p class="bs-catatan" style="margin-top:10px">⏳ Sedang / belum menyelesaikan: ${jalan.map(([, h]) => _bsE(h.nama)).join(", ")}</p>` : ""}`;
+    if (selesai.length && typeof Chart !== "undefined") {
+      if (BS.chart) { try { BS.chart.destroy(); } catch (e) {} }
+      const rentang = ["0–39", "40–59", "60–69", "70–79", "80–89", "90–100"], batas = [[0, 39], [40, 59], [60, 69], [70, 79], [80, 89], [90, 100]];
+      const css = getComputedStyle(document.documentElement), garis = css.getPropertyValue("--border-soft").trim() || "#e5e7eb", teks = css.getPropertyValue("--text-secondary").trim() || "#6b7280";
+      BS.chart = new Chart(qs("bs-grafik"), { type: "bar", data: { labels: rentang, datasets: [{ label: "Santri", data: batas.map(([a, b]) => nilai.filter((v) => v >= a && v <= b).length), backgroundColor: ["#fca5a5", "#fdba74", "#fcd34d", "#93c5fd", "#6ee7b7", "#34d399"], borderRadius: 8 }] },
+        options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${c.raw} santri` } } }, scales: { x: { grid: { display: false }, ticks: { color: teks } }, y: { beginAtZero: true, ticks: { precision: 0, color: teks }, grid: { color: garis } } } } });
+    }
+  } catch (e) { qs("bs-hasil").innerHTML = `<div class="bs-kosong">${_bsE(e.message)}</div>`; }
+}
+async function bsUlang(pid, k) {
+  if (!(await konfirmasiTema("Hapus hasil santri ini supaya ia bisa mengerjakan paket ini lagi?", { judul: "Izinkan Mengulang", ikon: "🔁", teksYa: "Ya, izinkan" }))) return;
+  try { await bsApi("POST", { aksi: "hapusHasil", pid, k }); toast("Santri bisa mengerjakan ulang", "success"); BS.peserta[pid] = Math.max(0, (BS.peserta[pid] || 1) - 1); bsHasil(pid); } catch (e) { toast("Gagal: " + e.message, "error"); }
+}
+
+// ════════════ FAHMUL MASMU' (menyimak) ════════════
+// Ustadz mengunggah rekaman (suara sendiri / berkas yang boleh dipakai pondok) + naskah Arab + soal pemahaman.
+// Santri: dengar → tulis ulang dari nol → jawab soal; tulisan dinilai per kata di server (functions/_bank.js nilaiTulisan).
+const BS_PUTAR = [[0, "Bebas"], [1, "1 kali"], [2, "2 kali"], [3, "3 kali"], [5, "5 kali"]];
+const _bsMasmuSemua = () => ["A", "B", "C"].flatMap((jj) => Object.values((BS.masmu || {})[jj] || {}).filter(Boolean).map((m) => ({ ...m, jj })));
+function bsGambarMasmu() {
+  const el = qs("bs-isi"); if (!el) return;
+  const semua = _bsMasmuSemua().sort((a, b) => (b.t || 0) - (a.t || 0)), f = BS.fm || (BS.fm = { jj: "" });
+  const daftar = semua.filter((m) => !f.jj || m.jj === f.jj), nJ = { A: 0, B: 0, C: 0 }; semua.forEach((m) => nJ[m.jj]++);
+  el.innerHTML = `<div style="display:grid;gap:12px">
+    <div class="bs-oba-kepala" style="background:linear-gradient(135deg,#115e59,#0d9488 55%,#0f766e);box-shadow:0 8px 22px rgba(13,148,136,.3)"><h3>🎧 Fahmul Masmu' · Menyimak</h3><p>Santri mendengar rekaman cerita, <b>menulis ulang dari nol</b> apa yang didengar (dinilai per kata, terlihat persentasenya), lalu menjawab soal pemahaman. Naskah baru terlihat santri setelah tulisannya dikirim.</p>
+      <div class="bs-catat-oba">🎙️ Rekaman sebaiknya suara ustadz sendiri, atau berkas yang memang boleh dipakai pondok (bukan diunduh sembarangan dari internet).</div></div>
+    <div class="bs-alat"><div class="bs-baris">${[["", "Semua", semua.length], ["A", "Paket A", nJ.A], ["B", "Paket B", nJ.B], ["C", "Paket C", nJ.C]].map(([k, t, j]) => `<button class="bs-chip${f.jj === k ? " on" : ""}" onclick="BS.fm.jj='${k}';bsGambarMasmu()">${t}<i>${j}</i></button>`).join("")}</div>
+      <div class="bs-aksi"><button class="bs-b" style="${_bsW("13,148,136", "#0f766e")}" onclick="bsMasmuForm()"><span class="ik">🎙️</span>Tambah Materi Menyimak</button></div></div>
+    <div class="bs-paket">${daftar.length ? daftar.map((m, i) => `<div class="bs-pk" style="${_bsW(BS_JJ[m.jj][2], BS_JJ[m.jj][3])};animation-delay:${Math.min(i, 10) * 40}ms"><span class="ik">🎧</span>
+        <div class="tengah"><b>${_bsE(m.judul)}</b><small>${BS_JJ[m.jj][0]}${m.kelas && m.kelas.length ? " kelas " + m.kelas.join(", ") : ""} · ${_bsRibu(String(m.teks || "").split(/\s+/).filter(Boolean).length)} kata · ${(m.soal || []).length} soal pemahaman · putar ${m.putar ? m.putar + " kali" : "bebas"}${m.harakat ? " · harakat dinilai" : ""}</small>
+          <small>${m.sumber ? "📖 " + _bsE(m.sumber) + " · " : ""}✍️ ${_bsE(m.oleh || "-")}</small>
+          <audio controls preload="none" src="${_bsE(m.audio)}" style="width:100%;max-width:420px;height:34px;margin-top:6px"></audio></div>
+        <div class="bs-aksi">${_bsBoleh(m) ? `<button class="bs-b kecil" style="${_bsW("124,58,237", "#6d28d9")}" onclick="bsMasmuForm('${m.jj}','${_bsA(m.id)}')">✏️ Ubah</button><button class="bs-b kecil" style="${_bsW("220,38,38", "#b91c1c")}" onclick="bsMasmuHapus('${m.jj}','${_bsA(m.id)}')">🗑️</button>` : ""}</div></div>`).join("")
+      : `<div class="bs-kosong"><span class="ik">🎧</span><b>Belum ada materi menyimak</b><br>Tekan <b>🎙️ Tambah Materi Menyimak</b>: unggah rekaman cerita, tempel naskah Arabnya, lalu (boleh) tambahkan soal pemahaman.</div>`}</div></div>`;
+}
+function bsMasmuForm(jj, id) {
+  const l = jj && id ? BS.masmu[jj][id] : null;
+  const m = l ? { ...l, jj, kelas: [...(l.kelas || [])] } : { jj: (BS.fm && BS.fm.jj) || "B", kelas: [], judul: "", sumber: "", audio: "", teks: "", harakat: false, putar: 3, soal: [] };
+  BS.mf = { m, jjLama: l ? jj : null, berkas: null };
+  const soalTeks = (m.soal || []).map((s) => `${s.tanya}${s.teks ? " | " + s.teks : ""}\n${s.opsi.map((o, i) => `${"ABCDE"[i]}. ${o}${i === s.kunci ? " *" : ""}`).join("\n")}${s.bahas ? "\nPembahasan: " + s.bahas : ""}`).join("\n\n");
+  openModal(`<h3 style="margin:0 0 4px">${l ? "✏️ Ubah Materi Menyimak" : "🎙️ Materi Menyimak Baru"}</h3><p class="bs-catatan" style="margin:0 0 12px">Naskah dipakai untuk menilai tulisan santri, jadi harus sama persis dengan isi rekaman.</p>
+    <div class="bs-f">
+      <label>Judul<input class="input" id="bs-m-judul" maxlength="80" value="${_bsE(m.judul)}" placeholder="Mis. قِصَّةُ الْأَسَدِ وَالْفَأْرِ"></label>
+      <label>Jenjang<div class="bs-seg" id="bs-m-jj">${Object.entries(BS_JJ).map(([k, j]) => `<button type="button" class="${m.jj === k ? "on" : ""}" style="${_bsW(j[2], j[3])}" onclick="BS.mf.m.jj='${k}';BS.mf.m.kelas=[];document.querySelectorAll('#bs-m-jj button').forEach((b,i)=>b.classList.toggle('on','ABC'[i]==='${k}'));bsMKelas()">${j[0]}</button>`).join("")}</div></label>
+      <label>Untuk kelas <small style="font-weight:600">(kosongkan = semua kelas)</small><div class="bs-seg" id="bs-m-kelas"></div></label>
+      <label>Rekaman<div style="display:grid;gap:6px"><input type="file" id="bs-m-berkas" accept="audio/*" class="input" onchange="bsMBerkas(this)"><input class="input" id="bs-m-audio" maxlength="600" value="${_bsE(m.audio)}" placeholder="…atau tempel tautan rekaman (https://…)" oninput="qs('bs-m-dengar').src=this.value"><audio id="bs-m-dengar" controls preload="none" src="${_bsE(m.audio)}" style="width:100%;height:36px"></audio></div></label>
+      <label>Naskah Arab (isi rekaman) <small id="bs-m-nkata" style="font-weight:600"></small><textarea class="input ar" id="bs-m-teks" rows="6" dir="rtl" maxlength="4000" oninput="bsMHitung()" placeholder="اكتب نص القصة كما في التسجيل">${_bsE(m.teks)}</textarea></label>
+      <div class="dua"><label>Batas putar rekaman<select class="input" id="bs-m-putar">${BS_PUTAR.map(([v, t]) => `<option value="${v}" ${+m.putar === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+        <label>Sumber<input class="input" id="bs-m-sumber" maxlength="80" list="bs-dl-sumber3" value="${_bsE(m.sumber)}" placeholder="Mis. Rekaman Ustadz …"><datalist id="bs-dl-sumber3">${BS_SUMBER.map((x) => `<option value="${_bsE(x)}">`).join("")}</datalist></label></div>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:700;color:var(--text-primary)"><input type="checkbox" id="bs-m-harakat" ${m.harakat ? "checked" : ""}> Harakat ikut dinilai <small style="font-weight:600;color:var(--text-secondary)">(ejaan benar tapi harakat keliru = setengah nilai)</small></label>
+      <label>Soal pemahaman <small style="font-weight:600">(boleh kosong · format sama dengan Tempel Banyak Soal: pisahkan dengan baris kosong, tanda * = jawaban benar)</small><textarea class="input" id="bs-m-soal" rows="6" dir="auto" oninput="bsMSoalCek()" placeholder="${_bsE(BS_CONTOH)}">${_bsE(soalTeks)}</textarea></label>
+      <div id="bs-m-soalcek" class="bs-catatan"></div>
+      <div style="display:flex;justify-content:flex-end"><button class="btn btn-accent" onclick="bsMasmuSimpan()">💾 Simpan Materi</button></div></div>`);
+  bsMKelas(); bsMHitung(); bsMSoalCek();
+}
+function bsMKelas() { const m = BS.mf.m, el = qs("bs-m-kelas"); if (el) el.innerHTML = BS_KELAS[m.jj].map((k) => `<button type="button" class="${m.kelas.includes(k) ? "on" : ""}" onclick="BS.mf.m.kelas=BS.mf.m.kelas.includes(${k})?BS.mf.m.kelas.filter(x=>x!==${k}):[...BS.mf.m.kelas,${k}];bsMKelas()">Kelas ${k}</button>`).join(""); }
+function bsMHitung() { const n = qs("bs-m-teks").value.split(/\s+/).filter(Boolean).length; qs("bs-m-nkata").textContent = n ? `· ${_bsRibu(n)} kata` : ""; }
+function bsMSoalCek() {
+  const isi = qs("bs-m-soal").value.trim(), hasil = isi ? _bsUrai(isi) : [], sah = hasil.filter((s) => s.tanya && s.opsi.length >= 2 && s.kunci >= 0);
+  BS.mf.soal = sah; qs("bs-m-soalcek").innerHTML = !isi ? "Tanpa soal pemahaman: santri hanya menulis ulang." : `<b style="color:#047857">✅ ${sah.length} soal terbaca</b>${hasil.length > sah.length ? ` · <b class="bs-kurang">⚠️ ${hasil.length - sah.length} soal belum lengkap</b> (belum ada tanda * atau pilihan kurang)` : ""}`;
+}
+function bsMBerkas(inp) {
+  const fl = inp.files && inp.files[0]; if (!fl) return;
+  if (fl.size > 15 * 1024 * 1024) { inp.value = ""; return toast("Berkas rekaman maksimal 15 MB", "error"); }
+  BS.mf.berkas = fl; qs("bs-m-dengar").src = URL.createObjectURL(fl);
+}
+async function bsMasmuSimpan() {
+  const mf = BS.mf, m = mf.m, v = (id) => qs(id).value.trim();
+  const isi = { ...m, judul: v("bs-m-judul"), sumber: v("bs-m-sumber"), teks: v("bs-m-teks"), audio: v("bs-m-audio"), putar: +qs("bs-m-putar").value, harakat: qs("bs-m-harakat").checked, soal: mf.soal || [] };
+  if (!isi.judul) return toast("Isi judul materi", "error");
+  if (!/[\u0600-\u06FF]/.test(isi.teks)) return toast("Tempel naskah Arab isi rekaman", "error");
+  if (qs("bs-m-soal").value.trim() && (mf.soal || []).length !== _bsUrai(qs("bs-m-soal").value).length) return toast("Ada soal pemahaman yang belum lengkap", "error");
+  if (!mf.berkas && !/^https:\/\//.test(isi.audio)) return toast("Unggah berkas rekaman atau tempel tautannya", "error");
+  try {
+    if (!isi.id) isi.id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    if (mf.berkas) {
+      if (typeof supa === "undefined") throw new Error("Penyimpanan berkas tidak tersedia");
+      const ext = ((mf.berkas.name.match(/\.([a-z0-9]{2,4})$/i) || [])[1] || "mp3").toLowerCase(), jalur = `masmu/${isi.jj}/${isi.id}-${Date.now().toString(36)}.${ext}`;
+      const { error } = await supa.storage.from("foto").upload(jalur, mf.berkas, { upsert: true, contentType: mf.berkas.type || "audio/mpeg", cacheControl: "31536000" });
+      if (error) throw new Error("Rekaman belum bisa diunggah (" + error.message + "). Coba tempel tautan rekaman.");
+      isi.audio = supa.storage.from("foto").getPublicUrl(jalur).data.publicUrl;
+    }
+    await bsApi("POST", { aksi: "masmu", m: isi, jjLama: mf.jjLama });
+    toast("Materi menyimak tersimpan", "success"); closeModal(); await renderBankSoalInit();
+  } catch (e) { toast("Gagal: " + e.message, "error"); }
+}
+async function bsMasmuHapus(jj, id) {
+  const m = BS.masmu[jj][id]; if (!m) return;
+  if (!(await konfirmasiTema(`Hapus materi "${_bsE(m.judul)}"?\n\nSantri tidak bisa mengerjakannya lagi. Nilai yang sudah ada tetap tercatat.`, { judul: "Hapus Materi", ikon: "🗑️", teksYa: "Hapus" }))) return;
+  try { await bsApi("POST", { aksi: "hapusMasmu", jj, id }); delete BS.masmu[jj][id]; toast("Materi dihapus", "success"); bsGambar(); } catch (e) { toast("Gagal: " + e.message, "error"); }
+}
+
+// ════════════ HIWAR (percakapan dua arah) ════════════
+// Ustadz menempel teks percakapan (format "A: …" / "B: …" atau "NamaTokoh: …"); santri memerankan salah satu tokoh di Portal
+// dan baris berikutnya baru muncul bila ucapannya sudah sesuai (pengenalan suara di HP).
+const _bsHiwarSemua = () => ["A", "B", "C"].flatMap((jj) => Object.values((BS.hiwar || {})[jj] || {}).filter(Boolean).map((h) => ({ ...h, jj })));
+function _bsUraiHiwar(isi) {
+  const label = [], baris = [];
+  String(isi || "").replace(/\r/g, "").split("\n").map((x) => x.trim()).filter(Boolean).forEach((x) => {
+    const m = x.match(/^([^:：]{1,30})\s*[:：]\s*(.+)$/); if (!m) { if (baris.length) baris[baris.length - 1].t += " " + x; return; }
+    const lb = m[1].trim(); if (!label.includes(lb)) label.push(lb);
+    const i = label.indexOf(lb); if (i > 1) return; baris.push({ p: i === 0 ? "A" : "B", t: m[2].trim() });
+  });
+  const nama = (lb, cad) => (!lb ? cad : /^[AB]$/i.test(lb) ? cad : lb);
+  return { baris, peran: { A: nama(label[0], "A"), B: nama(label[1], "B") }, lebih: label.length > 2 };
+}
+function bsGambarHiwar() {
+  const el = qs("bs-isi"); if (!el) return;
+  const semua = _bsHiwarSemua().sort((a, b) => (b.t || 0) - (a.t || 0)), f = BS.fh || (BS.fh = { jj: "" });
+  const daftar = semua.filter((h) => !f.jj || h.jj === f.jj), nJ = { A: 0, B: 0, C: 0 }; semua.forEach((h) => nJ[h.jj]++);
+  el.innerHTML = `<div style="display:grid;gap:12px">
+    <div class="bs-oba-kepala" style="background:linear-gradient(135deg,#831843,#db2777 55%,#be185d);box-shadow:0 8px 22px rgba(219,39,119,.3)"><h3>💬 Hiwar · Percakapan Dua Arah</h3><p>Santri memilih menjadi tokoh A atau B (atau berdua di satu HP), lalu <b>mengucapkan</b> bagiannya. Seperti Sima'an Mandiri: kata muncul saat diucapkan benar, dan percakapan baru berlanjut bila barisnya sudah sesuai. Di akhir muncul nilainya.</p>
+      <div class="bs-catat-oba">📖 Tempel teks percakapan dari buku pegangan pondok, persis dengan harakatnya. Pengenalan suara memakai Google Chrome di HP santri.</div></div>
+    <div class="bs-alat"><div class="bs-baris">${[["", "Semua", semua.length], ["A", "Paket A", nJ.A], ["B", "Paket B", nJ.B], ["C", "Paket C", nJ.C]].map(([k, t, j]) => `<button class="bs-chip${f.jj === k ? " on" : ""}" onclick="BS.fh.jj='${k}';bsGambarHiwar()">${t}<i>${j}</i></button>`).join("")}</div>
+      <div class="bs-aksi"><button class="bs-b" style="${_bsW("219,39,119", "#be185d")}" onclick="bsHiwarForm()"><span class="ik">💬</span>Tambah Hiwar</button></div></div>
+    <div class="bs-paket">${daftar.length ? daftar.map((h, i) => `<div class="bs-pk" style="${_bsW(BS_JJ[h.jj][2], BS_JJ[h.jj][3])};animation-delay:${Math.min(i, 10) * 40}ms"><span class="ik">💬</span>
+        <div class="tengah"><b dir="auto">${_bsE(h.judul)}</b><small>${BS_JJ[h.jj][0]}${h.kelas && h.kelas.length ? " kelas " + h.kelas.join(", ") : ""}${h.untuk === "Pa" ? " · 👳 putra" : h.untuk === "Pi" ? " · 🧕 putri" : ""}${h.audio ? " · 📞 bersuara" : ""} · ${h.baris.length} baris · <span dir="auto">${_bsE(h.peran.A)}</span> & <span dir="auto">${_bsE(h.peran.B)}</span></small><small>${h.sumber ? "📖 " + _bsE(h.sumber) + " · " : ""}✍️ ${_bsE(h.oleh || "-")}</small>
+          <details style="margin-top:4px"><summary style="cursor:pointer;font-size:12px;font-weight:800;color:#be185d">Lihat percakapan</summary>${_bsGelembung(h)}</details></div>
+        <div class="bs-aksi"><button class="bs-b kecil" style="${h.untuk === "Pi" ? _bsW("59,130,246", "#1d4ed8") : _bsW("219,39,119", "#be185d")}" onclick="bsHiwarDuplikat('${h.jj}','${_bsA(h.id)}')" title="Teks & rekaman disalin; tinggal ganti nama tokoh/harakat lalu ketuk bagian suaranya">👯 Salin jadi ${h.untuk === "Pi" ? "Putra" : "Putri"}</button>${_bsBoleh(h) ? `<button class="bs-b kecil" style="${_bsW("124,58,237", "#6d28d9")}" onclick="bsHiwarForm('${h.jj}','${_bsA(h.id)}')">✏️ Ubah</button><button class="bs-b kecil" style="${_bsW("220,38,38", "#b91c1c")}" onclick="bsHiwarHapus('${h.jj}','${_bsA(h.id)}')">🗑️</button>` : ""}</div></div>`).join("")
+      : `<div class="bs-kosong"><span class="ik">💬</span><b>Belum ada hiwar</b><br>Tekan <b>💬 Tambah Hiwar</b>, lalu tempel percakapannya baris demi baris.</div>`}</div></div>`;
+}
+// warna tokoh: putra biru & toska, putri ungu & merah muda
+const _bsHWarna = (untuk) => (untuk === "Pi" ? { A: ["124,58,237", "#6d28d9"], B: ["219,39,119", "#be185d"] } : { A: ["59,130,246", "#1d4ed8"], B: ["13,148,136", "#0f766e"] });
+function _bsGelembung(h) {
+  const W = _bsHWarna(h.untuk != null ? h.untuk : BS.hf && BS.hf.h && BS.hf.h.untuk);
+  return `<div style="display:grid;gap:6px;margin-top:8px">${h.baris.map((b) => `<div style="display:flex;${b.p === "A" ? "justify-content:flex-start" : "justify-content:flex-end"}"><div style="max-width:85%;border-radius:14px;padding:6px 10px;background:rgba(${W[b.p][0]},.12)"><small style="display:block;font-weight:800;font-size:10.5px;color:${W[b.p][1]}" dir="auto">${_bsE(h.peran[b.p])}</small><span class="bs-ar" style="display:block;background:none;padding:0;margin:0;font-size:19px">${_bsE(b.t)}</span></div></div>`).join("")}</div>`;
+}
+function bsHiwarForm(jj, id, awal) { // awal: isian bawaan (lanjut hiwar berikutnya / duplikat jadi putri)
+  const l = jj && id ? BS.hiwar[jj][id] : null;
+  const h = l ? { ...l, jj, kelas: [...(l.kelas || [])] } : awal ? { peran: { A: "A", B: "B" }, baris: [], judul: "", sumber: "", ...awal, kelas: [...(awal.kelas || [])] } : { jj: (BS.fh && BS.fh.jj) || "B", kelas: [], judul: "", sumber: "", peran: { A: "A", B: "B" }, baris: [] };
+  BS.hf = { h, jjLama: l ? jj : null, waktu: h.baris.map((b) => b.a || null), berkas: null, pcm: null, sampai: null };
+  const teksAwal = h.baris.map((b) => `${h.peran[b.p]}: ${b.t}`).join("\n");
+  openModal(`<h3 style="margin:0 0 4px">${l ? "✏️ Ubah Hiwar" : "💬 Hiwar Baru"}</h3><p class="bs-catatan" style="margin:0 0 12px">Satu baris = satu ucapan. Awali dengan nama tokoh lalu titik dua, misalnya <b>A: …</b> dan <b>B: …</b>, atau nama tokohnya.</p>
+    <div class="bs-f">
+      <label>Judul<input class="input" id="bs-h-judul" maxlength="80" value="${_bsE(h.judul)}" placeholder="Mis. Perkenalan di sekolah"></label>
+      <label>Jenjang<div class="bs-seg" id="bs-h-jj">${Object.entries(BS_JJ).map(([k, j]) => `<button type="button" class="${h.jj === k ? "on" : ""}" style="${_bsW(j[2], j[3])}" onclick="BS.hf.h.jj='${k}';BS.hf.h.kelas=[];document.querySelectorAll('#bs-h-jj button').forEach((b,i)=>b.classList.toggle('on','ABC'[i]==='${k}'));bsHKelas()">${j[0]}</button>`).join("")}</div></label>
+      <label>Untuk kelas <small style="font-weight:600">(kosongkan = semua kelas)</small><div class="bs-seg" id="bs-h-kelas"></div></label>
+      <label>Untuk santri <small style="font-weight:600">(sesuaikan dengan suara di rekaman)</small><div class="bs-seg" id="bs-h-untuk">${[["", "👥 Semua", "100,116,139", "#475569"], ["Pa", "👳 Putra · suara laki-laki", "59,130,246", "#1d4ed8"], ["Pi", "🧕 Putri · suara perempuan", "219,39,119", "#be185d"]].map(([k, t, r, w]) => `<button type="button" class="${(h.untuk || "") === k ? "on" : ""}" style="${_bsW(r, w)}" onclick="BS.hf.h.untuk='${k}';document.querySelectorAll('#bs-h-untuk button').forEach((b)=>b.classList.toggle('on',b===this));bsHPratinjau()">${t}</button>`).join("")}</div></label>
+      <label>Sumber<input class="input" id="bs-h-sumber" maxlength="80" list="bs-dl-sumber4" value="${_bsE(h.sumber)}" placeholder="Mis. buku pegangan, bab & halaman"><datalist id="bs-dl-sumber4">${BS_SUMBER.map((x) => `<option value="${_bsE(x)}">`).join("")}</datalist></label>
+      <label>Rekaman percakapan <small style="font-weight:600">(opsional: suara lawan bicara diputar per baris, seperti bertelepon)</small>
+        <input class="input" type="file" accept="audio/*" onchange="bsHBerkas(this)">
+        <input class="input" id="bs-h-audio" style="margin-top:6px" placeholder="…atau tempel tautan rekaman (https://…)" value="${_bsE(h.audio || "")}" onchange="BS.hf.berkas=null;BS.hf.pcm=null;qs('bs-h-dengar').src=this.value.trim()">
+        <audio id="bs-h-dengar" controls preload="metadata" style="width:100%;margin-top:6px" src="${_bsE(h.audio || "")}" ontimeupdate="bsHJaga()"></audio>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px"><button type="button" class="bs-b kecil" style="${_bsW("234,88,12", "#c2410c")}" onclick="bsHKetuk()">👆 Mode Ketuk (paling pas)</button><button type="button" class="bs-b kecil" style="${_bsW("13,148,136", "#0f766e")}" onclick="bsHPotong()">✂️ Potong Otomatis</button>
+          <label style="display:flex;gap:6px;align-items:center;font-size:12px;font-weight:700;margin:0"><input type="checkbox" id="bs-h-buka" ${h.buka ? "checked" : ""}> Ada pembukaan (judul/nomor) di awal</label><span style="display:flex;gap:4px;align-items:center;font-size:12px;font-weight:700">Rentang detik <input class="input" id="bs-h-dari" type="number" min="0" step="0.5" placeholder="awal" style="width:74px;padding:4px 6px"> – <input class="input" id="bs-h-sampai" type="number" min="0" step="0.5" placeholder="akhir" style="width:74px;padding:4px 6px"></span><button type="button" class="bs-b kecil" style="${_bsW("124,58,237", "#6d28d9")}" onclick="bsHPutarSemua()">▶️ Putar Semua Berurutan</button><small id="bs-h-potong-ket" class="bs-catatan"></small></div></label><div id="bs-h-ketuk"></div>
+      <label>Teks percakapan<textarea class="input ar" id="bs-h-teks" rows="8" dir="rtl" oninput="bsHPratinjau()" placeholder="A: السَّلَامُ عَلَيْكُمْ&#10;B: وَعَلَيْكُمُ السَّلَامُ">${_bsE(teksAwal)}</textarea></label>
+      <div id="bs-h-pratinjau"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="bs-b" style="${_bsW("13,148,136", "#0f766e")}" onclick="bsHiwarSimpan(1)" title="Rekaman, jenjang, kelas & sumber dipakai lagi; mulai ketuk dari akhir hiwar ini">⏭️ Simpan & Lanjut Hiwar Berikutnya</button><button class="btn btn-accent" onclick="bsHiwarSimpan()">💾 Simpan Hiwar</button></div></div>`);
+  bsHKelas(); bsHPratinjau(); if (awal && awal.dari) qs("bs-h-dari").value = awal.dari;
+}
+function bsHKelas() { const h = BS.hf.h, el = qs("bs-h-kelas"); if (el) el.innerHTML = BS_KELAS[h.jj].map((k) => `<button type="button" class="${h.kelas.includes(k) ? "on" : ""}" onclick="BS.hf.h.kelas=BS.hf.h.kelas.includes(${k})?BS.hf.h.kelas.filter(x=>x!==${k}):[...BS.hf.h.kelas,${k}];bsHKelas()">Kelas ${k}</button>`).join(""); }
+function bsHPratinjau() {
+  const u = _bsUraiHiwar(qs("bs-h-teks").value); BS.hf.urai = u;
+  qs("bs-h-pratinjau").innerHTML = !u.baris.length ? `<p class="bs-catatan">Belum ada baris terbaca. Contoh: <b>A: السَّلَامُ عَلَيْكُمْ</b></p>`
+    : `<p class="bs-catatan" style="margin:0"><b style="color:#047857">✅ ${u.baris.length} baris</b> · tokoh A: <b dir="auto">${_bsE(u.peran.A)}</b> (${u.baris.filter((b) => b.p === "A").length} baris) · tokoh B: <b dir="auto">${_bsE(u.peran.B)}</b> (${u.baris.filter((b) => b.p === "B").length} baris)${u.lebih ? ` · <b class="bs-kurang">⚠️ lebih dari 2 tokoh: tokoh ketiga dst. dilewati</b>` : ""}</p><div style="max-height:320px;overflow:auto">${_bsAdaRekaman() ? _bsHBarisWaktu(u) : _bsGelembung({ ...u })}</div>`;
+}
+async function bsHiwarSimpan(lanjut) {
+  const hf = BS.hf, u = hf.urai || _bsUraiHiwar(qs("bs-h-teks").value);
+  const isi = { ...hf.h, judul: qs("bs-h-judul").value.trim(), sumber: qs("bs-h-sumber").value.trim(), peran: u.peran, audio: qs("bs-h-audio").value.trim(), baris: u.baris.map((b, i) => (hf.waktu[i] ? { ...b, a: hf.waktu[i] } : { p: b.p, t: b.t })) };
+  if (!isi.judul) return toast("Isi judul hiwar", "error");
+  if (u.baris.length < 2 || !u.baris.some((b) => b.p === "A") || !u.baris.some((b) => b.p === "B")) return toast("Percakapan minimal 2 baris dari dua tokoh", "error");
+  if (u.baris.some((b) => !/[\u0600-\u06FF]/.test(b.t))) return toast("Setiap baris harus berhuruf Arab", "error");
+  try {
+    if (!isi.id) isi.id = "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    if (hf.berkas) {
+      if (typeof supa === "undefined") throw new Error("Penyimpanan berkas tidak tersedia");
+      const ext = ((hf.berkas.name.match(/\.([a-z0-9]{2,4})$/i) || [])[1] || "mp3").toLowerCase(), jalur = `hiwar/${isi.jj}/${isi.id}-${Date.now().toString(36)}.${ext}`;
+      const { error } = await supa.storage.from("foto").upload(jalur, hf.berkas, { upsert: true, contentType: hf.berkas.type || "audio/mpeg", cacheControl: "31536000" });
+      if (error) throw new Error("Rekaman belum bisa diunggah (" + error.message + "). Coba tempel tautan rekaman.");
+      isi.audio = supa.storage.from("foto").getPublicUrl(jalur).data.publicUrl;
+    }
+    if (isi.audio && !/^https:\/\//.test(isi.audio)) throw new Error("Tautan rekaman harus diawali https://");
+    await bsApi("POST", { aksi: "hiwar", h: isi, jjLama: hf.jjLama }); toast("Hiwar tersimpan", "success"); closeModal(); await renderBankSoalInit();
+    if (lanjut) { const akhir = Math.max(0, ...isi.baris.map((b) => (b.a ? b.a[1] : 0))); bsHiwarForm(null, null, { jj: isi.jj, kelas: isi.kelas, sumber: isi.sumber, untuk: isi.untuk, audio: isi.audio, dari: akhir ? Math.floor(akhir * 10) / 10 : "" }); setTimeout(() => qs("bs-h-teks") && qs("bs-h-teks").focus(), 300); }
+  }
+  catch (e) { toast("Gagal: " + e.message, "error"); }
+}
+async function bsHiwarHapus(jj, id) {
+  const h = BS.hiwar[jj][id]; if (!h) return;
+  if (!(await konfirmasiTema(`Hapus hiwar "${_bsE(h.judul)}"?`, { judul: "Hapus Hiwar", ikon: "🗑️", teksYa: "Hapus" }))) return;
+  try { await bsApi("POST", { aksi: "hapusHiwar", jj, id }); delete BS.hiwar[jj][id]; toast("Hiwar dihapus", "success"); bsGambar(); } catch (e) { toast("Gagal: " + e.message, "error"); }
+}
+
+// ── rekaman hiwar: potong per baris ──
+const _bsAdaRekaman = () => !!(BS.hf && (BS.hf.berkas || (qs("bs-h-audio") && /^https:\/\//.test(qs("bs-h-audio").value.trim()))));
+const _bsDtk = (s) => (s == null ? "-" : (Math.floor(s / 60) + ":" + (s % 60).toFixed(1).padStart(4, "0")));
+function _bsHBarisWaktu(u) {
+  const w = BS.hf.waktu;
+  return `<div style="display:grid;gap:6px;margin-top:8px">${u.baris.map((b, i) => { const a = w[i], wr = _bsHWarna(BS.hf.h.untuk)[b.p];
+    return `<div id="bs-h-row-${i}" style="display:flex;gap:8px;align-items:center;border-radius:14px;padding:6px 8px;background:rgba(${wr[0]},.08);border:1px solid rgba(${wr[0]},.18);transition:box-shadow .2s,transform .2s">
+      <button type="button" class="bs-b kecil" style="${_bsW(wr[0], wr[1])};min-width:38px" onclick="bsHPutar(${i})" ${a ? "" : "disabled"}>▶</button>
+      <div style="flex:1;min-width:0"><small style="font-weight:800;color:${wr[1]}" dir="auto">${i + 1}. ${_bsE(u.peran[b.p])}</small><div class="bs-ar" style="background:none;padding:0;margin:0;font-size:18px">${_bsE(b.t)}</div></div>
+      <div style="display:grid;gap:2px;text-align:center;font-size:11px;font-weight:700;color:#475569;white-space:nowrap">${[0, 1].map((k) => `<span style="display:flex;gap:3px;align-items:center"><small style="width:34px;text-align:right;color:#94a3b8">${k ? "selesai" : "mulai"}</small><button type="button" class="bs-geser" onclick="bsHGeser(${i},${k},-0.2)">−</button><input class="bs-dtk" id="bs-h-w-${i}-${k}" inputmode="decimal" value="${a ? _bsDtk(a[k]) : ""}" placeholder="0:00.0" title="Ketik menit:detik, mis. 1:23.5 atau 83.5" onchange="bsHSetel(${i},${k},this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><button type="button" class="bs-geser" onclick="bsHGeser(${i},${k},0.2)">+</button></span>`).join("")}</div></div>`; }).join("")}</div>`;
+}
+function bsHBerkas(inp) {
+  const fl = inp.files && inp.files[0]; if (!fl) return;
+  if (fl.size > 25 * 1024 * 1024) { inp.value = ""; return toast("Berkas rekaman maksimal 25 MB", "error"); }
+  BS.hf.berkas = fl; BS.hf.pcm = null; qs("bs-h-audio").value = ""; qs("bs-h-dengar").src = URL.createObjectURL(fl); bsHPratinjau();
+}
+function bsHPutar(i) { const a = BS.hf.waktu[i], el = qs("bs-h-dengar"); if (!a || !el) return; BS.hf.sampai = a[1]; el.currentTime = a[0]; el.play().catch(() => {}); }
+function bsHJaga() { const el = qs("bs-h-dengar"); if (el && BS.hf && BS.hf.sampai != null && el.currentTime >= BS.hf.sampai) { el.pause(); BS.hf.sampai = null; } }
+// geser / ketik waktu: hanya baris itu yang diperbarui (daftar tidak digambar ulang, jadi tidak meloncat ke atas)
+function bsHGeser(i, k, d) { const a = BS.hf.waktu[i]; if (!a) return toast("Isi waktu mulai & selesai dulu", "error"); _bsHAtur(i, k, a[k] + d, true); }
+function bsHSetel(i, k, isi) {
+  const s = String(isi || "").trim().replace(",", "."), m = s.match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/);
+  if (!m) { toast("Tulis waktu seperti 1:23.5 atau 83.5", "error"); return _bsHSegarBaris(i); }
+  const dtk = (+m[1] || 0) * 60 + +m[2], a = BS.hf.waktu[i] || [dtk, dtk + 2];
+  if (!BS.hf.waktu[i]) BS.hf.waktu[i] = k ? [Math.max(0, dtk - 2), dtk] : [dtk, dtk + 2];
+  _bsHAtur(i, k, dtk, true);
+}
+function _bsHAtur(i, k, nilai, putar) {
+  const b = [...BS.hf.waktu[i]]; b[k] = Math.max(0, Math.round(nilai * 10) / 10);
+  if (b[1] - b[0] < 0.3) { toast("Waktu selesai harus setelah waktu mulai", "error"); return _bsHSegarBaris(i); }
+  BS.hf.waktu[i] = b; _bsHSegarBaris(i);
+  if (putar) { if (k) { const el = qs("bs-h-dengar"); BS.hf.sampai = b[1]; el.currentTime = Math.max(b[0], b[1] - 1.5); el.play().catch(() => {}); } else bsHPutar(i); } // waktu selesai: dengar 1,5 detik terakhir
+}
+function _bsHSegarBaris(i) {
+  const a = BS.hf.waktu[i]; [0, 1].forEach((k) => { const el = qs(`bs-h-w-${i}-${k}`); if (el) el.value = a ? _bsDtk(a[k]) : ""; });
+  const row = qs("bs-h-row-" + i), tb = row && row.querySelector("button"); if (tb) tb.disabled = !a;
+}
+// cari bagian bersuara dari rekaman (jeda hening = batas ucapan), lalu bagi sesuai jumlah baris
+async function bsHPotong() {
+  const hf = BS.hf, u = hf.urai || _bsUraiHiwar(qs("bs-h-teks").value), ket = qs("bs-h-potong-ket");
+  if (!_bsAdaRekaman()) return toast("Unggah rekaman atau tempel tautannya dulu", "error");
+  if (u.baris.length < 2) return toast("Tempel teks percakapan dulu agar jumlah baris diketahui", "error");
+  try {
+    ket.textContent = "⏳ Membaca rekaman…";
+    if (!hf.pcm) {
+      const buf = hf.berkas ? await hf.berkas.arrayBuffer() : await (await fetch(qs("bs-h-audio").value.trim())).arrayBuffer();
+      const ac = new (window.AudioContext || window.webkitAudioContext)(), aud = await ac.decodeAudioData(buf); try { ac.close(); } catch (e) {}
+      const ch = aud.getChannelData(0), sr = aud.sampleRate, lang = Math.round(sr * 0.02), rms = [];
+      for (let i = 0; i + lang <= ch.length; i += lang) { let s = 0; for (let j = i; j < i + lang; j++) s += ch[j] * ch[j]; rms.push(Math.sqrt(s / lang)); }
+      hf.pcm = { rms, durasi: aud.duration };
+    }
+    const dari = Math.max(0, +qs("bs-h-dari").value || 0), sampai = +qs("bs-h-sampai").value || hf.pcm.durasi, i0 = Math.floor(dari / 0.02), i1 = Math.min(hf.pcm.rms.length, Math.ceil(sampai / 0.02));
+    if (i1 - i0 < 50) { ket.textContent = ""; return toast("Rentang detik terlalu pendek", "error"); }
+    const seg = _bsSegmen(hf.pcm.rms.slice(i0, i1), u.baris.length + (qs("bs-h-buka").checked ? 1 : 0)).map((s) => [Math.round((s[0] + dari) * 100) / 100, Math.round((s[1] + dari) * 100) / 100]); // satu trek bisa berisi beberapa hiwar
+    const hasil = qs("bs-h-buka").checked ? seg.slice(1) : seg;
+    hf.waktu = u.baris.map((_, i) => hasil[i] || null);
+    ket.innerHTML = `✅ ${hasil.length} potongan dari rekaman ${_bsDtk(hf.pcm.durasi)}. Tekan ▶ tiap baris untuk memeriksa; geser − / + bila kurang pas.`;
+    bsHPratinjau();
+  } catch (e) { ket.textContent = ""; toast("Rekaman tidak bisa dibaca: " + e.message, "error"); }
+}
+function _bsSegmen(rms, n) {
+  const urut = [...rms].sort((a, b) => a - b), p95 = urut[Math.floor(urut.length * 0.95)] || 0, p10 = urut[Math.floor(urut.length * 0.1)] || 0;
+  const batas = p10 + (p95 - p10) * 0.12, dt = 0.02;
+  let seg = [], mulai = -1, hening = 0;
+  rms.forEach((v, i) => {
+    if (v > batas) { if (mulai < 0) mulai = i; hening = 0; }
+    else if (mulai >= 0 && ++hening >= 18) { seg.push([mulai, i - hening + 1]); mulai = -1; hening = 0; } // jeda ≥ 0,36 detik
+  });
+  if (mulai >= 0) seg.push([mulai, rms.length]);
+  seg = seg.filter((s) => (s[1] - s[0]) * dt >= 0.25); // buang klik/napas pendek
+  while (seg.length > n) { let k = 0, min = Infinity; for (let i = 0; i < seg.length - 1; i++) { const g = seg[i + 1][0] - seg[i][1]; if (g < min) { min = g; k = i; } } seg.splice(k, 2, [seg[k][0], seg[k + 1][1]]); } // gabungkan jeda terpendek
+  return seg.map((s) => [Math.max(0, Math.round((s[0] * dt - 0.12) * 100) / 100), Math.round((s[1] * dt + 0.2) * 100) / 100]);
+}
+async function bsHPutarSemua() { // dengar seluruh percakapan baris demi baris untuk memeriksa kecocokan teks & rekaman
+  const hf = BS.hf, el = qs("bs-h-dengar"); if (!el || !hf.waktu.some(Boolean)) return toast("Potong rekaman dulu", "error");
+  const id = (hf.urutan = Date.now()), bersih = () => document.querySelectorAll('[id^="bs-h-row-"]').forEach((r) => { r.style.boxShadow = ""; r.style.transform = ""; });
+  for (let i = 0; i < hf.waktu.length; i++) {
+    const a = hf.waktu[i]; if (!a) continue; if (hf.urutan !== id || !qs("bs-h-dengar")) return;
+    bersih(); const row = qs("bs-h-row-" + i); if (row) { row.style.boxShadow = "0 0 0 3px rgba(124,58,237,.55)"; row.style.transform = "scale(1.01)"; row.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+    bsHPutar(i); await new Promise((ok) => setTimeout(ok, ((a[1] - a[0]) * 1000) / (el.playbackRate || 1) + 450));
+  }
+  bersih();
+}
+
+// ── Mode Ketuk: ustadz mendengar rekaman & mengetuk saat tiap baris mulai diucapkan (paling pas, tanpa tebakan) ──
+const BS_LAJU = [0.5, 0.75, 1, 1.25, 1.5, 2];
+function bsHKetuk() {
+  const hf = BS.hf, u = hf.urai || _bsUraiHiwar(qs("bs-h-teks").value), el = qs("bs-h-dengar");
+  if (!_bsAdaRekaman()) return toast("Unggah rekaman atau tempel tautannya dulu", "error");
+  if (u.baris.length < 2) return toast("Tempel teks percakapan dulu", "error");
+  hf.kt = { i: -1, t: [], laju: hf.kt ? hf.kt.laju : 1, jalan: false };
+  el.playbackRate = hf.kt.laju; bsHKetukGambar();
+  if (!hf.ktKey) { hf.ktKey = (e) => { if (BS.hf && BS.hf.kt && BS.hf.kt.jalan && e.code === "Space" && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || "")) { e.preventDefault(); bsHKetukTap(); } }; document.addEventListener("keydown", hf.ktKey); }
+  qs("bs-h-ketuk").scrollIntoView({ block: "center", behavior: "smooth" });
+}
+function bsHKetukGambar() {
+  const hf = BS.hf, kt = hf.kt, u = hf.urai, box = qs("bs-h-ketuk"); if (!box || !kt) return;
+  const n = u.baris.length, i = kt.i, kini = u.baris[Math.max(0, i)], brk = u.baris[i + 1], selesai = i >= n;
+  const lbl = !kt.jalan ? "▶ Mulai Putar" : i < 0 ? "👆 Ketuk saat baris 1 MULAI" : i < n - 1 ? `👆 Ketuk saat baris ${i + 2} MULAI` : "⏹ Ketuk saat baris terakhir SELESAI";
+  box.innerHTML = `<div style="margin-top:8px;border-radius:18px;padding:14px;background:linear-gradient(135deg,rgba(234,88,12,.1),rgba(251,146,60,.06));border:1px solid rgba(234,88,12,.25);animation:fadeInUp .3s ease both">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between"><b style="color:#c2410c">👆 Mode Ketuk</b>
+      <span style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"><small style="font-weight:800;color:#475569">Kecepatan</small>${BS_LAJU.map((l) => `<button type="button" class="bs-chip${kt.laju === l ? " on" : ""}" style="padding:3px 9px" onclick="bsHLaju(${l})">${String(l).replace(".", ",")}×</button>`).join("")}</span></div>
+    <p class="bs-catatan" style="margin:6px 0 10px">Tekan Mulai, lalu <b>ketuk tombol besar (atau tekan Spasi)</b> tepat saat penutur mulai mengucapkan baris yang tertulis. Bagian pembukaan dibiarkan saja sampai baris 1 terdengar.${+qs("bs-h-dari").value ? ` Rekaman diputar mulai detik ${qs("bs-h-dari").value}.` : ""}</p>
+    <div style="display:grid;gap:6px;text-align:center">
+      <small style="font-weight:800;color:#64748b">${selesai ? "Selesai" : i < 0 ? "Tunggu baris pertama:" : `Sedang diucapkan: baris ${i + 1} dari ${n}`}</small>
+      ${!selesai ? `<div class="bs-ar" style="font-size:24px;margin:0">${_bsE(i < 0 ? u.baris[0].t : kini.t)}</div>` : ""}
+      ${!selesai && i >= 0 && brk ? `<small style="color:#64748b">Berikutnya: <span class="bs-ar" style="display:inline;background:none;padding:0;font-size:17px">${_bsE(brk.t)}</span></small>` : ""}
+      <div style="height:6px;border-radius:4px;background:rgba(234,88,12,.15);overflow:hidden"><div style="height:100%;width:${Math.round((Math.max(0, i + (selesai ? 0 : 0)) / n) * 100)}%;background:linear-gradient(90deg,#fb923c,#ea580c);transition:width .25s"></div></div>
+      ${selesai ? `<p style="margin:4px 0;font-weight:800;color:#047857">✅ ${n} baris tertandai. Cek dengan ▶️ Putar Semua Berurutan.</p>` : `<button type="button" id="bs-h-tap" onclick="bsHKetukTap()" class="pegas" style="border:0;border-radius:18px;padding:18px;font-size:17px;font-weight:900;color:#fff;cursor:pointer;background:${kt.jalan ? "linear-gradient(135deg,#ea580c,#c2410c)" : "linear-gradient(135deg,#0d9488,#0f766e)"};box-shadow:0 8px 20px rgba(234,88,12,.3)">${lbl}</button>`}
+      <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><button type="button" class="bs-b kecil" style="${_bsW("100,116,139", "#475569")}" onclick="bsHKetuk()">↺ Ulangi dari awal</button>${kt.jalan && i >= 0 && !selesai ? `<button type="button" class="bs-b kecil" style="${_bsW("100,116,139", "#475569")}" onclick="bsHKetukMundur()">↶ Batalkan ketukan terakhir</button>` : ""}${selesai || !kt.jalan ? `<button type="button" class="bs-b kecil" style="${_bsW("220,38,38", "#b91c1c")}" onclick="bsHKetukTutup()">✕ Tutup</button>` : ""}</div></div></div>`;
+}
+function bsHLaju(l) { const hf = BS.hf; hf.kt.laju = l; qs("bs-h-dengar").playbackRate = l; bsHKetukGambar(); }
+function bsHKetukTap() {
+  const hf = BS.hf, kt = hf.kt, el = qs("bs-h-dengar"), n = hf.urai.baris.length; if (!kt) return;
+  if (!kt.jalan) { kt.jalan = true; hf.sampai = null; el.currentTime = Math.max(0, +qs("bs-h-dari").value || 0); el.playbackRate = kt.laju; el.play().catch(() => {}); return bsHKetukGambar(); }
+  const t = Math.max(0, el.currentTime - 0.25 * kt.laju); // kurangi waktu reaksi jari (±¼ detik)
+  kt.t.push(Math.round(t * 100) / 100); kt.i++;
+  if (kt.i >= n) { // ketukan terakhir = akhir baris terakhir
+    el.pause(); kt.jalan = false;
+    hf.waktu = hf.urai.baris.map((_, k) => [Math.max(0, kt.t[k] - 0.1), k < n - 1 ? Math.max(kt.t[k] + 0.3, kt.t[k + 1] - 0.05) : kt.t[n] + 0.35].map((x) => Math.round(x * 100) / 100));
+    bsHPratinjau(); toast("Semua baris tertandai", "success");
+  }
+  bsHKetukGambar();
+}
+function bsHKetukMundur() { const kt = BS.hf.kt; if (!kt || kt.i < 0) return; kt.t.pop(); kt.i--; const el = qs("bs-h-dengar"); el.currentTime = Math.max(0, (kt.t[kt.t.length - 1] || +qs("bs-h-dari").value || 0)); bsHKetukGambar(); }
+function bsHKetukTutup() { const hf = BS.hf; if (hf.kt) hf.kt.jalan = false; try { qs("bs-h-dengar").pause(); } catch (e) {} hf.kt = null; qs("bs-h-ketuk").innerHTML = ""; }
+// salin hiwar menjadi versi putra/putri: teks, rekaman & pengaturan ikut; waktu potongan dikosongkan (bagian suara lawan jenis berbeda)
+function bsHiwarDuplikat(jj, id) {
+  const l = BS.hiwar[jj] && BS.hiwar[jj][id]; if (!l) return;
+  const akhir = Math.max(0, ...l.baris.map((b) => (b.a ? b.a[1] : 0)));
+  bsHiwarForm(null, null, { jj, kelas: l.kelas || [], sumber: l.sumber, untuk: l.untuk === "Pi" ? "Pa" : "Pi", audio: l.audio || "", judul: l.judul, peran: { ...l.peran }, baris: l.baris.map((b) => ({ p: b.p, t: b.t })), dari: akhir ? Math.floor(akhir * 10) / 10 : "" });
+  toast("Ganti nama tokoh & harakatnya (mis. اسمكَ → اسمكِ), lalu ketuk bagian suaranya", "info");
+}
