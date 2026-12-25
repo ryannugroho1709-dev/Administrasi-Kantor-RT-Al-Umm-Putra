@@ -156,12 +156,9 @@ function layarMasukGuru(r) {
       <button class="tombol lebar pegas" style="background:linear-gradient(150deg,#14b8a6,#0f766e);box-shadow:0 10px 20px -10px #0f766e" onclick="masukSebagaiGuru()">${svgP(D.quran, 18)} ${ada ? "Masuk dengan Akun Guru" : "Masuk lewat Aplikasi Guru"}</button>
       ${ada ? "" : `<p style="margin:10px 0 0;font-size:12px;opacity:.8;text-align:center">Belum masuk di HP ini. Anda akan diarahkan ke aplikasi guru untuk masuk, lalu kembali ke sini.</p>`}</div></div></div>`;
 }
-// salam suara khusus guru (suara pembawa acara ElevenLabs bila disiapkan admin; cadangan: suara HP)
+// salam suara khusus guru: rekaman suara Afri di assets/suara/salam-guru-<pagi|siang|sore|malam>.mp3;
+// bila file belum ada, dibacakan suara bawaan HP (bahasa Indonesia). Tidak memakai suara buatan AI.
 function putarSalamGuru(waktu) {
-  if (typeof SALAM_SUARA === "undefined" || SALAM_SUARA.senyap()) return;
-  const teks = `Assalamualaikum, ${typeof namaUcap === "function" ? namaUcap(P.akun.nama) : "Ustadz"}. ${waktu}, selamat datang di Murojaah Guru Al Umm.`;
-  const k = waktu.split(" ")[1].toLowerCase(), ucap = () => (typeof _salamUcap === "function" ? _salamUcap(teks) : null);
-  const main = () => { let cad = false; const ganti = () => { if (!cad) { cad = true; ucap(); } }; try { const a = new Audio("/api/suara-ai?salam=guru-" + k); a.onerror = ganti; const p = a.play(); if (p && p.catch) p.catch(ganti); } catch (e) { ganti(); } };
-  if (typeof _salamDenting === "function") _salamDenting().then((bisa) => { if (bisa) setTimeout(main, 450); else { const sekali = () => { document.removeEventListener("pointerdown", sekali, true); _salamDenting(); setTimeout(main, 450); }; document.addEventListener("pointerdown", sekali, true); } });
-  else main();
+  if (typeof putarSalam !== "function") return;
+  putarSalam(`Assalamualaikum, Ustadz dan Ustadzah. ${waktu}, selamat datang di Murojaah Guru Al Umm.`, "salam-guru-" + waktu.split(" ")[1].toLowerCase());
 }

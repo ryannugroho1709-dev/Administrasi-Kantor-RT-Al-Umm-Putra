@@ -71,16 +71,6 @@ export async function onRequestGet({ request, env, waitUntil }) {
       if (!(await cekAdmin(request))) return json({ ok: false, galat: "Khusus admin" }, 401);
       return json({ ok: true, atur: { aktif: !!atur.aktif, suara: atur.suara || "Charon", penyedia: atur.penyedia === "afri" ? "afri" : "gemini", afriId: idAfri(atur.afriId) }, pilihan: SUARA_LAKI, siap: !!env.GEMINI_KEY, siapAfri: !!env.ELEVEN_KUNCI });
     }
-    // ── salam masuk Murojaah Guru: /api/suara-ai?salam=guru-pagi|siang|sore|malam — teks tetap (tanpa nama), suara Afri (ElevenLabs) bila siap,
-    //    cadangan Gemini; di-cache Cloudflare 7 hari sehingga kuota hampir tidak terpakai. 204 bila belum ada mesin suara (HP memakai suara bawaan).
-    const salam = u.searchParams.get("salam");
-    if (salam) {
-      const w = { "guru-pagi": "Selamat pagi", "guru-siang": "Selamat siang", "guru-sore": "Selamat sore", "guru-malam": "Selamat malam" }[salam];
-      if (!w) return new Response(null, { status: 204 });
-      const suara = env.ELEVEN_KUNCI && idAfri(atur.afriId) ? "afri:" + idAfri(atur.afriId) : env.GEMINI_KEY ? SUARA_LAKI[atur.suara] ? atur.suara : "Charon" : "";
-      if (!suara) return new Response(null, { status: 204 });
-      return await sajikan(env, `Assalamualaikum, Ustadz dan Ustadzah. ${w}, selamat datang di Murojaah Guru Al Umm. Semoga Allah mudahkan kita menjaga hafalan Al-Qur'an.`, suara, { waitUntil });
-    }
     if (!atur.aktif || !siapPakai(atur, env)) return new Response(null, { status: 204 });
     const lid = String(u.searchParams.get("l") || ""); if (!/^[a-z0-9]{4,16}$/.test(lid)) return new Response(null, { status: 204 });
     const v = (await kvAmbil("champ:live:" + lid, RUANG_PUSAT)) || {};
