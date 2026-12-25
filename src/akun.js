@@ -176,7 +176,7 @@ function akTampilSandiBaru(tahap, pesan) {
   if (tahap === "memuat") el.innerHTML = `<div class="ak-cahaya"></div><div class="ak-panel">${kepala}<b>Memeriksa Tautan…</b><span>Sebentar, tautan dari email sedang diperiksa.</span></div></div>`;
   else if (tahap === "gagal") el.innerHTML = `<div class="ak-cahaya"></div><div class="ak-panel">${kepala}<b>Tautan Tidak Berlaku</b><span>${escapeHtml(pesan || "")}</span></div>
     <button class="ak-tombol" onclick="AK.pulih=false;akTampilMasuk('lupa')">Minta Tautan Baru</button><button class="ak-tautan" onclick="AK.pulih=false;akTampilMasuk()">Ke Halaman Masuk</button></div>`;
-  else el.innerHTML = `<div class="ak-cahaya"></div><div class="ak-panel">${kepala}<b>${tahap === "wajib" ? "Buat Sandi Pribadi" : AK.undangan ? "Selamat Datang — Buat Sandi Akun" : "Buat Sandi Baru"}</b><span>${tahap === "wajib" ? `Ahlan wa sahlan, ${escapeHtml(_namaSingkatTopbar(AK.guru?.nama || ""))}. Sandi dari admin hanya untuk masuk pertama kali. Buat sandi pribadi yang hanya Antum ketahui. ` : AK.emailPulih ? `Untuk akun <strong class="ak-email">${escapeHtml(AK.emailPulih)}</strong>. ` : ""}Minimal 8 karakter, huruf besar/kecil dibedakan.</span></div>
+  else el.innerHTML = `<div class="ak-cahaya"></div><div class="ak-panel">${kepala}<b>${tahap === "wajib" ? "Buat Sandi Pribadi" : AK.undangan ? "Selamat Datang — Buat Sandi Akun" : "Buat Sandi Baru"}</b><span>${tahap === "wajib" ? `Ahlan wa sahlan, ${escapeHtml(_namaSingkatTopbar(AK.guru?.nama || ""))}. Sandi dari admin hanya untuk masuk pertama kali. Buat sandi pribadi yang hanya Pian ketahui. ` : AK.emailPulih ? `Untuk akun <strong class="ak-email">${escapeHtml(AK.emailPulih)}</strong>. ` : ""}Minimal 8 karakter, huruf besar/kecil dibedakan.</span></div>
     <label class="ak-isian"><span>Sandi Baru</span><span class="ak-sandi"><input id="ak-baru1" type="password" autocomplete="new-password" placeholder="Sandi baru"><button type="button" class="ak-lihat" onclick="akLihatSandi(this)">Lihat</button></span></label>
     <label class="ak-isian"><span>Ulangi Sandi Baru</span><span class="ak-sandi"><input id="ak-baru2" type="password" autocomplete="new-password" placeholder="Ketik sekali lagi"><button type="button" class="ak-lihat" onclick="akLihatSandi(this)">Lihat</button></span></label>
     <div id="ak-pesan" class="ak-pesan"></div>
@@ -211,7 +211,7 @@ async function akSimpanSandiBaru() {
     AK.pulih = false;
     qs("ak-masuk")?.remove(); closeModal();
     _akMasukkanGuru(r.guru);
-    toast("Sandi baru tersimpan. Antum sudah masuk.", "ok");
+    toast("Sandi baru tersimpan. Pian sudah masuk.", "ok");
   } catch (e) {
     AK.pulih = false;
     akTampilMasuk();
@@ -393,7 +393,7 @@ async function akCekBerkala() {
 const AK_ATUR = { guru: [], alat: [] };
 async function akIsiTabAkun() {
   if (!akAdalahAdminAkun() && !AK.pinAdmin) {
-    return `<p class="rg-ket">Untuk mengelola akun guru, masukkan PIN admin dulu (sekali saja selama aplikasi terbuka). Setelah Antum punya akun admin sendiri dan masuk dengannya, PIN tidak diminta lagi.</p>
+    return `<p class="rg-ket">Untuk mengelola akun guru, masukkan PIN admin dulu (sekali saja selama aplikasi terbuka). Setelah Pian punya akun admin sendiri dan masuk dengannya, PIN tidak diminta lagi.</p>
       <div style="display:flex;gap:8px;max-width:360px"><input id="ak-pin" type="password" inputmode="numeric" class="input" placeholder="PIN admin">
       <button class="btn btn-accent" onclick="akPakaiPin()">Lanjut</button></div>`;
   }
@@ -416,9 +416,9 @@ async function akIsiTabAkun() {
   const punya = AK_ATUR.guru.filter((g) => g.auth_user_id).length;
   const menunggu = AK_ATUR.guru.filter((g) => g.auth_user_id && g.akun_menunggu);
   const bisaUndang = AK_ATUR.guru.filter((g) => !g.auth_user_id && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(g.email || "").trim()));
-  return `${menunggu.length ? `<div class="ak-menunggu"><b>Menunggu Persetujuan · ${menunggu.length}</b><small>Guru ini mendaftar sendiri dengan email yang belum cocok dengan Data Guru. Pastikan benar orangnya, lalu setujui.</small>
-      ${menunggu.map((g) => { const kembar = AK_ATUR.guru.filter((x) => x.id !== g.id && _akNamaSama(x.nama, g.nama)).length; return `<div class="ak-alat-baris"><div><b>${escapeHtml(g.nama)}</b><small>${escapeHtml(g.email || "-")}${kembar ? ` · <em style="color:#b45309">nama ini tercatat ganda di Data Guru</em>` : ""}</small></div><span><button class="btn btn-sm btn-accent" onclick="akSetujui('${g.id}')">✅ Setujui</button> <button class="btn btn-sm btn-ghost" onclick="akHapusAkun('${g.id}')">Tolak</button></span></div>`; }).join("")}</div>` : ""}
-    ${(() => { const n = _akCalonMassal().length; return `<div class="ak-undang ak-massal"><div><b>Buat Akun & Kirim Lewat WA · ${escapeHtml(rgNamaPendek(STATE.ruang))}</b><small>${n ? `${n} guru aktif di ruang ini belum punya akun. Akun dibuat sekaligus (nama pengguna + sandi awal), lalu Antum tinggal menekan <b>Kirim WA</b> untuk tiap guru. Saat pertama masuk, guru wajib membuat sandi pribadi. Email tidak wajib.` : "Semua guru aktif di ruang ini sudah punya akun."}</small></div>
+  return `${menunggu.length ? `<div class="ak-menunggu"><b>Menunggu Persetujuan · ${menunggu.length}</b><small>Guru ini mendaftar sendiri dengan email yang belum cocok dengan Data Guru. Pastikan benar orangnya, lalu setujui. Bila namanya tercatat ganda, tekan <b>🔗 Tautkan</b> dulu supaya akun memakai data guru yang benar.</small>
+      ${menunggu.map((g) => { const kembar = AK_ATUR.guru.filter((x) => x.id !== g.id && _akNamaSama(x.nama, g.nama)).length; return `<div class="ak-alat-baris"><div><b>${escapeHtml(g.nama)}</b><small>${escapeHtml(g.email || "-")}${kembar ? ` · <em style="color:#b45309">nama ini tercatat ganda di Data Guru</em>` : ""}</small></div><span>${kembar ? `<button class="btn btn-sm" style="background:rgba(124,58,237,.1);color:#6d28d9;border:1px solid rgba(124,58,237,.25)" onclick="akTautkanAkun('${g.id}')">🔗 Tautkan</button> ` : ""}<button class="btn btn-sm btn-accent" onclick="akSetujui('${g.id}')">✅ Setujui</button> <button class="btn btn-sm btn-ghost" onclick="akHapusAkun('${g.id}')">Tolak</button></span></div>`; }).join("")}</div>` : ""}
+    ${(() => { const n = _akCalonMassal().length; return `<div class="ak-undang ak-massal"><div><b>Buat Akun & Kirim Lewat WA · ${escapeHtml(rgNamaPendek(STATE.ruang))}</b><small>${n ? `${n} guru aktif di ruang ini belum punya akun. Akun dibuat sekaligus (nama pengguna + sandi awal), lalu Pian tinggal menekan <b>Kirim WA</b> untuk tiap guru. Saat pertama masuk, guru wajib membuat sandi pribadi. Email tidak wajib.` : "Semua guru aktif di ruang ini sudah punya akun."}</small></div>
       ${n ? `<button class="btn btn-accent" id="ak-massal-btn" onclick="akBuatMassal()">Buat ${n} Akun</button>` : ""}</div>`; })()}
     <div class="ak-undang"><div><b>Undang Lewat Email</b><small>${bisaUndang.length} guru belum punya akun tetapi emailnya sudah ada di Data Guru. Mereka menerima email undangan dan membuat sandinya sendiri. Guru tanpa email bisa memakai tombol <b>Daftar</b> di layar masuk.</small></div>
       ${bisaUndang.length ? `<button class="btn btn-accent" id="ak-undang-btn" onclick="akUndangSemua()">Undang ${bisaUndang.length} Guru</button>` : ""}</div>
@@ -449,7 +449,7 @@ function _akTabelAkun(jmlAlat) {
           : `<span class="ak2-akun"><em class="bk2-st belum">Belum Punya Akun</em>${g.email ? `<small>${escapeHtml(g.email)}</small>` : ""}</span>`}</td>
         <td class="c">${g.auth_user_id ? `<button class="ak2-alat ${(jmlAlat[g.id] || 0) ? "" : "nol"}" onclick="akPerangkatGuru('${g.id}')">📱 ${jmlAlat[g.id] || 0}/${AK.BATAS}</button>` : '<span class="redup">—</span>'}</td>
         <td><div class="ak2-aksi">${g.auth_user_id
-          ? `<button class="bk2-btn" onclick="akFormAkun('${g.id}','ubah')">✉️ Ubah Email</button><button class="bk2-btn" onclick="akResetSandi('${g.id}')">🔑 Reset Sandi</button><button class="bk2-btn ak2-hapus" onclick="akHapusAkun('${g.id}')">Hapus</button>`
+          ? `<button class="bk2-btn" onclick="akFormAkun('${g.id}','ubah')">✉️ Ubah Email</button><button class="bk2-btn" onclick="akResetSandi('${g.id}')">🔑 Reset Sandi</button><button class="bk2-btn" onclick="akTautkanAkun('${g.id}')">🔗 Tautkan</button><button class="bk2-btn ak2-hapus" onclick="akHapusAkun('${g.id}')">Hapus</button>`
           : `${adaEmail(g) ? `<button class="bk2-btn" onclick="akUndang('${g.id}')">✉️ Undang</button>` : ""}<button class="bk2-btn utama" onclick="akFormAkun('${g.id}','buat')">＋ Buat Akun</button>`}</div></td></tr>`).join("") || `<tr><td colspan="5" class="c redup" style="padding:24px">Tidak ada guru.</td></tr>`}
     </tbody></table></div></div>`;
 }
@@ -463,7 +463,7 @@ function _akSegarTabel(inp) {
 function akPakaiPin() { AK.pinAdmin = (qs("ak-pin")?.value || "").trim(); if (AK.pinAdmin) rgBukaPengaturan("akun"); }
 async function akUbahWajib(nyala) {
   if (nyala && !akAdalahAdminAkun()) {
-    toast("Buat akun untuk Antum sendiri dulu, lalu masuk dengan akun itu (menu akun → Masuk Dengan Akun) sebelum menyalakan ini.", "warn");
+    toast("Buat akun untuk Pian sendiri dulu, lalu masuk dengan akun itu (menu akun → Masuk Dengan Akun) sebelum menyalakan ini.", "warn");
     return;
   }
   if (nyala && !(await konfirmasiTema("Setelah dinyalakan, semua guru wajib masuk dengan akun. Guru yang belum punya akun tidak bisa masuk. Lanjutkan?", { judul: "Wajib Masuk Dengan Akun", ikon: "🔐", teksYa: "Ya, Nyalakan" }))) return;
@@ -578,11 +578,13 @@ function akSalinMassal(i) {
   const h = (AK.hasilMassal || [])[i]; if (!h) return;
   navigator.clipboard.writeText(_akTeksWa(h.g, h.email, h.sandi)).then(() => { toast("Disalin", "ok"); akTandaiTerkirim(i); });
 }
+// alamat resmi aplikasi guru untuk pesan WA (bukan alamat tempat admin sedang membuka aplikasi)
+const AK_ALAMAT_RESMI = "https://pkbm.al-umm.or.id";
 // Info masuk untuk dibagikan ke guru
 function _akTeksWa(g, email, sandi) {
-  const alamat = location.origin + location.pathname;
+  const alamat = AK_ALAMAT_RESMI;
   const emailAsli = email && !/\.local$/i.test(email);
-  return `Assalamu'alaikum ${_namaSingkatTopbar(g.nama)},\n\nBerikut akun aplikasi Guru PKBM Al-Umm Barabai:\nAlamat: ${alamat}\nNama pengguna: ${g.username || _akNamaPenggunaUnik(g)}\nSandi awal: ${sandi}\n\nCara masuk: buka alamat di atas, ketik nama pengguna dan sandi awal, lalu Antum akan diminta membuat sandi pribadi.${emailAsli ? `\nBila lupa sandi, tekan "Lupa Sandi?" — tautan dikirim ke ${email}.` : "\nBila lupa sandi, hubungi admin."}\n\nJangan bagikan sandi ke orang lain. Jazakumullahu khairan.`;
+  return `Assalamu'alaikum ${_namaSingkatTopbar(g.nama)},\n\nBerikut akun aplikasi Guru PKBM Al-Umm Barabai:\nAlamat: ${alamat}\nNama pengguna: ${g.username || _akNamaPenggunaUnik(g)}\nSandi awal: ${sandi}\n\nCara masuk: buka alamat di atas, ketik nama pengguna dan sandi awal, lalu Pian akan diminta membuat sandi pribadi.${emailAsli ? `\nBila lupa sandi, tekan "Lupa Sandi?" — tautan dikirim ke ${email}.` : "\nBila lupa sandi, hubungi admin."}\n\nJangan bagikan sandi ke orang lain. Jazakumullahu khairan.`;
 }
 function akInfoLogin(g, email, sandi) {
   const teks = _akTeksWa(g, email, sandi);
@@ -611,7 +613,7 @@ async function akTampilDaftar() {
   const el = document.createElement("div");
   el.id = "ak-masuk";
   el.innerHTML = `<div class="ak-cahaya"></div><div class="ak-panel"><div class="ak-kepala"><div class="ak-logo">${htmlLogoSekolah(56)}</div><small>PKBM AL-UMM BARABAI</small><b>Daftar Akun Guru</b>
-      <span>Pilih nama Antum, lalu isi email dan sandi. Bila email sama dengan Data Guru, akun langsung aktif; bila belum, menunggu persetujuan Admin.</span></div>
+      <span>Pilih nama Pian, lalu isi email dan sandi. Bila email sama dengan Data Guru, akun langsung aktif; bila belum, menunggu persetujuan Admin.</span></div>
     <label class="ak-isian"><span>Nama</span><select id="ak-d-nama" class="ak-pilih"><option value="">Memuat nama…</option></select></label>
     <label class="ak-isian"><span>Email</span><input id="ak-d-email" type="email" inputmode="email" autocapitalize="none" placeholder="nama@gmail.com"></label>
     <label class="ak-isian"><span>Sandi</span><span class="ak-sandi"><input id="ak-d-sandi" type="password" autocomplete="new-password" placeholder="Minimal 8 karakter"><button type="button" class="ak-lihat" onclick="akLihatSandi(this)">Lihat</button></span></label>
@@ -629,12 +631,12 @@ async function akTampilDaftar() {
     const kunci = (g) => String(g.nama || "").toLowerCase().replace(/[^a-z]/g, ""), pilih = {};
     calon.forEach((g) => { const k = kunci(g); if (!pilih[k] || (pilih[k].status_aktif !== true && g.status_aktif === true)) pilih[k] = g; });
     const daftar = calon.filter((g) => pilih[kunci(g)] === g);
-    qs("ak-d-nama").innerHTML = `<option value="">— pilih nama Antum —</option>` + daftar.map((g) => `<option value="${g.id}">${escapeHtml(g.nama)}</option>`).join("");
+    qs("ak-d-nama").innerHTML = `<option value="">— pilih nama Pian —</option>` + daftar.map((g) => `<option value="${g.id}">${escapeHtml(g.nama)}</option>`).join("");
   } catch (e) { qs("ak-d-nama").innerHTML = `<option value="">Gagal memuat nama</option>`; }
 }
 async function akKirimDaftar() {
   const guruId = qs("ak-d-nama").value, email = qs("ak-d-email").value.trim().toLowerCase(), a = qs("ak-d-sandi").value, b = qs("ak-d-sandi2").value;
-  if (!guruId) return _akPesan("Pilih nama Antum dulu");
+  if (!guruId) return _akPesan("Pilih nama Pian dulu");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return _akPesan("Tulis email dengan benar");
   if (a.length < 8) return _akPesan("Sandi minimal 8 karakter");
   if (a !== b) return _akPesan("Kedua sandi belum sama");
@@ -643,7 +645,7 @@ async function akKirimDaftar() {
     const r = await akPanggil("daftar", { guruId, email, sandi: a });
     if (!r.langsung) {
       t.textContent = "Terkirim";
-      _akPesan("Pendaftaran terkirim. Akun Antum menunggu persetujuan Admin; setelah disetujui, masuk dengan email dan sandi tadi.", "ok");
+      _akPesan("Pendaftaran terkirim. Akun Pian menunggu persetujuan Admin; setelah disetujui, masuk dengan email dan sandi tadi.", "ok");
       return;
     }
     const m = await akPanggil("masuk", { login: email, sandi: a, perangkat: akPerangkat() });
@@ -664,8 +666,8 @@ async function akSetujui(guruId) {
 const _akNamaSama = (a, b) => String(a || "").toLowerCase().replace(/[^a-z]/g, "") === String(b || "").toLowerCase().replace(/[^a-z]/g, "");
 // Kabari guru bahwa akunnya sudah disetujui — lewat WA ke nomor di Data Guru, nomor lain (WA pribadi), atau pilih kontak di WA
 function akKabarDisetujui(g) {
-  const alamat = location.origin + location.pathname;
-  const teks = `Assalamu'alaikum ${_namaSingkatTopbar(g.nama)},\n\nAlhamdulillah, akun aplikasi Guru PKBM Al-Umm Barabai Antum sudah *disetujui* admin. ✅\n\nSilakan masuk di: ${alamat}\nMasuk dengan email ${g.email || "yang Antum daftarkan"} dan sandi yang Antum buat saat mendaftar.\n\nJazakumullahu khairan.`;
+  const alamat = AK_ALAMAT_RESMI;
+  const teks = `Assalamu'alaikum ${_namaSingkatTopbar(g.nama)},\n\nAlhamdulillah, akun aplikasi Guru PKBM Al-Umm Barabai Pian sudah *disetujui* admin. ✅\n\nSilakan masuk di: ${alamat}\nMasuk dengan email ${g.email || "yang Pian daftarkan"} dan sandi yang Pian buat saat mendaftar.\n\nJazakumullahu khairan.`;
   const wa = typeof normalisasiNomorWa === "function" ? normalisasiNomorWa(g.no_wa) : { valid: false };
   openModal(`<h3>📣 Kabari ${escapeHtml(_namaSingkatTopbar(g.nama))}</h3><div style="font-size:12px;color:var(--text-secondary);margin:-4px 0 10px;">Akun sudah disetujui. Kirim kabar lewat WA supaya guru tahu bisa masuk sekarang.</div>
     <pre class="ak-info-login">${escapeHtml(teks)}</pre>
@@ -682,7 +684,53 @@ function akKabarDisetujui(g) {
     window.open(`https://wa.me/${n.nomor}?text=${encodeURIComponent(teks)}`, "_blank", "noopener");
   };
 }
+// ── Admin: tautkan akun ke data guru yang benar (bila guru mendaftar lewat nama yang tercatat ganda) ──
+const AK_TAUT = { sumber: null, calon: [], cari: "" };
+async function akTautkanAkun(sumberId) {
+  const s = AK_ATUR.guru.find((x) => x.id === sumberId); if (!s || !s.auth_user_id) return;
+  AK_TAUT.sumber = s; AK_TAUT.cari = ""; AK_TAUT.calon = [];
+  openModal(`<h3>🔗 Tautkan Akun</h3><div style="font-size:12px;color:var(--text-secondary);margin:-4px 0 10px;">Akun <b>${escapeHtml(s.username || s.email || "")}</b> sekarang menempel di baris <b>${escapeHtml(s.nama)}</b>. Pilih baris Data Guru yang benar (biasanya yang <b>Aktif</b>). Email, sandi & status persetujuan akun tidak berubah.</div>
+    <input id="ak-taut-cari" class="input" placeholder="🔎 Cari nama guru lain…" oninput="AK_TAUT.cari=this.value;_akTautGambar()">
+    <div id="ak-taut-daftar" style="margin-top:10px;max-height:52vh;overflow:auto"><p class="rg-ket">Memuat Data Guru…</p></div>`);
+  try {
+    const r = await supaSemua.from("guru").select("id,nama,ruang,status_aktif,no_wa,email,jabatan").is("auth_user_id", null).order("nama");
+    if (r.error) throw r.error;
+    AK_TAUT.calon = r.data || [];
+  } catch (e) { qs("ak-taut-daftar").innerHTML = `<p class="rg-ket" style="color:var(--bad)">${escapeHtml(e.message)}</p>`; return; }
+  _akTautGambar();
+}
+function _akTautGambar() {
+  const el = qs("ak-taut-daftar"); if (!el) return;
+  const s = AK_TAUT.sumber, q = AK_TAUT.cari.trim().toLowerCase();
+  const d = AK_TAUT.calon.filter((g) => (q ? g.nama.toLowerCase().includes(q) : _akNamaSama(g.nama, s.nama)))
+    .sort((a, b) => (b.status_aktif === true) - (a.status_aktif === true)).slice(0, 40);
+  const st = (g) => g.status_aktif === true ? ["Aktif", "22,163,74", "#15803d"] : g.status_aktif === false ? ["Nonaktif", "220,38,38", "#b91c1c"] : ["Status kosong", "100,116,139", "#475569"];
+  el.innerHTML = d.map((g) => { const [l, rgb, w] = st(g); return `<div class="ak-alat-baris" style="align-items:center"><div><b>${escapeHtml(g.nama)}</b>
+      <small><em style="font-style:normal;padding:1px 8px;border-radius:999px;background:rgba(${rgb},.12);color:${w};font-weight:700">${l}</em> · ${escapeHtml((g.ruang || []).map((x) => (typeof rgNamaPendek === "function" ? rgNamaPendek(x) : x)).join(", ") || "-")}${g.no_wa ? " · 📱 ada No. WA" : ""}${g.jabatan ? " · " + escapeHtml(g.jabatan) : ""}</small></div>
+      <button class="btn btn-sm btn-accent" onclick="akTautkanKe('${g.id}')">🔗 Pilih</button></div>`; }).join("")
+    || `<p class="rg-ket">${q ? "Tidak ada guru tanpa akun dengan nama itu." : "Tidak ada baris lain dengan nama yang sama. Cari nama lain di atas."}</p>`;
+}
+async function akTautkanKe(tujuanId) {
+  const s = AK_TAUT.sumber, t = AK_TAUT.calon.find((x) => x.id === tujuanId); if (!s || !t) return;
+  if (!(await konfirmasiTema(`Pindahkan akun ${s.username || s.email} ke baris Data Guru "${t.nama}"${t.status_aktif === true ? " (Aktif)" : ""}? Bila akun ini sudah dipakai di HP, guru cukup masuk ulang.`, { judul: "Tautkan Akun", ikon: "🔗", teksYa: "Ya, Tautkan" }))) return;
+  const akun = { auth_user_id: s.auth_user_id, username: s.username || null, akun_menunggu: !!s.akun_menunggu };
+  try {
+    // 1) lepaskan dari baris lama dulu (satu akun hanya boleh menempel di satu baris)
+    const a = await supaSemua.from("guru").update({ auth_user_id: null, username: null, akun_menunggu: false }).eq("id", s.id).select("id");
+    if (a.error) throw a.error;
+    if (!(a.data || []).length) throw new Error("Data Guru tidak bisa diubah dari aplikasi (izin database). Hubungi pengembang.");
+    // 2) pasang ke baris yang benar; gagal → kembalikan ke baris lama
+    const b = await supaSemua.from("guru").update({ ...akun, ...(t.email ? {} : { email: s.email || null }) }).eq("id", t.id).select("id");
+    if (b.error || !(b.data || []).length) {
+      await supaSemua.from("guru").update(akun).eq("id", s.id);
+      throw new Error((b.error && b.error.message) || "Baris tujuan tidak bisa diubah. Akun dikembalikan ke baris lama.");
+    }
+    _rgLog?.("tautkan-akun", { dari: s.id, ke: t.id, guru: t.nama });
+    closeModal?.(); toast(`Akun ditautkan ke ${t.nama}`, "ok"); rgBukaPengaturan("akun");
+  } catch (e) { toast("Gagal menautkan: " + e.message, "err"); }
+}
 const _akAlamatApp = () => location.origin + location.pathname;
+
 async function akUndang(guruId) {
   const g = AK_ATUR.guru.find((x) => x.id === guruId); if (!g) return;
   try { await akPanggilAdmin("undang", { guruId, redirectTo: _akAlamatApp() }); _rgLog?.("undang-akun", { guru: g.nama }); toast(`Undangan terkirim ke ${g.email}`, "ok"); rgBukaPengaturan("akun"); }

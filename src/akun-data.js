@@ -55,7 +55,7 @@ function _akdGambarFoto(nama) {
   const k = qs("akd-foto"); if (!k) return;
   const lama = k.dataset.lama || "", src = AKD.foto || lama;
   k.innerHTML = `<div class="akd-bulat">${src ? `<img src="${escapeHtml(src)}" alt="foto"/>` : `<span>${escapeHtml(_akdInisial(nama))}</span>`}</div>
-    <div class="akd-ket"><b>${AKD.foto ? "Foto Baru Dipilih" : lama ? "Foto Profil Antum Saat Ini" : "Belum Ada Foto Profil"}</b>
+    <div class="akd-ket"><b>${AKD.foto ? "Foto Baru Dipilih" : lama ? "Foto Profil Pian Saat Ini" : "Belum Ada Foto Profil"}</b>
       <small>${AKD.foto ? "Foto ini dipasang setelah akun aktif." : lama ? "Data guru yang sudah ada tetap dipakai. Ganti hanya bila mau." : "Boleh tambahkan sekarang atau nanti di Profil."}</small>
       <span class="akd-tombol"><label class="akd-ganti">${lama || AKD.foto ? "Ganti Foto" : "Tambah Foto"}<input type="file" accept="image/*" hidden onchange="_akdPilihFoto(this)"/></label>${AKD.foto ? `<button type="button" class="akd-batal" onclick="AKD.foto=null;_akdGambarFoto()">${lama ? "Pakai Foto Lama" : "Batal"}</button>` : ""}</span></div>`;
 }
@@ -105,7 +105,7 @@ async function akdPeriksaData(guruId, pertama) {
   if (!g) return;
   AKD.cekFoto = null;
   openModal(`<h3>🪪 Periksa Data Diri</h3>
-    <p class="akd-pengantar">${pertama ? "Akun Antum sudah aktif. " : ""}Ini data yang <b>sudah tercatat</b> di aplikasi. Bila sudah benar, cukup tekan <b>Sudah Benar</b>. Bila ada yang salah, perbaiki saja — kolom yang dikosongkan <b>tidak</b> menghapus data lama.</p>
+    <p class="akd-pengantar">${pertama ? "Akun Pian sudah aktif. " : ""}Ini data yang <b>sudah tercatat</b> di aplikasi. Bila sudah benar, cukup tekan <b>Sudah Benar</b>. Bila ada yang salah, perbaiki saja — kolom yang dikosongkan <b>tidak</b> menghapus data lama.</p>
     <div class="akd-foto akd-foto-modal"><div class="akd-bulat" id="akd-m-foto">${g.foto_url ? `<img src="${escapeHtml(g.foto_url)}" alt="foto"/>` : `<span>${escapeHtml(_akdInisial(g.nama))}</span>`}</div>
       <div class="akd-ket"><b id="akd-m-fket">${g.foto_url ? "Foto Profil Saat Ini" : "Belum Ada Foto"}</b><small>Tetap pakai foto ini, atau ganti bila mau.</small>
       <span class="akd-tombol"><label class="akd-ganti">${g.foto_url ? "Ganti Foto" : "Tambah Foto"}<input type="file" accept="image/*" hidden onchange="_akdModalFoto(this)"/></label></span></div></div>

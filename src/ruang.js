@@ -49,9 +49,17 @@ const supaSemua = window.supabase.createClient(window.SUPABASE_URL, window.SUPAB
     ["insert", "update", "upsert", "delete"].forEach((m) => { b[m] = () => _rgDitolak(); });
     return b;
   };
+  // Kantor PKBM (Pg) memakai klien lintas ruang: guru yang hanya Mode Lihat di sana juga tidak boleh mengubah data
+  const fromSemua = supaSemua.from.bind(supaSemua);
+  supaSemua.from = (t) => {
+    const b = fromSemua(t);
+    if (!(STATE.modeLihat && STATE.ruang === "Pg") || bebas.has(t)) return b;
+    ["insert", "update", "upsert", "delete"].forEach((m) => { b[m] = () => _rgDitolak(); });
+    return b;
+  };
 })();
 function _rgDitolak() {
-  if (Date.now() - RG.toastLihat > 4000) { RG.toastLihat = Date.now(); toast(`👁️ Mode Lihat: kamu tidak mengajar di ${rgRuang().nama}, data tidak bisa diubah`, "warn"); }
+  if (Date.now() - RG.toastLihat > 4000) { RG.toastLihat = Date.now(); toast(STATE.ruang === "Pg" ? "👁️ Mode Lihat: Pian tidak tercatat di Kantor PKBM, data tidak bisa diubah" : `👁️ Mode Lihat: kamu tidak mengajar di ${rgRuang().nama}, data tidak bisa diubah`, "warn"); }
   const hasil = { data: null, error: { message: "Mode Lihat — data ruang ini tidak bisa diubah" } };
   const p = new Proxy(function () {}, {
     get(_, k) { if (k === "then") return (a, b) => Promise.resolve(hasil).then(a, b); return () => p; },
@@ -66,9 +74,9 @@ function rgAkses(id) {
   if (!r || r.id !== id) return "-";
   if (typeof isAdmin === "function" && isAdmin()) return "U";
   const s = RG.saya || {};
-  if (s.status_aktif === false) return r.jenjang ? "L" : "-"; // guru nonaktif: hanya melihat
+  if (s.status_aktif === false) return r.jenjang || r.id === "Pg" ? "L" : "-"; // guru nonaktif: hanya melihat
   if ((s.ruang || []).includes(id) || (s.ruang_pendamping || []).includes(id)) return "U";
-  return r.jenjang ? "L" : "-";
+  return r.jenjang || r.id === "Pg" ? "L" : "-"; // Kantor PKBM (Pg) boleh dilihat semua guru; yang tidak terdaftar di sana hanya Mode Lihat
 }
 const rgPendamping = () => ((RG.saya || {}).ruang_pendamping || []).includes(STATE.ruang);
 const rgBisaPengaturan = () => typeof isAdmin === "function" && isAdmin();
@@ -280,7 +288,7 @@ function _rgTerapkanTampilan() {
   if (STATE.modeLihat) {
     const pita = document.createElement("div");
     pita.id = "rg-pita";
-    pita.innerHTML = `👁️ <b>Mode Lihat · ${escapeHtml(r.nama)}</b><span>Kamu tidak mengajar di ruang ini — isinya bisa dilihat, tetapi tidak bisa diubah.</span><button class="btn btn-sm" onclick="rgTampilPilih()">↩️ Pilihan Ruang</button>`;
+    pita.innerHTML = `👁️ <b>Mode Lihat · ${escapeHtml(r.nama)}</b><span>${STATE.ruang === "Pg" ? "Pian tidak tercatat di Kantor PKBM" : "Kamu tidak mengajar di ruang ini"} — isinya bisa dilihat, tetapi tidak bisa diubah.</span><button class="btn btn-sm" onclick="rgTampilPilih()">↩️ Pilihan Ruang</button>`;
     qs("main").insertBefore(pita, qs("main").firstChild);
   }
   // Dasbor: sembunyikan pintasan ke fitur yang tidak ada di ruang ini
@@ -613,7 +621,7 @@ if (typeof isBendahara === "function") {
   const _rgBendAsli = isBendahara;
   isBendahara = function () {
     if (typeof isAdmin === "function" && isAdmin()) return true;
-    if (RG.siap && STATE.ruang && STATE.ruang !== "Pg" && (STATE.modeLihat || rgAkses(STATE.ruang) !== "U")) return false;
+    if (RG.siap && STATE.ruang && (STATE.modeLihat || (STATE.ruang !== "Pg" && rgAkses(STATE.ruang) !== "U"))) return false;
     return _rgBendAsli();
   };
 }

@@ -40,10 +40,10 @@ if (typeof akTampilDaftar === "function") akTampilDaftar = async function () {
   const el = document.createElement("div");
   el.id = "ak-masuk";
   el.innerHTML = `<div class="ak-cahaya"></div><div class="ak-panel"><div class="ak-kepala"><div class="ak-logo">${htmlLogoSekolah(56)}</div><small>PKBM AL-UMM BARABAI</small><b>Daftar Akun Guru</b>
-      <span>Pilih nama Antum, lalu isi email pribadi dan sandi. Satu orang satu akun & satu email. Bila email sama dengan Data Guru, akun langsung aktif; bila belum, menunggu persetujuan Admin.</span></div>
+      <span>Pilih nama Pian, lalu isi email pribadi dan sandi. Satu orang satu akun & satu email. Bila email sama dengan Data Guru, akun langsung aktif; bila belum, menunggu persetujuan Admin.</span></div>
     <label class="ak-isian"><span>Cari Nama</span><input id="ak-d-cari" placeholder="Ketik sebagian nama…" autocomplete="off"></label>
     <label class="ak-isian"><span>Nama <b style="color:#dc2626">*</b> (wajib dipilih)</span><select id="ak-d-nama" class="ak-pilih" required><option value="">Memuat nama…</option></select></label>
-    <small class="ak-d-catatan">Pilih nama Antum sendiri supaya Admin tahu siapa yang mendaftar. Nama tidak ada? Kemungkinan sudah punya akun (pakai <b>Masuk</b> atau <b>Lupa Sandi</b>), atau belum tercatat di Data Guru — hubungi Admin.</small>
+    <small class="ak-d-catatan">Pilih nama Pian sendiri supaya Admin tahu siapa yang mendaftar. Nama tidak ada? Kemungkinan sudah punya akun (pakai <b>Masuk</b> atau <b>Lupa Sandi</b>), atau belum tercatat di Data Guru — hubungi Admin.</small>
     <label class="ak-isian"><span>Email Pribadi</span><input id="ak-d-email" type="email" inputmode="email" autocapitalize="none" placeholder="nama@gmail.com"></label>
     <label class="ak-isian"><span>Sandi</span><span class="ak-sandi"><input id="ak-d-sandi" type="password" autocomplete="new-password" placeholder="Minimal 8 karakter"><button type="button" class="ak-lihat" onclick="akLihatSandi(this)">Lihat</button></span></label>
     <label class="ak-isian"><span>Ulangi Sandi</span><span class="ak-sandi"><input id="ak-d-sandi2" type="password" autocomplete="new-password" placeholder="Ketik sekali lagi"><button type="button" class="ak-lihat" onclick="akLihatSandi(this)">Lihat</button></span></label>
@@ -79,7 +79,7 @@ function _akIsiPilihanNama() {
   });
   const urut = ["A", "Pa", "Pi", "Pg", "lain"].filter((k) => grup[k]);
   const n = urut.reduce((a, k) => a + grup[k].length, 0);
-  sel.innerHTML = `<option value="">— pilih nama Antum (${n}) —</option>` + urut.map((k) => `<optgroup label="${k === "lain" ? "Lainnya" : _akNamaJenjang(k)}">${grup[k].map((g) => `<option value="${g.id}" ${g.id === pilih ? "selected" : ""}>${escapeHtml(g.nama)}</option>`).join("")}</optgroup>`).join("");
+  sel.innerHTML = `<option value="">— pilih nama Pian (${n}) —</option>` + urut.map((k) => `<optgroup label="${k === "lain" ? "Lainnya" : _akNamaJenjang(k)}">${grup[k].map((g) => `<option value="${g.id}" ${g.id === pilih ? "selected" : ""}>${escapeHtml(g.nama)}</option>`).join("")}</optgroup>`).join("");
   if (q && n === 1) sel.value = urut.map((k) => grup[k][0].id)[0];
 }
 
@@ -124,11 +124,11 @@ async function _akTawarkanWa(g, email, langsung) {
     <a class="ak-tombol ak-tombol-wa" href="${url}" target="_blank" rel="noopener">Kirim Konfirmasi WA ke Kepala PKBM</a></div>`;
   const panel = document.querySelector("#ak-masuk .ak-panel");
   if (panel && !langsung) { panel.insertAdjacentHTML("beforeend", kotak); return; }
-  openModal(`<h3>Akun Berhasil Dibuat</h3><p style="font-size:13px;color:var(--text-secondary)">Ahlan wa sahlan, ${escapeHtml(_namaSingkatTopbar ? _namaSingkatTopbar(g.nama) : g.nama)}. Akun Antum sudah aktif.</p>${kotak}`);
+  openModal(`<h3>Akun Berhasil Dibuat</h3><p style="font-size:13px;color:var(--text-secondary)">Ahlan wa sahlan, ${escapeHtml(_namaSingkatTopbar ? _namaSingkatTopbar(g.nama) : g.nama)}. Akun Pian sudah aktif.</p>${kotak}`);
 }
 if (typeof akKirimDaftar === "function") akKirimDaftar = async function () {
   const guruId = qs("ak-d-nama").value, email = qs("ak-d-email").value.trim().toLowerCase(), a = qs("ak-d-sandi").value, b = qs("ak-d-sandi2").value;
-  if (!guruId) return _akPesan("Pilih nama Antum dulu");
+  if (!guruId) return _akPesan("Pilih nama Pian dulu");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return _akPesan("Tulis email dengan benar");
   if (a.length < 8) return _akPesan("Sandi minimal 8 karakter");
   if (a !== b) return _akPesan("Kedua sandi belum sama");
@@ -138,7 +138,7 @@ if (typeof akKirimDaftar === "function") akKirimDaftar = async function () {
     const r = await akPanggil("daftar", { guruId, email, sandi: a });
     if (!r.langsung) {
       t.textContent = "Terkirim";
-      _akPesan("Pendaftaran terkirim. Akun Antum menunggu persetujuan Admin; setelah disetujui, masuk dengan email dan sandi tadi.", "ok");
+      _akPesan("Pendaftaran terkirim. Akun Pian menunggu persetujuan Admin; setelah disetujui, masuk dengan email dan sandi tadi.", "ok");
       _akTawarkanWa(g, email, false);
       return;
     }
