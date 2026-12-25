@@ -186,6 +186,13 @@ function _rpsProgres(judul, i, n, ok, gagal, urungkan) {
     ${urungkan && ok ? `<button class="rs-btn kuning" style="margin-top:8px" onclick="rsUrungkanTerakhir()"><span>↩️</span><b>Batalkan yang barusan</b><small>${_rpsN(RPS.terakhir.length)} berkas dikembalikan ke tempat semula</small></button>` : ""}
     ${gagal.length ? `<details class="rs-rinci"><summary>Rincian gagal</summary><div class="rs-daftar">${gagal.slice(0, 50).map((g) => `<div>${_rpsE(g)}</div>`).join("")}</div></details>` : ""}</div>`;
 }
+// Mencadangkan = mengunduh dari Supabase, jadi memakai kuota Egress (5 GB per bulan). Sekali jalan paling banyak 100 MB; sisanya dilanjutkan hari lain.
+const RPS_MAKS = 100 * 1048576;
+function _rpsJatah(daftar) {
+  let n = 0; const L = daftar.filter((f) => { if (n && n + f.ukuran > RPS_MAKS) return false; n += f.ukuran; return true; });
+  if (L.length < daftar.length) toast(`Demi kuota unduhan Supabase, sekali jalan paling banyak 100 MB: ${L.length} dari ${daftar.length} berkas. Sisanya lanjutkan besok.`);
+  return L;
+}
 async function _rpsUnduh(jalur) {
   const r = await fetch(_rpsPublik(jalur) + "?t=" + Date.now());
   if (!r.ok) throw new Error("unduh " + r.status);
@@ -201,9 +208,9 @@ async function _rpsSiap() {
   return true;
 }
 // Salin berkas UTUH (mutu asli, tanpa dikecilkan) ke Drive → { id, nama }
-async function _rpsCadangkan(f, folderDrive) {
+async function _rpsCadangkan(f, folderDrive, sudahUnduh) {
   if (f.ukuran > 25 * 1024 * 1024) throw new Error("lebih dari 25 MB, dilewati");
-  const file = await _rpsUnduh(f.jalur);
+  const file = sudahUnduh || (await _rpsUnduh(f.jalur)); // berkas yang sudah diunduh tidak diunduh lagi (hemat kuota)
   const bag = f.jalur.split("/"), namaBerkas = bag.pop();
   const pemilik = RPS.nama[_rpsDasar(f.jalur)];
   const nama = (pemilik ? String(pemilik).replace(/[\\/:*?"<>|#%]+/g, "-").trim() + " - " : "") + namaBerkas;
@@ -214,7 +221,7 @@ async function _rpsCadangkan(f, folderDrive) {
 
 async function rsCadangkanHapus() {
   if (!(await _rpsSiap())) return;
-  const L = RPS.daftar.filter((f) => f.bolehHapus);
+  const L = _rpsJatah(RPS.daftar.filter((f) => f.bolehHapus));
   if (!confirm(`Cadangkan ${L.length} berkas (${_rpsMB(L.reduce((s, f) => s + f.ukuran, 0))}) UTUH ke Drive "Arsip PKBM/99 Cadangan Supabase", lalu hapus dari Supabase?\n\nBerkas yang gagal dicadangkan tidak dihapus. Bisa dikembalikan lewat ↩️ Riwayat & Kembalikan.`)) return;
   RPS.jalan = true; RPS.henti = false; RPS.terakhir = [];
   let ok = 0; const gagal = [];
@@ -237,7 +244,7 @@ async function rsCadangkanHapus() {
 
 async function rsPindahModul() {
   if (!(await _rpsSiap())) return;
-  const L = RPS.daftar.filter((f) => f.modulPdf);
+  const L = _rpsJatah(RPS.daftar.filter((f) => f.modulPdf));
   if (!confirm(`Pindahkan ${L.length} PDF Modul Ajar (${_rpsMB(L.reduce((s, f) => s + f.ukuran, 0))}) ke Drive "11 Modul Ajar"? Tautan modul diganti otomatis, lalu salinan di Supabase dihapus. Bisa dikembalikan lewat ↩️ Riwayat & Kembalikan.`)) return;
   RPS.jalan = true; RPS.henti = false; RPS.terakhir = [];
   let ok = 0; const gagal = [];
@@ -289,7 +296,7 @@ async function _rpsKecilkan(file, logo) {
 }
 async function rsPerkecil() {
   if (!(await _rpsSiap())) return;
-  const L = RPS.daftar.filter((f) => f.besar);
+  const L = _rpsJatah(RPS.daftar.filter((f) => f.besar));
   if (!confirm(`Rampingkan ${L.length} foto/logo besar?\n\n• Foto ASLI disimpan utuh dulu di Drive "99 Cadangan Supabase/Foto Asli" (nama santri/guru tertulis di nama berkas) — untuk cetak.\n• Di aplikasi foto jadi lebar 1200 px mutu tinggi, tetap tajam. Alamat foto tidak berubah.\n• Bisa dikembalikan lewat ↩️ Riwayat & Kembalikan.`)) return;
   RPS.jalan = true; RPS.henti = false; RPS.terakhir = [];
   let ok = 0, hemat = 0; const gagal = [];
@@ -300,7 +307,7 @@ async function rsPerkecil() {
       const asli = await _rpsUnduh(f.jalur);
       const kecil = await _rpsKecilkan(asli, logo);
       if (!kecil || kecil.size > f.ukuran * 0.8) { ok++; continue; } // sudah cukup ramping, tidak diubah
-      const { h, pemilik } = await _rpsCadangkan(f, ["99 Cadangan Supabase", "Foto Asli"]);
+      const { h, pemilik } = await _rpsCadangkan(f, ["99 Cadangan Supabase", "Foto Asli"], asli);
       await _rpsCatat(f.jalur, { j: "ramping", d: h.id, m: asli.type || f.mime, b: f.ukuran, t: Date.now(), n: pemilik || "" });
       const { error } = await supa.storage.from("foto").upload(f.jalur, kecil, { upsert: true, contentType: kecil.type, cacheControl: "3600" });
       if (error) { await _rpsCatat(f.jalur, null).catch(() => {}); throw new Error(error.message); }

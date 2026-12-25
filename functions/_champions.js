@@ -108,8 +108,11 @@ export async function hadir(env, q) {
 }
 
 // ── data untuk layar & HP (dibaca tiap detik, di-cache 1 detik di server tepi) ──
+// daftar lomba jarang berubah: diingat 10 detik di memori server supaya tidak dibaca ulang tiap detik saat lomba
+let _lombaIngat = { t: 0, v: null };
+const lombaSebentar = async () => { if (!_lombaIngat.v || Date.now() - _lombaIngat.t > 10000) _lombaIngat = { v: await kv("champ:lomba"), t: Date.now() }; return _lombaIngat.v; };
 export async function dataLive(lid) {
-  const [live, l] = await Promise.all([kv("champ:live:" + lid), kv("champ:lomba").then((x) => x[lid])]);
+  const [live, l] = await Promise.all([kv("champ:live:" + lid), lombaSebentar().then((x) => x[lid] || kv("champ:lomba").then((y) => y[lid]))]);
   if (!l || l.hapus) return { ok: false, galat: "Lomba tidak ditemukan" };
   const out = { ok: true, now: Date.now(), lomba: lombaUmum(lid, l, null), live: { ...live } };
   delete out.live.sblm; // cadangan nilai untuk pembatalan soal: hanya untuk server

@@ -17,6 +17,8 @@ const RUJUKAN = {
 };
 const KELAS_OBA = { A: "kelas 3–5", B: "kelas 7–8", C: "kelas 10–11" };
 const MODE = { harian: 10, kilat: 40, topik: 10, nyawa: 40, ulang: 10, level: 20 };
+// rekaman unggahan guru diputar lewat /media/ (disimpan di Cloudflare): Supabase hanya mengunduhkannya sekali, bukan sekali per santri
+const lewatCache = (u) => String(u || "").replace(/^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/foto\/(?=(masmu|hiwar)\/)/, "/media/");
 const tanpaKunci = (s) => ({ id: s.id, topik: s.topik, tanya: s.tanya, teks: s.teks || "", opsi: s.opsi, gambar: s.gambar || "" });
 const denganKunci = (s) => ({ ...tanpaKunci(s), kunci: s.kunci, bahas: s.bahas || "", lv: s.lv || 3 });
 const LV = ["1", "2", "3", "4"];
@@ -70,12 +72,12 @@ export async function obaGet(b, x) {
   if (b === "obaHiwar") { // Hiwar: teks lengkap dibutuhkan HP untuk mencocokkan ucapan santri
     const h = (await kv(PUSAT, kunciHiwar(jj)))[String(u.searchParams.get("id") || "")];
     if (!h || (h.kelas && h.kelas.length && !h.kelas.includes(kelas)) || !_hwRuang(h, ses)) return json({ ok: false, galat: "Hiwar tidak ditemukan" }, 404);
-    return json({ ok: true, id: h.id, judul: h.judul, sumber: h.sumber, peran: h.peran, baris: h.baris, audio: h.audio || "", untuk: h.untuk || "", tema: h.tema || "" });
+    return json({ ok: true, id: h.id, judul: h.judul, sumber: h.sumber, peran: h.peran, baris: h.baris, audio: lewatCache(h.audio), untuk: h.untuk || "", tema: h.tema || "" });
   }
   if (b === "obaMasmu") { // Fahmul Masmu': rekaman + soal pemahaman. Naskah TIDAK dikirim (baru tampil setelah tulisan dikirim)
     const m = (await kv(PUSAT, kunciMasmu(jj)))[String(u.searchParams.get("id") || "")];
     if (!m || (m.kelas && m.kelas.length && !m.kelas.includes(kelas))) return json({ ok: false, galat: "Materi tidak ditemukan" }, 404);
-    return json({ ok: true, id: m.id, judul: m.judul, sumber: m.sumber, audio: m.audio, putar: m.putar || 0, harakat: !!m.harakat, nKata: String(m.teks).split(/\s+/).filter(Boolean).length, soal: m.soal || [] });
+    return json({ ok: true, id: m.id, judul: m.judul, sumber: m.sumber, audio: lewatCache(m.audio), putar: m.putar || 0, harakat: !!m.harakat, nKata: String(m.teks).split(/\s+/).filter(Boolean).length, soal: m.soal || [] });
   }
   if (b === "obaSoal") { // latihan: soal + kunci (dinilai langsung di HP seperti murojaah; poin diperiksa wajar di server)
     const mode = MODE[u.searchParams.get("m")] ? u.searchParams.get("m") : "harian";

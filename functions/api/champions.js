@@ -38,8 +38,11 @@ export async function onRequestGet({ request }) {
       let pakai = 0; // sub-permintaan yang sudah dipakai (paket gratis: 50 per permintaan)
       const ambil = async () => {
         pakai++;
-        if (cache) { const ada = await cache.match(kunci).catch(() => null); if (ada && Date.now() - +(ada.headers.get("x-waktu") || 0) < 1000) return ada; }
-        pakai += 4; const d = await dataLive(l), res = new Response(JSON.stringify(d), { headers: { "Content-Type": "application/json;charset=utf-8", "Cache-Control": "public, max-age=1", "x-waktu": String(Date.now()), "x-ver": String((d.live && d.live.ver) || 0) } });
+        const ada = cache && (await cache.match(kunci).catch(() => null));
+        if (ada && Date.now() - +(ada.headers.get("x-waktu") || 0) < 1000) return ada;
+        // simpanan kedaluwarsa: tandai dulu masih segar, supaya HP lain memakai yang lama 1 detik lagi dan hanya SATU permintaan yang membaca Supabase (hemat egress)
+        if (ada) { const h = new Headers(ada.headers); h.set("x-waktu", String(Date.now())); h.set("Cache-Control", "public, max-age=10"); await cache.put(kunci, new Response(ada.body, { headers: h })).catch(() => {}); }
+        pakai += 5; const d = await dataLive(l), res = new Response(JSON.stringify(d), { headers: { "Content-Type": "application/json;charset=utf-8", "Cache-Control": "public, max-age=10", "x-waktu": String(Date.now()), "x-ver": String((d.live && d.live.ver) || 0) } });
         if (cache) await cache.put(kunci, res.clone()).catch(() => {});
         return res;
       };

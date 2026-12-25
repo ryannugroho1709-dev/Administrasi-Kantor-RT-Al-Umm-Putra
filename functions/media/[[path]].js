@@ -7,7 +7,7 @@
 //  Nama berkas selalu unik (ada stempel waktu), jadi aman disimpan lama (1 tahun).
 // ============================================================
 const SUPABASE = "https://izvsypocfpaerahfpgrk.supabase.co/storage/v1/object/public/foto/";
-const BOLEH = /^(ujian-soal|ujian-audio|ujian-jawab|siswa|guru|logo)\/[\w\-./%]+$/;
+const BOLEH = /^(masmu|hiwar|ujian-soal|ujian-audio|ujian-jawab|siswa|guru|logo)\/[\w\-./%]+$/;
 const SETAHUN = 31536000;
 
 export async function onRequestGet({ params, request, waitUntil }) {
