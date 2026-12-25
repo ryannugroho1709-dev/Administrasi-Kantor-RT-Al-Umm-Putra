@@ -13,13 +13,15 @@ const RUANG = "Pa", AKTIF = 130e3, BARU = 30 * 60e3;
 async function guruDariToken(tok) {
   if (!tok || tok.length < 20) return null;
   const h = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tok)))).slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
-  const c = caches.default, k = new Request("https://cache.online/v1/" + h);
+  const c = caches.default, k = new Request("https://cache.online/v2/" + h);
   const ada = await c.match(k); if (ada) return ada.json();
   const r = await fetch(SB + "/auth/v1/user", { headers: { apikey: ANON, Authorization: "Bearer " + tok } });
   if (!r.ok) return null;
   const u = await r.json();
-  const g = (await sb(`guru?select=id,nama,ruang&auth_user_id=eq.${encodeURIComponent(u.id)}`).catch(() => [])) || [];
-  const isi = g[0] ? { id: g[0].id || "u:" + u.id, nama: g[0].nama, ruang: g[0].ruang || "" } : { id: "u:" + u.id, nama: u.email || "Akun tanpa nama", ruang: "" };
+  // tabel guru terpisah per jenjang (x-ruang Pa / Pi / A): cari di semua jenjang supaya tutor Putri & Paket A tampil dengan namanya, bukan email
+  let g = [], rg = "";
+  for (const r of ["Pa", "Pi", "A"]) { const x = (await sb(`guru?select=id,nama,ruang&auth_user_id=eq.${encodeURIComponent(u.id)}`, {}, r).catch(() => [])) || []; if (x[0]) { g = x; rg = r; break; } }
+  const isi = g[0] ? { id: g[0].id || "u:" + u.id, nama: g[0].nama, ruang: g[0].ruang || rg } : { id: "u:" + u.id, nama: u.email || "Akun tanpa nama", ruang: "" };
   await c.put(k, new Response(JSON.stringify(isi), { headers: { "Cache-Control": "max-age=600" } }));
   return isi;
 }

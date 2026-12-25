@@ -50,7 +50,7 @@ async function cekAdmin(request) {
   const r = await fetch(SB + "/auth/v1/user", { headers: { apikey: ANON, Authorization: "Bearer " + tok } });
   if (!r.ok) return false;
   const u = await r.json();
-  const g = await sb(`guru?select=nama&auth_user_id=eq.${encodeURIComponent(u.id)}`).catch(() => []);
+  const g = await sb(`guru?select=nama&auth_user_id=eq.${encodeURIComponent(u.id)}`, {}, "*").catch(() => []); // "*" = semua jenjang (tabel guru per jenjang)
   return !!(g && g[0] && /ryan\s*nugroho/i.test(g[0].nama));
 }
 async function daftarSantri(namaKelas) {

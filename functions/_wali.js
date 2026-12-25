@@ -61,7 +61,7 @@ export async function cekAdmin(request) {
   const r = await fetch(SB + "/auth/v1/user", { headers: { apikey: ANON, Authorization: "Bearer " + tok } });
   if (!r.ok) return false;
   const u = await r.json();
-  const g = await sb(`guru?select=nama&auth_user_id=eq.${encodeURIComponent(u.id)}`).catch(() => []);
+  const g = await sb(`guru?select=nama&auth_user_id=eq.${encodeURIComponent(u.id)}`, {}, "*").catch(() => []); // "*" = semua jenjang (tabel guru per jenjang)
   return !!(g && g[0] && /ryan\s*nugroho/i.test(g[0].nama));
 }
 // ── Rangkuman Portal Santri: siapa saja yang boleh melihat (per ruang), diatur admin di menu Rangkuman Santri (kv "rangkuman:akses" {nama:[…]}) ──
@@ -75,7 +75,7 @@ export async function cekRangkuman(request, r, musyrif) {
   if (tok.length < 20) return false;
   const u = await fetch(SB + "/auth/v1/user", { headers: { apikey: ANON, Authorization: "Bearer " + tok } }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
   if (!u) return false;
-  const g = await sb(`guru?select=nama&auth_user_id=eq.${encodeURIComponent(u.id)}`).catch(() => []), nama = g && g[0] ? g[0].nama : "";
+  const g = await sb(`guru?select=nama&auth_user_id=eq.${encodeURIComponent(u.id)}`, {}, "*").catch(() => []), nama = g && g[0] ? g[0].nama : ""; // semua jenjang: ustadzah Putri & tutor Paket A ikut dikenali
   if (/ryan\s*nugroho/i.test(nama)) return true;
   const atur = await kvAmbil("rangkuman:akses", r).catch(() => ({})), daftar = Array.isArray(atur.nama) ? atur.nama : RANGKUMAN_BAWAAN[r] || [];
   if (daftar.map(namaInti).includes(namaInti(nama))) return true;

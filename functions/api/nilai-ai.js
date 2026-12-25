@@ -10,7 +10,7 @@ async function cekGuru(request) {
   const r = await fetch(SB + "/auth/v1/user", { headers: { apikey: ANON, Authorization: "Bearer " + tok } });
   if (!r.ok) return false;
   const u = await r.json();
-  const g = await sb(`guru?select=id&auth_user_id=eq.${encodeURIComponent(u.id)}`).catch(() => []);
+  const g = await sb(`guru?select=id&auth_user_id=eq.${encodeURIComponent(u.id)}`, {}, "*").catch(() => []); // semua jenjang
   return !!(g && g[0]);
 }
 

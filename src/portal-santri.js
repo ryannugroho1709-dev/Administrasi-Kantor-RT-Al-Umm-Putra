@@ -76,8 +76,8 @@ function hapusAkun(a) { lsP.set("ps:akun", semuaAkun().filter((x) => !(x.id === 
 
 // ── tema ──
 function pasangTema(r) {
-  P.r = r; lsP.set("ps:r", r);
-  document.getElementById("app").className = "t-" + r; document.body.className = "t-" + r;
+  const hg = document.body.classList.contains("hal-guru"); P.r = r; if (!hg) lsP.set("ps:r", r); // ruang guru tidak mengubah jenjang santri di HP ini
+  document.getElementById("app").className = "t-" + r; document.body.className = "t-" + r + (hg ? " hal-guru" : "");
   document.querySelector('meta[name="theme-color"]').setAttribute("content", RUANG_P[r].warna);
 }
 function kepalaFoto(isi, tinggi) {
@@ -106,7 +106,7 @@ function kerangkaMasuk(judul, sub, isi) {
   // gaya gelap kaca, senada dengan layar Masuk Akun Guru; warna cahaya mengikuti tema jenjang
   $p("app").innerHTML = `<div class="masuk-gelap">${P.r ? `<img class="latar-foto" src="${RUANG_P[P.r].foto}" alt="">` : ""}<div class="cahaya"></div><div class="panel-masuk">
     <div class="kepala-masuk"><div class="logo-masuk"><img src="assets/logo-pkbm-256.png" alt="Logo PKBM Al Umm"></div><small>PKBM AL-UMM BARABAI${P.r ? " · " + RUANG_P[P.r].nama.toUpperCase() : ""}</small><b>Portal Santri</b><span>Murojaah, klasemen & semua kebutuhan santri</span></div>
-    <div class="halaman"><p class="sub-masuk">${sub}</p><h2>${judul}</h2>${isi}${/^(MASUK|LANGKAH 1)/.test(sub) && typeof tombolMasukGuru === "function" ? tombolMasukGuru() : ""}<button class="lapor-bawah pegas" onclick="laporTanpaMasuk()">${svgP(D.wa, 15)} Ada kendala masuk? Lapor ke admin</button></div></div></div>`;
+    <div class="halaman"><p class="sub-masuk">${sub}</p><h2>${judul}</h2>${isi}<button class="lapor-bawah pegas" onclick="laporTanpaMasuk()">${svgP(D.wa, 15)} Ada kendala masuk? Lapor ke admin</button></div></div></div>`;
 }
 // pesan berhasil/gagal langsung di kotak masuk (selain toast), supaya santri tahu hasilnya
 function kabarMasuk(jenis, teks) {
@@ -126,6 +126,7 @@ function salamMasuk() {
   el.innerHTML = `<div class="salam-kartu"><span class="salam-av">${avatarSVG(P.akun.av, P.akun.id, 76)}</span><small>${waktu}</small><b class="salam-arab">السَّلَامُ عَلَيْكُمْ</b><h3>Assalamu'alaikum, ${escP(namaPanggil(P.akun.nama))}!</h3><p>${escP(P.akun.nama)}${P.akun.kelas ? " · " + escP(P.akun.kelas) : ""}<br>Semangat murojaah hari ini, semoga Allah mudahkan.</p></div>`;
   el.querySelector(".salam-kartu").insertAdjacentHTML("beforeend", `${typeof putarSalam === "function" ? `<button class="salam-senyap" onclick="event.stopPropagation();SALAM_SUARA.atur(!SALAM_SUARA.senyap());this.textContent=SALAM_SUARA.senyap()?'Nyalakan Suara Salam':'Matikan Suara Salam'">${SALAM_SUARA.senyap() ? "Nyalakan Suara Salam" : "Matikan Suara Salam"}</button>` : ""}`);
   el.onclick = () => el.remove(); document.body.appendChild(el); setTimeout(() => el.classList.add("pergi"), 4200); setTimeout(() => el.remove(), 4800);
+  if (P.akun.guru && typeof putarSalamGuru === "function") return putarSalamGuru(waktu);
   if (typeof putarSalam === "function") putarSalam(`Assalamualaikum, ${namaUcap(P.akun.nama)}. ${waktu}, selamat datang di Portal Santri Al Umm.`, "salam-santri-" + waktu.split(" ")[1].toLowerCase());
 }
 function layarAkun(akun) {
@@ -519,15 +520,23 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
   // Murojaah Guru dari aplikasi guru: /portal?r=Pa#guru=<token>&gn=<nama>&buka=<fitur> — akun guru TIDAK masuk daftar akun santri di HP,
   // hanya disimpan di sessionStorage (hilang saat tab ditutup; buka lagi lewat menu Murojaah Guru)
   lsP.set("ps:akun", semuaAkun().filter((x) => !x.guru)); // bersihkan akun guru versi lama dari daftar akun santri
+  // Ruang Murojaah Guru = alamat sendiri /murojaah-guru (atau ?guru=1): tidak pernah menampilkan layar masuk/klasemen santri
+  const halGuru = /murojaah-guru/.test(location.pathname) || new URLSearchParams(location.search).get("guru") === "1";
+  const nantiSiap = (f) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", f) : f()); // tunggu portal-guru.js dkk. termuat
+  if (halGuru) document.body.classList.add("hal-guru");
   const guru = (location.hash.match(/guru=([^&]+)/) || [])[1];
   if (guru && RUANG_P[ru]) {
     const gn = decodeURIComponent((location.hash.match(/gn=([^&]+)/) || [])[1] || "Guru"), buka = (location.hash.match(/buka=([a-z]+)/) || [])[1] || "";
     history.replaceState(null, "", location.pathname + location.search); pasangTema(ru);
     P.akun = { r: ru, id: "", nama: gn, kelas: "Guru", tok: decodeURIComponent(guru), guru: true }; P.bukaGuru = buka;
     try { sessionStorage.setItem("ps:guru", JSON.stringify(P.akun)); } catch (e) {}
-    return masukBeranda();
+    return nantiSiap(masukBeranda);
   }
-  try { const g = JSON.parse(sessionStorage.getItem("ps:guru") || "null"); if (g && g.tok && RUANG_P[g.r] && (!ru || ru === g.r)) { pasangTema(g.r); P.akun = g; return masukBeranda(); } } catch (e) {}
+  if (halGuru) {
+    try { const g = JSON.parse(sessionStorage.getItem("ps:guru") || "null"); if (g && g.tok && RUANG_P[g.r] && (!ru || ru === g.r)) { pasangTema(g.r); P.akun = g; return nantiSiap(masukBeranda); } } catch (e) {}
+    pasangTema(RUANG_P[ru] ? ru : "Pa");
+    return nantiSiap(() => layarMasukGuru(RUANG_P[ru] ? ru : "Pa"));
+  }
   if (P.akun && String(P.akun.id).startsWith("uji-") || semuaAkun().some((x) => String(x.id).startsWith("uji-") && x.r === ru)) document.body.classList.add("ada-uji");
   // HP yang sama dibuka lagi dalam sesi yang sama (belum ditutup) → langsung beranda tanpa sidik jari ulang
   const r = new URLSearchParams(location.search).get("r") || lsP.get("ps:r", null);

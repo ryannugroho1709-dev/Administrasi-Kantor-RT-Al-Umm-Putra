@@ -1,0 +1,3 @@
+# Ruang Murojaah Guru: halaman yang sama dengan Portal (portal.html), tetapi alamat sendiri sehingga
+# guru tidak pernah melihat layar masuk/klasemen santri (lihat src/portal-santri.js "halGuru").
+/murojaah-guru  /portal  200

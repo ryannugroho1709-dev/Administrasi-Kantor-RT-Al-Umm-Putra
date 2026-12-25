@@ -76,6 +76,12 @@ async function bacaToken(env, tok) {
   if (b64u((await hmac(env, "tok:" + isi)).slice(0, 18)) !== tanda) return null;
   try { const o = JSON.parse(new TextDecoder().decode(dariB64u(isi))); return o.e > Date.now() && RUANG[o.r] ? o : null; } catch (e) { return null; }
 }
+// tabel guru terpisah per jenjang (x-ruang): cari di jenjang yang diminta dulu, lalu jenjang lain
+async function guruCari(filter, pertama) {
+  for (const r of [pertama, ...["Pa", "Pi", "A"].filter((x) => x !== pertama)].filter(Boolean)) { const x = await sb(`guru?select=id,nama,foto_url&${filter}`, {}, r).catch(() => []); if (x && x[0]) return x[0]; }
+  return null;
+}
+const semuaGuru = () => simpananCf("guru-semua-v3", 900, async () => (await Promise.all(["Pa", "Pi", "A"].map((r) => sb("guru?select=id,nama,foto_url", {}, r).catch(() => [])))).flat());
 // token sah + akun belum di-reset (v cocok)
 async function sesi(env, request) {
   const o = await bacaToken(env, (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""));
@@ -83,7 +89,7 @@ async function sesi(env, request) {
   if (String(o.s).startsWith("uji-")) return { r: o.r, id: o.s, akun: {}, uji: true };
   // Murojaah Guru: id "guru-<id tabel guru>" — progres tersimpan seperti santri, tetapi tidak masuk daftar/klasemen santri
   if (String(o.s).startsWith("guru-")) {
-    const gid = String(o.s).slice(5), g = await simpananCf("guru-nama-v2/" + gid, 900, async () => { const x = await sb(`guru?select=id,nama,foto_url&id=eq.${encodeURIComponent(gid)}`).catch(() => []); return x && x[0] ? { nama: x[0].nama, foto: x[0].foto_url || "" } : null; });
+    const gid = String(o.s).slice(5), g = await simpananCf("guru-nama-v3/" + gid, 900, async () => { const x = await guruCari(`id=eq.${encodeURIComponent(gid)}`, o.r); return x ? { nama: x.nama, foto: x.foto_url || "" } : null; });
     if (!g) return null;
     return { r: o.r, id: o.s, akun: {}, guru: true, santri: { id: o.s, nama: g.nama, kelas: "Guru", kelas_id: null, lahir: "", guru: true, foto: g.foto } };
   }
@@ -311,7 +317,7 @@ export async function onRequestGet(ctx) {
       return json({ ok: true, daftar, sisa: Math.max(0, BATAS_HARI - Object.values(semua).filter((x) => x && x.sid === ses.id && x.tgl === hari).length) });
     }
     if (b === "klasemenGuru") { // Murojaah Guru: papan istiqomah antar-guru satu jenjang (poin murojaah, streak, juz tuntas)
-      const [rekap, sp, guru] = await Promise.all([kv(ses.r, "muroj:rekap"), setorPoin(ses.r).catch(() => ({})), simpananCf("guru-semua-v2", 900, () => sb("guru?select=id,nama,foto_url").catch(() => []))]);
+      const [rekap, sp, guru] = await Promise.all([kv(ses.r, "muroj:rekap"), setorPoin(ses.r).catch(() => ({})), semuaGuru()]);
       const nm = Object.fromEntries((guru || []).map((g) => ["guru-" + g.id, g.nama])), ft = Object.fromEntries((guru || []).map((g) => ["guru-" + g.id, g.foto_url || ""])), kini = hariIni(), kmrn = tglMundur(1);
       const d = Object.entries(rekap).filter(([id]) => id.startsWith("guru-") && nm[id]).map(([id, v]) => ({ id, nama: nm[id], foto: ft[id], p: poinMurojaah(v, sp[id]), s: v.th === kini || v.th === kmrn ? v.s || 0 : 0, sm: v.sm || 0, juz: (v.lj || []).length }))
         .filter((x) => x.p > 0).sort((a, b) => b.p - a.p || a.nama.localeCompare(b.nama)).map((x, i) => ({ ...x, no: i + 1 }));
@@ -427,7 +433,7 @@ export async function onRequestPost(ctx) {
       if (!RUANG[q.r]) return json({ ok: false, galat: "Jenjang tidak dikenal" }, 400);
       const tok = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       const u = tok.length > 20 ? await fetch(SB + "/auth/v1/user", { headers: { apikey: ANON, Authorization: "Bearer " + tok } }).then((x) => (x.ok ? x.json() : null)).catch(() => null) : null;
-      const g = u ? await sb(`guru?select=id,nama&auth_user_id=eq.${encodeURIComponent(u.id)}`).catch(() => []) : [];
+      const g0 = u ? await guruCari(`auth_user_id=eq.${encodeURIComponent(u.id)}`, q.r) : null, g = g0 ? [g0] : [];
       if (!g || !g[0]) return json({ ok: false, galat: "Masuk dulu dengan akun (email) guru di aplikasi ini. Belum punya akun? Minta admin membuatkannya." }, 403);
       return json({ ok: true, token: await buatToken(env, q.r, "guru-" + g[0].id, 0), nama: g[0].nama });
     }

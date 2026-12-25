@@ -92,7 +92,7 @@ function bukaProfilGuru() {
     ${baris(D.lampu, 4, "Metode Hafalan", "Cara menghafal & murojaah", "tutupLembar();bukaMetode()")}
     ${baris(D.keluar, 2, "Selesai", "Tutup Murojaah Guru", "keluarGuru()")}</div>`);
 }
-function keluarGuru() { try { sessionStorage.removeItem("ps:guru"); } catch (e) {} tutupLembar(); try { window.close(); } catch (e) {} setTimeout(() => { location.href = "/"; }, 200); }
+function keluarGuru() { try { sessionStorage.removeItem("ps:guru"); } catch (e) {} tutupLembar(); const r = P.akun && P.akun.r; P.akun = null; P.data = null; layarMasukGuru(r || "Pa"); }
 
 // ── buka fitur yang dipilih di menu Murojaah Guru (aplikasi guru) ──
 function bukaFiturGuru(b) {
@@ -125,14 +125,10 @@ function fotoGuruHTML(url, nama, n) {
 
 // ── masuk sebagai guru langsung dari Portal: HP/laptop yang sudah login di aplikasi guru (akun email, kunci "sb-akun") ──
 function sesiAplikasiGuru() { try { const s = JSON.parse(localStorage.getItem("sb-akun") || "null"); return s && s.user && s.refresh_token ? s : null; } catch (e) { return null; } }
-function tombolMasukGuru() {
-  if (!sesiAplikasiGuru()) return "";
-  return `<button class="tombol lebar pegas" style="margin-top:10px;background:linear-gradient(150deg,#14b8a6,#0f766e);box-shadow:0 10px 20px -10px #0f766e" onclick="masukSebagaiGuru()">${svgP(D.quran, 18)} Masuk sebagai Guru</button>`;
-}
 async function masukSebagaiGuru() {
   const s = sesiAplikasiGuru(), r = P.r || new URLSearchParams(location.search).get("r") || "Pa";
   // token aplikasi masih berlaku → langsung; kalau sudah kedaluwarsa, aplikasi guru yang memperbaruinya lalu kembali ke sini
-  if (!s || !s.access_token || (s.expires_at || 0) * 1000 < Date.now() + 60e3) { location.href = "/?mg=" + encodeURIComponent(r); return; }
+  if (!s || !s.access_token || (s.expires_at || 0) * 1000 < Date.now() + 60e3) { location.href = "/?mg=" + encodeURIComponent(r); return; } // aplikasi guru memperbarui/meminta login, lalu kembali ke sini
   try {
     const res = await fetch("/api/portal", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + s.access_token }, body: JSON.stringify({ aksi: "guruToken", r }) });
     const d = await res.json(); if (!d.ok) throw new Error(d.galat || "Gagal masuk");
@@ -140,4 +136,32 @@ async function masukSebagaiGuru() {
     try { sessionStorage.setItem("ps:guru", JSON.stringify(P.akun)); } catch (e) {}
     masukBeranda();
   } catch (e) { toastP(e.message); }
+}
+
+// ── ruang khusus guru: judul sendiri, layar masuk sendiri, klasemen santri tidak pernah terbuka ──
+if (document.body.classList.contains("hal-guru")) document.title = "Murojaah Guru · PKBM Al Umm Barabai";
+(function () {
+  if (typeof bukaKlasemen !== "function") return;
+  const asli = bukaKlasemen;
+  bukaKlasemen = function () { return isGuru() ? bukaKlasemenGuru() : asli.apply(this, arguments); }; // eslint-disable-line no-global-assign
+})();
+function layarMasukGuru(r) {
+  $p("nav").hidden = true;
+  const ada = !!sesiAplikasiGuru(), nmR = RUANG_P[r] ? RUANG_P[r].nama : "";
+  $p("app").innerHTML = `<div class="masuk-gelap">${RUANG_P[r] ? `<img class="latar-foto" src="${RUANG_P[r].foto}" alt="">` : ""}<div class="cahaya"></div><div class="panel-masuk">
+    <div class="kepala-masuk"><div class="logo-masuk"><img src="assets/logo-pkbm-256.png" alt="Logo PKBM Al Umm"></div><small>PKBM AL-UMM BARABAI${nmR ? " · " + escP(nmR.toUpperCase()) : ""}</small><b>Murojaah Guru</b><span>Ruang murojaah khusus ustadz &amp; ustadzah</span></div>
+    <div class="halaman"><p class="sub-masuk">MASUK</p><h2>Assalamu'alaikum, Ustadz &amp; Ustadzah</h2>
+      <p style="margin:0 0 6px;font-family:'Amiri Quran','Amiri',serif;font-size:20px;color:#fde68a;text-align:center">خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ</p>
+      <p style="margin:0 0 14px;font-size:13px;opacity:.9;text-align:center">Masuk dengan akun yang sama seperti di aplikasi guru. Tidak perlu PIN.</p>
+      <button class="tombol lebar pegas" style="background:linear-gradient(150deg,#14b8a6,#0f766e);box-shadow:0 10px 20px -10px #0f766e" onclick="masukSebagaiGuru()">${svgP(D.quran, 18)} ${ada ? "Masuk dengan Akun Guru" : "Masuk lewat Aplikasi Guru"}</button>
+      ${ada ? "" : `<p style="margin:10px 0 0;font-size:12px;opacity:.8;text-align:center">Belum masuk di HP ini. Anda akan diarahkan ke aplikasi guru untuk masuk, lalu kembali ke sini.</p>`}</div></div></div>`;
+}
+// salam suara khusus guru (suara pembawa acara ElevenLabs bila disiapkan admin; cadangan: suara HP)
+function putarSalamGuru(waktu) {
+  if (typeof SALAM_SUARA === "undefined" || SALAM_SUARA.senyap()) return;
+  const teks = `Assalamualaikum, ${typeof namaUcap === "function" ? namaUcap(P.akun.nama) : "Ustadz"}. ${waktu}, selamat datang di Murojaah Guru Al Umm.`;
+  const k = waktu.split(" ")[1].toLowerCase(), ucap = () => (typeof _salamUcap === "function" ? _salamUcap(teks) : null);
+  const main = () => { let cad = false; const ganti = () => { if (!cad) { cad = true; ucap(); } }; try { const a = new Audio("/api/suara-ai?salam=guru-" + k); a.onerror = ganti; const p = a.play(); if (p && p.catch) p.catch(ganti); } catch (e) { ganti(); } };
+  if (typeof _salamDenting === "function") _salamDenting().then((bisa) => { if (bisa) setTimeout(main, 450); else { const sekali = () => { document.removeEventListener("pointerdown", sekali, true); _salamDenting(); setTimeout(main, 450); }; document.addEventListener("pointerdown", sekali, true); } });
+  else main();
 }

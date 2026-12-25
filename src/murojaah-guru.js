@@ -27,7 +27,7 @@ const MJG_KELOMPOK = [
     ["awal", "↔️", "Awal–Akhir", "Sambung dari akhir ayat", "79,70,229", "#4338ca"],
     ["tebak", "🎧", "Tebak Surah", "Dengar, tebak surahnya", "190,24,93", "#be185d"],
     ["susun", "🧩", "Susun Ayat", "Urutkan potongan ayat", "147,51,234", "#7e22ce"],
-    ["mirip", "👯", "Ayat Mirip", "Bedakan ayat yang serupa", "180,83,9", "#b45309"],
+    ["mirip", "🪞", "Ayat Mirip", "Bedakan ayat yang serupa", "180,83,9", "#b45309"],
     ["kata", "🔤", "Kata demi Kata", "Sambung ayat kata per kata", "8,145,178", "#0e7490"],
     ["fokus", "🎯", "Latihan Surah", "Soal dari satu surah", "22,163,74", "#15803d"],
     ["ulang", "🔁", "Ulang Ayat", "Ayat yang pernah salah", "220,38,38", "#b91c1c"],
@@ -80,7 +80,7 @@ async function bukaMurojaahGuru(buka) {
     if (!tok) throw new Error("Masuk dulu dengan akun (email) guru. Belum punya akun? Minta admin membuatkannya.");
     const res = await fetch("/api/portal", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ aksi: "guruToken", r }) });
     const d = await res.json(); if (!d.ok) throw new Error(d.galat || "Gagal membuka Murojaah Guru");
-    const url = `/portal?r=${r}#guru=${encodeURIComponent(d.token)}&gn=${encodeURIComponent(d.nama || "Guru")}&buka=${buka}`;
+    const url = `/murojaah-guru?r=${r}#guru=${encodeURIComponent(d.token)}&gn=${encodeURIComponent(d.nama || "Guru")}&buka=${buka}`;
     if (w) w.location = url; else location.href = url;
   } catch (e) { if (w) w.close(); toast(e.message, "error"); }
 }
@@ -94,11 +94,11 @@ async function bukaMurojaahGuru(buka) {
   const coba = async () => {
     n++;
     const tok = typeof _arsipToken === "function" ? await _arsipToken().catch(() => null) : null;
-    if (!tok) { if (n < 90) setTimeout(coba, 1000); return; } // tunggu guru selesai masuk akun
+    if (!tok) { if (n < 300) setTimeout(coba, 1000); return; } // tunggu guru selesai masuk akun
     try {
       const res = await fetch("/api/portal", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify({ aksi: "guruToken", r }) });
       const d = await res.json(); if (!d.ok) throw new Error(d.galat || "Gagal");
-      location.href = `/portal?r=${r}#guru=${encodeURIComponent(d.token)}&gn=${encodeURIComponent(d.nama || "Guru")}&buka=`;
+      location.href = `/murojaah-guru?r=${r}#guru=${encodeURIComponent(d.token)}&gn=${encodeURIComponent(d.nama || "Guru")}&buka=`;
     } catch (e) { if (typeof toast === "function") toast("Murojaah Guru gagal dibuka: " + e.message, "error"); }
   };
   setTimeout(coba, 800);
