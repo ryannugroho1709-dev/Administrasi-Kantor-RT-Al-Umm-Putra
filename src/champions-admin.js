@@ -291,7 +291,7 @@ async function chBankArab(l) {
   if (!CH.bankSatu && typeof bsApi === "function") {
     try {
       const d = await bsApi("GET", "b=bank");
-      CH.bankSatu = ["A", "B", "C"].flatMap((jj) => Object.values((d.bank || {})[jj] || {}).filter((s) => s && s.tanya && s.guna && s.guna.aoc && /arab/i.test(s.mapel || "Bahasa Arab") && Array.isArray(s.opsi) && s.opsi[s.kunci] != null)
+      CH.bankSatu = ["A", "B", "C"].flatMap((jj) => Object.values((d.bank || {})[jj] || {}).filter((s) => s && s.tanya && s.guna && s.guna.aoc && !s.jenis && /arab/i.test(s.mapel || "Bahasa Arab") && Array.isArray(s.opsi) && s.opsi[s.kunci] != null)
         .map((s) => ({ id: s.id, lv: jj, d: Math.min(5, Math.max(1, +s.lv || 3)), topik: s.topik, tanya: s.tanya, teks: s.teks || "", opsi: [s.opsi[s.kunci], ...s.opsi.filter((_, i) => i !== s.kunci)].slice(0, 4), info: s.bahas || "", gambar: s.gambar || "" })));
     } catch (e) { CH.bankSatu = []; }
   }

@@ -1,0 +1,96 @@
+/* RUANG UJIAN OBA (gaya olimpiade): biru tua + emas, kertas soal putih. Dimuat oleh src/portal-oba.js */
+@import url("https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap");
+.ox{position:fixed;inset:0;z-index:30;overflow:auto;background:#eef1f7;color:#14213d;font-family:'Plus Jakarta Sans',system-ui,sans-serif;--oxh:1;--navy:#0f1f47;--emas:#e3b341;--hijau:#0f9f6e;--ragu:#e59a0c}
+.ox button{font-family:inherit;cursor:pointer}
+.ox svg{flex:0 0 auto}
+.ox-atas{position:sticky;top:0;z-index:5;color:#fff;background:linear-gradient(115deg,#0b1737,#16306b 65%,#1d3f8a);padding:calc(10px + env(safe-area-inset-top)) 14px 0;box-shadow:0 10px 24px -14px rgba(11,23,55,.8)}
+.ox-atas-isi{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:10px;padding-bottom:10px}
+.ox-lambang{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#4a3300;background:radial-gradient(circle at 32% 28%,#fff3c4,#e9bd4d 55%,#b9851c);box-shadow:0 0 0 2px rgba(255,255,255,.25),0 6px 12px -6px #000;flex:0 0 auto}
+.ox-nama{flex:1;min-width:0;line-height:1.3}
+.ox-nama b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ox-nama small{display:block;font-size:11.5px;color:#c7d3f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ox-jam{display:flex;align-items:center;gap:7px;border-radius:14px;padding:8px 12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);font-weight:800;font-size:19px;font-variant-numeric:tabular-nums;transition:background .4s}
+.ox-jam.kuning{background:#b7791f;border-color:#f6d28a}
+.ox-jam.merah{background:#c81e3a;border-color:#ff9aa9;animation:oxdenyut 1s infinite}
+@keyframes oxdenyut{50%{box-shadow:0 0 0 7px rgba(244,63,94,.22)}}
+.ox-keluar{width:38px;height:38px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;flex:0 0 auto}
+.ox-maju{height:4px;margin:0 -14px;background:rgba(255,255,255,.14)}
+.ox-maju i{display:block;height:100%;background:linear-gradient(90deg,#f6d779,var(--emas));transition:width .5s cubic-bezier(.3,.9,.3,1)}
+.ox-badan{max-width:1080px;margin:0 auto;padding:14px 14px 104px;display:grid;gap:14px}
+.ox-kertas{background:#fff;border-radius:20px;border:1px solid #dfe5f1;box-shadow:0 18px 34px -26px rgba(15,31,71,.6);overflow:hidden}
+.ox-kertas.gerak{animation:oxmasuk .32s cubic-bezier(.2,.8,.3,1)}
+@keyframes oxmasuk{from{opacity:0;transform:translateX(var(--dx,14px))}}
+.ox-kepala{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #e8ecf5;background:#f8faff}
+.ox-no{font-size:13px;font-weight:700;color:#5a6785;flex:1}
+.ox-no b{display:inline-grid;place-items:center;min-width:36px;height:32px;padding:0 8px;margin-right:8px;border-radius:10px;background:var(--navy);color:#ffe49a;font-size:16px;font-weight:800}
+.ox-kecil{border:1px solid #d5ddec;background:#fff;color:#33415f;border-radius:10px;height:36px;min-width:38px;font-weight:800;font-size:13px}
+.ox-kecil:disabled{opacity:.4}
+.ox-soal{padding:16px 16px 6px}
+.ox-tanya{margin:0;font-size:calc(16px*var(--oxh));line-height:1.65;font-weight:600;white-space:pre-line}
+.ox-tanya.ar,.ox-teks.ar,.ox-op .ox-i.ar{font-family:'Amiri',serif;direction:rtl}
+.ox-tanya.ar{font-size:calc(23px*var(--oxh));line-height:1.95;text-align:right;font-weight:400}
+.ox-teks{margin:14px 0 0;padding:14px;border-radius:14px;background:#f3f6fd;border:1px solid #dde5f5;font-size:calc(16px*var(--oxh));line-height:1.7;white-space:pre-line;text-align:center}
+.ox-teks.ar{font-size:calc(28px*var(--oxh));line-height:2}
+.ox-teks.bacaan{background:#fffbef;border-color:#eadfb8;text-align:right;font-size:calc(23px*var(--oxh));line-height:2.15}
+.ox-opsi{display:grid;gap:9px;padding:14px 16px 18px}
+.ox-op{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid #d8dfed;background:#fff;border-radius:14px;padding:9px 13px;min-height:54px;color:#14213d;transition:border-color .18s,background .18s,box-shadow .18s,transform .18s}
+.ox-op:has(.ar){flex-direction:row-reverse}
+.ox-op:active{transform:scale(.985)}
+.ox-op .hrf{width:34px;height:34px;border-radius:50%;border:1.5px solid #aab6d1;display:grid;place-items:center;font-weight:800;font-size:14px;color:#44527a;flex:0 0 auto;transition:.18s}
+.ox-op .ox-i{flex:1;min-width:0;font-weight:600;font-size:calc(15px*var(--oxh));line-height:1.5}
+.ox-op .ox-i.ar{font-weight:400;font-size:calc(23px*var(--oxh));line-height:1.8;text-align:right}
+.ox-op.on{border-color:#1d4ed8;background:#eef4ff;box-shadow:0 0 0 3px rgba(29,78,216,.14)}
+.ox-op.on .hrf{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.ox-bawah{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(255,255,255,.96);border-top:1px solid #dbe2f0;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.ox-bawah>div{max-width:1052px;margin:0 auto;display:grid;grid-template-columns:auto auto 1fr 1.35fr;gap:8px}
+.ox-tb{display:flex;align-items:center;justify-content:center;gap:7px;border-radius:14px;min-height:50px;padding:0 13px;border:1.5px solid #cfd8ea;background:#fff;color:#22315a;font-weight:800;font-size:14px;transition:transform .18s,filter .2s}
+.ox-tb:active{transform:scale(.96)}
+.ox-tb:disabled{opacity:.38}
+.ox-tb.utama{background:linear-gradient(135deg,#16306b,#2450b2);border-color:transparent;color:#fff}
+.ox-tb.kirim{background:linear-gradient(135deg,#0c8a5f,#10b27c);border-color:transparent;color:#fff}
+.ox-tb.ragu{border-color:#f0c56b;color:#925d00;background:#fff8e8}
+.ox-tb.ragu.on{background:var(--ragu);border-color:var(--ragu);color:#fff}
+.ox-sisi{display:none}
+.ox-peta{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:7px}
+.ox-peta button{position:relative;height:42px;border-radius:11px;border:1.5px solid #cdd6e8;background:#fff;color:#44527a;font-weight:800;font-size:14px;transition:.15s}
+.ox-peta button.ada{background:var(--hijau,#0f9f6e);border-color:transparent;color:#fff}
+.ox-peta button.ragu{background:var(--ragu,#e59a0c);border-color:transparent;color:#fff}
+.ox-peta button.ragu.kosong{background:#fff8e8;border-color:#e59a0c;color:#925d00}
+.ox-peta button.kini{outline:3px solid #1d4ed8;outline-offset:1.5px}
+.ox-lgd{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px;font-weight:700;color:#4b5876}
+.ox-lgd i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.ox-hit{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ox-hit div{border-radius:14px;padding:11px 4px;text-align:center}
+.ox-hit b{display:block;font-size:25px;line-height:1.15;font-variant-numeric:tabular-nums}
+.ox-hit small{font-size:11.5px;font-weight:700}
+.ox-pad{padding:16px}
+.ox-pad h3{margin:0 0 4px;font-size:18px}
+.ox-ket{margin:0 0 14px;font-size:13px;line-height:1.55;color:#55617f}
+.ox-piagam{position:relative;text-align:center;color:#fff;padding:26px 18px 22px;background:radial-gradient(120% 90% at 50% 0,#28519f,#0d1c44 70%);border-radius:20px;overflow:hidden;box-shadow:inset 0 0 0 5px #0d1c44,inset 0 0 0 7px rgba(227,179,65,.75)}
+.ox-piagam h2{margin:10px 0 0;font-size:20px;color:#fff;overflow-wrap:anywhere}
+.ox-piagam>small{color:#c7d3f0;font-size:12px}
+.ox-cincin{width:164px;height:164px;margin:16px auto 10px;position:relative}
+.ox-cincin svg{transform:rotate(-90deg)}
+.ox-cincin circle{fill:none;stroke-width:11}
+.ox-cincin .ox-i{stroke-linecap:round;transition:stroke-dashoffset 1.3s cubic-bezier(.2,.8,.2,1)}
+.ox-cincin div{position:absolute;inset:0;display:grid;place-content:center}
+.ox-cincin b{font-size:52px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.ox-cincin span{font-size:11.5px;color:#c7d3f0;margin-top:4px}
+.ox-pred{font-family:'Amiri',serif;font-size:30px;line-height:1.5;color:#ffe08a}
+.ox-lulus{display:inline-block;margin-top:8px;border-radius:99px;padding:7px 14px;font-weight:800;font-size:12.5px}
+.ox-tp{display:grid;grid-template-columns:96px 1fr 50px;gap:10px;align-items:center;margin-top:9px;font-size:13px;font-weight:700}
+.ox-tp i{display:block;height:9px;border-radius:9px;background:#e6ebf5;overflow:hidden}
+.ox-tp i u{display:block;height:100%;border-radius:9px}
+.ox-tp span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:#55617f}
+.ox-bahas{padding:13px 15px;border-left:5px solid #cfd8ea}
+.ox-sunyi{display:grid;place-items:center;min-height:100%;padding:24px;box-sizing:border-box;color:#fff;background:radial-gradient(120% 90% at 50% 0,#28519f,#0d1c44 70%);text-align:center}
+@media(max-width:480px){.ox-atas .ox-lambang{display:none}.ox-nama b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:13.5px}.ox-bawah .ox-tb.sebelum span{display:none}.ox-bawah>div{grid-template-columns:auto auto auto 1fr}}
+@media(min-width:900px){
+ .ox-badan.dua{grid-template-columns:minmax(0,1fr) 290px;align-items:start}
+ .ox-sisi{display:block;position:sticky;top:84px}
+ .ox-sisi .ox-peta{grid-template-columns:repeat(5,1fr);max-height:46vh;overflow:auto;padding:4px}
+ .ox-op:hover{border-color:#7f9be0}
+ .ox-bawah .peta{display:none}
+ .ox-bawah>div{grid-template-columns:auto 1fr 1.35fr}
+}
+@media(prefers-reduced-motion:reduce){.ox *{animation:none!important;transition:none!important}}

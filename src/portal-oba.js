@@ -6,7 +6,7 @@
 //  • Tryout & Ujian dari guru: format juknis OBA (50/75/100 soal), waktu berjalan di server, dinilai di server,
 //    keluar aplikasi 5 kali = dihentikan (juknis: tanda block 5 kali = diskualifikasi).
 // ============================================================
-const OB = { d: null, mode: "harian", topik: "", soal: [], i: 0, b: 0, n: 0, salahIni: [], jawabIni: [], mulai: 0, t: null, sisa: 0, kunci: false, pk: null };
+const OB = { d: null, mode: "harian", topik: "", level: 0, soal: [], i: 0, b: 0, n: 0, salahIni: [], jawabIni: [], mulai: 0, t: null, sisa: 0, kunci: false, pk: null };
 const OB_D = { dengar: "M3 14v-2a9 9 0 0 1 18 0v2M3 14a2 2 0 0 1 2-2h1v7H5a2 2 0 0 1-2-2zM21 14a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2z", petir: "M13 2 3 14h9l-1 8 10-12h-9z", target: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z", kanan: "M9 18l6-6-6-6", kisi: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" };
 const OB_MODE = {
   harian: { n: "Tantangan Harian", ket: "10 soal, sama untuk satu jenjang", ik: D.bintang, w: 3, detik: 30 },
@@ -14,6 +14,9 @@ const OB_MODE = {
   topik: { n: "Per Topik", ket: "Latih materi yang lemah", ik: OB_D.target, w: 1, detik: 30 },
   ulang: { n: "Ulang Soal Salah", ket: "Soal yang pernah keliru", ik: D.ulang, w: 1, detik: 30 },
 };
+OB_MODE.level = { n: "Latihan Level", ket: "20 soal", ik: D.piala, w: 4, detik: 45 };
+// 4 level tiap jenjang (nama dari Al Umm, juknis tidak mengatur level): [nama, Arab, warna muda, warna tua]
+const OB_LEVEL = { 1: ["Dasar", "المبتدئ", "#34d399", "#047857"], 2: ["Madya", "المتوسط", "#60a5fa", "#1d4ed8"], 3: ["Mahir", "المتقدم", "#fbbf24", "#b45309"], 4: ["Juara", "المتميز", "#a78bfa", "#6d28d9"] };
 const OB_HURUF = "ABCDE";
 const _obAr = (s) => /[\u0600-\u06FF]/.test(String(s || ""));
 const _obKunciLs = (k) => "ps:oba:" + k + ":" + ((P.akun && P.akun.r + ":" + P.akun.id) || "x");
@@ -57,8 +60,9 @@ async function bukaOba() {
         <div style="display:flex;gap:12px;align-items:center;position:relative"><span class="ic ic3" style="width:52px;height:52px;border-radius:18px">${svgP(D.medali, 26)}</span><div style="min-width:0"><b style="font-size:16px">Olimpiade Bahasa Arab</b><small style="display:block;opacity:.92;font-size:12px">${escP(d.kategori)} · ${escP(d.kelasOba)}</small></div></div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;position:relative">${[[D.bintang, angkaP(r.p), "Poin"], [D.api, r.s, "Hari beruntun"], [D.piala, r.peringkat ? "#" + r.peringkat : "-", "Peringkat"]].map(([ik, v, t]) => `<div style="background:rgba(255,255,255,.18);border-radius:14px;padding:8px 4px;text-align:center">${svgP(ik, 16)}<b style="display:block;font-size:18px">${v}</b><small style="font-size:10.5px;opacity:.9">${t}</small></div>`).join("")}</div></div>
       ${paket ? `<p class="judul-bag" style="margin:12px 2px 8px">Tryout & Ujian dari Ustadz</p>${paket}` : ""}
+      ${d.jumlahSoal >= 3 && d.level ? `<p class="judul-bag" style="margin:12px 2px 8px">Pilih Level</p><div class="grid2">${d.level.map((v) => { const [nm, ar, a, b] = OB_LEVEL[v.l], ada = v.n >= 3; return `<button class="pegas" ${ada ? `onclick="obMulai('level','',${v.l})"` : "disabled"} style="position:relative;overflow:hidden;border:0;border-radius:18px;padding:12px;text-align:left;color:#fff;background:linear-gradient(145deg,${a},${b} 75%);box-shadow:0 12px 20px -12px ${b};${ada ? "" : "filter:grayscale(.75);opacity:.6"}"><span class="quran" style="position:absolute;left:10px;right:10px;top:4px;text-align:right;font-size:17px;color:#fff;opacity:.85">${ar}</span><small style="font-weight:800;font-size:11px">LEVEL ${v.l}</small><b style="display:flex;align-items:center;gap:6px;font-size:18px;margin-top:12px">${nm}${v.kini && ada ? `<span style="font-size:10px;font-weight:800;background:rgba(255,255,255,.28);border-radius:99px;padding:2px 8px">Levelmu</span>` : ""}</b><small style="font-size:11.5px">${ada ? `${angkaP(Math.min(v.sudah, v.n))} dari ${angkaP(v.n)} soal` : "Sedang disiapkan"}${v.terbaik != null ? ` · terbaik <b>${v.terbaik}</b>` : ""}</small><i style="display:block;height:5px;border-radius:5px;margin-top:8px;background:rgba(255,255,255,.3);overflow:hidden"><i style="display:block;height:100%;border-radius:5px;background:#fff;width:${v.n ? Math.min(100, (v.sudah / v.n) * 100) : 0}%"></i></i></button>`; }).join("")}</div>` : ""}
       <p class="judul-bag" style="margin:12px 2px 8px">Latihan</p>
-      ${d.jumlahSoal >= 3 ? `<div class="grid2">${Object.entries(OB_MODE).map(([k, m]) => {
+      ${d.jumlahSoal >= 3 ? `<div class="grid2">${Object.entries(OB_MODE).filter(([k]) => k !== "level").map(([k, m]) => {
         const mati = (k === "ulang" && !salah) || (k === "topik" && !nTopik), selesaiH = k === "harian" && r.harian;
         return `<button class="kaca pegas" ${mati ? "disabled" : `onclick="${k === "topik" ? "obPilihTopik()" : `obMulai('${k}')`}"`} style="border:0;border-radius:18px;padding:12px;text-align:left;${mati ? "opacity:.5" : ""}">${icP(m.ik, m.w, 40, 14, 19)}<b style="display:block;margin-top:8px;color:var(--tx);font-size:13.5px">${m.n}</b><small style="color:#5a5474;font-size:11.5px">${selesaiH ? "Sudah hari ini · poin setengah" : k === "ulang" ? (salah ? salah + " soal menunggu" : "Belum ada soal salah") : m.ket}</small></button>`;
       }).join("")}</div>
@@ -89,10 +93,10 @@ function obInfo() {
 }
 
 // ════════════ LATIHAN ════════════
-async function obMulai(mode, topik) {
-  tutupLembar(); OB.mode = mode; OB.topik = topik || "";
+async function obMulai(mode, topik, level) {
+  tutupLembar(); OB.mode = mode; OB.topik = topik || ""; OB.level = mode === "level" ? level || 1 : 0;
   try {
-    const q = { m: mode }; if (topik) q.t = topik; if (mode === "ulang") q.ids = obSalah().slice(0, 30).join(",");
+    const q = { m: mode }; if (topik) q.t = topik; if (OB.level) q.l = OB.level; if (mode === "ulang") q.ids = obSalah().slice(0, 30).join(",");
     const d = await api("obaSoal", q); OB.soal = d.soal;
   } catch (e) { return toastP(e.message); }
   OB.i = 0; OB.b = 0; OB.n = 0; OB.salahIni = []; OB.jawabIni = []; OB.mulai = Date.now(); OB.kunci = false;
@@ -117,7 +121,7 @@ function obTampil() {
   if (m.detik) { OB.sisa = m.detik; clearInterval(OB.t); OB.t = setInterval(obDetak, 1000); }
   const total = OB.mode === "kilat" ? 60 : m.detik;
   const atas = OB.mode === "kilat" ? `<b style="color:var(--c2b);font-size:13px">${OB.n} dijawab</b>` : `<div style="display:flex;gap:4px;flex:1">${OB.soal.map((_, n) => `<i style="flex:1;height:6px;border-radius:6px;background:${n < OB.i ? "var(--c2b)" : n === OB.i ? "var(--c1b)" : "rgba(0,0,0,.08)"};opacity:${n < OB.i ? ".55" : "1"}"></i>`).join("")}</div>`;
-  kerangkaGame(OB.mode === "kilat" ? `Soal ${OB.i + 1}` : `Soal ${OB.i + 1} dari ${OB.soal.length}`, `OBA · ${m.n.toUpperCase()}${OB.topik ? " · " + escP(OB.topik).toUpperCase() : ""}`, `<div class="kartu kaca masuk">
+  kerangkaGame(OB.mode === "kilat" ? `Soal ${OB.i + 1}` : `Soal ${OB.i + 1} dari ${OB.soal.length}`, `OBA · ${OB.level ? "LEVEL " + OB.level + " " + OB_LEVEL[OB.level][0].toUpperCase() : m.n.toUpperCase()}${OB.topik ? " · " + escP(OB.topik).toUpperCase() : ""}`, `<div class="kartu kaca masuk">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">${atas}<span class="chip" style="background:linear-gradient(150deg,var(--c3a),var(--c3b));flex:0 0 auto">${svgP(D.jam, 13)} <span id="ob-sisa">${OB.sisa}</span></span></div>
       <div class="bar" style="background:rgba(0,0,0,.06);height:6px;margin:10px 0"><i id="ob-bar" style="width:${(OB.sisa / total) * 100}%;background:linear-gradient(90deg,var(--c3a),var(--c3b));transition:width 1s linear"></i></div>
       <small style="color:var(--c2b);font-weight:800">${escP(s.topik)}</small>
@@ -141,86 +145,133 @@ async function obSelesai(gugur) {
   const m = OB_MODE[OB.mode], d = Math.max(1, Math.round((Date.now() - OB.mulai) / 1000));
   kerangkaGame("Hasil Latihan", "OBA · " + m.n.toUpperCase(), `<div class="kartu kaca" style="text-align:center;padding:24px">Menghitung poin…</div>`);
   let r = null, galat = "";
-  if (OB.n > 0) { try { r = await kirim("obaLatih", { mode: OB.mode, n: OB.n, b: OB.b, d, gugur, topik: OB.topik || (OB.mode === "topik" ? "" : undefined) }); } catch (e) { galat = e.message; } }
+  if (OB.n > 0) { try { r = await kirim("obaLatih", { mode: OB.mode, n: OB.n, b: OB.b, d, gugur, jw: OB.jawabIni.map(({ s, j }) => [s.id, j === s.kunci ? 1 : 0]), l: OB.level || undefined, topik: OB.topik || (OB.mode === "topik" ? "" : undefined) }); } catch (e) { galat = e.message; } }
   const persen = OB.n ? Math.round((OB.b / OB.n) * 100) : 0, hebat = !gugur && OB.n >= 5 && persen >= 80;
   kerangkaGame("Hasil Latihan", "OBA · " + m.n.toUpperCase(), `<div class="kartu kaca masuk" style="text-align:center;padding:22px 14px">${icP(gugur ? D.bug : hebat ? D.piala : D.medali, gugur ? 2 : 3, 70, 24, 30)}
       <h3 style="margin:14px 0 4px;color:var(--tx)">${gugur ? "Latihan Dihentikan" : `${OB.b} dari ${OB.n} Benar`}</h3>
       <p style="margin:0;color:#5a5474;font-size:13px">${gugur ? "Kamu keluar aplikasi 2 kali." : hebat ? "Mumtaz! Pertahankan, insyaAllah juara." : persen >= 60 ? "Jayyid! Sedikit lagi menuju mumtaz." : "Terus berlatih, ulangi soal yang salah ya."}</p>
       ${r ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">${[["+" + angkaP(r.poin), "Poin"], [angkaP(r.total), "Total poin"], [r.streak, "Hari beruntun"]].map(([v, t], i) => `<div class="ic${i + 1}" style="border-radius:14px;padding:9px 4px;color:#fff"><b style="display:block;font-size:18px">${v}</b><small style="font-size:10.5px">${t}</small></div>`).join("")}</div>${r.harianBaru ? `<p style="margin:10px 0 0;font-size:12.5px;color:var(--c2b);font-weight:800">Tantangan harian selesai! 🔥</p>` : ""}` : galat ? `<p style="margin:10px 0 0;font-size:12.5px;color:#dc2626">${escP(galat)}</p>` : ""}</div>
     ${OB.jawabIni.length ? `<p class="judul-bag" style="margin:12px 2px 8px">Kunci & Pembahasan</p>${OB.jawabIni.map(({ s, j }, k) => { const ok = j === s.kunci; return `<div class="kartu kaca" style="padding:12px;border-left:4px solid ${ok ? "#22c55e" : "#f43f5e"}"><small style="font-weight:800;color:${ok ? "#16a34a" : "#dc2626"}">${k + 1}. ${ok ? "Benar" : j < 0 ? "Waktu habis" : "Belum tepat"}</small><p style="margin:4px 0 0;font-size:13px;color:var(--tx);white-space:pre-line" dir="auto">${escP(s.tanya)}</p>${obTeks(s.teks)}${!ok && j >= 0 ? `<small style="display:block;color:#dc2626;margin-top:4px">✗ Jawabanmu: <span dir="auto">${escP(s.opsi[j])}</span></small>` : ""}<small style="display:block;color:#16a34a;margin-top:2px">✓ Jawaban benar: <b dir="auto">${escP(s.opsi[s.kunci])}</b></small>${s.bahas ? `<p style="margin:4px 0 0;font-size:12px;color:#5a5474" dir="${/[A-Za-z]/.test(s.bahas) ? "ltr" : "auto"}">${escP(s.bahas)}</p>` : ""}</div>`; }).join("")}` : ""}
-    <div class="grid2" style="margin-top:10px"><button class="tombol garis" style="color:var(--dk)" onclick="keluarGame();bukaOba()">Kembali</button><button class="tombol" onclick="obMulai('${OB.mode}','${escP(OB.topik).replace(/'/g, "\\'")}')">Main Lagi</button></div>`);
+    <div class="grid2" style="margin-top:10px"><button class="tombol garis" style="color:var(--dk)" onclick="keluarGame();bukaOba()">Kembali</button><button class="tombol" onclick="obMulai('${OB.mode}','${escP(OB.topik).replace(/'/g, "\\'")}',${OB.level})">Main Lagi</button></div>`);
   if (hebat) konfeti(140);
 }
 
-// ════════════ TRYOUT & UJIAN ════════════
+// ════════════ TRYOUT & UJIAN (ruang ujian gaya olimpiade, tampilan .ox-* di src/portal-oba.css) ════════════
+document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="src/portal-oba.css?v=1">');
+const OX_D = { bendera: "M5 21V4M5 4h11l-2 4 2 4H5", kirim: "M22 2 11 13M22 2l-7 20-4-9-9-4z" };
+const _oxLevel = (t) => (t && t.length ? "Level " + t.map((l) => OB_LEVEL[l][0]).join(", ") : "Semua level");
 function obInfoPaket(pid) {
   const p = ((OB.d && OB.d.paket) || []).find((x) => x.pid === pid); if (!p) return;
-  const ujian = p.jenis === "ujian";
-  lembar(ujian ? "Ujian OBA" : "Tryout OBA", `<div style="text-align:center">${icP(ujian ? D.ceklis : D.topi, ujian ? 2 : 3, 64, 22, 28)}<h3 style="margin:12px 0 2px;color:var(--tx)">${escP(p.judul)}</h3><p style="margin:0;color:#5a5474;font-size:13px">${p.n} soal pilihan ganda · ${p.menit} menit</p></div>
-    <div class="kartu kaca" style="padding:12px;margin-top:12px;font-size:12.5px;color:var(--tx);line-height:1.8">⏱️ Waktu mulai berjalan saat kamu menekan Mulai, dan <b>tetap berjalan</b> walau aplikasi ditutup.<br>📵 Keluar aplikasi <b>5 kali</b> = dihentikan, nilai 0 (sama seperti aturan OBA).<br>✍️ Hanya bisa dikerjakan <b>satu kali</b>. Soal boleh dilompati dan diubah sebelum dikirim.<br>🎯 Nilai lolos OBA: <b>${(OB.d && OB.d.lulus) || 80}</b>.</div>
-    <p style="margin:12px 0;font-size:12px;color:#5a5474;text-align:center">${p.mulai ? "Kamu sudah mulai sebelumnya, lanjutkan sekarang." : "Pastikan internet stabil dan baterai cukup."}</p>
-    <button class="tombol lebar" onclick="tutupLembar();obMulaiPaket('${pid}')">${p.mulai ? "Lanjutkan" : "Mulai, Bismillah"}</button>`);
+  const ujian = p.jenis === "ujian", aturan = [["⏱️", "Waktu berjalan terus sejak tombol Mulai ditekan, walau aplikasi ditutup."], ["📵", "Keluar aplikasi <b>5 kali</b> = dihentikan, nilai 0 (seperti aturan OBA)."], ["🚩", "Soal boleh dilompati, ditandai ragu-ragu, dan diubah sebelum dikirim."], ["✍️", "Hanya bisa dikerjakan <b>satu kali</b>."]];
+  lembar(ujian ? "Ujian OBA" : "Tryout OBA", `<div style="text-align:center;color:#fff;border-radius:22px;padding:20px 14px;background:radial-gradient(120% 90% at 50% 0,#28519f,#0d1c44 70%)"><span style="width:58px;height:58px;border-radius:50%;display:inline-grid;place-items:center;color:#4a3300;background:radial-gradient(circle at 32% 28%,#fff3c4,#e9bd4d 55%,#b9851c)">${svgP(D.medali, 28)}</span><h3 style="margin:10px 0 2px;color:#fff">${escP(p.judul)}</h3><small style="color:#c7d3f0">${escP((OB.d.tahap[p.tahap] || {}).nama || "")} · ${escP(OB.d.jenjang)} · ${_oxLevel(p.tingkat)}</small>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">${[[p.n, "Soal"], [p.menit, "Menit"], [OB.d.lulus || 80, "Nilai lolos"]].map(([v, t]) => `<div style="background:rgba(255,255,255,.12);border-radius:14px;padding:9px 4px"><b style="display:block;font-size:22px;color:#ffe08a">${v}</b><small style="font-size:11.5px">${t}</small></div>`).join("")}</div></div>
+    <div class="kartu kaca" style="padding:12px 14px;margin-top:12px;font-size:13px;color:var(--tx);line-height:1.55;display:grid;gap:8px">${aturan.map(([i, t]) => `<div style="display:flex;gap:9px"><span>${i}</span><span>${t}</span></div>`).join("")}</div>
+    <label style="display:flex;gap:10px;align-items:center;margin:12px 2px;font-size:13px;font-weight:700;color:var(--tx)"><input type="checkbox" style="width:22px;height:22px;flex:0 0 auto" onchange="$p('ox-mulai').disabled=!this.checked"> Saya mengerjakan sendiri dengan jujur, tanpa bantuan.</label>
+    <button class="tombol lebar" id="ox-mulai" disabled onclick="tutupLembar();obMulaiPaket('${pid}')">${p.mulai ? "Lanjutkan" : "Mulai, Bismillah"}</button>`);
 }
 async function obMulaiPaket(pid) {
   let d; try { d = await api("obaPaket", { p: pid }); } catch (e) { return toastP(e.message); }
-  OB.pk = { pid, judul: d.judul, jenis: d.jenis, soal: d.soal, akhir: Date.now() + d.sisa, i: 0, jawab: lsP.get(_obKunciLs("j:" + pid), {}) || {}, tandai: {} };
+  OB.pk = { pid, judul: d.judul, jenis: d.jenis, tahap: d.tahap || "", nama: d.nama || "", kelas: d.kelas || "", jenjang: d.jenjang || "", soal: d.soal, akhir: Date.now() + d.sisa, sisaLalu: d.sisa, i: 0, jawab: lsP.get(_obKunciLs("j:" + pid), {}) || {}, ragu: lsP.get(_obKunciLs("r:" + pid), {}) || {} };
   G.mode = "obaPaket"; pasangPenjaga(); G.keluar = +lsP.get(_obKunciLs("k:" + pid), 0) || 0;
   clearInterval(OB.t); OB.t = setInterval(obDetakPaket, 1000);
   if (d.sisa <= 0) return obKirimPaket(false);
+  const kosong = d.soal.findIndex((s) => !(s.id in OB.pk.jawab)); OB.pk.i = Math.max(0, kosong); // lanjut di soal pertama yang belum dijawab
   obTampilPaket();
 }
+const _oxWarnaJam = (sisa) => (sisa < 5 * 60e3 ? " merah" : sisa < 10 * 60e3 ? " kuning" : "");
 function obDetakPaket() {
-  if (!OB.pk) return clearInterval(OB.t);
-  const sisa = OB.pk.akhir - Date.now(), el = $p("ob-sisa");
-  if (el) { el.textContent = obMenit(sisa); el.parentElement.style.background = sisa < 5 * 60e3 ? "linear-gradient(150deg,#fb7185,#e11d48)" : "linear-gradient(150deg,var(--c3a),var(--c3b))"; }
+  const pk = OB.pk; if (!pk) return clearInterval(OB.t);
+  const sisa = pk.akhir - Date.now(), el = $p("ob-sisa");
+  if (el) { el.textContent = obMenit(sisa); el.parentElement.className = "ox-jam" + _oxWarnaJam(sisa); }
+  [10, 5, 1].forEach((m) => { if (pk.sisaLalu > m * 60e3 && sisa <= m * 60e3 && sisa > 0) { toastP(`⏰ Sisa waktu ${m} menit`); getar([60, 40, 60]); } });
+  pk.sisaLalu = sisa;
   if (sisa <= 0) { clearInterval(OB.t); toastP("Waktu habis, jawaban dikirim"); obKirimPaket(false); }
 }
-function obTampilPaket() {
-  const pk = OB.pk; if (!pk) return; const s = pk.soal[pk.i], j = pk.jawab[s.id], terjawab = Object.keys(pk.jawab).length, akhir = pk.i === pk.soal.length - 1;
-  kerangkaGame(`Soal ${pk.i + 1} dari ${pk.soal.length}`, `${pk.jenis === "ujian" ? "UJIAN" : "TRYOUT"} OBA · ${escP(pk.judul).toUpperCase()}`, `<div class="kartu kaca masuk">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button class="chip pegas" style="border:0;background:linear-gradient(150deg,var(--c1a),var(--c1b))" onclick="obKisi()">${svgP(OB_D.kisi, 13)} ${terjawab}/${pk.soal.length} terjawab</button><span class="chip" style="background:linear-gradient(150deg,var(--c3a),var(--c3b))">${svgP(D.jam, 13)} <span id="ob-sisa">${obMenit(pk.akhir - Date.now())}</span></span></div>
-      <div class="bar" style="background:rgba(0,0,0,.06);height:6px;margin:10px 0"><i style="width:${(terjawab / pk.soal.length) * 100}%;background:linear-gradient(90deg,var(--c1a),var(--c1b))"></i></div>
-      <p style="margin:4px 0 0;font-size:15px;color:var(--tx);line-height:1.6;white-space:pre-line" dir="auto">${s.gambar ? s.gambar + " " : ""}${escP(s.tanya)}</p>${obTeks(s.teks, true)}</div>
-    <div style="display:flex;flex-direction:column;gap:9px">${s.opsi.map((o, n) => `<button class="pilihan kaca${j === n ? " dipilih" : ""}" onclick="obPilihPaket(${n})"><span class="ic ic${(n % 4) + 1} huruf">${OB_HURUF[n]}</span><span class="${_obAr(o) ? "quran" : ""}" dir="auto" style="flex:1;text-align:${_obAr(o) ? "right" : "left"};font-weight:700;font-size:${_obAr(o) ? 22 : 14}px">${escP(o)}</span></button>`).join("")}</div>
-    <div style="display:flex;gap:8px;margin-top:12px"><button class="tombol garis" style="flex:1;color:var(--dk)" ${pk.i ? "" : "disabled"} onclick="obPindah(-1)">${svgP(D.kiri, 16)} Sebelumnya</button>${akhir ? `<button class="tombol" style="flex:1" onclick="obKonfirmasiKirim()">${svgP(D.ceklis, 16)} Selesai</button>` : `<button class="tombol" style="flex:1" onclick="obPindah(1)">Berikutnya ${svgP(OB_D.kanan, 16)}</button>`}</div>
-    ${akhir ? "" : `<button class="tombol garis lebar" style="margin-top:8px;color:var(--dk)" onclick="obKonfirmasiKirim()">${svgP(D.ceklis, 16)} Kirim Jawaban</button>`}`, "tanyaKeluar()");
+const _oxHitung = () => { const pk = OB.pk, isi = pk.soal.filter((s) => s.id in pk.jawab).length; return { isi, ragu: pk.soal.filter((s) => pk.ragu[s.id]).length, kosong: pk.soal.length - isi, n: pk.soal.length }; };
+const _oxPeta = () => { const pk = OB.pk; return `<div class="ox-peta">${pk.soal.map((s, n) => { const isi = s.id in pk.jawab, rg = pk.ragu[s.id]; return `<button class="${rg ? "ragu" + (isi ? "" : " kosong") : isi ? "ada" : ""}${n === pk.i ? " kini" : ""}" aria-label="Soal ${n + 1}, ${isi ? "dijawab" : "kosong"}${rg ? ", ragu-ragu" : ""}" onclick="obKe(${n})">${n + 1}</button>`; }).join("")}</div>
+  <div class="ox-lgd"><span><i style="background:#0f9f6e"></i>Dijawab</span><span><i style="background:#e59a0c"></i>Ragu-ragu</span><span><i style="background:#fff;box-shadow:inset 0 0 0 1.5px #aab6d1"></i>Kosong</span></div>`; };
+const _oxKotak = (h) => `<div class="ox-hit">${[[h.isi, "Dijawab", "#e3f6ee", "#08714c"], [h.ragu, "Ragu-ragu", "#fff3d9", "#8a5700"], [h.kosong, "Kosong", h.kosong ? "#fde6ea" : "#eef1f7", h.kosong ? "#b3142f" : "#55617f"]].map(([v, t, bg, c]) => `<div style="background:${bg};color:${c}"><b>${v}</b><small>${t}</small></div>`).join("")}</div>`;
+function _oxLayar(isi, bawah) {
+  const pk = OB.pk, h = _oxHitung(), sisa = pk.akhir - Date.now();
+  $p("nav").hidden = true;
+  $p("app").innerHTML = `<div class="ox" id="ox" style="--oxh:${+lsP.get("ps:oba:huruf", 1) || 1}"><header class="ox-atas"><div class="ox-atas-isi">
+      <button class="ox-keluar" aria-label="Tinggalkan ujian" onclick="tanyaKeluar()">${svgP(D.kiri, 18)}</button><span class="ox-lambang">${svgP(D.medali, 21)}</span>
+      <div class="ox-nama"><b>${escP(pk.judul)}</b><small>${escP([pk.nama, pk.jenjang].filter(Boolean).join(" · "))}</small></div>
+      <div class="ox-jam${_oxWarnaJam(sisa)}" role="timer">${svgP(D.jam, 17)}<span id="ob-sisa">${obMenit(sisa)}</span></div></div>
+      <div class="ox-maju"><i id="ox-maju" style="width:${(h.isi / h.n) * 100}%"></i></div></header>${isi}
+      ${bawah ? `<footer class="ox-bawah"><div>${bawah}</div></footer>` : ""}</div>`;
 }
+function obTampilPaket(arah) {
+  const pk = OB.pk; if (!pk) return; pk.tinjau = false;
+  const s = pk.soal[pk.i], j = pk.jawab[s.id], rg = !!pk.ragu[s.id], akhir = pk.i === pk.soal.length - 1, ar = (t) => (_obAr(t) && !/[A-Za-z]{3}/.test(t) ? " ar" : "");
+  _oxLayar(`<div class="ox-badan dua"><main class="ox-kertas gerak" style="--dx:${arah < 0 ? -14 : 14}px">
+      <div class="ox-kepala"><span class="ox-no"><b>${pk.i + 1}</b>dari ${pk.soal.length}</span><button class="ox-kecil" aria-label="Kecilkan huruf" onclick="obHuruf(-1)">A−</button><button class="ox-kecil" aria-label="Besarkan huruf" onclick="obHuruf(1)">A+</button></div>
+      <div class="ox-soal"><p class="ox-tanya${ar(s.tanya)}" dir="auto">${s.gambar ? s.gambar + " " : ""}${escP(s.tanya)}</p>${s.teks ? `<div class="ox-teks${ar(s.teks)}${s.teks.length > 130 ? " bacaan" : ""}" dir="auto">${escP(s.teks)}</div>` : ""}</div>
+      <div class="ox-opsi" role="radiogroup">${s.opsi.map((o, n) => `<button class="ox-op${j === n ? " on" : ""}" role="radio" aria-checked="${j === n}" onclick="obPilihPaket(${n})"><span class="hrf">${OB_HURUF[n]}</span><span class="ox-i${ar(o)}" dir="auto">${escP(o)}</span></button>`).join("")}</div></main>
+      <aside class="ox-sisi ox-kertas"><div class="ox-pad"><h3 style="font-size:15px;margin-bottom:10px">Nomor Soal</h3><div id="ox-peta">${_oxPeta()}</div><button class="ox-tb kirim" style="width:100%;margin-top:14px" onclick="obTinjau()">${svgP(D.ceklis, 17)} Tinjau & Kirim</button></div></aside></div>`,
+  `<button class="ox-tb peta" aria-label="Nomor soal" onclick="obKisi()">${svgP(OB_D.kisi, 18)}</button><button class="ox-tb sebelum" ${pk.i ? "" : "disabled"} aria-label="Soal sebelumnya" onclick="obPindah(-1)">${svgP(D.kiri, 17)}<span>Sebelumnya</span></button>
+    <button class="ox-tb ragu${rg ? " on" : ""}" id="ox-ragu" aria-pressed="${rg}" onclick="obRagu()">${svgP(OX_D.bendera, 17)}Ragu</button>
+    ${akhir ? `<button class="ox-tb kirim" onclick="obTinjau()">Tinjau ${svgP(D.ceklis, 17)}</button>` : `<button class="ox-tb utama" onclick="obPindah(1)">Berikutnya ${svgP(OB_D.kanan, 17)}</button>`}`);
+}
+function _oxSegar() { const h = _oxHitung(), p = $p("ox-peta"), m = $p("ox-maju"); if (p) p.innerHTML = _oxPeta(); if (m) m.style.width = (h.isi / h.n) * 100 + "%"; }
 function obPilihPaket(n) {
-  const pk = OB.pk, s = pk.soal[pk.i]; pk.jawab[s.id] = n; lsP.set(_obKunciLs("j:" + pk.pid), pk.jawab); getar(12);
-  document.querySelectorAll(".pilihan").forEach((b, k) => b.classList.toggle("dipilih", k === n));
-  if (pk.i < pk.soal.length - 1) setTimeout(() => { if (OB.pk && OB.pk.soal[OB.pk.i] === s) obPindah(1); }, 320); else obTampilPaket();
+  const pk = OB.pk, s = pk.soal[pk.i]; if (!s || !(n < s.opsi.length)) return;
+  pk.jawab[s.id] = n; lsP.set(_obKunciLs("j:" + pk.pid), pk.jawab); getar(12);
+  document.querySelectorAll(".ox-op").forEach((b, k) => { b.classList.toggle("on", k === n); b.setAttribute("aria-checked", k === n); });
+  _oxSegar();
 }
-function obPindah(a) { const pk = OB.pk; pk.i = Math.max(0, Math.min(pk.soal.length - 1, pk.i + a)); obTampilPaket(); }
-function obKisi() {
-  const pk = OB.pk;
-  lembar("Nomor Soal", `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:7px">${pk.soal.map((s, n) => { const ada = s.id in pk.jawab; return `<button class="pegas" onclick="tutupLembar();OB.pk.i=${n};obTampilPaket()" style="border:0;border-radius:12px;padding:10px 0;font-weight:800;${n === pk.i ? "box-shadow:0 0 0 3px var(--c1b);" : ""}${ada ? "color:#fff;background:linear-gradient(150deg,var(--c2a),var(--c2b))" : "background:#fff;color:var(--tx)"}">${n + 1}</button>`; }).join("")}</div><p style="margin:12px 0 0;font-size:12px;color:#5a5474;text-align:center">Hijau = sudah dijawab · putih = belum</p>`);
+function obRagu() {
+  const pk = OB.pk, id = pk.soal[pk.i].id; if (pk.ragu[id]) delete pk.ragu[id]; else pk.ragu[id] = 1;
+  lsP.set(_obKunciLs("r:" + pk.pid), pk.ragu); getar(12);
+  const b = $p("ox-ragu"); if (b) { b.classList.toggle("on", !!pk.ragu[id]); b.setAttribute("aria-pressed", !!pk.ragu[id]); } _oxSegar();
+}
+function obHuruf(a) { const h = Math.max(0.85, Math.min(1.45, Math.round(((+lsP.get("ps:oba:huruf", 1) || 1) + a * 0.15) * 100) / 100)); lsP.set("ps:oba:huruf", h); const el = $p("ox"); if (el) el.style.setProperty("--oxh", h); }
+function obPindah(a) { const pk = OB.pk, ke = pk.i + a; if (ke < 0 || ke >= pk.soal.length) return; pk.i = ke; obTampilPaket(a); }
+function obKe(n) { tutupLembar(); const a = n - OB.pk.i; OB.pk.i = n; obTampilPaket(a); }
+function obKisi() { lembar("Nomor Soal", `${_oxPeta()}<button class="tombol lebar" style="margin-top:14px" onclick="tutupLembar();obTinjau()">${svgP(D.ceklis, 17)} Tinjau & Kirim</button>`); }
+// halaman tinjau sebelum mengirim: jumlah dijawab / ragu / kosong, lalu ketuk nomor untuk kembali ke soalnya
+function obTinjau() {
+  const pk = OB.pk; if (!pk) return; pk.tinjau = true; const h = _oxHitung();
+  _oxLayar(`<div class="ox-badan" style="max-width:720px"><div class="ox-kertas gerak"><div class="ox-pad"><h3>Tinjau Jawaban</h3><p class="ox-ket">${h.kosong || h.ragu ? "Masih ada soal yang kosong atau ragu-ragu. Ketuk nomornya untuk memeriksa lagi." : "Semua soal sudah dijawab. Ketuk nomor bila ingin memeriksa lagi."}</p>${_oxKotak(h)}<div style="margin-top:16px">${_oxPeta()}</div></div></div></div>`,
+  `<button class="ox-tb" style="grid-column:1/3" onclick="obTampilPaket(-1)">${svgP(D.kiri, 17)}Kembali</button><button class="ox-tb kirim" style="grid-column:3/-1" onclick="obKonfirmasiKirim()">${svgP(OX_D.kirim, 17)}Kirim Jawaban</button>`);
 }
 function obKonfirmasiKirim() {
-  const pk = OB.pk, kosong = pk.soal.length - Object.keys(pk.jawab).length;
-  lembar("Kirim Jawaban?", `<div style="text-align:center">${icP(D.ceklis, kosong ? 3 : 2, 60, 20, 26)}<p style="margin:12px 0 4px;color:var(--tx);font-weight:800">${kosong ? `Masih ada ${kosong} soal belum dijawab` : "Semua soal sudah dijawab"}</p><p style="margin:0 0 14px;font-size:13px;color:#5a5474">Setelah dikirim, jawaban tidak bisa diubah.</p></div>
+  const h = _oxHitung();
+  lembar("Kirim Jawaban?", `${_oxKotak(h)}<p style="margin:14px 0;font-size:13.5px;line-height:1.55;color:var(--tx);text-align:center">${h.kosong ? `<b>${h.kosong} soal masih kosong</b> dan akan dihitung salah. ` : ""}Setelah dikirim, jawaban tidak bisa diubah.</p>
     <div style="display:flex;gap:8px"><button class="tombol garis" style="flex:1;color:var(--dk)" onclick="tutupLembar()">Periksa Lagi</button><button class="tombol" style="flex:1" onclick="tutupLembar();obKirimPaket(false)">Kirim</button></div>`);
 }
+// papan ketik (laptop): A–E / 1–5 pilih, panah pindah soal, R ragu-ragu
+document.addEventListener("keydown", (e) => {
+  const pk = OB.pk; if (!pk || pk.tinjau || pk.kirim || !G.aktif || G.mode !== "obaPaket" || e.ctrlKey || e.metaKey || e.altKey || $p("lapis").classList.contains("buka")) return;
+  const k = e.key.toUpperCase(), n = k.length === 1 ? Math.max(OB_HURUF.indexOf(k), "12345".indexOf(k)) : -1;
+  if (n >= 0) obPilihPaket(n); else if (e.key === "ArrowRight") obPindah(1); else if (e.key === "ArrowLeft") obPindah(-1); else if (k === "R") obRagu(); else return;
+  e.preventDefault();
+});
 function obTinggalkan() { clearInterval(OB.t); lepasPenjaga(); G.mode = "harian"; OB.pk = null; keluarGame(); bukaOba(); }
+// predikat umum pesantren (bukan ketentuan juknis; juknis hanya menetapkan batas 80)
+const _oxPredikat = (n) => (n >= 90 ? "مُمْتَازٌ" : n >= 80 ? "جَيِّدٌ جِدًّا" : n >= 65 ? "جَيِّدٌ" : "");
 async function obKirimPaket(gugur) {
   const pk = OB.pk; if (!pk || pk.kirim) return; pk.kirim = true;
-  clearInterval(OB.t); lepasPenjaga(); tutupLembar(); G.mode = "harian";
-  const judul = pk.jenis === "ujian" ? "Hasil Ujian" : "Hasil Tryout";
-  kerangkaGame(judul, "OBA · " + escP(pk.judul).toUpperCase(), `<div class="kartu kaca" style="text-align:center;padding:24px">Mengirim & menilai jawaban…</div>`);
+  clearInterval(OB.t); lepasPenjaga(); tutupLembar(); G.mode = "harian"; $p("nav").hidden = true;
+  $p("app").innerHTML = `<div class="ox"><div class="ox-sunyi"><div><span class="ox-lambang letup" style="width:76px;height:76px">${svgP(D.medali, 36)}</span><p style="font-weight:800;margin:16px 0 4px">Mengirim & menilai jawaban…</p><small style="color:#c7d3f0">Jangan tutup aplikasi dulu</small></div></div></div>`;
   try {
     const r = await kirim("obaKirim", { p: pk.pid, jawab: pk.jawab, k: G.keluar, gugur });
-    lsP.set(_obKunciLs("j:" + pk.pid), null); lsP.set(_obKunciLs("k:" + pk.pid), null);
-    const peta = Object.fromEntries((r.rinci || []).map((h) => [h.id, h]));
-    kerangkaGame(judul, "OBA · " + escP(pk.judul).toUpperCase(), `<div class="kartu kaca masuk" style="text-align:center;padding:22px 14px">${icP(gugur ? D.bug : r.lulus ? D.piala : D.medali, gugur ? 2 : r.lulus ? 3 : 1, 70, 24, 30)}
-        <p style="margin:12px 0 0;font-size:12px;font-weight:800;color:#5a5474;letter-spacing:1px">NILAI</p><div class="letup" style="font-size:56px;font-weight:900;line-height:1.1;color:${r.lulus ? "#16a34a" : "#dc2626"}">${r.nilai}</div>
-        <p style="margin:4px 0 0;color:var(--tx);font-weight:800">${gugur ? "Dihentikan: keluar aplikasi 5 kali" : `${r.b} dari ${r.n} soal benar`}</p>
-        <span class="chip" style="margin-top:10px;background:${r.lulus ? "linear-gradient(150deg,#34d399,#059669)" : "linear-gradient(150deg,#fb923c,#ea580c)"}">${r.lulus ? "Lolos passing grade OBA (≥ 80)" : "Belum mencapai 80, terus berlatih!"}</span></div>
-      ${r.rinci ? `<p class="judul-bag" style="margin:12px 2px 8px">Pembahasan</p>${pk.soal.map((s, k) => { const h = peta[s.id] || {}; return `<div class="kartu kaca" style="padding:12px"><small style="font-weight:800;color:${h.benar ? "#16a34a" : "#dc2626"}">${k + 1}. ${h.benar ? "Benar" : h.j < 0 ? "Tidak dijawab" : "Belum tepat"}</small><p style="margin:4px 0;font-size:13px;color:var(--tx);white-space:pre-line" dir="auto">${escP(s.tanya)}</p>${obTeks(s.teks)}${!h.benar && h.j >= 0 ? `<small style="display:block;color:#dc2626">✗ Jawabanmu: <span dir="auto">${escP(s.opsi[h.j] || "")}</span></small>` : ""}<small style="display:block;color:#16a34a">✓ Jawaban benar: <b dir="auto">${escP(s.opsi[h.kunci] || "")}</b></small>${h.bahas ? `<p style="margin:4px 0 0;font-size:12px;color:#5a5474" dir="${/[A-Za-z]/.test(h.bahas) ? "ltr" : "auto"}">${escP(h.bahas)}</p>` : ""}</div>`; }).join("")}` : `<p style="text-align:center;font-size:12.5px;color:#5a5474;margin:12px 0">Kunci jawaban akan dibahas ustadz.</p>`}
-      <button class="tombol lebar" style="margin-top:10px" onclick="keluarGame();bukaOba()">Kembali ke OBA</button>`);
+    ["j:", "k:", "r:"].forEach((x) => lsP.set(_obKunciLs(x + pk.pid), null));
+    const peta = Object.fromEntries((r.rinci || []).map((h) => [h.id, h])), K = 2 * Math.PI * 72, kosong = r.kosong || 0, w = r.lulus ? "#34d399" : "#e3b341";
+    $p("app").innerHTML = `<div class="ox"><div class="ox-badan" style="max-width:720px;padding-bottom:28px">
+      <section class="ox-piagam"><span class="ox-lambang" style="margin:0 auto">${svgP(gugur ? D.bug : r.lulus ? D.piala : D.medali, 21)}</span><h2>${escP(pk.nama || "Hasil")}</h2><small>${escP([pk.judul, pk.tahap, pk.jenjang].filter(Boolean).join(" · "))}</small>
+        <div class="ox-cincin"><svg width="164" height="164" viewBox="0 0 164 164"><circle cx="82" cy="82" r="72" stroke="rgba(255,255,255,.14)"/><circle class="ox-i" id="ox-cin" cx="82" cy="82" r="72" stroke="${w}" stroke-dasharray="${K}" stroke-dashoffset="${K}"/></svg><div><b id="ox-nilai">0</b><span>dari 100</span></div></div>
+        ${!gugur && _oxPredikat(r.nilai) ? `<div class="ox-pred">${_oxPredikat(r.nilai)}</div>` : ""}<span class="ox-lulus" style="background:${gugur ? "#c81e3a" : r.lulus ? "#0f9f6e" : "rgba(255,255,255,.14)"}">${gugur ? "Dihentikan: keluar aplikasi 5 kali" : r.lulus ? "Mencapai batas lolos OBA (80)" : "Belum mencapai batas lolos 80, terus berlatih!"}</span></section>
+      <section class="ox-kertas ox-pad"><div class="ox-hit" style="grid-template-columns:repeat(4,1fr)">${[[r.b, "Benar", "#e3f6ee", "#08714c"], [Math.max(0, r.n - r.b - kosong), "Salah", "#fde6ea", "#b3142f"], [kosong, "Kosong", "#eef1f7", "#55617f"], [obMenit(r.d * 1000), "Waktu", "#e8effe", "#1d4ed8"]].map(([v, t, bg, c]) => `<div style="background:${bg};color:${c}"><b style="font-size:20px">${v}</b><small>${t}</small></div>`).join("")}</div>
+        ${r.perTopik ? `<h3 style="font-size:15px;margin-top:18px">Kekuatan per Materi</h3>${Object.entries(r.perTopik).sort((a, b) => b[1].b / b[1].n - a[1].b / a[1].n).map(([t, v]) => { const p = Math.round((v.b / v.n) * 100); return `<div class="ox-tp"><span>${escP(t)}</span><i><u style="width:${p}%;background:${p >= 80 ? "#0f9f6e" : p >= 60 ? "#e59a0c" : "#d92d4a"}"></u></i><span>${v.b}/${v.n}</span></div>`; }).join("")}` : ""}</section>
+      ${r.rinci ? `<h3 style="margin:6px 2px 0;font-size:16px">Kunci & Pembahasan</h3>${pk.soal.map((s, k) => { const h = peta[s.id] || {}; return `<section class="ox-kertas ox-bahas" style="border-left-color:${h.benar ? "#0f9f6e" : h.j < 0 ? "#aab6d1" : "#d92d4a"}"><small style="font-weight:800;color:${h.benar ? "#08714c" : h.j < 0 ? "#55617f" : "#b3142f"}">${k + 1}. ${h.benar ? "Benar" : h.j < 0 ? "Tidak dijawab" : "Belum tepat"}</small><p style="margin:4px 0;font-size:13.5px;white-space:pre-line" dir="auto">${escP(s.tanya)}</p>${obTeks(s.teks)}${!h.benar && h.j >= 0 ? `<small style="display:block;color:#b3142f">✗ Jawabanmu: <span dir="auto">${escP(s.opsi[h.j] || "")}</span></small>` : ""}<small style="display:block;color:#08714c">✓ Jawaban benar: <b dir="auto">${escP(s.opsi[h.kunci] || "")}</b></small>${h.bahas ? `<p style="margin:5px 0 0;font-size:12.5px;line-height:1.6;color:#55617f" dir="${/[A-Za-z]/.test(h.bahas) ? "ltr" : "auto"}">${escP(h.bahas)}</p>` : ""}</section>`; }).join("")}` : `<p style="text-align:center;font-size:13px;color:#55617f;margin:4px 0">Kunci jawaban akan dibahas ustadz.</p>`}
+      <button class="ox-tb utama" onclick="keluarGame();bukaOba()">${svgP(D.kiri, 17)}Kembali ke OBA</button></div></div>`;
+    setTimeout(() => { const c = $p("ox-cin"); if (c) c.style.strokeDashoffset = K * (1 - r.nilai / 100); hitungNaik($p("ox-nilai"), r.nilai); }, 60);
     if (r.lulus && !gugur) konfeti(160);
   } catch (e) {
     pk.kirim = false;
-    kerangkaGame(judul, "OBA", `<div class="kartu kaca" style="text-align:center;padding:20px">${icP(D.bug, 2, 56, 19, 25)}<p style="color:var(--tx);font-weight:800">Jawaban belum terkirim</p><p style="font-size:13px;color:#5a5474">${escP(e.message)}<br>Jawabanmu masih tersimpan di HP ini.</p></div><button class="tombol lebar" onclick="OB.pk.kirim=false;obKirimPaket(${gugur})">Coba Kirim Lagi</button>`);
-    OB.pk = pk; return;
+    $p("app").innerHTML = `<div class="ox"><div class="ox-sunyi"><div style="max-width:340px"><span class="ox-lambang">${svgP(D.bug, 21)}</span><h2 style="color:#fff;font-size:19px;margin:14px 0 4px">Jawaban belum terkirim</h2><p style="font-size:13.5px;line-height:1.6;color:#c7d3f0">${escP(e.message)}<br>Jawabanmu masih tersimpan di HP ini.</p><button class="ox-tb kirim" style="width:100%" onclick="obKirimPaket(${!!gugur})">${svgP(OX_D.kirim, 17)}Coba Kirim Lagi</button></div></div></div>`;
+    return;
   }
   OB.pk = null;
 }
