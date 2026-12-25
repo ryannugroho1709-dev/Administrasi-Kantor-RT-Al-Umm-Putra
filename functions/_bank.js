@@ -102,6 +102,7 @@ export function nilaiTulisan(naskah, tulisan, harakat) {
 //  Teks percakapan ditempel ustadz (dari buku yang dipakai pondok). Santri memerankan A/B dan mengucapkan bagiannya;
 //  baris berikutnya baru muncul bila ucapan sudah sesuai (dikenali suara di HP, seperti Sima'an Mandiri).
 export const kunciHiwar = (jj) => "portal:hiwar:" + jj;
+const _bil = (v, maks) => { const n = Math.round(+v); return n >= 1 && n <= maks ? n : 0; };
 export function bersihHiwar(h) {
   if (!h || typeof h !== "object") return null;
   const jj = JJ[h.jj] ? h.jj : null; if (!jj || !teks(h.judul, 80)) return null;
@@ -114,5 +115,7 @@ export function bersihHiwar(h) {
     judul: teks(h.judul, 80), sumber: teks(h.sumber, 80), peran: { A: teks(h.peran && h.peran.A, 30) || "A", B: teks(h.peran && h.peran.B, 30) || "B" }, baris,
     untuk: ["Pa", "Pi"].includes(h.untuk) ? h.untuk : "", // Pa = hanya santri putra (suara laki-laki), Pi = hanya putri, "" = semua
     audio: /^https:\/\/[^\s"<>]{8,500}$/.test(String(h.audio || "")) ? String(h.audio) : "", // rekaman percakapan; potongan per baris di baris[i].a = [mulai, selesai] detik
+    // penanda urutan buku (mis. ABY Jilid 1 · Wahdah 2 · Hiwar 3) & tema suasana latar di layar santri
+    jilid: _bil(h.jilid, 20), wahdah: _bil(h.wahdah, 60), no: _bil(h.no, 40), tema: /^[a-z]{2,12}$/.test(String(h.tema || "")) ? String(h.tema) : "",
   };
 }

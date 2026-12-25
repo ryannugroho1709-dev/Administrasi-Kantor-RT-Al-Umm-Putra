@@ -138,3 +138,4 @@
 .bs-geser:active{transform:scale(.9)}
 .bs-dtk{width:64px;padding:3px 4px;border-radius:8px;border:1px solid rgba(100,116,139,.3);background:var(--surface,#fff);color:var(--text-primary,#0f172a);font:700 12px/1.2 inherit;text-align:center}
 .bs-dtk:focus{outline:2px solid rgba(124,58,237,.45);border-color:transparent}
+.bs-seg.bs-tema button{flex:0 0 auto;padding:7px 11px;white-space:nowrap;transition:transform .15s,background .2s}.bs-seg.bs-tema button:active{transform:scale(.95)}.bs-seg.bs-tema button.on{box-shadow:0 0 0 2px rgba(var(--w),.35);animation:klScalePop .25s ease}

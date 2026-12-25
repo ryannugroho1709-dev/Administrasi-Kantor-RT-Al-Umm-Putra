@@ -42,8 +42,8 @@ export async function obaGet(b, x) {
   if (b === "oba") {
     const [rekap, paketKv, masmuKv, hiwarKv] = await Promise.all([kv(ses.r, "portal:oba:rekap"), kv(PUSAT, KUNCI_PAKET), kv(PUSAT, kunciMasmu(jj)), kv(PUSAT, kunciHiwar(jj))]);
     const hwSaya = (rekap[ses.id] || {}).hw || {};
-    const hiwar = Object.values(hiwarKv || {}).filter((h) => h && h.baris && _hwRuang(h, ses) && (!h.kelas || !h.kelas.length || h.kelas.includes(kelas))).sort((a, c) => (c.t || 0) - (a.t || 0))
-      .map((h) => ({ id: h.id, judul: h.judul, sumber: h.sumber, peran: h.peran, nBaris: h.baris.length, terbaik: Math.max(-1, ...["A", "B", "AB"].map((k) => (hwSaya[h.id + ":" + k] ? hwSaya[h.id + ":" + k].n : -1))) }));
+    const hiwar = Object.values(hiwarKv || {}).filter((h) => h && h.baris && _hwRuang(h, ses) && (!h.kelas || !h.kelas.length || h.kelas.includes(kelas))).sort(_hwUrut)
+      .map((h) => ({ id: h.id, judul: h.judul, sumber: h.sumber, peran: h.peran, tema: h.tema || "", nBaris: h.baris.length, terbaik: Math.max(-1, ...["A", "B", "AB"].map((k) => (hwSaya[h.id + ":" + k] ? hwSaya[h.id + ":" + k].n : -1))) }));
     const msSaya = (rekap[ses.id] || {}).ms || {};
     const masmu = Object.values(masmuKv || {}).filter((m) => m && m.audio && (!m.kelas || !m.kelas.length || m.kelas.includes(kelas))).sort((a, c) => (c.t || 0) - (a.t || 0))
       .map((m) => ({ id: m.id, judul: m.judul, sumber: m.sumber, nSoal: (m.soal || []).length, terbaik: msSaya[m.id] ? msSaya[m.id].p : null }));
@@ -62,7 +62,7 @@ export async function obaGet(b, x) {
   if (b === "obaHiwar") { // Hiwar: teks lengkap dibutuhkan HP untuk mencocokkan ucapan santri
     const h = (await kv(PUSAT, kunciHiwar(jj)))[String(u.searchParams.get("id") || "")];
     if (!h || (h.kelas && h.kelas.length && !h.kelas.includes(kelas)) || !_hwRuang(h, ses)) return json({ ok: false, galat: "Hiwar tidak ditemukan" }, 404);
-    return json({ ok: true, id: h.id, judul: h.judul, sumber: h.sumber, peran: h.peran, baris: h.baris, audio: h.audio || "", untuk: h.untuk || "" });
+    return json({ ok: true, id: h.id, judul: h.judul, sumber: h.sumber, peran: h.peran, baris: h.baris, audio: h.audio || "", untuk: h.untuk || "", tema: h.tema || "" });
   }
   if (b === "obaMasmu") { // Fahmul Masmu': rekaman + soal pemahaman. Naskah TIDAK dikirim (baru tampil setelah tulisan dikirim)
     const m = (await kv(PUSAT, kunciMasmu(jj)))[String(u.searchParams.get("id") || "")];
@@ -162,3 +162,5 @@ export async function obaPost(q, x) {
 
 // hiwar khusus putra/putri: ruang Paket A (campur) melihat semua
 const _hwRuang = (h, ses) => !h.untuk || ses.r === "A" || h.untuk === ses.r;
+// urutan hiwar: menurut buku (jilid → wahdah → hiwar ke-) bila diisi, sisanya yang terbaru di atas
+const _hwUrut = (a, c) => (!!c.jilid - !!a.jilid) || (a.jilid || 0) - (c.jilid || 0) || (a.wahdah || 0) - (c.wahdah || 0) || (a.no || 0) - (c.no || 0) || (c.t || 0) - (a.t || 0);
