@@ -42,8 +42,8 @@ if (typeof akTampilDaftar === "function") akTampilDaftar = async function () {
   el.innerHTML = `<div class="ak-cahaya"></div><div class="ak-panel"><div class="ak-kepala"><div class="ak-logo">${htmlLogoSekolah(56)}</div><small>PKBM AL-UMM BARABAI</small><b>Daftar Akun Guru</b>
       <span>Pilih nama Antum, lalu isi email pribadi dan sandi. Satu orang satu akun & satu email. Bila email sama dengan Data Guru, akun langsung aktif; bila belum, menunggu persetujuan Admin.</span></div>
     <label class="ak-isian"><span>Cari Nama</span><input id="ak-d-cari" placeholder="Ketik sebagian nama…" autocomplete="off"></label>
-    <label class="ak-isian"><span>Nama</span><select id="ak-d-nama" class="ak-pilih"><option value="">Memuat nama…</option></select></label>
-    <small class="ak-d-catatan">Nama tidak ada? Kemungkinan sudah punya akun (pakai <b>Masuk</b> atau <b>Lupa Sandi</b>), atau belum tercatat di Data Guru — hubungi Admin.</small>
+    <label class="ak-isian"><span>Nama <b style="color:#dc2626">*</b> (wajib dipilih)</span><select id="ak-d-nama" class="ak-pilih" required><option value="">Memuat nama…</option></select></label>
+    <small class="ak-d-catatan">Pilih nama Antum sendiri supaya Admin tahu siapa yang mendaftar. Nama tidak ada? Kemungkinan sudah punya akun (pakai <b>Masuk</b> atau <b>Lupa Sandi</b>), atau belum tercatat di Data Guru — hubungi Admin.</small>
     <label class="ak-isian"><span>Email Pribadi</span><input id="ak-d-email" type="email" inputmode="email" autocapitalize="none" placeholder="nama@gmail.com"></label>
     <label class="ak-isian"><span>Sandi</span><span class="ak-sandi"><input id="ak-d-sandi" type="password" autocomplete="new-password" placeholder="Minimal 8 karakter"><button type="button" class="ak-lihat" onclick="akLihatSandi(this)">Lihat</button></span></label>
     <label class="ak-isian"><span>Ulangi Sandi</span><span class="ak-sandi"><input id="ak-d-sandi2" type="password" autocomplete="new-password" placeholder="Ketik sekali lagi"><button type="button" class="ak-lihat" onclick="akLihatSandi(this)">Lihat</button></span></label>
@@ -54,11 +54,18 @@ if (typeof akTampilDaftar === "function") akTampilDaftar = async function () {
   qs("ak-d-cari").oninput = (e) => { AK_DAFTAR.cari = e.target.value; _akIsiPilihanNama(); };
   try {
     const [r, tetap] = await Promise.all([
-      supaSemua.from("guru").select("id,nama,auth_user_id,ruang,status_aktif,jabatan").is("auth_user_id", null).order("nama"),
+      supaSemua.from("guru").select("id,nama,auth_user_id,ruang,status_aktif,jabatan").order("nama"),
       typeof _rgIdTetapMasuk === "function" ? _rgIdTetapMasuk().catch(() => []) : [],
     ]);
     if (r.error) throw r.error;
-    AK_DAFTAR.semua = (r.data || []).filter((g) => g.status_aktif !== false || (tetap || []).includes(g.id));
+    // Data Guru bisa berisi nama ganda (baris lama berstatus kosong). Aturan daftar:
+    // • nama yang SUDAH punya akun (di baris mana pun, termasuk yang menunggu persetujuan) disembunyikan → tidak terdaftar dua kali
+    // • tiap nama tampil sekali, utamakan baris yang aktif (baris yang terlihat Admin) → pendaftaran tidak "hilang" dari Admin
+    const kunci = (g) => String(g.nama || "").toLowerCase().replace(/[^a-z]/g, ""), semua = r.data || [];
+    const sudahAkun = new Set(semua.filter((g) => g.auth_user_id).map(kunci)), pilih = {};
+    semua.filter((g) => !g.auth_user_id && !sudahAkun.has(kunci(g)) && (g.status_aktif !== false || (tetap || []).includes(g.id)))
+      .forEach((g) => { const k = kunci(g); if (!pilih[k] || (pilih[k].status_aktif !== true && g.status_aktif === true)) pilih[k] = g; });
+    AK_DAFTAR.semua = Object.values(pilih).sort((a, b) => a.nama.localeCompare(b.nama, "id"));
     _akIsiPilihanNama();
   } catch (e) { qs("ak-d-nama").innerHTML = `<option value="">Gagal memuat nama — periksa internet</option>`; }
 };
