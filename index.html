@@ -2068,6 +2068,7 @@ table.bop-table tfoot td{font-weight:800;background:var(--surface2);}
       <section class="page" id="page-portal-santri"><div id="portal-santri-root"></div></section>
       <section class="page" id="page-champions"><div id="champions-root"></div></section>
       <section class="page" id="page-rangkuman-santri"><div id="rangkuman-santri-root"></div></section>
+      <section class="page" id="page-murojaah-guru"><div id="murojaah-guru-root"></div></section>
       <section class="page" id="page-survei-wali"><div id="portal-wali-root"></div></section>
       <section class="page" id="page-bayar-wali"><div id="bayar-wali-root"></div></section>
       <section class="page" id="page-kas">
@@ -2750,6 +2751,7 @@ const MENU = [
     { key: "kurikulum", i18n: "menuKurikulum", icon: "🧭", page: "page-kurikulum", fase1: true, adminOnly: true },
     { key: "silabus", i18n: "menuSilabus", icon: "📚", page: "page-silabus", fase1: true },
     { key: "modul-ajar", i18n: "menuModulAjar", icon: "📖", page: "page-modul-ajar", fase1: true },
+    { key: "murojaah-guru", i18n: "menuMurojaahGuru", icon: "🕌", page: "page-murojaah-guru", fase1: true }, // semua guru: latihan murojaah (src/murojaah-guru.js)
     { key: "kaldik", i18n: "menuKaldik", icon: "📅", page: "page-kaldik", fase1: true },
   ]},
   { group: "Nilai & Rapor", items: [
@@ -3410,6 +3412,7 @@ function refreshCurrentPage() {
     "ppdb": () => renderPpdbInit(),
     "portal-santri": () => (typeof renderPortalSantriInit === "function" ? renderPortalSantriInit() : null),
     "rangkuman-santri": () => (typeof renderRangkumanSantriInit === "function" ? renderRangkumanSantriInit() : null),
+    "murojaah-guru": () => (typeof renderMurojaahGuru === "function" ? renderMurojaahGuru() : null),
     champions: () => (typeof renderChampionsInit === "function" ? renderChampionsInit() : null),
     "survei-wali": () => (typeof renderPortalWaliInit === "function" ? renderPortalWaliInit() : null),
     "kuliah": () => (typeof renderKuliahInit === "function" ? renderKuliahInit() : null),
@@ -16567,11 +16570,12 @@ async function handleImportSiswa(evt) {
 <link rel="stylesheet" href="src/lapisan-3d.css?v=2">
 <script src="src/lapisan-3d.js?v=2"></script>
 <script src="src/bayar-wali.js?v=3"></script>
-<script src="src/portal-santri-admin.js?v=16"></script>
+<script src="src/portal-santri-admin.js?v=17"></script>
 <script src="src/monitor-online.js?v=3"></script>
 <script src="src/champions-admin.js?v=13"></script>
-<script src="src/rangkuman-santri.js?v=5"></script>
+<script src="src/rangkuman-santri.js?v=6"></script>
 <script src="src/rangkuman-musyrif.js?v=2"></script>
+<script src="src/murojaah-guru.js?v=2"></script>
 <script src="src/kantor-mewah.js?v=8"></script>
 <script src="src/kantor-istirahat.js?v=4"></script>
 <script src="src/kantor-struktur.js?v=2"></script>

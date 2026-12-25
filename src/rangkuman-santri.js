@@ -186,7 +186,7 @@ function _rsPeringkat(pilih) {
   return `<div class="card rs-kartu">
     ${admin ? `<div class="rs-kls kecil">${chip([["ini", "📍 Jenjang Ini"], ["A", "🎒 Paket A"], ["Pa", "🧑 Putra"], ["Pi", "🧕 Putri"], ["semua", "🌐 Gabungan Semua Jenjang"]], jj, "RKS.jenjang")}</div>` : ""}
     <div class="rs-kls kecil">${chip([["pekan", "7 Hari"], ["dua", "14 Hari"], ["semua", "Sepanjang Waktu"]], RKS.lingkup, "RKS.lingkup")}</div>
-    <small style="display:block;color:var(--text-secondary);font-size:12px;margin:-2px 0 8px">📖 Peringkat hanya menghitung poin <b>murojaah</b> (tantangan harian, latihan, ujian). Poin Setor Suara tidak dihitung.${admin ? " Admin dapat melihat jenjang lain dan gabungan semua jenjang." : ""}</small>
+    <small style="display:block;color:var(--text-secondary);font-size:12px;margin:-2px 0 8px">📖 Peringkat hanya menghitung poin <b>murojaah</b> (tantangan harian, latihan, ujian). Poin Sima'an Mandiri tidak dihitung.${admin ? " Admin dapat melihat jenjang lain dan gabungan semua jenjang." : ""}</small>
     ${!daftar ? `<p class="rs-kosong">⏳ Memuat peringkat ${jj === "semua" ? "semua jenjang" : RS_NAMA_R[jj]}…</p>` : urut.length ? urut.slice(0, jj === "semua" ? 50 : 30).map((s, i) => _rsBaris(s, i, s[kunci].toLocaleString("id-ID") + " poin", `${jj !== "ini" ? `<b style="color:var(--rs1)">${RS_NAMA_R[s.r]}</b> · ` : ""}${s.pg ? "“" + _rsE(s.pg) + "” · " : ""}${s.aktif14} hari aktif${s.streak ? " · 🔥 " + s.streak : ""}${s.tepat != null ? " · " + s.tepat + "% tepat" : ""}`)).join("") : `<p class="rs-kosong">Belum ada poin pada rentang ini.</p>`}</div>`;
 }
 function _rsDaftarTeladan(t) {
@@ -210,7 +210,7 @@ function _rsWa(id) {
 // ── Uji Coba: Portal Santri, Portal Wali, AOC ──
 function _rsUji() {
   return `<div class="rs-grid3">
-    <div class="card rs-uji rs-muncul"><span class="rs-ik besar">🎓</span><h4>Portal Santri</h4><p>Masuk sebagai "Santri Uji Coba". Semua fitur bisa dicoba (murojaah, setor suara, duel, AOC uji coba), tidak ada yang tersimpan.</p><button class="btn btn-accent" onclick="_rsBukaSantri()">Buka Portal Santri Uji Coba</button></div>
+    <div class="card rs-uji rs-muncul"><span class="rs-ik besar">🎓</span><h4>Portal Santri</h4><p>Masuk sebagai "Santri Uji Coba". Semua fitur bisa dicoba (murojaah, Sima'an Mandiri, duel, AOC uji coba), tidak ada yang tersimpan.</p><button class="btn btn-accent" onclick="_rsBukaSantri()">Buka Portal Santri Uji Coba</button></div>
     <div class="card rs-uji rs-muncul" style="animation-delay:80ms"><span class="rs-ik besar">👨‍👩‍👦</span><h4>Portal Wali</h4><p>Tampilan yang dilihat orang tua dengan santri contoh. Berlaku 3 jam, tidak bisa mengirim apa pun.</p><button class="btn btn-accent" onclick="_rsBukaWali()">Buka Portal Wali Uji Coba</button></div>
     <div class="card rs-uji rs-muncul" style="animation-delay:160ms"><span class="rs-ik besar">🏆</span><h4>AOC Uji Coba</h4><p>Lomba uji coba dengan peserta bot yang dibuat panitia di menu AOC. Tonton layar proyektornya di sini.</p><div id="rs-aoc"><small>Memuat…</small></div></div>
   </div>`;

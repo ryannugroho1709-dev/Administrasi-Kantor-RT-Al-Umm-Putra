@@ -19,7 +19,7 @@ const panggilan = (nama) => String(nama || "").split(/\s+/)[0] || "Santri";
 // ── ikon garis ──
 const D = {
   rumah: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", quran: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM9 7h6M9 11h6", topi: "M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5",
-  chat: "M4 5h16v11H9l-5 4z", piala: "M8 4h8v5a4 4 0 0 1-8 0zM6 5H3v2a3 3 0 0 0 3 3M18 5h3v2a3 3 0 0 1-3 3M12 13v4M8 21h8", mik: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3",
+  chat: "M4 5h16v11H9l-5 4z", piala: "M8 4h8v5a4 4 0 0 1-8 0zM6 5H3v2a3 3 0 0 0 3 3M18 5h3v2a3 3 0 0 1-3 3M12 13v4M8 21h8", simak: "M12 12c-2-1.5-4.5-2-7-1.5v6.5c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-6.5c-2.5-.5-5 0-7 1.5zM12 12v6.5M6 19l12 3M18 19L6 22M9 7.5a4.2 4.2 0 0 1 6 0M6.8 4.8a7.4 7.4 0 0 1 10.4 0", mik: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3",
   ceklis: "M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9", grafik: "M4 20V10M10 20V4M16 20v-7M22 20H2", kal: "M3 9h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2zM8 2v4M16 2v4",
   hati: "M12 21s-7-4.5-7-11a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 6.5-7 11-7 11z", bug: "M8 8h8v8a4 4 0 0 1-8 0zM9 4l2 3M15 4l-2 3M3 12h5M16 12h5", lampu: "M9 18h6M10 21h4M12 3a6 6 0 0 1 4 10.5c-.8.8-1 1.5-1 2.5H9c0-1-.2-1.7-1-2.5A6 6 0 0 1 12 3z",
   medali: "M8 2l4 6 4-6M12 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12z", jam: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2", api: "M12 22c4 0 7-3 7-7 0-5-5-7-4-12-3 2-6 5-6 9-1-1-2-2-2-4-2 2-2 4-2 7 0 4 3 7 7 7z",
@@ -283,9 +283,12 @@ async function masukBeranda() {
   try { P.data = await api("beranda"); }
   catch (e) { if (e.keluar) { toastP(e.message); return mulaiPortal(); } toastP(e.message); return; }
   P.akun.av = P.data.av; P.akun.kelas = P.data.santri.kelas; simpanAkun(P.akun);
-  document.body.classList.toggle("mode-uji", !!P.data.uji); // pita "Mode Uji Coba" (portal.html)
+  document.body.classList.toggle("mode-uji", !!P.data.uji && !P.akun.guru); // pita "Mode Uji Coba" (portal.html)
+  document.body.classList.toggle("mode-guru", !!P.akun.guru); // pita "Mode Guru" (Murojaah Guru dari aplikasi guru)
+  if (P.akun.guru && P.data.santri) { P.data.santri.nama = P.akun.nama; P.data.santri.pg = String(P.akun.nama).split(",")[0]; P.data.santri.kelas = "Guru"; }
   if (P.data.tutup) return layarTutup();
   gambarUtama("beranda"); salamMasuk();
+  if (P.akun.guru && P.bukaGuru) { const b = P.bukaGuru; P.bukaGuru = null; setTimeout(() => (b === "mushaf" ? (G.bagian = "pilihan", G.mode = "mushaf", lsP.set("ps:modePil", "mushaf"), bukaMurojaah()) : b === "setor" ? bukaSetor() : b === "teknik" ? bukaTeknikHafal() : (G.bagian = "pilihan", bukaMurojaah())), 350); }
   const adaPeringatan = cekMasukLain(); // akun dibuka di perangkat lain?
   if (!adaPeringatan && !P.data.uji && !P.data.santri.pg) setTimeout(tanyaPanggilan, 1800); // nama panggilan klasemen: dipilih sekali
   if (typeof muatChampions === "function" && !P.data.uji) muatChampions();
@@ -359,7 +362,7 @@ function isiBerita() {
 }
 // ── kelompok fitur ──
 const GRUP = {
-  tahfizh: { judul: "Tahfizh", ket: "Hafalan, murojaah dan ibadah harian", isi: [["Murojaah", "30 Juz · Ziyadah", D.quran, 1, "bukaMurojaah()"], ["Klasemen", "Per Juz & Pekan", D.piala, 3, "bukaKlasemen()"], ["Hafalan Saya", "Dari Ustadz", D.ceklis, 2, "bukaHafalan()"], ["Setor Suara", "Disimak Sistem", D.mik, 4, "bukaSetor()"], ["Mutaba'ah", "Ibadah Harian", D.jam, 2, "bukaMutabaah()"], ["Lencana", "Prestasi Murojaah", D.medali, 1, "bukaLencana()"], ["Duel", "Tantang Teman", D.piala, 4, "bukaDuel()"], ["Doa Al-Qur'an", "Dengan Audio", D.quran, 3, "bukaDoa()"], ["Dzikir Pagi Petang", "& Tasbih Digital", D.hati, 1, "bukaDzikir()"], ["Musabaqah", "Rekam, Dinilai Ustadz", D.mik, 2, "bukaMusabaqah()"], ["Metode Hafalan", "Menghafal & Murojaah", D.lampu, 4, "bukaMetode()"]] },
+  tahfizh: { judul: "Tahfizh", ket: "Hafalan, murojaah dan ibadah harian", isi: [["Murojaah", "30 Juz · Ziyadah", D.quran, 1, "bukaMurojaah()"], ["Klasemen", "Per Juz & Pekan", D.piala, 3, "bukaKlasemen()"], ["Hafalan Saya", "Dari Ustadz", D.ceklis, 2, "bukaHafalan()"], ["Sima'an Mandiri", "Murojaah Disimak", D.simak, 4, "bukaSetor()"], ["Mutaba'ah", "Ibadah Harian", D.jam, 2, "bukaMutabaah()"], ["Lencana", "Prestasi Murojaah", D.medali, 1, "bukaLencana()"], ["Duel", "Tantang Teman", D.piala, 4, "bukaDuel()"], ["Doa Al-Qur'an", "Dengan Audio", D.quran, 3, "bukaDoa()"], ["Dzikir Pagi Petang", "& Tasbih Digital", D.hati, 1, "bukaDzikir()"], ["Musabaqah", "Rekam, Dinilai Ustadz", D.mik, 2, "bukaMusabaqah()"], ["Metode Hafalan", "Menghafal & Murojaah", D.lampu, 4, "bukaMetode()"]] },
   akademik: { judul: "Akademik", ket: "Pelajaran umum dan diniyyah", isi: [["Ujian", "Latihan & Ujian", D.ceklis, 1, "bukaUjian()"], ["Kehadiran", "Rekap Saya", D.kal, 2, "bukaHadir()"], ["Nilai", "Resmi dari Sekolah", D.grafik, 3, "bukaNilai()"], ["Materi", "Dari Jurnal Guru", D.topi, 4, "bukaMateri()"], ["Jadwal", "Pelajaran", D.jam, 1, "bukaJadwal()"], ["Olimpiade", "Umum & Diniyyah", D.medali, 3, "bukaOlimpiade()"]] },
   layanan: { judul: "Layanan", ket: "Terkirim lewat WhatsApp ke petugas jenjangmu", isi: [["Konsultasi BK", "Pribadi", D.hati, 2, "bukaLayanan('bk')"], ["Lapor Kendala", "Termasuk Lupa PIN", D.bug, 1, "bukaLayanan('lapor')"], ["Saran Fitur", "Ide & Tampilan", D.lampu, 3, "bukaLayanan('saran')"], ["Kalender", "Hijriah & Kaldik", D.kal, 1, "bukaKalender()"]] },
 };
@@ -507,6 +510,13 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
   // Akun Uji Coba dari menu admin: /portal?r=Pa#uji=<token> (tidak menyimpan data apa pun)
   const uji = (location.hash.match(/uji=([^&]+)/) || [])[1], ru = new URLSearchParams(location.search).get("r");
   if (uji && RUANG_P[ru]) { history.replaceState(null, "", location.pathname + location.search); pasangTema(ru); P.akun = { r: ru, id: "uji-" + ru, nama: "Santri Uji Coba", kelas: "", tok: decodeURIComponent(uji) }; simpanAkun(P.akun); bukaSesi(P.akun); }
+  // Murojaah Guru dari aplikasi guru: /portal?r=Pa#guru=<token>&gn=<nama>&buka=murojaah|mushaf|setor (sesi uji coba: tidak menyimpan data apa pun)
+  const guru = (location.hash.match(/guru=([^&]+)/) || [])[1];
+  if (guru && RUANG_P[ru]) {
+    const gn = decodeURIComponent((location.hash.match(/gn=([^&]+)/) || [])[1] || "Guru"), buka = (location.hash.match(/buka=([a-z]+)/) || [])[1] || "murojaah";
+    history.replaceState(null, "", location.pathname + location.search); pasangTema(ru);
+    P.akun = { r: ru, id: "uji-" + ru, nama: gn, kelas: "", tok: decodeURIComponent(guru), guru: true }; P.bukaGuru = buka; simpanAkun(P.akun); bukaSesi(P.akun);
+  }
   if (P.akun && String(P.akun.id).startsWith("uji-") || semuaAkun().some((x) => String(x.id).startsWith("uji-") && x.r === ru)) document.body.classList.add("ada-uji");
   // HP yang sama dibuka lagi dalam sesi yang sama (belum ditutup) → langsung beranda tanpa sidik jari ulang
   const r = new URLSearchParams(location.search).get("r") || lsP.get("ps:r", null);

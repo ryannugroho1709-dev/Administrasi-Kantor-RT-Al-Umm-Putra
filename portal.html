@@ -163,17 +163,52 @@ label.lbl{display:block;font-size:12.5px;font-weight:800;color:var(--tx);margin:
 .mh-hal{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 2px;scrollbar-width:none}.mh-hal button{flex:0 0 auto;border:0;border-radius:11px;padding:6px 10px;font:inherit;font-size:12px;font-weight:800;background:rgba(255,255,255,.85);color:var(--tx)}.mh-hal button.on{background:linear-gradient(150deg,var(--c3a),var(--c3b));color:#fff}
 .mh-nav{width:40px;height:40px;border-radius:14px;border:0}.mh-nav:disabled{opacity:.35}
 .mh-tab{flex:1;border:0;border-radius:14px;padding:10px 6px;font:inherit;font-size:13px;font-weight:800;background:transparent;color:var(--tx)}.mh-tab.on{color:#fff;background:linear-gradient(150deg,var(--c1a),var(--c1b));box-shadow:0 10px 16px -8px var(--c1b)}
-.mh-kertas{position:relative;padding:14px 14px 30px;background:linear-gradient(180deg,#fffdf5,#fff8e6);border:2px solid #e9c46a;box-shadow:inset 0 0 0 5px #fffdf5,inset 0 0 0 6px rgba(201,138,11,.45),0 16px 30px -18px rgba(120,80,0,.5)}
-.mh-kop{display:flex;justify-content:space-between;font-family:'Amiri Quran','Amiri',serif;font-size:14px;color:#8a5a00;border-bottom:1px solid rgba(201,138,11,.35);padding-bottom:4px;margin-bottom:6px;direction:rtl}
-.mh-teks{margin:0;direction:rtl;text-align:justify;text-align-last:center;font-size:23px;line-height:2.25;color:#1f1a0e}
-.mh-ayat{border-radius:8px;transition:background .3s}.mh-ayat.mh-awal{text-decoration:underline;text-decoration-color:#e9a800;text-decoration-thickness:3px;text-underline-offset:9px}
-.mh-ayat.mh-tutup{cursor:pointer;background:rgba(201,138,11,.12);padding:0 4px}.mh-titik{letter-spacing:3px;color:#c98a0b}.mh-ayat.mh-aktif{background:rgba(52,211,153,.28)}
-.mh-no{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 3px;border:0;border-radius:50%;font-family:'Amiri',serif;font-size:14px;font-weight:700;color:#8a5a00;background:radial-gradient(circle,#fffaf0 55%,#e9c46a 57%,#fff3d1 70%,#c98a0b 72%);vertical-align:middle;cursor:pointer}
-.mh-surah{display:flex;flex-direction:column;align-items:center;margin:8px 0 2px;padding:6px;border-radius:12px;background:linear-gradient(90deg,rgba(201,138,11,.18),rgba(233,196,106,.38),rgba(201,138,11,.18));border:1px solid rgba(201,138,11,.5)}.mh-surah span{font-family:'Amiri Quran','Amiri',serif;font-size:20px;color:#6b4500}.mh-surah small{font-family:system-ui,sans-serif;font-size:10.5px;font-weight:800;color:#8a5a00;direction:ltr}
-.mh-basmalah{text-align:center;font-size:21px;color:#3b2f10;margin:2px 0}
-.mh-kaki{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-family:'Amiri',serif;font-size:14px;color:#8a5a00;background:#fff3d1;border:1px solid #e9c46a;border-radius:999px;padding:0 12px}
+.mh-tab.terpilih{color:#fff}
+.mh-jenis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:12px}.mh-jenis button{display:grid;grid-template-columns:auto 1fr;column-gap:7px;align-items:center;text-align:left;border:0;border-radius:16px;padding:9px 10px;font:inherit;background:rgba(255,255,255,.88);color:var(--tx)}.mh-jenis button span{grid-row:span 2;font-size:18px}.mh-jenis button b{font-size:12.5px}.mh-jenis button small{font-size:10px;line-height:1.25;color:#5a5474;transition:color .3s}.mh-jenis button.terpilih,.mh-jenis button.terpilih small{color:#fff;background:transparent}
+/* bingkai mushaf bergaya iluminasi: pita geometri hijau-emas + bintang delapan di sudut */
+.mh-bingkai{position:relative;padding:11px;margin-bottom:12px;border-radius:20px;background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Cg fill='none' stroke='%23e9c46a' stroke-width='1.1'%3E%3Crect x='6' y='6' width='10' height='10'/%3E%3Crect x='6' y='6' width='10' height='10' transform='rotate(45 11 11)'/%3E%3C/g%3E%3Ccircle cx='11' cy='11' r='1.6' fill='%23fde68a'/%3E%3C/svg%3E") 0 0/22px 22px,linear-gradient(150deg,#115e59,#0f766e 45%,#134e4a);box-shadow:inset 0 0 0 2px #e9c46a,inset 0 0 0 4px #115e59,inset 0 0 0 5px rgba(233,196,106,.7),0 18px 34px -18px rgba(15,60,55,.7)}
+.mh-sudut{position:absolute;z-index:2;width:30px;height:30px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}.mh-sudut svg{width:100%;height:100%}.mh-sudut.a{top:-6px;left:-6px}.mh-sudut.b{top:-6px;right:-6px}.mh-sudut.c{bottom:-6px;left:-6px}.mh-sudut.d{bottom:-6px;right:-6px}
+.mh-kertas{position:relative;padding:12px 12px 10px;border-radius:10px;background:radial-gradient(120% 80% at 50% 0%,#fffef8,#fff8e3 70%,#fbefcf);box-shadow:inset 0 0 0 1.5px #c98a0b,inset 0 0 0 4px #fffdf5,inset 0 0 0 5px rgba(201,138,11,.5)}
+.mh-kop{display:flex;justify-content:space-between;font-family:'Amiri Quran','Amiri',serif;font-size:14px;color:#7a5200;border-bottom:1px solid rgba(201,138,11,.35);padding:0 4px 4px;margin-bottom:6px;direction:rtl}
+.mh-ayat{border-radius:8px;transition:background .3s}.mh-ayat.mh-awal{text-decoration:underline;text-decoration-color:#e9a800;text-decoration-thickness:3px;text-underline-offset:10px}
+.mh-ayat.mh-tutup{cursor:pointer;background:rgba(15,118,110,.08);padding:0 4px}.mh-titik{letter-spacing:3px;color:#b7791f}.mh-ayat.mh-aktif{background:rgba(52,211,153,.28)}
+/* nomor ayat ala Mushaf Madinah: tanda akhir ayat ۝ (U+06DD) yang melingkupi angka, khat sama dengan teks */
+.mh-no{display:inline;border:0;padding:0 1px;margin:0 1px;background:none;font-family:'Amiri Quran','Amiri',serif;font-size:1em;line-height:1;color:#0f766e;cursor:pointer;vertical-align:baseline}
+.mh-no.tanya{display:inline-flex;align-items:center;justify-content:center;width:1.35em;height:1.35em;border-radius:50%;font-size:.8em;font-weight:700;color:#fff;background:radial-gradient(circle,#0f766e 58%,#e9c46a 60%,#e9c46a 70%,#0f766e 72%);vertical-align:middle;animation:denyutNo 1.8s ease-in-out infinite}@keyframes denyutNo{50%{transform:scale(1.08)}}
+.mh-surah{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:10px 0 4px;padding:4px 6px;border-radius:10px;direction:rtl;background:linear-gradient(90deg,#115e59,#0f766e 20%,#fdf6e3 21%,#fdf6e3 79%,#0f766e 80%,#115e59);box-shadow:inset 0 0 0 1.5px #c98a0b,0 4px 10px -6px rgba(0,0,0,.4);line-height:1.2}
+.mh-surah>span{display:flex;flex-direction:column;align-items:center;flex:1;gap:3px;padding:2px 0}.mh-surah b{font-family:'Amiri Quran','Amiri',serif;font-weight:400;font-size:21px;line-height:1.75;color:#5a3a00}.mh-surah small{font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:10px;font-weight:800;color:#8a5a00;letter-spacing:.5px}
+.mh-hias{display:inline-block;width:26px;height:26px;flex:0 0 26px}.mh-hias svg{width:100%;height:100%}
+.mh-basmalah{display:block;text-align:center;font-size:1.02em;color:#2b2310;margin:0 0 2px}
+.mh-kaki-baris{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid rgba(201,138,11,.3)}
+.mh-kaki{font-family:'Amiri Quran','Amiri',serif;font-size:15px;color:#7a5200;background:#fff3d1;border:1px solid #e9c46a;border-radius:999px;padding:0 14px}.mh-kaki.tanya{font-weight:700;color:#fff;background:linear-gradient(150deg,#0f766e,#115e59);border-color:#e9c46a;cursor:pointer}
+.mh-letak{font-size:11px;font-weight:800;color:#8a5a00;opacity:.9}.mh-letak.kanan{order:0}.mh-letak.kiri{order:0}
+.mh-tanya-letak{text-align:center}.mh-tanya-letak b{display:block;font-size:13.5px;color:var(--tx);margin-bottom:8px}
+.mh-tutorial{display:flex;align-items:center;gap:10px;width:100%;border:0;text-align:left;margin-top:12px;font:inherit;color:var(--tx);background:linear-gradient(150deg,rgba(15,118,110,.12),rgba(255,255,255,.9));box-shadow:inset 0 0 0 1.5px rgba(233,196,106,.8)}.mh-tutorial>span:first-child{font-size:24px}.mh-tutorial>span:nth-child(2){flex:1}.mh-tutorial small{display:block;color:#5a5474;font-size:11px}.mh-tutorial svg{transform:scaleX(-1);opacity:.6}
+.tk-kop{display:flex;gap:10px;align-items:center;padding:10px;border-radius:16px;margin-bottom:10px;background:linear-gradient(150deg,rgba(15,118,110,.1),rgba(233,196,106,.18))}.tk-kop .mh-hias{width:38px;height:38px;flex-basis:38px}.tk-kop p{margin:0;font-size:12.5px;color:var(--tx)}
+.tk-butir{display:flex;gap:10px;padding:10px 4px;border-bottom:1px dashed rgba(201,138,11,.35)}.tk-butir>span{font-size:22px;line-height:1.2}.tk-butir b{font-size:13.5px;color:var(--tx)}.tk-butir p{margin:3px 0 0;font-size:12.5px;line-height:1.55;color:#4a4560}.tk-butir small{color:#8a5a00}
+.tk-latih{margin:12px 0;padding:10px 12px;border-radius:14px;background:rgba(233,196,106,.2)}.tk-latih p{margin:4px 0 0;font-size:12px;color:#4a4560}
+.tk-tautan{display:inline;border:0;padding:0;background:none;font:inherit;font-weight:800;color:#0f766e;text-decoration:underline}
+/* 15 baris persis Mushaf Madinah: tiap baris rata kanan-kiri, tinggi baris sama, nama surah & basmalah menempati satu baris */
+.mh-teks{direction:rtl;font-family:'Amiri Quran','Amiri',serif;font-size:21px;color:#1b160b}
+.mh-baris{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;height:2.05em;line-height:1}
+.mh-baris.tengah,.mh-teks.pembuka .mh-baris{justify-content:center;gap:.28em}
+.mh-baris.kosong{height:1.2em}
+.mh-w{padding:.28em .04em;border-radius:.3em;cursor:pointer;transition:background .3s,color .3s}
+.mh-w.mh-awal{text-decoration:underline;text-decoration-color:#e9a800;text-decoration-thickness:2px;text-underline-offset:.45em}
+.mh-w.tt{color:transparent;background:rgba(15,118,110,.12);text-decoration-color:transparent}
+.mh-w.mh-aktif,.mh-no.mh-aktif{background:rgba(52,211,153,.32)}
+.mh-teks .mh-no{display:inline-flex;align-items:center;padding:0 .02em;margin:0;border-radius:.3em}
+.mh-teks .mh-no.tanya{width:1.25em;height:1.25em;font-size:.8em}
+.mh-kepala{justify-content:center}.mh-kepala .mh-surah{width:100%;height:1.85em;margin:0;padding:0 .3em}.mh-kepala .mh-surah b{font-size:.92em;line-height:1.3}.mh-kepala .mh-surah small{display:none}.mh-kepala .mh-hias{width:1.15em;height:1.15em;flex-basis:1.15em}
+.mh-teks .mh-basmalah{justify-content:center;margin:0;font-size:1em}
 .gab-cepat{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.gab-cepat button{border:0;border-radius:999px;padding:6px 11px;font:inherit;font-size:11.5px;font-weight:800;color:#fff;background:linear-gradient(150deg,var(--c2a),var(--c2b))}.gab-cepat button.hapus{background:rgba(0,0,0,.06);color:var(--tx)}
 .gab-juz{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.gab-juz button{border:0;border-radius:12px;padding:8px 0;font:inherit;font-size:13px;font-weight:800;background:#fff;color:var(--tx)}.gab-juz button.on{color:#fff;background:linear-gradient(150deg,var(--c4a),var(--c4b));box-shadow:0 8px 14px -8px var(--c4b)}
+/* sorot pilihan yang meluncur (morph) + gambar ulang tanpa kedip */
+.ada-sorot{position:relative}.ada-sorot>button{position:relative;z-index:1;transition:color .35s ease .08s,transform .3s cubic-bezier(.3,1.7,.5,1)}
+.sorot{position:absolute;left:0;top:0;z-index:0;pointer-events:none;transition:transform .5s cubic-bezier(.34,1.32,.5,1),width .5s cubic-bezier(.34,1.32,.5,1),height .5s cubic-bezier(.34,1.32,.5,1)}
+.urut>.sorot,.diam-semua .masuk,.diam-semua .urut>*{animation:none!important}
+.gab-juz button{position:relative;transition:background .25s,color .25s,box-shadow .25s,transform .3s cubic-bezier(.3,1.7,.5,1)}.gab-juz button.on{transform:scale(1.04)}.gab-juz button.tuntas::after{content:"★";position:absolute;top:1px;right:4px;font-size:9px;color:#f59e0b}.gab-juz button.on.tuntas::after{color:#fde68a}
 /* lapor kendala masuk ke WA admin */
 .lapor-bawah{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:14px;border:1px dashed rgba(255,255,255,.35);border-radius:14px;padding:10px;background:rgba(255,255,255,.08);color:#d1fae5;font:inherit;font-size:12.5px;font-weight:800}
 .lembar .lapor-bawah{border-color:rgba(22,163,74,.4);background:rgba(22,163,74,.08)}
@@ -274,6 +309,12 @@ body.mode-uji::before{content:"MODE UJI COBA · tidak ada data yang tersimpan";p
 .mushaf-isi{direction:rtl;text-align:justify;text-align-last:center;font-family:'Amiri Quran','Amiri',serif;font-size:clamp(19px,5.6vw,25px);line-height:2.25;color:#e2e8f0}
 .mushaf-surah{margin:6px 0 2px;text-align:center;border:1px solid rgba(214,183,121,.5);border-radius:10px;padding:2px 0;color:#d6b779;font-size:.85em;background:rgba(214,183,121,.08)}.mushaf-basmalah{text-align:center;color:#cbd5e1;font-size:.92em;margin-bottom:2px}
 .tt-k{color:transparent;background:rgba(255,255,255,.06);border-radius:6px;transition:color .25s,background .25s;cursor:pointer}.tt-k.kini{background:rgba(255,255,255,.16);box-shadow:0 0 0 1px rgba(255,255,255,.28)}.tt-k.benar{color:var(--c1a);background:none;text-shadow:0 0 12px var(--c1a)}.tt-k.bantu{color:#fb923c;background:none}.tt-k.merah{color:#f87171;background:none}.tt-k.lewat{color:transparent;background:rgba(248,113,113,.28)}.tt-k.intip{color:rgba(255,255,255,.6)}.tt-no{color:#d6b779;font-size:.8em}
+/* setor suara: 15 baris Mushaf Madinah (gelap) */
+.mushaf-isi.baris15{font-size:21px;line-height:1;text-align:initial}.mushaf-isi.baris15 .mh-baris{height:2.1em}
+.mushaf:has(.baris15){max-height:none;min-height:0;overflow:visible}
+.mh-baris{gap:.12em}
+.mushaf-isi.baris15 .mushaf-surah{justify-content:center;margin:0;height:1.8em;padding:0;font-size:.9em}.mushaf-isi.baris15 .mushaf-basmalah{justify-content:center;margin:0}
+.mushaf-isi.baris15 .tt-k{padding:.25em .04em}.mushaf-isi.baris15 .tt-no{font-family:'Amiri Quran','Amiri',serif;color:#d6b779}.tt-luar{color:rgba(226,232,240,.35)}
 .setor-ragu{margin-top:8px;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:800;text-align:center;background:rgba(251,191,36,.18);color:#fbbf24}.setor-ragu.salah{background:rgba(248,113,113,.2);color:#f87171}.setor-ragu.terang.ragu{background:#fef3c7;color:#92400e}.setor-ragu.terang.salah{background:#fee2e2;color:#b91c1c}
 .setor-penuh{width:100%;margin-top:8px;border:1px dashed var(--c1b);background:rgba(255,255,255,.6);color:var(--c1b);border-radius:14px;padding:9px;font:inherit;font-weight:800;font-size:13px}.setor-penuh.on{background:linear-gradient(150deg,var(--c1a),var(--c1b));color:#fff;border-style:solid}
 .sa-sisa{display:block;text-align:center;color:#5a5474;font-size:11.5px;margin-top:2px}.hasil-hal{text-align:center;font-size:11px;color:#94a3b8;border-top:1px dashed #cbd5e1;margin:8px 0 2px;padding-top:4px}
@@ -405,6 +446,7 @@ label.lbl{display:block;font-size:12.5px;font-weight:800;color:var(--tx);margin:
 .panel-masuk .bento{border-bottom-width:4px!important}
 .panel-masuk [style*="color:var(--tx)"],.panel-masuk b{color:#fff!important}.panel-masuk [style*="#5a5474"]{color:rgba(238,243,248,.7)!important}
 body.mode-uji::before{content:"MODE UJI COBA · tidak ada data yang tersimpan";position:fixed;top:0;left:0;right:0;z-index:9999;text-align:center;font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:3px 6px;color:#422006;background:repeating-linear-gradient(135deg,#fde047 0 14px,#facc15 14px 28px);pointer-events:none}
+body.mode-guru::before{content:"🧑‍🏫 MODE GURU · latihan, tidak tersimpan";position:fixed;top:0;left:0;right:0;z-index:9999;text-align:center;font-size:10.5px;font-weight:800;letter-spacing:.04em;padding:3px 6px;color:#fff;background:linear-gradient(90deg,#0f766e,#115e59);box-shadow:0 1px 0 #e9c46a}
 /* pesan masuk berhasil/gagal + ucapan salam (20 Des 2026) */
 .kabar-masuk{display:flex;gap:10px;align-items:flex-start;border-radius:16px;padding:11px 12px;margin:0 0 14px;font-size:13px;line-height:1.5;animation:kabarMuncul .35s cubic-bezier(.2,.9,.3,1.2) both}
 .kabar-masuk span{flex:0 0 26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#fff;box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 3px 0 -1px rgba(0,0,0,.3)}
@@ -516,14 +558,14 @@ body.ada-lembar .ns-mini{opacity:0;transform:translateY(12px) scale(.9);visibili
 <canvas id="konfeti"></canvas>
 <script src="src/portal-avatar.js?v=1"></script>
 <script src="src/salam-suara.js?v=2"></script>
-<script src="src/portal-santri.js?v=28"></script>
-<script src="src/portal-murojaah.js?v=10"></script>
+<script src="src/portal-santri.js?v=30"></script>
+<script src="src/portal-murojaah.js?v=13"></script>
 <script src="src/portal-murojaah2.js?v=2"></script>
-<script src="src/portal-murojaah3.js?v=2"></script>
+<script src="src/portal-murojaah3.js?v=8"></script>
 <script src="src/portal-champions.js?v=5"></script>
 <script src="src/portal-nasyid.js?v=4"></script>
 <script src="src/portal-fitur.js?v=5"></script>
-<script src="src/portal-fitur2.js?v=13"></script>
+<script src="src/portal-fitur2.js?v=16"></script>
 <script src="src/portal-dzikir.js?v=1"></script>
 <script src="src/portal-dzikir2.js?v=1"></script>
 </body>

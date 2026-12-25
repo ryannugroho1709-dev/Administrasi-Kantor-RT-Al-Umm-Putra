@@ -1,5 +1,5 @@
 // ============================================================
-//  PORTAL SANTRI — Hafalan Saya · Nilai · Materi · Doa Al-Qur'an · Setor Suara · Duel · Olimpiade
+//  PORTAL SANTRI — Hafalan Saya · Nilai · Materi · Doa Al-Qur'an · Sima'an Mandiri (dulu Setor Suara) · Duel · Olimpiade
 //  Server: functions/_portal-fitur.js (lewat /api/portal). Doa: assets/quran/doa.json (teks Utsmani + terjemah Kemenag).
 // ============================================================
 const kosongP = (ik, judul, ket) => `<div style="text-align:center;padding:18px 0">${icP(ik, 1, 56, 19, 25)}<p style="color:var(--tx);font-weight:800;margin:12px 0 4px">${judul}</p><p style="color:#5a5474;font-size:13px;margin:0">${ket}</p></div>`;
@@ -85,8 +85,8 @@ async function _ayatSurah(s) {
 }
 async function bukaSetor() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR && !(navigator.mediaDevices && window.AudioContext || window.webkitAudioContext)) return lembar("Setor Suara", kosongP(D.mik, "Belum Didukung di HP Ini", "Pakai Google Chrome agar suaramu bisa disimak sistem."));
-  hentikanSetor(true); muatLembar("Setor Suara");
+  if (!SR && !(navigator.mediaDevices && window.AudioContext || window.webkitAudioContext)) return lembar("Sima'an Mandiri", kosongP(D.mik, "Belum Didukung di HP Ini", "Pakai Google Chrome agar suaramu bisa disimak sistem."));
+  hentikanSetor(true); muatLembar("Sima'an Mandiri");
   let surahJuz, ayatS;
   try {
     const a = await muatJuz(ST.juz); surahJuz = [...new Set(a.map((r) => r[1]))];
@@ -96,7 +96,7 @@ async function bukaSetor() {
   const n = ayatS.length; ST.a1 = Math.min(Math.max(1, ST.a1), n); ST.a2 = Math.min(Math.max(ST.a1, ST.a2), n);
   const pilih = ayatS.filter((r) => r[2] >= ST.a1 && r[2] <= ST.a2), hal = [...new Set(pilih.map((r) => r[4]))], penuh = ST.a1 === 1 && ST.a2 === n;
   const opsiAyat = (dari, sel) => ayatS.filter((r) => r[2] >= dari).map((r) => `<option value="${r[2]}" ${sel === r[2] ? "selected" : ""}>Ayat ${r[2]}</option>`).join("");
-  isiLembar(`<div class="setor-mode">${[["setor", "Setor", "Teks tersembunyi, dinilai di akhir"], ["tarteel", "Tarteel", "Halaman mushaf, kata muncul saat dibaca benar"]].map(([k, j, s]) => `<button class="${ST.mode === k ? "on" : ""}" onclick="ST.mode='${k}';bukaSetor()"><b>${j}</b><small>${s}</small></button>`).join("")}</div>
+  isiLembar(`<div class="setor-mode">${[["setor", "Hafalan", "Teks tersembunyi, dinilai di akhir"], ["tarteel", "Tarteel", "Halaman mushaf, kata muncul saat dibaca benar"]].map(([k, j, s]) => `<button class="${ST.mode === k ? "on" : ""}" onclick="ST.mode='${k}';bukaSetor()"><b>${j}</b><small>${s}</small></button>`).join("")}</div>
     <div class="grid2"><label class="lbl" style="margin:0">Pilih Juz<select class="isian" onchange="ST.juz=+this.value;ST.s=0;bukaSetor()">${[...Array(30)].map((_, i) => `<option value="${30 - i}" ${ST.juz === 30 - i ? "selected" : ""}>Juz ${30 - i}</option>`).join("")}</select></label>
     <label class="lbl" style="margin:0">Pilih Surah<select class="isian" onchange="ST.s=+this.value;ST.a1=1;ST.a2=5;bukaSetor()">${surahJuz.map((s) => `<option value="${s}" ${ST.s === s ? "selected" : ""}>${s}. ${escP(_namaS(s))}</option>`).join("")}</select></label></div>
     <div class="grid2" style="margin-top:10px"><label class="lbl" style="margin:0">Dari Ayat<select class="isian" onchange="ST.a1=+this.value;if(ST.a2<ST.a1)ST.a2=ST.a1;bukaSetor()">${opsiAyat(1, ST.a1)}</select></label>
@@ -105,7 +105,7 @@ async function bukaSetor() {
     <div class="setor-rentang"><small>YANG AKAN DIBACA</small><b>${escP(_rentangSetor())}</b><span>${pilih.length} ayat · ${hal.length > 1 ? `halaman ${hal[0]} sampai ${hal[hal.length - 1]}` : `halaman ${hal[0]}`}</span></div>
     <div class="kaca" style="border-radius:16px;padding:10px 12px;margin:10px 0"><small style="color:#5a5474;font-weight:800">AWAL BACAAN</small><p class="quran" style="margin:4px 0 0;font-size:20px;text-align:right">${escP(potong(pilih[0][3], 4))}</p></div>
     <p style="margin:0 0 10px;color:#5a5474;font-size:12.5px;line-height:1.6">${ST.mode === "tarteel" ? "Halaman mushaf menjadi gelap dan ayat tersembunyi. Kata yang dibaca benar akan muncul, halaman pindah sendiri. Bila kurang jelas kamu diminta mengulang; bila salah terdengar bunyi peringatan dan kata itu ditandai merah setelah dibetulkan. Ketuk kotak kata bila lupa (tampil sebentar, dicatat sebagai bantuan)." : "Teks ayat disembunyikan. Di layar terlihat sudah sampai ayat ke berapa. Penilaian muncul setelah selesai."} Bacalah jelas dan tartil. Penilaian sistem bisa keliru, tidak menggantikan setoran ke ustadz.</p>
-    <div id="setor-isi"><button class="tombol lebar" onclick="mulaiSetor()">${svgP(D.mik, 18)} Mulai Membaca</button></div>`);
+    <div id="setor-isi"><button class="tombol lebar" onclick="mulaiSetor()">${svgP(D.simak, 18)} Mulai Membaca</button></div>`);
   ST._ayatS = ayatS;
 }
 function _siapkanKata() {
@@ -342,13 +342,37 @@ function _gambarSetorLangsung() {
   }
   _perbaruiSetor(); _statusSetor();
 }
+// 15 baris persis Mushaf Madinah 1421 H (data assets/quran/mushaf, lihat portal-murojaah3.js). Kata pelacak (tt-k) ditaruh di baris aslinya.
+// Bila jumlah kata satu ayat tidak cocok dengan data baris → null (pakai tampilan paragraf lama).
+function _htmlBaris15Setor(pg) {
+  if (typeof MSH === "undefined") return null;
+  const j = pg <= 21 ? 1 : pg >= 582 ? 30 : Math.floor((pg - 2) / 20) + 1;
+  if (!MSH[j]) { muatHal(j).then(() => { if (ST.pg === pg) _gambarHalaman(pg); }).catch(() => {}); return null; }
+  const L = MSH[j][pg]; if (!L) return null;
+  const perNo = {}; ST.tampil.forEach((x) => { const no = ST.ayat[x.ai][0]; (perNo[no] = perNo[no] || []).push(x); });
+  const huruf = (w) => !!normAr(w).join(""), jml = {};
+  L.forEach((b) => Array.isArray(b) && b.forEach((sg) => sg[2] && sg[2].split(" ").forEach((w) => { if (huruf(w)) jml[sg[0]] = (jml[sg[0]] || 0) + 1; })));
+  for (const no in perNo) if (jml[no] !== perNo[no].length) return null;
+  const idx = {};
+  return L.map((b) => {
+    if (b && b.h) return `<div class="mh-baris mushaf-surah">سُورَةُ ${escP(G.surah && G.surah[b.h] ? G.surah[b.h][0] : "")}</div>`;
+    if (b && b.b) return `<div class="mh-baris mushaf-basmalah">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>`;
+    if (!Array.isArray(b)) return `<div class="mh-baris kosong"></div>`;
+    return `<div class="mh-baris">${b.map(([no, ay, tx, akhir]) => {
+      const kt = perNo[no], kata = tx ? tx.split(" ").map((w) => { if (!kt) return `<span class="tt-luar">${escP(w)}</span>`; if (!huruf(w)) return ""; const x = kt[(idx[no] = (idx[no] || 0) + 1) - 1]; return `<span class="tt-k" id="tk-${x.k}" onclick="intipKata(${x.k})">${escP(x.w)}</span>`; }).join("") : "";
+      return kata + (akhir ? `<span class="tt-no${kt ? "" : " tt-luar"}">&#x06DD;${ANGKA_AR(ay)}</span>` : "");
+    }).join("")}</div>`;
+  }).join("");
+}
 // satu halaman Mushaf Madinah (hanya ayat dalam rentang yang dipilih)
 function _gambarHalaman(pg) {
   const m = $p("mushaf"); if (!m) return; ST.pg = pg;
   const ays = ST.ayat.map((ay, ai) => [ay, ai]).filter(([ay]) => ay[4] === pg), juz = ays.length ? (ays[0][0][5] || ST.juz) : ST.juz;
-  m.innerHTML = `<div class="mushaf-kepala"><span>${escP(_namaS(ST.s))}</span><span>Halaman ${pg}</span></div><div class="mushaf-isi">${ays.map(([ay, ai]) => (ay[2] === 1 && ay[1] !== 9 && ay[1] !== 1 ? `<div class="mushaf-surah">سُورَةُ ${escP(G.surah[ay[1]] ? G.surah[ay[1]][0] : "")}</div><div class="mushaf-basmalah">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>` : "") + ST.tampil.filter((x) => x.ai === ai).map((x) => `<span class="tt-k" id="tk-${x.k}" onclick="intipKata(${x.k})">${escP(x.w)}</span>`).join(" ") + ` <span class="tt-no">${String(ay[2]).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d])}</span> `).join("")}</div>
+  const b15 = _htmlBaris15Setor(pg);
+  m.innerHTML = `<div class="mushaf-kepala"><span>${escP(_namaS(ST.s))}</span><span>Halaman ${pg}</span></div>${b15 ? `<div class="mushaf-isi baris15">${b15}</div>` : ""}${b15 ? "" : `<div class="mushaf-isi">`}${b15 ? "" : ays.map(([ay, ai]) => (ay[2] === 1 && ay[1] !== 9 && ay[1] !== 1 ? `<div class="mushaf-surah">سُورَةُ ${escP(G.surah[ay[1]] ? G.surah[ay[1]][0] : "")}</div><div class="mushaf-basmalah">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>` : "") + ST.tampil.filter((x) => x.ai === ai).map((x) => `<span class="tt-k" id="tk-${x.k}" onclick="intipKata(${x.k})">${escP(x.w)}</span>`).join(" ") + ` <span class="tt-no">${String(ay[2]).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d])}</span> `).join("")}${b15 ? "" : "</div>"}
     <div class="mushaf-kaki">${ST.ayat[ST.ayat.length - 1][4] > ST.ayat[0][4] ? `Halaman ${pg - ST.ayat[0][4] + 1} dari ${ST.ayat[ST.ayat.length - 1][4] - ST.ayat[0][4] + 1}` : ""}</div>`;
   m.classList.remove("balik"); void m.offsetWidth; m.classList.add("balik");
+  if (b15) { _pasSetor15(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(_pasSetor15); }
 }
 function intipKata(k) { if (ST.mode !== "tarteel" || ST.st[k] === 1 || ST.st[k] === 2) return; ST.bantu[k] = true; const el = $p("tk-" + k); if (!el) return; el.classList.add("intip"); setTimeout(() => el && el.classList.remove("intip"), 1500); }
 function _nada(jenis) {
@@ -508,4 +532,10 @@ async function selesaiOlimpiade(gugur) {
     if (!gugur && r.b >= 7) konfeti(140);
   } catch (e) { kerangkaGame("Hasil Olimpiade", "OLIMPIADE", `<div class="kartu kaca">${escP(e.message)}</div><button class="tombol lebar" onclick="keluarGame()">Kembali</button>`); }
   G.mode = "harian";
+}
+// 15 baris setor suara: satu halaman penuh muat di layar tanpa digulir (tinggi = sisa layar di bawah kotak mushaf)
+function _pasSetor15() {
+  const m = $p("mushaf"); if (!m || typeof pasKanBarisMh !== "function") return;
+  const atas = Math.max(0, m.getBoundingClientRect().top), sisa = window.innerHeight - Math.min(atas, window.innerHeight * 0.35) - 70;
+  pasKanBarisMh(".mushaf-isi.baris15", Math.max(260, sisa));
 }

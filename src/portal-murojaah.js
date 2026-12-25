@@ -53,7 +53,11 @@ async function muatJuz(j) {
   return G.juzData[j];
 }
 function benih(s) { let h = hashP(s); return () => { h |= 0; h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const acakDari = (rnd, arr) => arr[Math.floor(rnd() * arr.length)];
+// acakDari: bila G._ingin (Set noGlobal ayat yang ingin diuji) aktif, pilihan PERTAMA tiap pembuat soal (= ayat sasaran) diarahkan ke ayat itu (lihat cakupan di portal-murojaah3.js)
+const acakDari = (rnd, arr) => {
+  if (G._ingin && G._aKini && arr.length) { const ingin = G._ingin; G._ingin = null; const cocok = arr.filter((e) => { const x = typeof e === "number" ? G._aKini[e] : e, y = typeof e === "number" ? G._aKini[e + 1] : null; return (x && ingin.has(x[0])) || (y && ingin.has(y[0])); }); if (cocok.length) return cocok[Math.floor(rnd() * cocok.length)]; }
+  return arr[Math.floor(rnd() * arr.length)];
+};
 function kocok(rnd, arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const kata = (t) => t.split(/\s+/).filter(Boolean);
 const potong = (t, n, dariAkhir) => { const w = kata(t); if (w.length <= n) return t; return dariAkhir ? "… " + w.slice(-n).join(" ") : w.slice(0, n).join(" ") + " …"; };
@@ -134,7 +138,8 @@ function buatSoal(juz, mode, harian, hari) {
   const a = mode === "fokus" && G.fokus ? G.juzData[juz].filter((x) => x[1] === G.fokus) : G.juzData[juz], rnd = harian ? benih(`${hari}|${juz}|harian`) : Math.random;
   const urutan = mode === "harian" || mode === "duel" ? kocok(rnd, ["sambung", "sambung", "sambung", "lengkapi", "lengkapi", "mirip", "awal", "awal", "tebak", "susun"]) : mode === "fokus" ? kocok(rnd, ["sambung", "sambung", "sambung", "lengkapi", "lengkapi", "lengkapi", "awal", "kata", "susun", "mirip"]) : Array(mode === "kata" ? 5 : 10).fill(mode);
   const soal = [], dipakai = new Set();
-  for (const j of urutan) { let s = null; for (let c = 0; c < 6 && !s; c++) { const x = PEMBUAT[j](rnd, a); if (x && !dipakai.has(x.ref[0] + j)) s = x; } if (s) { dipakai.add(s.ref[0] + s.jenis); s.juz = juz; soal.push(s); } }
+  const ck = !harian && mode !== "duel" && typeof rencanaCakupan === "function" ? rencanaCakupan(a) : null; // soal tidak berulang sampai semua ayat juz teruji
+  for (const j of urutan) { let s = null; for (let c = 0; c < 6 && !s; c++) { if (ck && c < 4) { G._aKini = a; G._ingin = ck.ingin(); } const x = PEMBUAT[j](rnd, a); G._ingin = null; if (x && !dipakai.has(x.ref[0] + j)) s = x; } if (s) { dipakai.add(s.ref[0] + s.jenis); if (ck) ck.pakai(s.ref[0]); s.juz = juz; soal.push(s); } }
   return soal;
 }
 
@@ -155,12 +160,35 @@ function putar(no, tombol, mulai) {
 const hentikanAudio = () => { try { G.audio && G.audio.pause(); } catch (e) {} };
 
 // ════════════════════ HALAMAN MUROJAAH ════════════════════
+// ── gambar ulang tanpa kedip: posisi gulir tetap, animasi masuk dimatikan, sorot pilihan meluncur (morph) dari pilihan lama ke yang baru ──
+let _diam = false, _sorotLama = null;
+const SOROT_GAYA = { "tab-bagian": "border-radius:16px;background:linear-gradient(150deg,var(--c1a),var(--c1b));box-shadow:0 10px 16px -8px var(--c1b)", "grid-qari": "border-radius:16px;background:linear-gradient(150deg,var(--c1a),var(--c1b));box-shadow:0 10px 18px -8px var(--c1b)", "grid-mode": "border-radius:24px;background:linear-gradient(150deg,#fff,var(--g3));box-shadow:0 0 0 3px var(--c1b),0 14px 24px -10px var(--c1b)" };
+function rectSorot(id) { const w = $p(id), t = w && w.querySelector(":scope>.terpilih"); return t ? { x: t.offsetLeft, y: t.offsetTop, w: t.offsetWidth, h: t.offsetHeight } : null; }
+function pasangSorot(lama) {
+  Object.keys(SOROT_GAYA).forEach((id) => {
+    const w = $p(id), r = rectSorot(id); if (!r) return;
+    const s = document.createElement("i"); s.className = "sorot"; s.style.cssText = SOROT_GAYA[id]; w.prepend(s);
+    const taruh = (q) => { s.style.width = q.w + "px"; s.style.height = q.h + "px"; s.style.transform = `translate(${q.x}px,${q.y}px)`; };
+    const l = lama && lama[id];
+    if (l && (l.x !== r.x || l.y !== r.y)) { s.style.transition = "none"; taruh(l); void s.offsetWidth; s.style.transition = ""; requestAnimationFrame(() => taruh(r)); } else taruh(r);
+  });
+}
+// posisi sorot dihitung ulang bila tata letak berubah (layar diputar/diubah ukuran, huruf selesai dimuat)
+function segarkanSorot() { Object.keys(SOROT_GAYA).forEach((id) => { const w = $p(id), s = w && w.querySelector(":scope>.sorot"), r = rectSorot(id); if (!s || !r) return; s.style.transition = "none"; s.style.width = r.w + "px"; s.style.height = r.h + "px"; s.style.transform = `translate(${r.x}px,${r.y}px)`; void s.offsetWidth; s.style.transition = ""; }); }
+let _tSorot; window.addEventListener("resize", () => { clearTimeout(_tSorot); _tSorot = setTimeout(segarkanSorot, 120); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => typeof segarkanSorot === "function" && segarkanSorot());
+async function gambarDiam(fn) {
+  const y = window.scrollY; _sorotLama = {}; Object.keys(SOROT_GAYA).forEach((id) => (_sorotLama[id] = rectSorot(id)));
+  _diam = true; try { await fn(); } finally { _diam = false; _sorotLama = null; }
+  window.scrollTo({ top: y });
+}
 function kerangkaGame(judul, sub, isi, kembali = "keluarGame()") {
   $p("nav").hidden = true;
   $p("app").innerHTML = `<div class="kepala-game" style="background:linear-gradient(140deg,var(--g1),var(--g2));padding:16px 16px 54px;color:#fff;position:relative;overflow:hidden;border-radius:0 0 34px 34px">
     <div style="position:relative;display:flex;gap:10px;align-items:center"><button class="ikon-kaca pegas" aria-label="Kembali" onclick="${kembali}">${svgP(D.kiri, 20)}</button><div><p style="margin:0;font-size:11px;font-weight:800;letter-spacing:1px;opacity:.9">${sub}</p><h2 style="margin:2px 0 0;font-size:22px">${judul}</h2></div></div></div>
-    <div class="isi halaman" style="margin-top:-40px;padding-bottom:40px">${isi}</div>`;
-  window.scrollTo({ top: 0 });
+    <div class="isi halaman${_diam ? " diam-semua" : ""}" style="margin-top:-40px;padding-bottom:40px">${isi}</div>`;
+  if (!_diam) window.scrollTo({ top: 0 });
+  pasangSorot(_sorotLama); setTimeout(segarkanSorot, 700); // setelah animasi masuk & huruf siap
 }
 function keluarGame() { hentikanAudio(); clearInterval(G.t); gambarUtama(P.tab || "beranda", true); }
 async function bukaMurojaah(juz, harian) {
@@ -169,7 +197,7 @@ async function bukaMurojaah(juz, harian) {
   const d = P.data, jz = d.rekap.jz || {}, selesai = d.harianSelesai || [], lj = d.rekap.lj || [], pil = G.bagian === "pilihan";
   G.fokus = 0;
   if (!pil) G.mode = "harian"; else if (["harian", "duel", "ujian", "ulang", "fokus", "ziyadah"].includes(G.mode)) G.mode = lsP.get("ps:modePil", "sambung");
-  const tabB = (k, n, ket) => `<button class="pegas" onclick="pilihBagian('${k}')" style="flex:1;border:0;border-radius:16px;padding:10px 8px;text-align:center;${G.bagian === k ? "color:#fff;background:linear-gradient(150deg,var(--c1a),var(--c1b));box-shadow:0 10px 16px -8px var(--c1b)" : "background:transparent;color:var(--tx)"}"><b style="display:block;font-size:13.5px">${n}</b><small style="font-size:10px;opacity:.9;white-space:nowrap">${ket}</small></button>`;
+  const tabB = (k, n, ket) => `<button class="pegas${G.bagian === k ? " terpilih" : ""}" onclick="pilihBagian('${k}')" style="flex:1;border:0;border-radius:16px;padding:10px 8px;text-align:center;background:transparent;${G.bagian === k ? "color:#fff" : "color:var(--tx)"}"><b style="display:block;font-size:13.5px">${n}</b><small style="font-size:10px;opacity:.9;white-space:nowrap">${ket}</small></button>`;
   if (G.bagian === "ujian") return halamanUjian(tabB);
   if (G.bagian === "ziyadah") return halamanZiyadah(tabB);
   const urutJuz = G.urutJuz === "mundur" ? URUT_HAFALAN : [...Array(30)].map((_, i) => i + 1);
@@ -179,24 +207,24 @@ async function bukaMurojaah(juz, harian) {
   const bagAtas = pil ? `<div class="kartu kaca masuk" style="animation-delay:.08s"><div style="display:flex;justify-content:space-between;align-items:baseline"><p class="judul-bag" style="margin:0">Perjalanan 30 Juz</p><b style="color:var(--c2b)">${lj.length}/30</b></div>
       <div class="bar" style="background:rgba(0,0,0,.07);height:10px;margin:8px 0 6px"><i style="width:${persenLj}%;background:linear-gradient(90deg,var(--c4a),var(--c4b))"></i></div>
       <p style="margin:0;font-size:11.5px;color:#5a5474;font-weight:700">Juz tuntas jika benar minimal 7 dari 10 soal. Tuntaskan 30 juz untuk meraih Lencana Khatam Murojaah.</p></div>
-    <div class="kartu kaca masuk" style="animation-delay:.1s"><p class="judul-bag" style="margin:0 0 8px">Pilih Permainan</p><div class="grid2 urut">${Object.entries(MODE).filter(([k]) => !["harian", "duel", "ujian", "ulang", "fokus"].includes(k)).map(([k, m]) => `<button class="bento pegas" onclick="pilihMode('${k}')" style="position:relative;border:0;${G.mode === k ? "background:linear-gradient(150deg,#fff,var(--g3));box-shadow:0 0 0 3px var(--c1b),0 12px 20px -10px var(--c1b)" : "background:rgba(255,255,255,.85)"}">${m.baru && typeof baruAktif === "function" && baruAktif(m.baru) ? '<i class="baru-kedip">NEW</i>' : ""}${icP(D[m.ik], m.k, 40, 14, 20)}<span><b style="display:block;font-size:13px">${m.n}</b><small>${m.s}</small></span></button>`).join("")}</div></div>`
+    <div class="kartu kaca masuk" style="animation-delay:.1s"><p class="judul-bag" style="margin:0 0 8px">Pilih Permainan</p><div class="grid2 urut ada-sorot" id="grid-mode">${Object.entries(MODE).filter(([k]) => !["harian", "duel", "ujian", "ulang", "fokus"].includes(k)).map(([k, m]) => `<button class="bento pegas${G.mode === k ? " terpilih" : ""}" onclick="pilihMode('${k}')" style="position:relative;border:0;background:${G.mode === k ? "transparent" : "rgba(255,255,255,.85)"}">${m.baru && typeof baruAktif === "function" && baruAktif(m.baru) ? '<i class="baru-kedip">NEW</i>' : ""}${icP(D[m.ik], m.k, 40, 14, 20)}<span><b style="display:block;font-size:13px">${m.n}</b><small>${m.s}</small></span></button>`).join("")}</div></div>`
     : kartuTarget() + `<div class="kartu kaca masuk" style="animation-delay:.08s;display:flex;gap:12px;align-items:center">${icP(D.bintang, 3, 46, 16, 22)}<div><b style="font-size:14px;color:var(--tx)">Tantangan Harian</b><p style="margin:2px 0 0;font-size:12px;color:#5a5474">10 soal campuran, soalnya sama untuk semua santri hari ini. Poin penuh dan menjaga streak. Boleh di juz mana saja.</p></div></div>`;
-  kerangkaGame("Murojaah", "30 JUZ · 2 QARI", `<div class="kartu kaca masuk" style="padding:6px;display:flex;gap:4px">${tabBagian(tabB)}</div>
-    <div class="kartu kaca masuk" style="animation-delay:.04s"><p class="judul-bag" style="margin:0 0 8px">Suara Qari</p><div class="grid2">${Object.entries(QARI).map(([k, n]) => `<button class="pegas" onclick="pilihQari('${k}')" style="border:0;border-radius:16px;padding:12px;font-size:12.5px;font-weight:800;text-align:left;${G.qari === k ? "color:#fff;background:linear-gradient(150deg,var(--c1a),var(--c1b));box-shadow:0 10px 18px -8px var(--c1b)" : "background:#fff;color:var(--tx)"}">${svgP(D.mik, 16)} ${n}</button>`).join("")}</div></div>
+  kerangkaGame("Murojaah", "30 JUZ · 2 QARI", `<div class="kartu kaca masuk ada-sorot" id="tab-bagian" style="padding:6px;display:flex;gap:4px">${tabBagian(tabB)}</div>
+    <div class="kartu kaca masuk" style="animation-delay:.04s"><p class="judul-bag" style="margin:0 0 8px">Suara Qari</p><div class="grid2 ada-sorot" id="grid-qari">${Object.entries(QARI).map(([k, n]) => `<button class="pegas${G.qari === k ? " terpilih" : ""}" onclick="pilihQari('${k}')" style="border:0;border-radius:16px;padding:12px;font-size:12.5px;font-weight:800;text-align:left;${G.qari === k ? "color:#fff;background:transparent" : "background:#fff;color:var(--tx)"}">${svgP(D.mik, 16)} ${n}</button>`).join("")}</div></div>
     ${bagAtas}${pil && typeof kartuGabung === "function" ? kartuGabung() : ""}
-    <div class="kartu kaca masuk" style="animation-delay:.12s"><p class="judul-bag" style="margin:0">Pilih Juz</p><p style="margin:2px 0 10px;font-size:11.5px;color:#5a5474;font-weight:700">${pil ? "Bintang berarti juz sudah tuntas" : "Tanda centang berarti tantangan hari ini sudah selesai"}</p>
-    <div class="urut-juz"><button class="${G.urutJuz !== "mundur" ? "on" : ""}" onclick="G.urutJuz='maju';lsP.set('ps:urutJuz','maju');bukaMurojaah()">Juz 1 → 30</button><button class="${G.urutJuz === "mundur" ? "on" : ""}" onclick="G.urutJuz='mundur';lsP.set('ps:urutJuz','mundur');bukaMurojaah()">Urutan Hafalan</button></div>
-    <div class="grid-juz urut">${gridJuz}</div></div>
+    ${pil && MODE[G.mode] && MODE[G.mode].gabung ? "" /* mode gabungan: pemilih juz cukup satu (kartu di atas), tidak dobel */ : `<div class="kartu kaca masuk" style="animation-delay:.12s"><p class="judul-bag" style="margin:0">Pilih Juz</p><p style="margin:2px 0 10px;font-size:11.5px;color:#5a5474;font-weight:700">${pil ? "Bintang berarti juz sudah tuntas" : "Tanda centang berarti tantangan hari ini sudah selesai"}</p>
+    <div class="urut-juz"><button class="${G.urutJuz !== "mundur" ? "on" : ""}" onclick="G.urutJuz='maju';lsP.set('ps:urutJuz','maju');gambarDiam(bukaMurojaah)">Juz 1 → 30</button><button class="${G.urutJuz === "mundur" ? "on" : ""}" onclick="G.urutJuz='mundur';lsP.set('ps:urutJuz','mundur');gambarDiam(bukaMurojaah)">Urutan Hafalan</button></div>
+    <div class="grid-juz urut">${gridJuz}</div></div>`}
     <button class="tombol garis lebar masuk" onclick="bukaKlasemen()">${svgP(D.piala, 18)} Lihat Klasemen</button>`);
 }
 // ── Ujian Hafalan: gabungan 1/5/10/15/20/25/30 juz ──
 const jumlahSoalUjian = (n) => (n === 1 ? 10 : n === 5 ? 15 : 20);
 function halamanUjian(tabB) {
   G.mode = "ujian"; const n = +G.ujN, arah = G.ujArah, rg = rentangUjian(n), terbaik = (P.data.rekap.uj || {})[n + "m"];
-  kerangkaGame("Murojaah", "30 JUZ · UJIAN HAFALAN", `<div class="kartu kaca masuk" style="padding:6px;display:flex;gap:4px">${tabBagian(tabB)}</div>
+  kerangkaGame("Murojaah", "30 JUZ · UJIAN HAFALAN", `<div class="kartu kaca masuk ada-sorot" id="tab-bagian" style="padding:6px;display:flex;gap:4px">${tabBagian(tabB)}</div>
     <div class="kartu kaca masuk ujian-kepala" style="animation-delay:.04s"><div class="kaligrafi-ujian quran">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا</div><p style="margin:0;font-size:11.5px;color:#5a5474;font-weight:700;text-align:center">"Dan bacalah Al-Qur'an itu dengan perlahan-lahan." (QS. Al-Muzzammil: 4)</p></div>
     <div class="kartu kaca masuk" style="animation-delay:.08s"><p class="judul-bag" style="margin:0 0 8px">Berapa Juz yang Diujikan?</p>
-      <div class="pil-ujian">${UJIAN_PIL.map((x) => `<button class="pegas ${x === n ? "on" : ""}" onclick="G.ujN=${x};lsP.set('ps:ujN',${x});bukaMurojaah()"><b>${x}</b><small>Juz</small></button>`).join("")}</div>
+      <div class="pil-ujian">${UJIAN_PIL.map((x) => `<button class="pegas ${x === n ? "on" : ""}" onclick="G.ujN=${x};lsP.set('ps:ujN',${x});gambarDiam(bukaMurojaah)"><b>${x}</b><small>Juz</small></button>`).join("")}</div>
       <p style="margin:10px 0 0;font-size:11.5px;color:#5a5474;font-weight:700">Sesuai urutan hafalan: Juz 30–26 dulu, lalu Juz 1, 2, 3 dan seterusnya.</p></div></div>
     <div class="kartu kaca masuk" style="animation-delay:.12s;text-align:center">
       <div class="ringkas-ujian"><div><b>Juz ${teksRentang(rg)}</b><small>Cakupan</small></div><div><b>${jumlahSoalUjian(n)}</b><small>Soal</small></div><div><b>${terbaik != null ? terbaik + "%" : "–"}</b><small>Nilai Terbaik</small></div></div>
@@ -213,9 +241,9 @@ async function siapkanUjian() {
   juzSoal.forEach((j, i) => { let x = null; for (let c = 0; c < 6 && !x; c++) { const y = PEMBUAT[jenis[i]](rnd, G.juzData[j]); if (y && !dipakai.has(y.ref[0])) x = y; } if (x) { dipakai.add(x.ref[0]); x.info += ` · Juz ${j}`; x.juz = j; soal.push(x); } });
   G.rentang = rg; return soal;
 }
-function pilihBagian(k) { G.bagian = k; lsP.set("ps:bagian", k); getar(10); bukaMurojaah(); }
-function pilihQari(k) { G.qari = k; lsP.set("ps:qari", k); getar(10); bukaMurojaah(); }
-function pilihMode(k) { G.mode = k; lsP.set("ps:modePil", k); getar(10); bukaMurojaah(); }
+function pilihBagian(k) { G.bagian = k; lsP.set("ps:bagian", k); getar(10); gambarDiam(bukaMurojaah); }
+function pilihQari(k) { G.qari = k; lsP.set("ps:qari", k); getar(10); gambarDiam(bukaMurojaah); }
+function pilihMode(k) { if (G.mode === k) return; G.mode = k; lsP.set("ps:modePil", k); getar(10); gambarDiam(bukaMurojaah); }
 // ── aturan sebelum mulai: tanpa mushaf, tidak keluar aplikasi ──
 function aturanMulai(juz) {
   if (G.bagian === "pilihan" && MODE[G.mode] && MODE[G.mode].belajar) return bukaMushaf(juz); // Mushaf Madinah: belajar per halaman, bukan permainan
@@ -342,6 +370,7 @@ function nilaiSusun(habis) {
 // Benar/salah TIDAK diberitahukan per soal — baru terlihat di akhir (nilai + ulasan), supaya murni menguji hafalan.
 function catatJawab(ok) {
   G.jawab[G.i] = ok; if (ok) G.benar++;
+  if (typeof catatCakupan === "function") catatCakupan(G.soal[G.i], ok);
   getar(15);
   const isi = document.querySelector(".isi");
   isi.insertAdjacentHTML("beforeend", `<div class="kartu kaca masuk" style="display:flex;gap:10px;align-items:center;justify-content:center;padding:12px"><span class="ic ic1" style="width:30px;height:30px;border-radius:11px">${svgP(D.ceklis || D.quran, 15)}</span><b style="color:var(--tx);font-size:13.5px">Jawaban tersimpan${G.i + 1 < G.soal.length ? ", soal berikutnya…" : ". Melihat hasil…"}</b></div>`);
@@ -404,7 +433,7 @@ async function bukaKlasemen(l, juz) {
       : `<div class="kartu kaca masuk" style="padding:16px 12px 0;overflow:hidden"><div style="display:flex;align-items:flex-end;gap:8px">${podium(x[1], 82, "linear-gradient(160deg,#e5e7eb,#9ca3af)", 50)}${podium(x[0], 118, "linear-gradient(160deg,#fde68a,#d97706)", 62)}${podium(x[2], 64, "linear-gradient(160deg,#fdba74,#c2410c)", 46)}</div></div>
         ${x.length > 3 ? `<div class="kartu kaca masuk" style="padding:6px 10px;animation-delay:.08s">${x.slice(3).map((o) => baris(o, o.id === P.akun.id)).join("")}</div>` : ""}
         ${d.saya ? (d.saya.no > 3 && d.saya.no > x.length ? `<div class="kartu kaca masuk">${baris(d.saya, true)}</div>` : "") : `<div class="kartu kaca masuk" style="font-size:13px;color:var(--tx)">Kamu belum masuk klasemen ini. Selesaikan tantangan harian untuk ikut bersaing.</div>`}
-        <p style="text-align:center;font-size:11.5px;color:#5a5474;margin:0">${d.total} santri · diperbarui tiap 5 menit · ${K.l === "pekan" ? "Pekan ini = poin tantangan harian 7 hari terakhir" : "Semua poin murojaah"}<br>📖 Klasemen hanya menghitung <b>murojaah</b> (tantangan harian, latihan, ujian). Poin Setor Suara tidak dihitung. Tingkat Sulit &amp; Hafizh memberi poin lebih besar.</p>`;
+        <p style="text-align:center;font-size:11.5px;color:#5a5474;margin:0">${d.total} santri · diperbarui tiap 5 menit · ${K.l === "pekan" ? "Pekan ini = poin tantangan harian 7 hari terakhir" : "Semua poin murojaah"}<br>📖 Klasemen hanya menghitung <b>murojaah</b> (tantangan harian, latihan, ujian). Poin Sima'an Mandiri tidak dihitung. Tingkat Sulit &amp; Hafizh memberi poin lebih besar.</p>`;
     document.querySelector(".isi").innerHTML = atas + isiK;
   } catch (e) { document.querySelector(".isi").innerHTML = atas + `<div class="kartu kaca">${escP(e.message)}</div>`; }
 }

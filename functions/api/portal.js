@@ -10,7 +10,7 @@
 //    "portal:atur"      { tutup:[["21:00","04:00"]], ... }                  (diatur admin di aplikasi utama)
 //  Rahasia: secret Cloudflare WALI_KUNCI (cadangan TG_TOKEN) — tanpa rahasia, hash PIN di kv tidak berguna.
 // ============================================================
-import { sb, json, cekAdmin, cekRangkuman, kodeWali } from "../_wali.js";
+import { sb, json, cekAdmin, cekRangkuman, kodeWali, SB, ANON } from "../_wali.js";
 import { fiturGet, fiturPost, cekTahfizh } from "../_portal-fitur.js";
 import { perbaruiPeta, catatZiyadah, petaSantri } from "../_muroj-peta.js";
 import { lombaUntukSantri, daftarSantri as champDaftar, beritaChamp } from "../_champions.js";
@@ -405,6 +405,16 @@ export async function onRequestPost(ctx) {
       if (!(await cekRangkuman(request, q.r))) return json({ ok: false, galat: "Khusus admin dan ustadz yang diberi akses Rangkuman Santri" }, 403);
       const s = (await daftarSantri(q.r)).find((x) => x.uji);
       return json({ ok: true, token: await buatToken(env, q.r, "uji-" + q.r, 0), santri: { id: s.id, nama: s.nama, kelas: s.kelas } });
+    }
+    // ── Murojaah Guru (25 Des 2026): SEMUA guru yang masuk dengan akun (email) di aplikasi guru boleh berlatih murojaah, Mushaf Madinah & setor suara.
+    //    Memakai sesi uji coba (id "uji-<ruang>"): tidak ada data yang tersimpan, tidak masuk klasemen santri, rekaman tidak dikirim ke Drive.
+    if (q.aksi === "guruToken") {
+      if (!RUANG[q.r]) return json({ ok: false, galat: "Jenjang tidak dikenal" }, 400);
+      const tok = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      const u = tok.length > 20 ? await fetch(SB + "/auth/v1/user", { headers: { apikey: ANON, Authorization: "Bearer " + tok } }).then((x) => (x.ok ? x.json() : null)).catch(() => null) : null;
+      const g = u ? await sb(`guru?select=nama&auth_user_id=eq.${encodeURIComponent(u.id)}`).catch(() => []) : [];
+      if (!g || !g[0]) return json({ ok: false, galat: "Masuk dulu dengan akun (email) guru di aplikasi ini. Belum punya akun? Minta admin membuatkannya." }, 403);
+      return json({ ok: true, token: await buatToken(env, q.r, "uji-" + q.r, 0), nama: g[0].nama });
     }
     if (q.aksi === "ujiWali") { // Portal Wali uji coba (santri contoh, berlaku 3 jam): khusus admin & ustadz yang diberi akses rangkuman
       if (!RUANG[q.r]) return json({ ok: false, galat: "Jenjang tidak dikenal" }, 400);
