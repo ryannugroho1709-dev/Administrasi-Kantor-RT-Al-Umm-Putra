@@ -401,6 +401,7 @@ async function selesaiGame() {
     ${G.soal.map((s, k) => ulasanSoal(s, k)).join("")}
     <button class="tombol garis lebar" onclick="keluarGame()">Kembali ke Beranda</button>`);
   if (hasil) { hitungNaik($p("h-poin"), hasil.poin); if (persen >= 70) { konfeti(160); bunyi(true); } }
+  if (hasil && typeof apresiasiGuru === "function") apresiasiGuru(hasil, persen, G.juz); // Murojaah Guru: medali, syahadah juz, ucapan mumtaz
 }
 
 // ulasan per soal di akhir: jawabanmu vs jawaban benar

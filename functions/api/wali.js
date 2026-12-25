@@ -113,7 +113,7 @@ export async function onRequestGet({ request, env }) {
       const mundur = (n) => new Date(Date.now() + 8 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
       const tgl7 = [...Array(7)].map((_, i) => mundur(i));
       const [rekap, mtb, atur, akun, petaKv, rekamKv, ...hari] = await Promise.all([kvAmbil("muroj:rekap", r), kvAmbil("mutabaah:" + bln, r), kvAmbil("portal:atur", r), kvAmbil("portal:akun", r), kvAmbil("muroj:peta", r), kvAmbil("muroj:rekam", r), ...tgl7.map((t) => kvAmbil("muroj:h:" + t, r))]);
-      const rk = rekap[id] || {}, urut = Object.entries(rekap).sort((x, y) => (+y[1].p || 0) - (+x[1].p || 0)).map((x) => x[0]);
+      const rk = rekap[id] || {}, urut = Object.entries(rekap).filter((x) => !String(x[0]).startsWith("guru-")).sort((x, y) => (+y[1].p || 0) - (+x[1].p || 0)).map((x) => x[0]);
       const BAWAAN = ["Sholat Subuh", "Sholat Dzuhur", "Sholat Ashar", "Sholat Maghrib", "Sholat Isya", "Tilawah Al-Qur'an", "Murojaah Hafalan", "Dzikir Pagi", "Dzikir Petang", "Sholat Dhuha", "Qiyamul Lail", "Berbakti & Membantu"].map((n, b) => ({ b, n }));
       const amal = (Array.isArray(atur.amal) && atur.amal.length ? atur.amal : BAWAAN).filter((x) => !x.mati && x.b !== 12 && x.b !== 13).map((x) => ({ b: x.b, n: x.n }));
       const HP = 4096 | 8192, isi = {}; Object.entries(mtb[id] || {}).forEach(([d, m]) => { if (+m & ~HP) isi[d] = +m & ~HP; }); // bit HP dibuang

@@ -64,7 +64,7 @@ const kirim = (aksi, isi) => api("", { aksi, ...(isi || {}) }, "POST");
 
 // ── akun tersimpan di HP ──
 const semuaAkun = () => lsP.get("ps:akun", []);
-function simpanAkun(a) { const l = semuaAkun().filter((x) => !(x.id === a.id && x.r === a.r)); l.unshift(a); lsP.set("ps:akun", l.slice(0, 6)); }
+function simpanAkun(a) { if (a && a.guru) return; const l = semuaAkun().filter((x) => !(x.id === a.id && x.r === a.r)); l.unshift(a); lsP.set("ps:akun", l.slice(0, 6)); }
 // sesi terbuka = sudah memasukkan PIN/sidik jari sejak aplikasi dibuka (sessionStorage hilang saat aplikasi/tab ditutup)
 const kunciSesi = (a) => a.r + ":" + a.id;
 function bukaSesi(a) { try { sessionStorage.setItem("ps:buka", kunciSesi(a)); } catch (e) {} }
@@ -106,7 +106,7 @@ function kerangkaMasuk(judul, sub, isi) {
   // gaya gelap kaca, senada dengan layar Masuk Akun Guru; warna cahaya mengikuti tema jenjang
   $p("app").innerHTML = `<div class="masuk-gelap">${P.r ? `<img class="latar-foto" src="${RUANG_P[P.r].foto}" alt="">` : ""}<div class="cahaya"></div><div class="panel-masuk">
     <div class="kepala-masuk"><div class="logo-masuk"><img src="assets/logo-pkbm-256.png" alt="Logo PKBM Al Umm"></div><small>PKBM AL-UMM BARABAI${P.r ? " · " + RUANG_P[P.r].nama.toUpperCase() : ""}</small><b>Portal Santri</b><span>Murojaah, klasemen & semua kebutuhan santri</span></div>
-    <div class="halaman"><p class="sub-masuk">${sub}</p><h2>${judul}</h2>${isi}<button class="lapor-bawah pegas" onclick="laporTanpaMasuk()">${svgP(D.wa, 15)} Ada kendala masuk? Lapor ke admin</button></div></div></div>`;
+    <div class="halaman"><p class="sub-masuk">${sub}</p><h2>${judul}</h2>${isi}${/^(MASUK|LANGKAH 1)/.test(sub) && typeof tombolMasukGuru === "function" ? tombolMasukGuru() : ""}<button class="lapor-bawah pegas" onclick="laporTanpaMasuk()">${svgP(D.wa, 15)} Ada kendala masuk? Lapor ke admin</button></div></div></div>`;
 }
 // pesan berhasil/gagal langsung di kotak masuk (selain toast), supaya santri tahu hasilnya
 function kabarMasuk(jenis, teks) {
@@ -281,14 +281,18 @@ async function matikanSidik() { try { await kirim("sidikHapus", { credId: P.akun
 // ════════════════════ UTAMA ════════════════════
 async function masukBeranda() {
   try { P.data = await api("beranda"); }
-  catch (e) { if (e.keluar) { toastP(e.message); return mulaiPortal(); } toastP(e.message); return; }
-  P.akun.av = P.data.av; P.akun.kelas = P.data.santri.kelas; simpanAkun(P.akun);
-  document.body.classList.toggle("mode-uji", !!P.data.uji && !P.akun.guru); // pita "Mode Uji Coba" (portal.html)
-  document.body.classList.toggle("mode-guru", !!P.akun.guru); // pita "Mode Guru" (Murojaah Guru dari aplikasi guru)
-  if (P.akun.guru && P.data.santri) { P.data.santri.nama = P.akun.nama; P.data.santri.pg = String(P.akun.nama).split(",")[0]; P.data.santri.kelas = "Guru"; }
+  catch (e) { if (P.akun && P.akun.guru) { if (e.keluar) try { sessionStorage.removeItem("ps:guru"); } catch (x) {} return layarGuruGagal(e.message); } if (e.keluar) { toastP(e.message); return mulaiPortal(); } toastP(e.message); return; }
+  P.akun.av = P.data.av; P.akun.kelas = P.data.santri.kelas;
+  if (P.akun.guru) { // Murojaah Guru: progres tersimpan atas nama guru (id dari server), tidak masuk daftar akun santri
+    P.akun.id = P.data.santri.id; P.data.santri.pg = String(P.data.santri.nama || "").split(",")[0];
+    try { sessionStorage.setItem("ps:guru", JSON.stringify(P.akun)); } catch (e) {}
+  } else simpanAkun(P.akun);
+  document.body.classList.toggle("mode-uji", !!P.data.uji); // pita "Mode Uji Coba" (portal.html)
+  document.body.classList.toggle("akun-guru", !!P.akun.guru);
   if (P.data.tutup) return layarTutup();
   gambarUtama("beranda"); salamMasuk();
-  if (P.akun.guru && P.bukaGuru) { const b = P.bukaGuru; P.bukaGuru = null; setTimeout(() => (b === "mushaf" ? (G.bagian = "pilihan", G.mode = "mushaf", lsP.set("ps:modePil", "mushaf"), bukaMurojaah()) : b === "setor" ? bukaSetor() : b === "teknik" ? bukaTeknikHafal() : (G.bagian = "pilihan", bukaMurojaah())), 350); }
+  if (P.akun.guru && P.bukaGuru) { const b = P.bukaGuru; P.bukaGuru = null; setTimeout(() => bukaFiturGuru(b), 350); }
+  if (P.akun.guru) return; // guru: tanpa nama panggilan, peringatan akun ganda & lomba santri
   const adaPeringatan = cekMasukLain(); // akun dibuka di perangkat lain?
   if (!adaPeringatan && !P.data.uji && !P.data.santri.pg) setTimeout(tanyaPanggilan, 1800); // nama panggilan klasemen: dipilih sekali
   if (typeof muatChampions === "function" && !P.data.uji) muatChampions();
@@ -302,7 +306,7 @@ function gambarUtama(tab, mundur) {
   P.tab = tab; const d = P.data, rk = d.rekap;
   const isi = { beranda: htmlBeranda, tahfizh: () => htmlGrup("tahfizh"), akademik: () => htmlGrup("akademik"), layanan: () => htmlGrup("layanan") }[tab]();
   $p("app").innerHTML = `${kepalaFoto(`<div style="position:relative;padding:16px 16px 0;display:flex;justify-content:space-between;align-items:center">${lencanaSekolah()}<button class="ikon-kaca pegas" aria-label="Profil dan Pengaturan" onclick="bukaProfil()">${svgP(D.orang, 20)}</button></div>
-    <div style="position:relative;padding:16px 16px 0;display:flex;gap:14px;align-items:center"><button class="avatar-bingkai denyut pegas" aria-label="Ubah avatar" onclick="bukaAvatar()"><span style="display:block">${avatarSVG(d.av, d.santri.id, 72)}</span></button>
+    <div style="position:relative;padding:16px 16px 0;display:flex;gap:14px;align-items:center"><button class="avatar-bingkai denyut pegas" aria-label="Ubah avatar" onclick="${isGuru() ? "bukaKlasemenGuru()" : "bukaAvatar()"}"><span style="display:block">${avatarSVG(d.av, d.santri.id, 72)}</span></button>
     <div style="color:#fff;flex:1;min-width:0"><p style="margin:0;font-size:12.5px;opacity:.92">Assalamu'alaikum,</p><p style="margin:1px 0 0;font-size:21px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escP(d.santri.nama)}</p>
     <div class="bar" style="margin-top:7px;height:8px"><i style="width:${Math.min(100, ((rk.p % 500) / 500) * 100)}%"></i></div><p style="margin:4px 0 0;font-size:11px;font-weight:700;opacity:.95">${escP(d.santri.kelas)} · Level ${Math.floor(rk.p / 500) + 1} · ${angkaP(500 - (rk.p % 500))} poin lagi</p></div></div>`)}
     <div class="statbar urut">${[[D.api, 3, rk.s, "Hari Streak"], [D.bintang, 1, rk.p, "Poin"], [D.piala, 2, rk.peringkat ? "#" + rk.peringkat : "-", "Peringkat"]].map(([ik, k, v, n], i) => `<div class="stat kaca"><span class="ic ic${k}" style="width:34px;height:34px;border-radius:12px">${svgP(ik, 17, 2.4)}</span><span><b id="st-${i}">${typeof v === "number" ? 0 : v}</b><small>${n}</small></span></div>`).join("")}</div>
@@ -313,20 +317,21 @@ function gambarUtama(tab, mundur) {
 function gambarNav() {
   const n = $p("nav"); n.hidden = false;
   // Tahfizh = tombol besar di tengah (2 kiri, 2 kanan) supaya bar tetap seimbang
-  const t = [["beranda", "Beranda", D.rumah], ["akademik", "Akademik", D.topi], ["fab"], ["layanan", "Layanan", D.chat], ["profil", "Profil", D.orang]];
-  n.innerHTML = `<div>${t.map(([k, l, ik]) => k === "fab" ? `<button class="fab-wadah ${P.tab === "tahfizh" ? "on" : ""}" aria-label="Tahfizh" onclick="pindahTab('tahfizh')"><span class="ic ic2 fab pegas">${svgP(D.quran, 26, 2.3)}</span><span>Tahfizh</span></button>` : `<button class="${P.tab === k ? "on" : ""}" onclick="${k === "profil" ? "bukaProfil()" : `pindahTab('${k}')`}">${svgP(ik, 21, 2.3)}<span>${l}</span><i></i></button>`).join("")}</div>`;
+  const t = isGuru() ? [["beranda", "Beranda", D.rumah], ["papan", "Istiqomah", D.piala], ["fab"], ["metode", "Metode", D.lampu], ["profil", "Profil", D.orang]] : [["beranda", "Beranda", D.rumah], ["akademik", "Akademik", D.topi], ["fab"], ["layanan", "Layanan", D.chat], ["profil", "Profil", D.orang]];
+  n.innerHTML = `<div>${t.map(([k, l, ik]) => k === "fab" ? `<button class="fab-wadah ${P.tab === "tahfizh" ? "on" : ""}" aria-label="Tahfizh" onclick="pindahTab('tahfizh')"><span class="ic ic2 fab pegas">${svgP(D.quran, 26, 2.3)}</span><span>Tahfizh</span></button>` : `<button class="${P.tab === k ? "on" : ""}" onclick="${k === "profil" ? "bukaProfil()" : k === "papan" ? "bukaKlasemenGuru()" : k === "metode" ? "bukaMetode()" : `pindahTab('${k}')`}">${svgP(ik, 21, 2.3)}<span>${l}</span><i></i></button>`).join("")}</div>`;
 }
 const URUT_TAB = ["beranda", "tahfizh", "akademik", "layanan"];
 function pindahTab(k) { if (k === P.tab) return; getar(10); gambarUtama(k, URUT_TAB.indexOf(k) < URUT_TAB.indexOf(P.tab)); }
 
 function htmlBeranda() {
   const d = P.data, juz = lsP.get("ps:juz", 30), sudah = (d.harianSelesai || []).includes(juz);
-  return `<div id="champ-slot">${typeof htmlChampSlot === "function" ? htmlChampSlot() : ""}</div>${typeof htmlDuelKabar === "function" ? htmlDuelKabar() : ""}<button class="tantangan pegas masuk" onclick="bukaMurojaah(${juz}, true)"><div class="kilau" style="position:absolute;top:0;bottom:0;width:60px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)"></div>
+  const guru = isGuru();
+  return `${guru ? htmlApresiasiGuru() : `<div id="champ-slot">${typeof htmlChampSlot === "function" ? htmlChampSlot() : ""}</div>${typeof htmlDuelKabar === "function" ? htmlDuelKabar() : ""}`}<button class="tantangan pegas masuk" onclick="bukaMurojaah(${juz}, true)"><div class="kilau" style="position:absolute;top:0;bottom:0;width:60px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)"></div>
       <span style="font-size:10.5px;font-weight:800;letter-spacing:.8px;opacity:.92">TANTANGAN HARI INI</span><span style="display:block;margin-top:3px;font-size:20px;font-weight:800">Juz ${juz} · 10 Soal</span>
-      <span style="display:block;margin-top:4px;font-size:12px;opacity:.95">${sudah ? "Sudah selesai hari ini. Main lagi untuk latihan." : "Selesaikan untuk menjaga streak dan naik klasemen"}</span>
+      <span style="display:block;margin-top:4px;font-size:12px;opacity:.95">${sudah ? "Sudah selesai hari ini. Main lagi untuk latihan." : guru ? "Jaga istiqomah, raih medali, beri teladan santri" : "Selesaikan untuk menjaga streak dan naik klasemen"}</span>
       <span class="chip" style="margin-top:10px">${sudah ? "Selesai" : "Mulai Sekarang"} ${svgP(D.putar, 12)}</span></button>
     <button class="kartu kaca pegas masuk" onclick="G.bagian='pilihan';lsP.set('ps:bagian','pilihan');bukaMurojaah()" style="border:0;width:100%;text-align:left;display:flex;gap:12px;align-items:center;font-family:inherit">${icP(D.quran, 4, 46, 16, 22)}<span style="flex:1;min-width:0"><b style="display:block;font-size:14px;color:var(--tx)">Murojaah Pilihan</b><small style="display:block;color:#5a5474;font-size:11.5px">Perjalanan 30 Juz · ${(d.rekap.lj || []).length}/30 tuntas</small><span class="bar" style="display:block;background:rgba(0,0,0,.07);height:7px;margin-top:6px"><i style="width:${Math.round(((d.rekap.lj || []).length / 30) * 100)}%;background:linear-gradient(90deg,var(--c4a),var(--c4b))"></i></span></span>${svgP(D.kanan || D.putar, 18)}</button>
-    <div class="grid2 urut">${[["Tahfizh", "Hafalan & Klasemen", D.quran, 1, "pindahTab('tahfizh')"], ["Klasemen", d.rekap.peringkat ? `Kamu di urutan ${d.rekap.peringkat}` : "Lihat peringkat", D.piala, 3, "bukaKlasemen()"], ["Akademik", "Ujian & Kehadiran", D.topi, 4, "pindahTab('akademik')"], ["Layanan", "BK, Lapor, Saran", D.chat, 2, "pindahTab('layanan')"]]
+    <div class="grid2 urut">${((guru ? [["Tahfizh", "Semua fitur murojaah", D.quran, 1, "pindahTab('tahfizh')"], ["Istiqomah", d.rekap.peringkat ? `Urutan ${d.rekap.peringkat} dari ${d.rekap.dari} guru` : "Medali & peringkat guru", D.piala, 3, "bukaKlasemenGuru()"], ["Metode Hafalan", "Menghafal & murojaah", D.lampu, 4, "bukaMetode()"], ["Sima'an Mandiri", "Murojaah disimak", D.simak, 2, "bukaSetor()"]] : null) || [["Tahfizh", "Hafalan & Klasemen", D.quran, 1, "pindahTab('tahfizh')"], ["Klasemen", d.rekap.peringkat ? `Kamu di urutan ${d.rekap.peringkat}` : "Lihat peringkat", D.piala, 3, "bukaKlasemen()"], ["Akademik", "Ujian & Kehadiran", D.topi, 4, "pindahTab('akademik')"], ["Layanan", "BK, Lapor, Saran", D.chat, 2, "pindahTab('layanan')"]])
       .map(([n, s, ik, k, f]) => `<button class="bento kaca pegas" onclick="${f}">${icP(ik, k, 46, 16, 23)}<span><b style="display:block">${n}</b><small>${s}</small></span></button>`).join("")}</div>
     ${htmlVideoPanduan()}
     <p class="judul-bag">Berita Rumah Tahfizh Al-Umm Barabai</p><div class="berita kaca" id="berita"><div style="padding:60px 0;text-align:center;color:#5a5474;font-size:13px">Memuat berita…</div></div>`;
@@ -367,7 +372,7 @@ const GRUP = {
   layanan: { judul: "Layanan", ket: "Terkirim lewat WhatsApp ke petugas jenjangmu", isi: [["Konsultasi BK", "Pribadi", D.hati, 2, "bukaLayanan('bk')"], ["Lapor Kendala", "Termasuk Lupa PIN", D.bug, 1, "bukaLayanan('lapor')"], ["Saran Fitur", "Ide & Tampilan", D.lampu, 3, "bukaLayanan('saran')"], ["Kalender", "Hijriah & Kaldik", D.kal, 1, "bukaKalender()"]] },
 };
 function htmlGrup(k) {
-  const g = GRUP[k];
+  const g = isGuru() && k === "tahfizh" ? { judul: "Tahfizh Guru", ket: "Murojaah harian, metode hafalan & ibadah", isi: GRUP.tahfizh.isi.filter((x) => !["Hafalan Saya", "Duel", "Musabaqah"].includes(x[0])).map((x) => (x[0] === "Klasemen" ? ["Istiqomah", "Antar Ustadz", D.piala, 3, "bukaKlasemenGuru()"] : x)) } : GRUP[k];
   return `<div class="kartu kaca masuk"><p style="margin:0;font-size:17px;font-weight:800;color:var(--tx)">${g.judul}</p><p style="margin:2px 0 14px;font-size:12px;color:#5a5474">${g.ket}</p>
     <div class="grid3 urut">${g.isi.map(([n, s, ik, w, f]) => `<button class="ubin pegas" onclick="${f || `segera('${n}')`}"><span style="position:relative">${icP(ik, f ? w : "g", 56, 19, 25)}${f ? "" : `<span style="position:absolute;top:-6px;right:-10px;font-size:9px;font-weight:800;padding:2px 6px;border-radius:99px;background:#fff;color:#5a5474;box-shadow:0 2px 6px rgba(0,0,0,.15)">Segera</span>`}</span><b>${n}</b><small>${s}</small></button>`).join("")}</div></div>
     ${k === "tahfizh" ? `<div class="kartu kaca masuk" style="display:flex;gap:12px;align-items:center;animation-delay:.12s">${icP(D.piala, 3, 46, 16, 22)}<div><b style="font-size:14px;color:var(--tx)">${P.data.rekap.peringkat ? `Peringkat ${P.data.rekap.peringkat} dari ${P.data.rekap.dari}` : "Belum masuk klasemen"}</b><p style="margin:2px 0 0;font-size:12px;color:#5a5474">${P.data.rekap.peringkat ? "Terus jaga streak harianmu" : "Selesaikan tantangan pertama untuk masuk klasemen"}</p></div></div>` : ""}`;
@@ -469,6 +474,7 @@ function kirimLaporLuar() {
 }
 // ════════════════════ PROFIL ════════════════════
 function bukaProfil() {
+  if (isGuru()) return bukaProfilGuru();
   const a = P.akun, sidik = !!a.cred, bisaSidik = !!window.PublicKeyCredential;
   const baris = (ik, k, judul, sub, f) => `<button class="baris-nama kaca pegas" onclick="${f}">${icP(ik, k, 44, 15, 21)}<span style="flex:1"><b>${judul}</b><small>${sub}</small></span></button>`;
   lembar("Profil", `<div style="display:flex;gap:14px;align-items:center;margin-bottom:14px"><span style="width:72px;height:72px;border-radius:24px;overflow:hidden;box-shadow:0 10px 20px -8px rgba(0,0,0,.35)">${avatarSVG(P.data.av, a.id, 72)}</span><div><b style="font-size:17px;color:var(--tx)">${escP(a.nama)}</b><p style="margin:2px 0 0;font-size:12.5px;color:#5a5474">${escP(P.data.santri.kelas)} · ${RUANG_P[P.r].nama}</p></div></div>
@@ -510,13 +516,18 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
   // Akun Uji Coba dari menu admin: /portal?r=Pa#uji=<token> (tidak menyimpan data apa pun)
   const uji = (location.hash.match(/uji=([^&]+)/) || [])[1], ru = new URLSearchParams(location.search).get("r");
   if (uji && RUANG_P[ru]) { history.replaceState(null, "", location.pathname + location.search); pasangTema(ru); P.akun = { r: ru, id: "uji-" + ru, nama: "Santri Uji Coba", kelas: "", tok: decodeURIComponent(uji) }; simpanAkun(P.akun); bukaSesi(P.akun); }
-  // Murojaah Guru dari aplikasi guru: /portal?r=Pa#guru=<token>&gn=<nama>&buka=murojaah|mushaf|setor (sesi uji coba: tidak menyimpan data apa pun)
+  // Murojaah Guru dari aplikasi guru: /portal?r=Pa#guru=<token>&gn=<nama>&buka=<fitur> — akun guru TIDAK masuk daftar akun santri di HP,
+  // hanya disimpan di sessionStorage (hilang saat tab ditutup; buka lagi lewat menu Murojaah Guru)
+  lsP.set("ps:akun", semuaAkun().filter((x) => !x.guru)); // bersihkan akun guru versi lama dari daftar akun santri
   const guru = (location.hash.match(/guru=([^&]+)/) || [])[1];
   if (guru && RUANG_P[ru]) {
-    const gn = decodeURIComponent((location.hash.match(/gn=([^&]+)/) || [])[1] || "Guru"), buka = (location.hash.match(/buka=([a-z]+)/) || [])[1] || "murojaah";
+    const gn = decodeURIComponent((location.hash.match(/gn=([^&]+)/) || [])[1] || "Guru"), buka = (location.hash.match(/buka=([a-z]+)/) || [])[1] || "";
     history.replaceState(null, "", location.pathname + location.search); pasangTema(ru);
-    P.akun = { r: ru, id: "uji-" + ru, nama: gn, kelas: "", tok: decodeURIComponent(guru), guru: true }; P.bukaGuru = buka; simpanAkun(P.akun); bukaSesi(P.akun);
+    P.akun = { r: ru, id: "", nama: gn, kelas: "Guru", tok: decodeURIComponent(guru), guru: true }; P.bukaGuru = buka;
+    try { sessionStorage.setItem("ps:guru", JSON.stringify(P.akun)); } catch (e) {}
+    return masukBeranda();
   }
+  try { const g = JSON.parse(sessionStorage.getItem("ps:guru") || "null"); if (g && g.tok && RUANG_P[g.r] && (!ru || ru === g.r)) { pasangTema(g.r); P.akun = g; return masukBeranda(); } } catch (e) {}
   if (P.akun && String(P.akun.id).startsWith("uji-") || semuaAkun().some((x) => String(x.id).startsWith("uji-") && x.r === ru)) document.body.classList.add("ada-uji");
   // HP yang sama dibuka lagi dalam sesi yang sama (belum ditutup) → langsung beranda tanpa sidik jari ulang
   const r = new URLSearchParams(location.search).get("r") || lsP.get("ps:r", null);

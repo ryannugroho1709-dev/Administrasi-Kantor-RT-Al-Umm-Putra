@@ -53,6 +53,8 @@ const kvGabung = (r, kunci, isi) => sb("rpc/kv_gabung", { method: "POST", body: 
 // ── santri aktif per ruang ──
 // disimpan di Cloudflare 10 menit per ruang: dulu tiap panggilan (termasuk tanda online tiap 30 detik) mengunduh seluruh tabel siswa
 const daftarSantri = (r) => simpananCf("santri-v1/" + r, 600, () => _daftarSantri(r));
+// daftar santri + guru yang sedang masuk (Murojaah Guru) — hanya untuk mencari "saya", bukan untuk klasemen
+const daftarSesi = async (ses, r) => { const d = await daftarSantri(r || ses.r); return ses.guru && (r || ses.r) === ses.r ? [...d, ses.santri] : d; };
 async function _daftarSantri(r) {
   const [kelas, siswa] = await Promise.all([sb("kelas?select=id,nama_kelas", {}, r), sb("siswa?select=id,nama,kelas_id,status_aktif,tanggal_lahir&status_aktif=not.is.false&order=nama", {}, r)]);
   const nk = Object.fromEntries((kelas || []).map((k) => [k.id, k.nama_kelas]));
@@ -79,6 +81,12 @@ async function sesi(env, request) {
   const o = await bacaToken(env, (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""));
   if (!o) return null;
   if (String(o.s).startsWith("uji-")) return { r: o.r, id: o.s, akun: {}, uji: true };
+  // Murojaah Guru: id "guru-<id tabel guru>" — progres tersimpan seperti santri, tetapi tidak masuk daftar/klasemen santri
+  if (String(o.s).startsWith("guru-")) {
+    const gid = String(o.s).slice(5), g = await simpananCf("guru-nama-v2/" + gid, 900, async () => { const x = await sb(`guru?select=id,nama,foto_url&id=eq.${encodeURIComponent(gid)}`).catch(() => []); return x && x[0] ? { nama: x[0].nama, foto: x[0].foto_url || "" } : null; });
+    if (!g) return null;
+    return { r: o.r, id: o.s, akun: {}, guru: true, santri: { id: o.s, nama: g.nama, kelas: "Guru", kelas_id: null, lahir: "", guru: true, foto: g.foto } };
+  }
   const a = await kvSatu(o.r, "portal:akun", o.s);
   if (!a || !a.h || (a.v || 0) !== (o.v || 0)) return null;
   return { r: o.r, id: o.s, akun: a };
@@ -276,7 +284,7 @@ export async function onRequestGet(ctx) {
     const ses = await sesi(env, request);
     if (!ses) return json({ ok: false, galat: "Sesi habis, silakan masuk lagi", keluar: true }, 401);
     if (b === "beranda") {
-      const [santri, rekap, atur, petaKv, hariIniKv, duelKv] = await Promise.all([daftarSantri(ses.r), kv(ses.r, "muroj:rekap"), kv(ses.r, "portal:atur"), kvSatu(ses.r, "muroj:peta", ses.id), kv(ses.r, "muroj:h:" + hariIni()), ses.uji ? {} : kv(ses.r, "portal:duel")]);
+      const [santri, rekap, atur, petaKv, hariIniKv, duelKv] = await Promise.all([daftarSesi(ses), kv(ses.r, "muroj:rekap"), kv(ses.r, "portal:atur"), kvSatu(ses.r, "muroj:peta", ses.id), kv(ses.r, "muroj:h:" + hariIni()), ses.uji ? {} : kv(ses.r, "portal:duel")]);
       // tantangan duel yang menunggu giliran santri ini — ikut terbawa saat Beranda dimuat (tanpa realtime, tanpa panggilan tambahan)
       const nmS = Object.fromEntries(santri.map((x) => [x.id, x.nama])), batasDuel = Date.now() - 14 * 864e5;
       const duelMasuk = Object.entries(duelKv || {}).filter(([, v]) => v && v.b === ses.id && !v.hb && v.t > batasDuel).sort((p, q) => q[1].t - p[1].t).map(([id, v]) => ({ id, juz: v.juz, nama: nmS[v.a] || "Temanmu" }));
@@ -288,19 +296,26 @@ export async function onRequestGet(ctx) {
       const s = santri.find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan", keluar: true }, 404);
       const rk = rekap[ses.id] || {};
       const sp = await setorPoin(ses.r).catch(() => ({})), pm = (id) => poinMurojaah(rekap[id], sp[id]); // peringkat = poin murojaah saja (tanpa setor suara)
-      const urut = Object.keys(rekap).filter((id) => pm(id) > 0).sort((a, b) => pm(b) - pm(a));
+      const urut = Object.keys(rekap).filter((id) => id.startsWith("guru-") === !!ses.guru && pm(id) > 0).sort((a, b) => pm(b) - pm(a));
       const selesai = Object.keys(hariIniKv).filter((k) => k.startsWith(ses.id + "|") && k.split("|").length === 2).map((k) => +k.split("|")[1]);
-      return json({ ok: true, ruang: ses.r, hariIni: hariIni(), santri: { id: s.id, nama: s.nama, kelas: s.kelas, jk: ses.akun.jk || "", pg: ses.akun.pg || "", pgUlang: !!ses.akun.pgUlang }, masuk: { lg: (ses.akun.lg || []).slice(-8), ini: labelPerangkat(request), iniD: request.headers.get("X-PR") ? (await hashPr(env, ses.id, String(request.headers.get("X-PR")).slice(0, 64))).slice(0, 6) : "" }, av: ses.akun.av || null, sidik: (ses.akun.sj || []).map((x) => x.id),
+      return json({ ok: true, ruang: ses.r, hariIni: hariIni(), santri: { id: s.id, nama: s.nama, kelas: s.kelas, jk: ses.akun.jk || "", pg: ses.akun.pg || "", pgUlang: !!ses.akun.pgUlang, foto: s.foto || "" }, masuk: { lg: (ses.akun.lg || []).slice(-8), ini: labelPerangkat(request), iniD: request.headers.get("X-PR") ? (await hashPr(env, ses.id, String(request.headers.get("X-PR")).slice(0, 64))).slice(0, 6) : "" }, av: ses.akun.av || null, sidik: (ses.akun.sj || []).map((x) => x.id),
         rekap: { p: rk.p || 0, m: rk.m || 0, s: rk.th === hariIni() || rk.th === tglMundur(1) ? rk.s || 0 : 0, jz: rk.jz || {}, lj: rk.lj || [], kk: rk.kk || 0, b: rk.b || 0, n: rk.n || 0, sp: rk.sp || 0, sm: rk.sm || 0, peringkat: pm(ses.id) > 0 ? urut.indexOf(ses.id) + 1 : 0, dari: urut.length },
-        harianSelesai: selesai, duelMasuk: duelMasuk.slice(0, 3), duelMasukN: duelMasuk.length, duelHasil, peta: petaSantri(petaKv || undefined, hariIni()), tutup: ses.uji ? false : sedangTutup(atur), uji: !!ses.uji, jamTutup: atur.tutup || [["21:00", "04:00"]], kontak: await kontak(ses.r, ses.akun.jk || "") });
+        harianSelesai: selesai, duelMasuk: duelMasuk.slice(0, 3), duelMasukN: duelMasuk.length, duelHasil, peta: petaSantri(petaKv || undefined, hariIni()), tutup: ses.uji || ses.guru ? false : sedangTutup(atur), guru: !!ses.guru, uji: !!ses.uji, jamTutup: atur.tutup || [["21:00", "04:00"]], kontak: await kontak(ses.r, ses.akun.jk || "") });
     }
     if (b === "champ") { // Al Umm Champions: lomba yang terbuka untuk jenjang & kelas santri
-      const s = (await daftarSantri(ses.r)).find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" });
+      const s = (await daftarSesi(ses)).find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" });
       return json({ ok: true, lomba: await lombaUntukSantri(env, ses, s, hariIni()) });
     }
     if (b === "rekaman") { // Mode Musabaqah: rekaman bacaan & nilai ustadz
       const semua = await kv(ses.r, "muroj:rekam"), daftar = rekamanSantri(semua, ses.id), hari = hariIni();
       return json({ ok: true, daftar, sisa: Math.max(0, BATAS_HARI - Object.values(semua).filter((x) => x && x.sid === ses.id && x.tgl === hari).length) });
+    }
+    if (b === "klasemenGuru") { // Murojaah Guru: papan istiqomah antar-guru satu jenjang (poin murojaah, streak, juz tuntas)
+      const [rekap, sp, guru] = await Promise.all([kv(ses.r, "muroj:rekap"), setorPoin(ses.r).catch(() => ({})), simpananCf("guru-semua-v2", 900, () => sb("guru?select=id,nama,foto_url").catch(() => []))]);
+      const nm = Object.fromEntries((guru || []).map((g) => ["guru-" + g.id, g.nama])), ft = Object.fromEntries((guru || []).map((g) => ["guru-" + g.id, g.foto_url || ""])), kini = hariIni(), kmrn = tglMundur(1);
+      const d = Object.entries(rekap).filter(([id]) => id.startsWith("guru-") && nm[id]).map(([id, v]) => ({ id, nama: nm[id], foto: ft[id], p: poinMurojaah(v, sp[id]), s: v.th === kini || v.th === kmrn ? v.s || 0 : 0, sm: v.sm || 0, juz: (v.lj || []).length }))
+        .filter((x) => x.p > 0).sort((a, b) => b.p - a.p || a.nama.localeCompare(b.nama)).map((x, i) => ({ ...x, no: i + 1 }));
+      return json({ ok: true, atas: d.slice(0, 50), saya: d.find((x) => x.id === ses.id) || null, total: d.length });
     }
     if (b === "klasemen") {
       const lingkup = u.searchParams.get("l") === "pekan" ? "pekan" : "semua", juz = Math.min(30, Math.max(0, +u.searchParams.get("juz") || 0));
@@ -315,14 +330,14 @@ export async function onRequestGet(ctx) {
     }
     // Jadwal pelajaran kelas santri (tabel jadwal_pelajaran yang disusun admin)
     if (b === "jadwal") {
-      const santri = await daftarSantri(ses.r), s = santri.find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" }, 404);
+      const santri = await daftarSesi(ses), s = santri.find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" }, 404);
       const rows = (await sb(`jadwal_pelajaran?select=hari,jam_mulai,jam_selesai,tipe_minggu,pekan_bulan,mapel(nama_mapel),guru(nama)&aktif=eq.true&kelas_id=eq.${s.kelas_id}&order=jam_mulai`, {}, ses.r).catch(() => [])) || [];
       return json({ ok: true, kelas: s.kelas, jadwal: rows.map((x) => ({ hari: x.hari, mulai: String(x.jam_mulai || "").slice(0, 5), selesai: String(x.jam_selesai || "").slice(0, 5), mapel: (x.mapel || {}).nama_mapel || "", guru: (x.guru || {}).nama || "", minggu: x.tipe_minggu || "", pekan: x.pekan_bulan || null })) });
     }
     // Kalender: kaldik ruang ini + jadwal ujian kelas santri (kv ujian:jadwal, sama dengan Portal Wali)
     if (b === "kalender") {
       const t = hariIni(), y = +t.slice(0, 4), m = +t.slice(5, 7), a = m >= 7 ? y : y - 1;
-      const santri = await daftarSantri(ses.r), s = santri.find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" }, 404);
+      const santri = await daftarSesi(ses), s = santri.find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" }, 404);
       const [kaldik, jadwal, mapel] = await Promise.all([
         sb(`kaldik_item?select=tanggal_mulai,tanggal_selesai,judul,jenis&tanggal_selesai=gte.${a}-07-01&tanggal_mulai=lte.${a + 1}-06-30&order=tanggal_mulai`, {}, ses.r).catch(() => []),
         kv(ses.r, "ujian:jadwal"), sb("mapel?select=id,nama_mapel", {}, ses.r).catch(() => [])]);
@@ -342,7 +357,7 @@ export async function onRequestGet(ctx) {
       const amal = Array.isArray(atur.amal) && atur.amal.length ? atur.amal.filter((x) => !x.mati && x.b >= 0 && x.b < 30 && x.b !== 12 && x.b !== 13).map((x) => ({ b: x.b, n: String(x.n || "").slice(0, 40) })) : null;
       return json({ ok: true, bulan: bln, hariIni: hariIni(), isi: d[ses.id] || {}, amal });
     }
-    const f = await fiturGet(b, { ses, u, env, ctx, kv, daftarSantri, hariIni, json }); if (f) return f;
+    const f = await fiturGet(b, { ses, u, env, ctx, kv, daftarSantri: (r) => daftarSesi(ses, r), hariIni, json }); if (f) return f;
     return json({ ok: false, galat: "Bagian tidak dikenal" }, 400);
   } catch (e) { return json({ ok: false, galat: String(e.message || e) }, 500); }
 }
@@ -406,15 +421,15 @@ export async function onRequestPost(ctx) {
       const s = (await daftarSantri(q.r)).find((x) => x.uji);
       return json({ ok: true, token: await buatToken(env, q.r, "uji-" + q.r, 0), santri: { id: s.id, nama: s.nama, kelas: s.kelas } });
     }
-    // ── Murojaah Guru (25 Des 2026): SEMUA guru yang masuk dengan akun (email) di aplikasi guru boleh berlatih murojaah, Mushaf Madinah & setor suara.
-    //    Memakai sesi uji coba (id "uji-<ruang>"): tidak ada data yang tersimpan, tidak masuk klasemen santri, rekaman tidak dikirim ke Drive.
+    // ── Murojaah Guru (25 Des 2026): SEMUA guru yang masuk dengan akun (email) boleh murojaah harian, tantangan, Mushaf Madinah & Sima'an Mandiri.
+    //    Akun "guru-<id>": poin, streak & lencana TERSIMPAN (latihan guru sendiri), peringkat hanya di antara guru, tidak masuk klasemen santri; rekaman tidak dikirim ke Drive.
     if (q.aksi === "guruToken") {
       if (!RUANG[q.r]) return json({ ok: false, galat: "Jenjang tidak dikenal" }, 400);
       const tok = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       const u = tok.length > 20 ? await fetch(SB + "/auth/v1/user", { headers: { apikey: ANON, Authorization: "Bearer " + tok } }).then((x) => (x.ok ? x.json() : null)).catch(() => null) : null;
-      const g = u ? await sb(`guru?select=nama&auth_user_id=eq.${encodeURIComponent(u.id)}`).catch(() => []) : [];
+      const g = u ? await sb(`guru?select=id,nama&auth_user_id=eq.${encodeURIComponent(u.id)}`).catch(() => []) : [];
       if (!g || !g[0]) return json({ ok: false, galat: "Masuk dulu dengan akun (email) guru di aplikasi ini. Belum punya akun? Minta admin membuatkannya." }, 403);
-      return json({ ok: true, token: await buatToken(env, q.r, "uji-" + q.r, 0), nama: g[0].nama });
+      return json({ ok: true, token: await buatToken(env, q.r, "guru-" + g[0].id, 0), nama: g[0].nama });
     }
     if (q.aksi === "ujiWali") { // Portal Wali uji coba (santri contoh, berlaku 3 jam): khusus admin & ustadz yang diberi akses rangkuman
       if (!RUANG[q.r]) return json({ ok: false, galat: "Jenjang tidak dikenal" }, 400);
@@ -427,6 +442,8 @@ export async function onRequestPost(ctx) {
     if (!ses) return json({ ok: false, galat: "Sesi habis, silakan masuk lagi", keluar: true }, 401);
     const kvG = ses.uji ? async () => null : kvGabung; // akun uji coba tidak menyimpan apa pun
     const a = ses.akun;
+    // Murojaah Guru: akun guru tidak memakai PIN/sidik jari/nama panggilan/avatar santri, tidak mengirim rekaman musabaqah, tidak ikut lomba & Monitor Online santri
+    if (ses.guru && ["online", "sidikDaftar", "sidikHapus", "gantiPin", "panggilan", "jk", "avatar", "rekaman", "champDaftar", "duelBuat", "duelMain"].includes(q.aksi)) return json({ ok: true, guru: true });
     if (q.aksi === "online") { // tanda santri sedang membuka portal (dipantau admin di Monitor Online), tiap ±1 menit
       if (ses.uji) return json({ ok: true });
       const s = (await daftarSantri(ses.r)).find((x) => x.id === ses.id);
@@ -492,7 +509,7 @@ export async function onRequestPost(ctx) {
     }
     if (q.aksi === "murojaah") {
       const atur = await kv(ses.r, "portal:atur");
-      if (!ses.uji && sedangTutup(atur)) return json({ ok: false, galat: "Portal sedang tutup (jam istirahat / belajar). Hasil tidak disimpan." }, 403);
+      if (!ses.uji && !ses.guru && sedangTutup(atur)) return json({ ok: false, galat: "Portal sedang tutup (jam istirahat / belajar). Hasil tidak disimpan." }, 403);
       const juz = Math.round(+q.juz), n = Math.round(+q.n), bnr = Math.round(+q.b), d = Math.round(+q.d), mode = String(q.mode || "").slice(0, 20);
       // gugur = keluar aplikasi 2 kali saat murojaah → tidak dapat poin, tantangan harian juz itu dianggap terpakai
       const gugur = !!q.gugur, keluar = Math.max(0, Math.min(5, Math.round(+q.k || 0)));
@@ -525,7 +542,7 @@ export async function onRequestPost(ctx) {
       return json({ ok: true, poin: p, harianBaru: harian && !sudah, total: baru.p, streak: s, lj, tuntasBaru, gugur, uj, peta });
     }
     if (q.aksi === "rekaman") {
-      const santri = (await daftarSantri(ses.r)).find((x) => x.id === ses.id) || { nama: "Santri", kelas: "" };
+      const santri = (await daftarSesi(ses)).find((x) => x.id === ses.id) || { nama: "Santri", kelas: "" };
       const h = await kirimRekaman(env, { ses, santri, q, kv, kvG, sb, hari: hariIni() });
       return json(h, h.status || 200);
     }
@@ -536,7 +553,7 @@ export async function onRequestPost(ctx) {
     }
     if (q.aksi === "setorSuara") { // Setor Suara (latihan pengenal suara): poin klasemen kecil + rekaman disimpan untuk admin
       const atur = await kv(ses.r, "portal:atur");
-      if (!ses.uji && sedangTutup(atur)) return json({ ok: false, galat: "Portal sedang tutup. Hasil tidak disimpan." }, 403);
+      if (!ses.uji && !ses.guru && sedangTutup(atur)) return json({ ok: false, galat: "Portal sedang tutup. Hasil tidak disimpan." }, 403);
       const juz = Math.round(+q.juz), n = Math.round(+q.n), b = Math.round(+q.b), t = Math.round(+q.t), d = Math.round(+q.d);
       if (!(juz >= 1 && juz <= 30) || !(n >= 1 && n <= 286) || !(t >= 1 && t <= 20000) || !(b >= 0 && b <= t) || !(d >= n)) return json({ ok: false, galat: "Data setoran tidak sah" }, 400); // minimal 1 detik per ayat (Juz 30 banyak ayat pendek)
       const tgl = hariIni(), kunciH = "muroj:h:" + tgl, h = await kv(ses.r, kunciH);
@@ -554,7 +571,7 @@ export async function onRequestPost(ctx) {
       return json({ ok: true, poin: p, batas: ke >= 3 });
     }
     if (q.aksi === "champDaftar") {
-      const s = (await daftarSantri(ses.r)).find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" });
+      const s = (await daftarSesi(ses)).find((x) => x.id === ses.id); if (!s) return json({ ok: false, galat: "Data santri tidak ditemukan" });
       const d = await champDaftar(env, ses, s, String(q.l || ""), hariIni()); return json(d, d.ok ? 200 : 400);
     }
     if (q.aksi === "ziyadah" || q.aksi === "targetZiyadah") { // Ziyadah (hafalan baru) tidak memberi poin klasemen: hanya catatan & target harian
@@ -565,7 +582,7 @@ export async function onRequestPost(ctx) {
       await kvG(ses.r, "muroj:peta", { [ses.id]: pb });
       return json({ ok: true, peta: petaSantri(pb, tgl) });
     }
-    const f = await fiturPost(q, { ses, kv, kvGabung: kvG, daftarSantri, json }); if (f) return f;
+    const f = await fiturPost(q, { ses, kv, kvGabung: kvG, daftarSantri: (r) => daftarSesi(ses, r), json }); if (f) return f;
     return json({ ok: false, galat: "Aksi tidak dikenal" }, 400);
   } catch (e) { return json({ ok: false, galat: String(e.message || e) }, 500); }
 }
