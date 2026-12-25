@@ -9,7 +9,9 @@ export const ruangDari = (r) => (NAMA_RUANG[r] ? r : RUANG);
 // trigger di Supabase memeriksa header "x-kunci-server" (secret Cloudflare SUPABASE_KUNCI_SERVER, dipasang tiap permintaan oleh
 // functions/api/_middleware.js). Peran tetap anon supaya penyaring ruang (RLS x-ruang) tetap berlaku. SQL: SQL_PKBM_13_KV_SENSITIF.sql
 let KUNCI_SERVER = "";
-export function pasangKunciServer(env) { KUNCI_SERVER = (env && env.SUPABASE_KUNCI_SERVER) || ""; }
+// kode rahasia = 64 huruf/angka heksadesimal. Hanya bagian itu yang diambil: spasi, tanda kutip, atau baris baru yang ikut tertempel di Cloudflare
+// diabaikan (header yang tidak sah membuat SEMUA bacaan server gagal). Tidak ada kode yang sah = berjalan tanpa kunci.
+export function pasangKunciServer(env) { KUNCI_SERVER = (String((env && env.SUPABASE_KUNCI_SERVER) || "").match(/[0-9a-f]{64}/i) || [""])[0].toLowerCase(); }
 export const kepalaServer = () => (KUNCI_SERVER ? { "x-kunci-server": KUNCI_SERVER } : {});
 export async function sb(path, opt = {}, ruang = RUANG) {
   const r = await fetch(SB + "/rest/v1/" + path, { ...opt, headers: { apikey: ANON, Authorization: "Bearer " + ANON, ...kepalaServer(), "x-ruang": ruang, "Content-Type": "application/json", ...(opt.headers || {}) } });
