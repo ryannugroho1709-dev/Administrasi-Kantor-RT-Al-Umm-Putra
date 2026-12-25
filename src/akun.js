@@ -399,7 +399,8 @@ async function akIsiTabAkun() {
   }
   const tambahan = typeof _rgIdTetapMasuk === "function" ? (await _rgIdTetapMasuk()).filter((x) => /^[0-9a-f-]{36}$/i.test(x)) : [];
   let q0 = supaSemua.from("guru").select("*").order("nama");
-  q0 = tambahan.length ? q0.or(`status_aktif.eq.true,id.in.(${tambahan.join(",")})`) : q0.eq("status_aktif", true);
+  // status_aktif kosong (null) banyak di data ganda: akun yang menunggu/terpasang di baris itu tetap harus terlihat admin
+  q0 = q0.or(["status_aktif.eq.true", "auth_user_id.not.is.null", ...(tambahan.length ? [`id.in.(${tambahan.join(",")})`] : [])].join(","));
   const r = await q0;
   if (r.error) {
     if (/username|auth_user_id/.test(r.error.message)) return `<p class="rg-ket">Jalankan <b>SQL_PKBM_5_AKUN.sql</b> dulu di Supabase, lalu buka lagi tab ini.</p>`;
@@ -416,7 +417,7 @@ async function akIsiTabAkun() {
   const menunggu = AK_ATUR.guru.filter((g) => g.auth_user_id && g.akun_menunggu);
   const bisaUndang = AK_ATUR.guru.filter((g) => !g.auth_user_id && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(g.email || "").trim()));
   return `${menunggu.length ? `<div class="ak-menunggu"><b>Menunggu Persetujuan · ${menunggu.length}</b><small>Guru ini mendaftar sendiri dengan email yang belum cocok dengan Data Guru. Pastikan benar orangnya, lalu setujui.</small>
-      ${menunggu.map((g) => `<div class="ak-alat-baris"><div><b>${escapeHtml(g.nama)}</b><small>${escapeHtml(g.email || "-")}</small></div><span><button class="btn btn-sm btn-accent" onclick="akSetujui('${g.id}')">Setujui</button> <button class="btn btn-sm btn-ghost" onclick="akHapusAkun('${g.id}')">Tolak</button></span></div>`).join("")}</div>` : ""}
+      ${menunggu.map((g) => { const kembar = AK_ATUR.guru.filter((x) => x.id !== g.id && _akNamaSama(x.nama, g.nama)).length; return `<div class="ak-alat-baris"><div><b>${escapeHtml(g.nama)}</b><small>${escapeHtml(g.email || "-")}${kembar ? ` · <em style="color:#b45309">nama ini tercatat ganda di Data Guru</em>` : ""}</small></div><span><button class="btn btn-sm btn-accent" onclick="akSetujui('${g.id}')">✅ Setujui</button> <button class="btn btn-sm btn-ghost" onclick="akHapusAkun('${g.id}')">Tolak</button></span></div>`; }).join("")}</div>` : ""}
     ${(() => { const n = _akCalonMassal().length; return `<div class="ak-undang ak-massal"><div><b>Buat Akun & Kirim Lewat WA · ${escapeHtml(rgNamaPendek(STATE.ruang))}</b><small>${n ? `${n} guru aktif di ruang ini belum punya akun. Akun dibuat sekaligus (nama pengguna + sandi awal), lalu Antum tinggal menekan <b>Kirim WA</b> untuk tiap guru. Saat pertama masuk, guru wajib membuat sandi pribadi. Email tidak wajib.` : "Semua guru aktif di ruang ini sudah punya akun."}</small></div>
       ${n ? `<button class="btn btn-accent" id="ak-massal-btn" onclick="akBuatMassal()">Buat ${n} Akun</button>` : ""}</div>`; })()}
     <div class="ak-undang"><div><b>Undang Lewat Email</b><small>${bisaUndang.length} guru belum punya akun tetapi emailnya sudah ada di Data Guru. Mereka menerima email undangan dan membuat sandinya sendiri. Guru tanpa email bisa memakai tombol <b>Daftar</b> di layar masuk.</small></div>
@@ -430,12 +431,12 @@ async function akIsiTabAkun() {
 }
 // Tabel akun bertema Buku Induk: kolom tetap & sejajar, nama tidak bertabrakan, saringan berwarna, cari nama
 function _akTabelAkun(jmlAlat) {
-  const f = AK_ATUR.saring || "semua", q = (AK_ATUR.cari || "").toLowerCase().trim(), adaEmail = (g) => /^[^@s]+@[^@s]+.[^@s]+$/.test(String(g.email || "").trim());
+  const f = AK_ATUR.saring || "semua", q = (AK_ATUR.cari || "").toLowerCase().trim(), adaEmail = (g) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(g.email || "").trim());
   const st = (g) => (!g.auth_user_id ? "belum" : g.akun_menunggu ? "tunggu" : "punya");
   const d = AK_ATUR.guru.filter((g) => (f === "semua" || st(g) === f) && (!q || [g.nama, g.username, g.email].some((v) => String(v || "").toLowerCase().includes(q))));
   const n = (k) => AK_ATUR.guru.filter((g) => st(g) === k).length;
   setTimeout(() => { if (typeof _bi2Label === "function") try { _bi2Label(document.querySelector(".ak2")); } catch (e) {} }, 0);
-  const ini = (nm) => String(nm || "?").trim().split(/s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
+  const ini = (nm) => String(nm || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
   return `<div class="bk2 ak2" style="--bk:#8a5523">
     <div class="bk2-alat"><div class="bk2-cari">🔎<input placeholder="Cari nama guru, nama pengguna, atau email…" value="${escapeHtml(AK_ATUR.cari || "")}" oninput="AK_ATUR.cari=this.value;_akSegarTabel(this)"></div>
       <div class="bk2-chip">${[["semua", "Semua", "#475569", AK_ATUR.guru.length], ["punya", "Punya Akun", "#16a34a", n("punya")], ["belum", "Belum Punya", "#d97706", n("belum")], ["tunggu", "Menunggu", "#7c3aed", n("tunggu")]].map(([k, l, w, j]) => `<button class="${f === k ? "on" : ""}" style="--cw:${w}" onclick="AK_ATUR.saring='${k}';_akSegarTabel()">${l} · ${j}</button>`).join("")}</div>
@@ -622,7 +623,12 @@ async function akTampilDaftar() {
   try {
     const r = await supaSemua.from("guru").select("id,nama,auth_user_id,ruang,status_aktif").is("auth_user_id", null).order("nama");
     const X = STATE.ruang;
-    const daftar = (r.data || []).filter((g) => g.status_aktif !== false && (X === "Pg" || (g.ruang || []).includes(X)));
+    // Data Guru bisa berisi nama ganda (baris lama berstatus kosong): tampilkan satu nama saja, utamakan baris yang aktif —
+    // baris itulah yang terlihat admin, sehingga pendaftaran tidak "hilang" dan nama pengguna tidak bentrok
+    const calon = (r.data || []).filter((g) => g.status_aktif !== false && (X === "Pg" || (g.ruang || []).includes(X)));
+    const kunci = (g) => String(g.nama || "").toLowerCase().replace(/[^a-z]/g, ""), pilih = {};
+    calon.forEach((g) => { const k = kunci(g); if (!pilih[k] || (pilih[k].status_aktif !== true && g.status_aktif === true)) pilih[k] = g; });
+    const daftar = calon.filter((g) => pilih[kunci(g)] === g);
     qs("ak-d-nama").innerHTML = `<option value="">— pilih nama Antum —</option>` + daftar.map((g) => `<option value="${g.id}">${escapeHtml(g.nama)}</option>`).join("");
   } catch (e) { qs("ak-d-nama").innerHTML = `<option value="">Gagal memuat nama</option>`; }
 }
@@ -652,8 +658,29 @@ async function akKirimDaftar() {
 // ── Admin: setujui pendaftaran & undangan email ──
 async function akSetujui(guruId) {
   const g = AK_ATUR.guru.find((x) => x.id === guruId);
-  try { await akPanggilAdmin("setujui", { guruId }); _rgLog?.("setujui-akun", { guru: g?.nama }); toast("Akun disetujui", "ok"); rgBukaPengaturan("akun"); }
+  try { await akPanggilAdmin("setujui", { guruId }); _rgLog?.("setujui-akun", { guru: g?.nama }); toast("Akun disetujui", "ok"); rgBukaPengaturan("akun"); if (g) setTimeout(() => akKabarDisetujui(g), 400); }
   catch (e) { toast(e.message, "err"); }
+}
+const _akNamaSama = (a, b) => String(a || "").toLowerCase().replace(/[^a-z]/g, "") === String(b || "").toLowerCase().replace(/[^a-z]/g, "");
+// Kabari guru bahwa akunnya sudah disetujui — lewat WA ke nomor di Data Guru, nomor lain (WA pribadi), atau pilih kontak di WA
+function akKabarDisetujui(g) {
+  const alamat = location.origin + location.pathname;
+  const teks = `Assalamu'alaikum ${_namaSingkatTopbar(g.nama)},\n\nAlhamdulillah, akun aplikasi Guru PKBM Al-Umm Barabai Antum sudah *disetujui* admin. ✅\n\nSilakan masuk di: ${alamat}\nMasuk dengan email ${g.email || "yang Antum daftarkan"} dan sandi yang Antum buat saat mendaftar.\n\nJazakumullahu khairan.`;
+  const wa = typeof normalisasiNomorWa === "function" ? normalisasiNomorWa(g.no_wa) : { valid: false };
+  openModal(`<h3>📣 Kabari ${escapeHtml(_namaSingkatTopbar(g.nama))}</h3><div style="font-size:12px;color:var(--text-secondary);margin:-4px 0 10px;">Akun sudah disetujui. Kirim kabar lewat WA supaya guru tahu bisa masuk sekarang.</div>
+    <pre class="ak-info-login">${escapeHtml(teks)}</pre>
+    <label class="form-label" style="margin-top:8px">No. WA ${wa.valid ? "(dari Data Guru — boleh diganti WA pribadi)" : "(belum ada di Data Guru — isi WA pribadinya)"}</label>
+    <input id="ak-kabar-wa" class="input" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx" value="${escapeHtml(wa.valid ? g.no_wa : "")}">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn btn-accent" style="flex:1;min-width:140px;background:#16a34a" id="ak-kabar-kirim">💬 Kirim ke Nomor Ini</button>
+      <a class="btn btn-outline" style="flex:1;min-width:140px;text-align:center;background:rgba(124,58,237,.08);color:#6d28d9;border:1px solid rgba(124,58,237,.2)" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(teks)}">👥 Pilih Kontak di WA</a>
+      <button class="btn btn-outline" style="flex:1;min-width:100px" id="ak-kabar-salin">📋 Salin</button></div>`);
+  qs("ak-kabar-salin").onclick = () => navigator.clipboard.writeText(teks).then(() => toast("Disalin", "ok"));
+  qs("ak-kabar-kirim").onclick = () => {
+    const n = typeof normalisasiNomorWa === "function" ? normalisasiNomorWa(qs("ak-kabar-wa").value) : { valid: false };
+    if (!n.valid) { toast("Nomor WA belum benar. Atau pakai Pilih Kontak di WA.", "warn"); return; }
+    window.open(`https://wa.me/${n.nomor}?text=${encodeURIComponent(teks)}`, "_blank", "noopener");
+  };
 }
 const _akAlamatApp = () => location.origin + location.pathname;
 async function akUndang(guruId) {
