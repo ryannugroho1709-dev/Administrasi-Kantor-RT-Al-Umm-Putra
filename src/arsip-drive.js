@@ -54,10 +54,10 @@ async function _arsipKirim(isi) {
   return j;
 }
 // Unggah satu berkas → { id, url, nama, folder, ukuran }
-async function arsipUnggah(file, { jalur, nama, ket } = {}) {
+async function arsipUnggah(file, { jalur, nama, ket, asli } = {}) {
   if (!file) throw new Error("Tidak ada berkas");
   if (file.size > 25 * 1024 * 1024) throw new Error("Berkas lebih dari 25 MB");
-  const f = await arsipKecilkan(file);
+  const f = asli ? file : await arsipKecilkan(file); // asli: true → disimpan utuh (cadangan mutu asli)
   const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = rej; fr.readAsDataURL(f); });
   const ext = (f.name.match(/\.([a-z0-9]+)$/i) || [, f.type === "application/pdf" ? "pdf" : "bin"])[1];
   return _arsipKirim({ aksi: "unggah", jalur, nama: nama ? (/\.(jpe?g|png|webp|gif|pdf|docx?|xlsx?|pptx?|txt|zip)$/i.test(nama) ? nama : nama + "." + ext) : f.name, mime: f.type || "application/octet-stream", data, ket, oleh: STATE.guruNama || "" });

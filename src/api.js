@@ -814,9 +814,10 @@ function _tolakAdminKeduaInsentif() {
 }
 // ── UPLOAD FOTO (Supabase Storage, bucket "foto") ──
 // STANDAR FOTO SANTRI & GURU — dipatenkan untuk semua unggahan:
-//   • daftar/kartu: lebar 360 px, JPEG mutu 0,88 (±17 KB) — mata & wajah tetap tajam di layar HP
-//   • foto disimpan: lebar maks 800 px, mutu 0,88 (±70 KB, dulu ±440 KB) — cukup untuk cetak pas foto 3×4
-const _FOTO_STANDAR = { daftar: 360, simpan: 800, mutu: 0.88 };
+//   • daftar/kartu: lebar 360 px, JPEG mutu 0,9 (±18 KB) — mata & wajah tetap tajam di layar HP
+//   • foto disimpan: lebar maks 1200 px, mutu 0,9 (±150 KB) — tetap jelas & tajam (Des 2026: permintaan admin,
+//     foto santri harus jelas); pas foto 3×4 cetak 300 dpi hanya butuh ±360 px
+const _FOTO_STANDAR = { daftar: 360, simpan: 1200, mutu: 0.9 };
 async function _perkecilGambar(file, lebarMaks, mutu) {
   const bmp = await createImageBitmap(file);
   if (bmp.width <= lebarMaks) return null;
