@@ -12,7 +12,7 @@
 // ============================================================
 import { sb, json, cekAdmin, cekRangkuman, kodeWali, SB, ANON } from "../_wali.js";
 import { fiturGet, fiturPost, cekTahfizh } from "../_portal-fitur.js";
-import { obaGet, obaPost } from "../_oba.js";
+import { obaGet, obaPost, obaSiap } from "../_oba.js";
 import { akdGet, akdPost } from "../_akademik.js";
 import { perbaruiPeta, catatZiyadah, petaSantri } from "../_muroj-peta.js";
 import { lombaUntukSantri, daftarSantri as champDaftar, beritaChamp } from "../_champions.js";
@@ -298,6 +298,7 @@ export async function onRequestGet(ctx) {
       return json({ ok: true, sumber: "Aplikasi Kesantrian", h, t: sama ? lama.t : Date.now() });
     }
     if (b === "berita") { const [w, c] = await Promise.all([berita(ctx).catch(() => []), beritaChamp(hariIni()).catch(() => [])]); return json({ ok: true, berita: [...c, ...w] }); }
+    if (b === "obaSiap") return json(await obaSiap({ kv, simpananCf }));
     if (b === "tantangan") return json({ ok: true, tantangan: await buatTantangan(env) });
     const ses = await sesi(env, request);
     if (!ses) return json({ ok: false, galat: "Sesi habis, silakan masuk lagi", keluar: true }, 401);

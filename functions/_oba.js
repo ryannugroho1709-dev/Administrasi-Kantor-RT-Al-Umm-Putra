@@ -32,9 +32,15 @@ async function siapa(x) {
   return { s, jj, kelas: angkaKelas(s.kelas) };
 }
 
+const jumlahLevel = (idx, bank, jj, kelas) => { const latih = saring(bank, { guna: "latihan", kelas }), dasar = jj + packAktif(idx, jj); return Object.fromEntries(LV.map((l) => [l, latih.filter((v) => String(tingkatOba(v)) === l).length + ((idx[dasar + l] || {}).n || 0)])); };
+// jumlah soal latihan per jenjang & level (hanya angka): dipakai admin (menu Portal Santri → Coba OBA 3D) untuk tahu jenjang mana yang sudah siap
+export async function obaSiap(x) {
+  return x.simpananCf("oba-siap-v1", 300, async () => { const idx = await x.kv(PUSAT, KUNCI_PACK), jj = Object.keys(JJ); const bank = await Promise.all(jj.map((j) => x.kv(PUSAT, kunciBank(j)))); return { ok: true, siap: Object.fromEntries(jj.map((j, i) => [j, jumlahLevel(idx, bank[i], j)])) }; });
+}
+
 export async function obaGet(b, x) {
-  if (!["oba", "obaSoal", "obaPaket", "obaKlasemen", "obaMasmu", "obaHiwar"].includes(b)) return null;
-  const { ses, u, hariIni, json } = x, kv = kvHemat(x, b === "oba" || b === "obaSoal");
+  if (!["oba", "obaSoal", "obaPaket", "obaKlasemen", "obaMasmu", "obaHiwar", "obaAjak"].includes(b)) return null;
+  const { ses, u, hariIni, json } = x, kv = kvHemat(x, b === "oba" || b === "obaSoal" || b === "obaAjak");
   const { s, jj, kelas } = await siapa(x);
   const kini = Date.now(), hari = hariIni();
   if (b === "obaKlasemen") {
@@ -43,6 +49,11 @@ export async function obaGet(b, x) {
     const d = Object.entries(rekap || {}).filter(([id, v]) => v && v.p > 0 && id.startsWith("guru-") === guru && (guru || nm[id])).map(([id, v]) => ({ id, nama: (nm[id] || {}).nama || (guru ? "Ustadz" : "Santri"), kelas: (nm[id] || {}).kelas || "", p: v.p, s: v.th === hari || v.th === tglKemarin(hari) ? v.s || 0 : 0, b: v.b || 0, n: v.n || 0 }))
       .sort((a, c) => c.p - a.p || a.nama.localeCompare(c.nama)).map((v, i) => ({ ...v, no: i + 1 }));
     return json({ ok: true, atas: d.slice(0, 30), saya: d.find((v) => v.id === ses.id) || null, total: d.length });
+  }
+  if (b === "obaAjak") { // ajakan mencoba Dunia 3D di Beranda: hanya bila soal jenjangnya sudah ada (src/oba-lentera.js)
+    const [idx, saya] = await Promise.all([kv(PUSAT, KUNCI_PACK), satu(x, ses.r, "portal:oba:rekap", ses.id)]);
+    const n = Object.values(jumlahLevel(idx, await kv(PUSAT, kunciBank(jj)), jj, kelas)).reduce((a, c) => a + c, 0);
+    return json({ ok: true, ada: n >= 3, coba: !!(saya && saya.d3) });
   }
   const bank = b === "obaHiwar" || b === "obaMasmu" ? {} : await kv(PUSAT, kunciBank(jj));
   if (b === "oba") {
@@ -144,7 +155,7 @@ export async function obaPost(q, x) {
     let s = rk.s || 0, th = rk.th || "";
     if (harianBaru) { s = th === tglKemarin(hari) ? s + 1 : 1; th = hari; }
     const tp = { ...(rk.tp || {}) }; if (q.topik) { const k = String(q.topik).slice(0, 50); tp[k] = { b: ((tp[k] || {}).b || 0) + bnr, n: ((tp[k] || {}).n || 0) + n }; }
-    const baru = { ...rk, p: (rk.p || 0) + p, m: (rk.m || 0) + 1, b: (rk.b || 0) + bnr, n: (rk.n || 0) + n, s, th, sm: Math.max(rk.sm || 0, s), sp: (rk.sp || 0) + (!gugur && bnr === n && n >= 10 ? 1 : 0), tp, ...(lv ? { lv } : {}), t: Date.now() };
+    const baru = { ...rk, p: (rk.p || 0) + p, m: (rk.m || 0) + 1, b: (rk.b || 0) + bnr, n: (rk.n || 0) + n, s, th, sm: Math.max(rk.sm || 0, s), sp: (rk.sp || 0) + (!gugur && bnr === n && n >= 10 ? 1 : 0), tp, ...(lv ? { lv } : {}), ...(q.g3 ? { d3: rk.d3 || Date.now(), d3n: (rk.d3n || 0) + 1 } : {}), ...(ses.guru ? { nm: String((ses.santri || {}).nama || "").slice(0, 80) } : {}), t: Date.now() }; // d3 = pertama kali mencoba Dunia 3D
     const jw = (Array.isArray(q.jw) ? q.jw : []).slice(0, 40).filter((v) => Array.isArray(v) && /^[A-Za-z0-9_-]{4,40}$/.test(String(v[0])));
     await Promise.all([kvG(ses.r, "portal:oba:rekap", { [ses.id]: baru }), jw.length ? catat(x, jw, idx) : null]);
     return json({ ok: true, poin: p, total: baru.p, streak: s, harianBaru });

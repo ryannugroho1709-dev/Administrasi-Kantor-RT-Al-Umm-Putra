@@ -145,7 +145,7 @@ async function obSelesai(gugur) {
   const m = OB_MODE[OB.mode], d = Math.max(1, Math.round((Date.now() - OB.mulai) / 1000));
   kerangkaGame("Hasil Latihan", "OBA · " + m.n.toUpperCase(), `<div class="kartu kaca" style="text-align:center;padding:24px">Menghitung poin…</div>`);
   let r = null, galat = "";
-  if (OB.n > 0) { try { r = await kirim("obaLatih", { mode: OB.mode, n: OB.n, b: OB.b, d, gugur, jw: OB.jawabIni.map(({ s, j }) => [s.id, j === s.kunci ? 1 : 0]), l: OB.level || undefined, topik: OB.topik || (OB.mode === "topik" ? "" : undefined) }); } catch (e) { galat = e.message; } }
+  if (OB.n > 0) { try { r = await kirim("obaLatih", { g3: typeof OBL !== "undefined" && OBL.d3 ? 1 : undefined, mode: OB.mode, n: OB.n, b: OB.b, d, gugur, jw: OB.jawabIni.map(({ s, j }) => [s.id, j === s.kunci ? 1 : 0]), l: OB.level || undefined, topik: OB.topik || (OB.mode === "topik" ? "" : undefined) }); } catch (e) { galat = e.message; } }
   const persen = OB.n ? Math.round((OB.b / OB.n) * 100) : 0, hebat = !gugur && OB.n >= 5 && persen >= 80;
   kerangkaGame("Hasil Latihan", "OBA · " + m.n.toUpperCase(), `<div class="kartu kaca masuk" style="text-align:center;padding:22px 14px">${icP(gugur ? D.bug : hebat ? D.piala : D.medali, gugur ? 2 : 3, 70, 24, 30)}
       <h3 style="margin:14px 0 4px;color:var(--tx)">${gugur ? "Latihan Dihentikan" : `${OB.b} dari ${OB.n} Benar`}</h3>

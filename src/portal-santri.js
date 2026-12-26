@@ -303,7 +303,7 @@ async function masukBeranda() {
   document.body.classList.toggle("mode-uji", !!P.data.uji); // pita "Mode Uji Coba" (portal.html)
   document.body.classList.toggle("akun-guru", !!P.akun.guru);
   if (P.data.tutup) return layarTutup();
-  gambarUtama("beranda"); salamMasuk();
+  gambarUtama("beranda"); salamMasuk(); if (typeof oblAjak === "function") oblAjak(); // ajakan mencoba OBA Dunia 3D (src/oba-lentera.js)
   if (P.akun.guru && P.bukaGuru) { const b = P.bukaGuru; P.bukaGuru = null; setTimeout(() => bukaFiturGuru(b), 350); }
   if (P.akun.guru) return; // guru: tanpa nama panggilan, peringatan akun ganda & lomba santri
   const adaPeringatan = cekMasukLain(); // akun dibuka di perangkat lain?
@@ -339,7 +339,7 @@ function pindahTab(k) { if (k === P.tab) return; getar(10); gambarUtama(k, URUT_
 function htmlBeranda() {
   const d = P.data, juz = lsP.get("ps:juz", 30), sudah = (d.harianSelesai || []).includes(juz);
   const guru = isGuru();
-  return `${guru ? htmlApresiasiGuru() : `<div id="champ-slot">${typeof htmlChampSlot === "function" ? htmlChampSlot() : ""}</div>${typeof htmlDuelKabar === "function" ? htmlDuelKabar() : ""}`}<button class="tantangan pegas masuk" onclick="bukaMurojaah(${juz}, true)"><div class="kilau" style="position:absolute;top:0;bottom:0;width:60px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)"></div>
+  return `${guru ? htmlApresiasiGuru() : `<div id="champ-slot">${typeof htmlChampSlot === "function" ? htmlChampSlot() : ""}</div>${typeof htmlDuelKabar === "function" ? htmlDuelKabar() : ""}`}<div id="obl-slot">${typeof oblKartu === "function" ? oblKartu() : ""}</div><button class="tantangan pegas masuk" onclick="bukaMurojaah(${juz}, true)"><div class="kilau" style="position:absolute;top:0;bottom:0;width:60px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)"></div>
       <span style="font-size:10.5px;font-weight:800;letter-spacing:.8px;opacity:.92">TANTANGAN HARI INI</span><span style="display:block;margin-top:3px;font-size:20px;font-weight:800">Juz ${juz} · 10 Soal</span>
       <span style="display:block;margin-top:4px;font-size:12px;opacity:.95">${sudah ? "Sudah selesai hari ini. Main lagi untuk latihan." : guru ? "Jaga istiqomah, raih medali, beri teladan santri" : "Selesaikan untuk menjaga streak dan naik klasemen"}</span>
       <span class="chip" style="margin-top:10px">${sudah ? "Selesai" : "Mulai Sekarang"} ${svgP(D.putar, 12)}</span></button>

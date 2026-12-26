@@ -40,6 +40,9 @@ const MJG_KELOMPOK = [
     ["mutabaah", "🕰️", "Mutaba'ah Ibadah", "Catatan ibadah & murojaah harian", "5,150,105", "#047857"],
     ["dzikir", "💚", "Dzikir Pagi Petang", "Dzikir & tasbih digital", "219,39,119", "#be185d"],
   ] },
+  { judul: "Bahasa Arab", ket: "Mencoba latihan yang dipakai santri", isi: [
+    ["oba", "🏮", "Latihan OBA", "Olimpiade Bahasa Arab, dengan Dunia 3D Penjaga Lentera atau tampilan biasa", "234,88,12", "#c2410c"],
+  ] },
 ];
 const _mjgE = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const _mjgNamaRuang = (r) => ({ A: "Paket A", Pa: "Paket B & C Putra", Pi: "Paket B & C Putri" }[r] || "");
@@ -50,7 +53,7 @@ function _mjgTema() {
   try { const rg = typeof rgRuang === "function" ? rgRuang() : null, p = rg && typeof PALET_WARNA !== "undefined" && PALET_WARNA.find((x) => x.kode === rg.palet); if (p && p.warna) return p.warna; } catch (e) {}
   return fb[STATE.ruang] || fb.Pa;
 }
-const MJG_IKON_KEL = ["☀️", "🎮", "📚"];
+const MJG_IKON_KEL = ["☀️", "🎮", "📚", "🌍"];
 
 function renderMurojaahGuru() {
   const root = qs("murojaah-guru-root"); if (!root) return;
