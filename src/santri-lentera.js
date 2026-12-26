@@ -312,7 +312,7 @@ const menara=x=>g(x,1,'<circle cy="-150" r="58" fill="#ffe9a8" opacity=".55"/><p
     try {
       const { data } = await supa.from("kuliah_pengaturan").select("nilai").eq("kunci", "ujian:tampilan").maybeSingle();
       const g = data && data.nilai && data.nilai[sesiId];
-      return g && g !== "biasa" ? "lentera" : null;
+      return g === "pinalti" ? "pinalti" : g && g !== "biasa" ? "lentera" : null;
     } catch (e) { return null; }
   };
 })();

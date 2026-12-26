@@ -46,7 +46,7 @@ const _ujNamaMapel = (id) => (LOOKUP.mapel.find((m) => m.id === id) || {}).nama_
 // Jenis penilaian tiap bank soal (dipilih saat membuat soal): uh | tugas | uts | uas, + ke- (untuk UH/Tugas).
 // Disimpan di kuliah_pengaturan "ujian:jenis" (tanpa kolom baru di tabel ujian_bank).
 // Tampilan sesi untuk santri (mode game) — disimpan di kuliah_pengaturan "ujian:tampilan" { sesiId: gaya }
-const UJ_GAYA = { lentera: ["🏮", "Penjaga Lentera", "Tiap soal yang dijawab menyalakan lentera, untuk semua jenis soal"], biasa: ["📄", "Biasa", "Tampilan soal standar"] };
+const UJ_GAYA = { lentera: ["🏮", "Penjaga Lentera", "Tiap soal yang dijawab menyalakan lentera, untuk semua jenis soal"], pinalti: ["⚽", "Pinalti 3D", "Pilihan ganda dijawab dengan menendang bola, soal lain memakai lentera. Khusus putra"], biasa: ["📄", "Biasa", "Tampilan soal standar"] };
 async function _ujSimpanGaya(sesiId, gaya) {
   try { UJ.gaya = await _kvGabung("ujian:tampilan", { [sesiId]: gaya === "biasa" ? null : gaya }); }
   catch (e) { toast("Mode game belum tersimpan: " + (e.message || e), "err"); }
@@ -298,7 +298,7 @@ function _ujGambarSesi() {
     return `<div class="uj-item ${s.dibuka ? "uj-hidup" : "uj-tutup"}">
       <div class="uj-ikon">${s.mode === "ujian" ? "📝" : "🎯"}${s.dibuka ? `<i class="uj-denyut"></i>` : ""}</div>
       <div style="flex:1;min-width:0"><b>${escapeHtml(b.judul || "Bank soal terhapus")}</b>
-        <div class="uj-sub">${escapeHtml(_ujNamaKelas(s.kelas_id))} · <span class="uj-lencana ${s.mode}">${s.mode === "ujian" ? "UJIAN" : "LATIHAN"}</span>${UJ.gaya && UJ.gaya[s.id] ? " · 🏮 Penjaga Lentera" : ""}${s.durasi_menit ? ` · ${s.durasi_menit} mnt` : ""}${s.token ? ` · token <b>${escapeHtml(s.token)}</b>` : ""} · ${s.dibuka ? "<b style='color:var(--success,#1F8A5F)'>dibuka</b>" : "ditutup"}${s.dikirim_rapor_at ? " · ✅ sudah ke rapor" : ""}${s.guru_id && _ujSebutGuru(s.guru_id) ? ` · <span class="uj-oleh">👤 Dibuka oleh <b>${escapeHtml(_ujSebutGuru(s.guru_id))}</b></span>` : ""}
+        <div class="uj-sub">${escapeHtml(_ujNamaKelas(s.kelas_id))} · <span class="uj-lencana ${s.mode}">${s.mode === "ujian" ? "UJIAN" : "LATIHAN"}</span>${UJ.gaya && UJ.gaya[s.id] ? (UJ.gaya[s.id] === "pinalti" ? " · ⚽ Pinalti 3D" : " · 🏮 Penjaga Lentera") : ""}${s.durasi_menit ? ` · ${s.durasi_menit} mnt` : ""}${s.token ? ` · token <b>${escapeHtml(s.token)}</b>` : ""} · ${s.dibuka ? "<b style='color:var(--success,#1F8A5F)'>dibuka</b>" : "ditutup"}${s.dikirim_rapor_at ? " · ✅ sudah ke rapor" : ""}${s.guru_id && _ujSebutGuru(s.guru_id) ? ` · <span class="uj-oleh">👤 Dibuka oleh <b>${escapeHtml(_ujSebutGuru(s.guru_id))}</b></span>` : ""}
         · ${new Date(s.created_at).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short" })}</div>
         ${st ? `<div class="uj-langsung"><span class="kerja">⏳ ${nKerja} mengerjakan</span><span class="kirim">✅ ${nKirim} sudah kirim</span></div>` : ""}</div>
       <div class="uj-aksi">
@@ -497,7 +497,7 @@ function ujBukaSesiModal(bankId) {
       <div class="field" style="flex:1"><label class="form-label">Token masuk (opsional)</label><input id="uj-s-token" class="input" maxlength="8" placeholder="kosong = tanpa token" style="text-transform:uppercase"></div>
     </div>
     <div class="field"><label class="form-label">🎮 Tampilan untuk santri</label>
-      <div class="uj-gaya">${Object.entries(UJ_GAYA).map(([k, v], i) => `<label><input type="radio" name="uj-s-gaya" value="${k}" ${i === 0 ? "checked" : ""}><span class="uj-gaya-ikon">${v[0]}</span><b>${v[1]}</b><small>${v[2]}</small></label>`).join("")}</div>
+      <div class="uj-gaya">${Object.entries(UJ_GAYA).filter(([k]) => k !== "pinalti" || STATE.ruang !== "Pi").map(([k, v], i) => `<label><input type="radio" name="uj-s-gaya" value="${k}" ${i === 0 ? "checked" : ""}><span class="uj-gaya-ikon">${v[0]}</span><b>${v[1]}</b><small>${v[2]}</small></label>`).join("")}</div>
       <div class="uj-sub" style="margin-top:4px">Soal tetap dari bank soal ini. Game tidak memengaruhi nilai, dan santri tetap bisa memilih tampilan biasa di HP-nya.</div></div>
     <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;margin:4px 0 10px"><input type="checkbox" id="uj-s-acak"> Acak urutan soal PG untuk tiap santri</label>
     <div class="uj-sub" style="margin-bottom:10px">Nilai dicatat untuk semester <b>${semester} ${ta}</b>.</div>
