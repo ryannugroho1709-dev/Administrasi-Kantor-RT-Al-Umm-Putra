@@ -246,9 +246,6 @@ function _ujeKartu(j, s, i) {
       <label class="form-label" style="margin-top:6px">✅ Poin penilaian (pisahkan dengan titik koma) — boleh dikosongkan</label>
       <input class="input" value="${escapeHtml((s.poin_kunci || []).join("; "))}" placeholder="Kosongkan bila kunci sudah berbaris / bernomor — poin diambil otomatis" oninput="${S}.poin_kunci=this.value.split(';').map(x=>x.trim()).filter(Boolean)">
       <div class="uj-sub">🤖 Saran skor otomatis memakai poin ini. Bila kosong, poin diambil dari <b>baris-baris kunci</b> (- … / 1. … / ١. …) atau kalimat-kalimatnya. Isi dalam kurung ( ) dan kata <b>atau / أو</b> dihitung sebagai jawaban lain yang juga benar.</div>
-      <label class="form-label" style="margin-top:6px">🗝️ Kisi-kisi tersembunyi <small style="font-weight:500">(khusus game Berburu Peti — boleh dikosongkan)</small></label>
-      <input dir="auto" class="input" value="${escapeHtml(s.kisi || "")}" placeholder="Petunjuk yang MENGARAH ke jawaban, bukan jawabannya — mis. Ingat kisah di bukit Shafa" oninput="${S}.kisi=this.value">
-      <label class="uje-bs-pilih"><input type="checkbox" ${s.kandang ? "checked" : ""} onchange="${S}.kandang=this.checked"> 🔒 Peti ini <b>terkunci di kandang</b> pada game Berburu Peti (santri harus membeli 🪜 tangga dulu — cocok untuk soal yang mudah)</label>
       <label class="uje-bs-pilih"><input type="checkbox" ${s.rek ? "checked" : ""} onchange="${S}.rek=this.checked"> 🎤 Santri menjawab dengan <b>rekaman suara</b> (ujian speaking / hafalan / membaca)</label>`;
   else if (j === "isian") {
     const n = _ujeJumlahTitik(s.t), kt = (s.kt || []).slice(0, n); while (kt.length < n) kt.push("");

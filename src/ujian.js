@@ -46,7 +46,7 @@ const _ujNamaMapel = (id) => (LOOKUP.mapel.find((m) => m.id === id) || {}).nama_
 // Jenis penilaian tiap bank soal (dipilih saat membuat soal): uh | tugas | uts | uas, + ke- (untuk UH/Tugas).
 // Disimpan di kuliah_pengaturan "ujian:jenis" (tanpa kolom baru di tabel ujian_bank).
 // Tampilan sesi untuk santri (mode game) — disimpan di kuliah_pengaturan "ujian:tampilan" { sesiId: gaya }
-const UJ_GAYA = { biasa: ["📄", "Biasa", "Tampilan soal standar"], roket: ["🚀", "Balapan Roket", "Roket melaju tiap soal dijawab"], tangkap: ["🎈", "Tangkap Jawaban", "Pilihan jawaban jadi balon"], menara: ["🏰", "Panjat Menara", "Naik satu lantai tiap soal"] };
+const UJ_GAYA = { lentera: ["🏮", "Penjaga Lentera", "Tiap soal yang dijawab menyalakan lentera, untuk semua jenis soal"], biasa: ["📄", "Biasa", "Tampilan soal standar"] };
 async function _ujSimpanGaya(sesiId, gaya) {
   try { UJ.gaya = await _kvGabung("ujian:tampilan", { [sesiId]: gaya === "biasa" ? null : gaya }); }
   catch (e) { toast("Mode game belum tersimpan: " + (e.message || e), "err"); }
@@ -186,7 +186,7 @@ async function renderUjianInit() {
       <div id="uj-sesi">${loadingHTML("Memuat sesi…")}</div>
     </div>
     <div class="card uj3-panel">
-      <div class="uj-judul-bagian"><span>📚 Bank soal per bab</span></div>
+      <div class="uj-judul-bagian"><span>📚 Bank Soal</span></div>
       <div id="uj-bank">${loadingHTML("Memuat bank soal…")}</div>
     </div></div>`;
   _ujPasangMiring(root);
@@ -298,12 +298,11 @@ function _ujGambarSesi() {
     return `<div class="uj-item ${s.dibuka ? "uj-hidup" : "uj-tutup"}">
       <div class="uj-ikon">${s.mode === "ujian" ? "📝" : "🎯"}${s.dibuka ? `<i class="uj-denyut"></i>` : ""}</div>
       <div style="flex:1;min-width:0"><b>${escapeHtml(b.judul || "Bank soal terhapus")}</b>
-        <div class="uj-sub">${escapeHtml(_ujNamaKelas(s.kelas_id))} · <span class="uj-lencana ${s.mode}">${s.mode === "ujian" ? "UJIAN" : "LATIHAN"}</span>${(() => { const g = UJ.gaya && UJ.gaya[s.id]; if (!g) return ""; const ut = typeof g === "object" ? g.gaya : g, n = typeof g === "object" && g.per ? Object.keys(g.per).length : 0; return (ut && UJ_GAYA[ut] ? ` · ${UJ_GAYA[ut][0]} ${UJ_GAYA[ut][1]}` : "") + (n ? ` · 🎮 ${n} game` : ""); })()}${s.durasi_menit ? ` · ${s.durasi_menit} mnt` : ""}${s.token ? ` · token <b>${escapeHtml(s.token)}</b>` : ""} · ${s.dibuka ? "<b style='color:var(--success,#1F8A5F)'>dibuka</b>" : "ditutup"}${s.dikirim_rapor_at ? " · ✅ sudah ke rapor" : ""}${s.guru_id && _ujSebutGuru(s.guru_id) ? ` · <span class="uj-oleh">👤 Dibuka oleh <b>${escapeHtml(_ujSebutGuru(s.guru_id))}</b></span>` : ""}
+        <div class="uj-sub">${escapeHtml(_ujNamaKelas(s.kelas_id))} · <span class="uj-lencana ${s.mode}">${s.mode === "ujian" ? "UJIAN" : "LATIHAN"}</span>${UJ.gaya && UJ.gaya[s.id] ? " · 🏮 Penjaga Lentera" : ""}${s.durasi_menit ? ` · ${s.durasi_menit} mnt` : ""}${s.token ? ` · token <b>${escapeHtml(s.token)}</b>` : ""} · ${s.dibuka ? "<b style='color:var(--success,#1F8A5F)'>dibuka</b>" : "ditutup"}${s.dikirim_rapor_at ? " · ✅ sudah ke rapor" : ""}${s.guru_id && _ujSebutGuru(s.guru_id) ? ` · <span class="uj-oleh">👤 Dibuka oleh <b>${escapeHtml(_ujSebutGuru(s.guru_id))}</b></span>` : ""}
         · ${new Date(s.created_at).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short" })}</div>
         ${st ? `<div class="uj-langsung"><span class="kerja">⏳ ${nKerja} mengerjakan</span><span class="kirim">✅ ${nKirim} sudah kirim</span></div>` : ""}</div>
       <div class="uj-aksi">
         ${(UJ.ubah && UJ.ubah[s.id] || []).length ? `<button class="btn btn-sm uj-b-hijau" onclick="ujLihatUbah('${s.id}')" title="Santri meminta izin memperbaiki jawaban yang sudah dikirim">✏️ ${UJ.ubah[s.id].length} Minta Ubah Jawaban</button>` : ""}
-        ${(() => { const g = UJ.gaya && UJ.gaya[s.id]; const k = g && typeof g === "object" ? g.kelas : null; return k ? `<button class="btn btn-sm uj-b-papan" onclick="window.open('santri.html?papan=${s.id}','_blank')" title="Buka papan permainan untuk proyektor/TV kelas">📺 Layar ${k === "menara" ? "Perang Menara" : k === "arena" ? "Arena Juara" : "Balap Pelangi"}</button>${(() => { const sem = typeof g.sembunyiHasil === "boolean" ? g.sembunyiHasil : s.mode === "ujian"; return `<button class="btn btn-sm ${sem ? "uj-b-hijau" : "btn-ghost"}" onclick="ujSaklarSembunyi('${s.id}', ${sem})" title="Disembunyikan: santri hanya melihat 'Jawaban tersimpan' dan masih boleh mengganti jawaban sampai dikirim. Langsung Tampil: benar/salah muncul begitu dikunci (cocok untuk latihan).">${sem ? "🙈 Benar/Salah: Disembunyikan" : "👁️ Benar/Salah: Langsung Tampil"}</button>`; })()}<button class="btn btn-sm ${g.bolehUbah ? "uj-b-hijau" : "btn-ghost"}" onclick="ujSaklarUbah('${s.id}')" title="Izinkan santri memperbaiki jawaban yang sudah dikunci (mis. salah pencet)">✏️ Ubah Jawaban: ${g.bolehUbah ? "Boleh" : "Terkunci"}</button><button class="btn btn-sm ${g.layarHp ? "uj-b-hijau" : "btn-ghost"}" onclick="ujSaklarLayarHp('${s.id}')" title="Santri bisa menonton papan kelas langsung dari HP masing-masing">📱 Papan di HP: ${g.layarHp ? "Aktif" : "Mati"}</button>` : ""; })()}
         <button class="btn btn-accent btn-sm" onclick="ujBukaRekap('${s.id}')">📊 Rekap</button>
         <button class="btn btn-ghost btn-sm" onclick="ujToggleSesi('${s.id}')">${s.dibuka ? "⏹ Tutup" : "▶ Buka lagi"}</button>
         ${_ujBolehSesi(s) ? `<button class="btn btn-sm uj-b-merah" onclick="ujHapusSesi('${s.id}')" title="Hapus sesi beserta semua jawaban & nilainya (perlu PIN)">🗑️</button>` : ""}
@@ -336,24 +335,6 @@ async function ujPutusUbah(id, siswa, setuju) {
     toast(setuju ? "✅ Disetujui. Berikan token sesi kepada santri." : "Pengajuan ditolak", "ok");
     _ujGambarSesi(); if (UJ.ubah[id].length) ujLihatUbah(id); else closeModal();
   } catch (e) { toast(_ujPesan(e), "err"); }
-}
-// Saklar guru/admin: sembunyikan benar/salah saat santri mengunci jawaban (bawaan UJIAN = disembunyikan)
-async function ujSaklarSembunyi(id, kini) {
-  const g = (UJ.gaya || {})[id]; if (!g || typeof g !== "object") return;
-  try { UJ.gaya = await _kvGabung("ujian:tampilan", { [id]: { ...g, sembunyiHasil: !kini } }); toast(!kini ? "🙈 Benar/salah disembunyikan — santri boleh mengganti jawaban sampai dikirim" : "👁️ Benar/salah langsung tampil saat santri mengunci jawaban", "ok"); _ujGambarSesi(); }
-  catch (e) { toast(_ujPesan(e), "err"); }
-}
-// Saklar guru/admin: izinkan santri mengganti jawaban yang sudah dikunci (game kelas)
-async function ujSaklarUbah(id) {
-  const g = (UJ.gaya || {})[id]; if (!g || typeof g !== "object") return;
-  try { UJ.gaya = await _kvGabung("ujian:tampilan", { [id]: { ...g, bolehUbah: !g.bolehUbah } }); toast(!g.bolehUbah ? "✏️ Santri sekarang boleh memperbaiki jawaban (terbaca di HP ±12 detik)" : "Jawaban dikunci lagi", "ok"); _ujGambarSesi(); }
-  catch (e) { toast(_ujPesan(e), "err"); }
-}
-// Saklar guru: tampilkan papan game kelas di HP santri (dibaca santri tiap ±12 detik)
-async function ujSaklarLayarHp(id) {
-  const g = (UJ.gaya || {})[id]; if (!g || typeof g !== "object") return;
-  try { UJ.gaya = await _kvGabung("ujian:tampilan", { [id]: { ...g, layarHp: !g.layarHp } }); toast(!g.layarHp ? "📱 Papan kelas sekarang bisa ditonton dari HP santri" : "Papan di HP santri dimatikan", "ok"); _ujGambarSesi(); }
-  catch (e) { toast(_ujPesan(e), "err"); }
 }
 const _ujBolehSesi = (s) => isAdmin() || !s.guru_id || s.guru_id === STATE.guruId;
 // Hapus sesi: semua jawaban & nilai santri di sesi itu ikut terhapus permanen (PIN wajib)
@@ -517,20 +498,7 @@ function ujBukaSesiModal(bankId) {
     </div>
     <div class="field"><label class="form-label">🎮 Tampilan untuk santri</label>
       <div class="uj-gaya">${Object.entries(UJ_GAYA).map(([k, v], i) => `<label><input type="radio" name="uj-s-gaya" value="${k}" ${i === 0 ? "checked" : ""}><span class="uj-gaya-ikon">${v[0]}</span><b>${v[1]}</b><small>${v[2]}</small></label>`).join("")}</div>
-      <div class="uj-sub" style="margin-top:4px">Soal tetap dari bank soal ini. Mode di atas berlaku untuk PG, PG Kompleks & Benar/Salah. Kunci jawaban tetap aman.</div></div>
-    ${(() => {
-      const ada = new Set((b.soal || []).filter((x) => (x.soal || []).length).map((x) => x.jenis));
-      const pilihan = { pg: [["labirin", "🏃 Labirin Kejar (dikejar hewan)"], ["jalur", "🛤️ Lari Jalur (lari & lompat ke gerbang jawaban, bersambung sampai kampus impian)"], ["kolam", "🐟 Kolam Ikan (tangkap satu ikan jawaban)"]], pgk: [["kolam", "🐟 Kolam Ikan"], ["jalur", "🛤️ Lari Jalur (zig-zag melewati beberapa gerbang)"]], isian: [["balok", "🔤 Balok Huruf"]], jodoh: [["kartu", "🃏 Kartu Pasangan"], ["garis", "🔗 Tarik Garis"]], urut: [["kereta", "🚂 Gerbong Kereta"]], uraian: [["peti", "🗺️ Berburu Peti (peta, cari peti soal, ada jebakan)"], ["pohon", "🌳 Pohon Ilmu"], ["perkamen", "📜 Surat Perkamen"]] };
-      const nama = { pg: "Pilihan Ganda", pgk: "PG Kompleks", isian: "Isian Singkat", jodoh: "Menjodohkan", urut: "Mengurutkan", uraian: "Uraian" };
-      const baris = Object.keys(pilihan).filter((j) => ada.has(j));
-      const kelasGame = `<div class="field uj-game-kelas"><label class="form-label">🏆 Game Bersama Satu Kelas <small style="font-weight:500">(tampil di proyektor, semua jenis soal)</small></label>
-        <div class="uj-gk-pilih">${[["", "🚫", "Tidak", "Santri mengerjakan sendiri-sendiri"], ["menara", "🏰", "Perang Menara Tim", "Kelas dibagi Tim Biru & Merah. Tiap jawaban benar menembakkan meriam ke menara lawan"], ["arena", "⚔️", "Arena Juara", "Perorangan: saling serang & rebut podium 1-2-3, ada upacara juara"], ["pelangi", "🌈", "Balap Pelangi", "Tiap santri punya karakter; maju di jalur pelangi sesuai jawaban benar — tanpa dadu"]].map(([k, i, n, d], x) => `<label><input type="radio" name="uj-s-gk" value="${k}" ${x === 0 ? "checked" : ""}><span class="ik">${i}</span><b>${n}</b><small>${d}</small></label>`).join("")}</div>
-        <div class="uj-sub">Santri menekan <b>🔒 Kunci Jawaban</b> tiap soal → langsung tahu benar/belum (kunci tidak diperlihatkan) dan jawaban tidak bisa diganti lagi. Buka papannya lewat tombol <b>📺 Layar</b> di kartu sesi. Perlu <b>SQL_UJIAN_SANTRI_6_GAME_KELAS.sql</b>.</div></div>`;
-      if (!baris.length) return kelasGame;
-      return kelasGame + `<div class="field uj-game-per"><label class="form-label">🎮 Game Tiap Jenis Soal <small style="font-weight:500">(boleh dipilih sebagian)</small></label>
-        ${baris.map((j) => `<label class="uj-game-baris"><span>${nama[j]}</span><select class="input" data-gj="${j}"><option value="">📄 Biasa</option>${pilihan[j].map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>`).join("")}
-        <div class="uj-sub">Kalau "Tampilan untuk santri" di atas memakai Roket/Balon/Menara, PG & PG Kompleks mengikuti pilihan itu. Coba dulu lewat 🧪 Uji coba.</div></div>`;
-    })()}
+      <div class="uj-sub" style="margin-top:4px">Soal tetap dari bank soal ini. Game tidak memengaruhi nilai, dan santri tetap bisa memilih tampilan biasa di HP-nya.</div></div>
     <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;margin:4px 0 10px"><input type="checkbox" id="uj-s-acak"> Acak urutan soal PG untuk tiap santri</label>
     <div class="uj-sub" style="margin-bottom:10px">Nilai dicatat untuk semester <b>${semester} ${ta}</b>.</div>
     <button class="btn btn-accent" style="width:100%" onclick="ujSimpanSesi('${b.id}')">Buka sekarang</button>`);
@@ -554,11 +522,7 @@ async function ujSimpanSesi(bankId) {
     const { data: baru, error } = await supa.from("ujian_sesi").insert(row).select("id").single();
     if (error) throw error;
     const gaya = document.querySelector('input[name="uj-s-gaya"]:checked')?.value || "biasa";
-    // game per jenis soal (Labirin, Kolam Ikan, Balok Huruf, Kartu/Garis, Kereta) → { gaya, per }
-    const per = {}; document.querySelectorAll(".uj-game-per select[data-gj]").forEach((el) => { if (el.value) per[el.dataset.gj] = el.value; });
-    const kelasGame = document.querySelector('input[name="uj-s-gk"]:checked')?.value || "";
-    const nilaiGaya = Object.keys(per).length || kelasGame ? { gaya: gaya !== "biasa" ? gaya : null, per, ...(kelasGame ? { kelas: kelasGame } : {}) } : gaya;
-    if (nilaiGaya !== "biasa" && baru?.id) await _ujSimpanGaya(baru.id, nilaiGaya);
+    if (gaya !== "biasa" && baru?.id) await _ujSimpanGaya(baru.id, gaya);
     closeModal(); toast(`Sesi dibuka untuk ${_ujNamaKelas(row.kelas_id)}${row.token ? " · token " + row.token : ""}`, "ok"); ujMuat();
   } catch (e) { toast(_ujPesan(e), "err"); }
 }

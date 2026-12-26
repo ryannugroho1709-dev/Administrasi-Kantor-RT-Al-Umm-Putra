@@ -12,11 +12,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.106.2"></script>
 <script src="src/config.js?v=4"></script>
 <script src="src/nilai-uraian.js?v=1"></script>
-<script src="src/santri-game.js?v=3" defer></script>
-<script src="src/santri-game2.js?v=13" defer></script>
-<script src="src/santri-game3.js?v=9" defer></script>
-<script src="src/santri-game4.js?v=9" defer></script>
-<script src="src/santri-game5.js?v=6" defer></script>
+<link rel="stylesheet" href="src/santri-lentera.css?v=1">
+<script src="src/santri-lentera.js?v=1"></script>
 <style>
   :root{--hijau:#0b4a3c;--hijau2:#13715b;--hijau3:#1f9c7c;--emas:#d4a72c;--latar:#eef4f1;--kartu:#fff;--teks:#1d2a26;--abu:#6b7c76;--garis:#dfe7e3;--merah:#d64545;--biru:#2563eb;--ungu:#7c3aed;--oranye:#ea7a1a;--pilih:#e3f3ec;
     --c-pg:#2563eb;--c-pgk:#7c3aed;--c-uraian:#ea7a1a;--c-isian:#0d9488;--c-jodoh:#db2777;--c-urut:#4f46e5}
@@ -247,15 +244,6 @@
   body.mode-penuh.layar-soal #uraian{min-height:34dvh}
   body.mode-penuh.layar-soal .navi-bawah{flex:none;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
   body.mode-penuh.layar-soal .navi .tombol{padding:10px 12px}
-  /* game memenuhi sisa layar */
-  body.mode-penuh.layar-soal .kartu-soal.g2-aktif{flex:1 1 0;min-height:0}
-  body.mode-penuh.layar-soal .kartu-soal.g2-aktif .g2-wadah{flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin-top:4px;border-radius:14px}
-  body.mode-penuh.layar-soal .g2-judul{padding:6px 10px}
-  body.mode-penuh.layar-soal .g2-isi{flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
-  body.mode-penuh.layar-soal .g2-tip{display:none}
-  body.mode-penuh.layar-soal .g2-lab-panggung{flex:1 1 0;min-height:140px;display:grid;place-items:center}
-  body.mode-penuh.layar-soal .g2-lab-opsi{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-  body.mode-penuh.layar-soal .g2-lab-opsi>div{padding:6px 8px;font-size:13px}
   /* ── hasil 4.0 ── */
   .h4-hero{position:relative;overflow:hidden;border-radius:24px;padding:18px 18px 16px;margin-bottom:14px;color:#e8fff7;background:radial-gradient(120% 90% at 0% 0%,#14532d 0%,transparent 55%),radial-gradient(90% 80% at 100% 100%,#0e7490 0%,transparent 60%),linear-gradient(135deg,#04140f,#0b2a24 55%,#0a1f2b);box-shadow:0 20px 40px rgba(4,30,24,.35),inset 0 1px 0 rgba(255,255,255,.08);animation:naik .4s ease both}
   .h4-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:26px 26px;mask-image:radial-gradient(circle at 70% 40%,#000 0%,transparent 75%);-webkit-mask-image:radial-gradient(circle at 70% 40%,#000 0%,transparent 75%)}
@@ -541,7 +529,7 @@ async function masuk(ulang) {
     return;
   }
   if (r.status !== "mengerjakan") { tutupDialog(); tampilHasil(r); return; }
-  try { S.gaya = (await gameMuatGaya())[S.sesi.id] || null; S.gayaSelesai = false; await muatBank(); }
+  try { S.gaya = await lenteraGaya(S.sesi.id); await muatBank(); }
   catch (e) {
     dialog(`<h3>Soal gagal dimuat</h3><p>${esc(pesanGalat(e))}</p><div class="navi"><button class="tombol" onclick="masuk()">Coba lagi</button></div>`);
     return;
@@ -568,7 +556,7 @@ function mulaiKerja() {
   document.body.classList.toggle("mode-ujian", S.sesi?.mode === "ujian");
   // ujian: minta layar penuh (bila HP/peramban mendukung) supaya santri fokus
   if (S.sesi?.mode === "ujian" && !document.fullscreenElement) { try { document.documentElement.requestFullscreen?.({ navigationUI: "hide" })?.catch(() => {}); } catch (e) {} }
-  if (typeof gameAktif === "function" && gameAktif() && !S.gayaSelesai) gameMulai(); else tampilSoal(); mulaiTimer();
+  tampilSoal(); mulaiTimer();
 }
 
 function tampilPetunjuk(r) {
@@ -577,7 +565,7 @@ function tampilPetunjuk(r) {
   render(kepala(S.sesi.bank?.judul, S.coba ? "🧪 Uji coba soal" : ujian ? "📝 Ujian" : "🎯 Latihan") + `<div class="wadah"><div class="kartu">
     <div style="display:flex;align-items:center;gap:12px"><span class="avatar" style="width:48px;height:48px;background:${warnaNama(S.murid.nama)}">${esc(inisial(S.murid.nama))}</span>
       <div><div style="font-size:12px;color:var(--abu)">Bismillah, selamat mengerjakan</div><b style="font-size:17px">${esc(S.murid.nama)}</b></div></div>
-    ${typeof gameAktif === "function" && gameAktif() ? gameIntroHTML() : ""}
+    ${lenteraIntro()}
     <div class="bagian-info">${JENIS.filter(jum).map((j) => `<div style="--warna:${WARNA[j]}"><b>${jum(j)}</b><span>${LABEL[j]}</span></div>`).join("")}</div>
     <div class="judul-seksi"><span class="ikon" style="background:#e6effe">📋</span>Petunjuk</div>
     <ol class="aturan">
@@ -636,6 +624,9 @@ const kunciRagu = (s) => s.jenis + "-" + s.no;
 function tampilSoal() {
   const s = S.soal[S.idx];
   if (!s) return;
+  // soal yang sama digambar ulang (memilih jawaban): posisi gulir dipertahankan
+  const wLama = document.querySelector(".kartu-soal") && S.idxTampil === S.idx ? document.querySelector(".wadah") : null, gulir = wLama ? [wLama.scrollTop, window.scrollY] : null;
+  S.idxTampil = S.idx;
   const total = S.soal.length, n = S.idx + 1, terjawab = hitungTerjawab(S.jawab);
   const noDiBagian = S.soal.filter((x, k) => x.jenis === s.jenis && k <= S.idx).length;
   const stimulus = s.stimulus || s.stimulusBagian;
@@ -705,6 +696,8 @@ function tampilSoal() {
       ${S.idx < total - 1 ? `<button class="tombol" onclick="geser(1)">Berikutnya ›</button>` : `<button class="tombol emas" onclick="tanyaKirim()">Selesai ✓</button>`}
     </div></div>`);
   document.body.classList.add("layar-soal"); terapkanModePenuh();
+  lenteraPasang();
+  if (gulir) { const w = document.querySelector(".wadah"); if (w) w.scrollTop = gulir[0]; window.scrollTo(0, gulir[1]); }
   perbaruiWaktu();
 }
 function bukaDaftarSoal() {
@@ -806,6 +799,7 @@ async function rekamUnggah() {
 // Simpan ke HP seketika, ke server 3 detik setelah berhenti mengubah (hemat kuota).
 function berubah() {
   simpanLokal();
+  lenteraUbah();
   const el = $("simpan-info"); if (el) el.textContent = "⏳ menyimpan…";
   clearTimeout(S.simpanT);
   S.simpanT = setTimeout(simpanServer, 3000);
@@ -953,12 +947,13 @@ async function tampilHasil(r) {
     const [hp, ket] = predikat(n);
     const hit = (st) => boleh ? rinci.soal.filter((x) => x.status === st).length : null;
     const total = boleh ? rinci.soal.length : 0;
-    isi = (typeof gameAktif === "function" && gameAktif() ? gameAdeganHasil(r, rinci) : "") + `
+    isi = lenteraHasil(r, rinci) + `
       <div class="h4-hero">
         <div class="h4-grid"></div><div class="h4-orb a"></div><div class="h4-orb b"></div>
         <div class="h4-kepala"><span class="avatar" style="background:${warnaNama(S.murid.nama)}">${esc(inisial(S.murid.nama))}</span>
           <div class="h4-nm"><b>${esc(S.murid.nama)}</b><small>${esc(S.sesi.kelas?.nama_kelas || "")} · ${esc(S.sesi.bank?.mapel?.nama_mapel || "")}</small></div>
           <span class="h4-mode ${latihan || S.coba ? "lat" : ""}">${S.coba ? "UJI COBA" : latihan ? "LATIHAN" : ke > 1 ? "REMEDIAL" : "UJIAN"}</span></div>
+        ${lenteraLencana()}
         <div class="h4-tengah">
           ${cincin(n)}
           <div class="h4-info">
@@ -985,7 +980,7 @@ async function tampilHasil(r) {
   } else if (r.status === "mengerjakan") {
     isi = `<div class="kartu kosong"><div class="besar">⏳</div>Kamu belum selesai mengerjakan.${tombol}</div>`;
   } else {
-    isi = `<div class="kartu" style="text-align:center"><div style="font-size:52px">✅</div><h2 style="margin:6px 0">Jawaban terkirim</h2>
+    isi = `<div class="kartu" style="text-align:center">${lenteraHasil(r, rinci)}<div style="font-size:52px">✅</div><h2 style="margin:6px 0">Jawaban terkirim</h2>
       <div class="ket">Nilai akhir keluar setelah ustadz menilai soal uraian.<br>Cek lagi nanti: buka halaman ini, pilih ujian yang sama, lalu pilih namamu.${S.sesi.remedial ? "<br><br>🔁 <b>Remedial</b> bisa dikerjakan setelah nilai uraianmu keluar dan nilainya di bawah batas tuntas." : ""}</div><div style="margin-top:16px">${tombol}</div></div>`;
   }
   render(kepala(S.sesi.bank?.judul, "📊 Hasil") + `<div class="wadah">${isi}</div>`);
@@ -1284,7 +1279,7 @@ function mulaiUjiCoba() {
     return;
   }
   document.body.classList.add("mode-coba");
-  S.coba = d; S.gaya = null; S.gayaSelesai = true;
+  S.coba = d; S.gaya = null;
   S.sesi = { id: "coba-" + id, mode: "coba", acak: false, durasi_menit: null, dibuka: true, kelas_id: null, kelas: { nama_kelas: d.tingkat ? "Kelas " + d.tingkat : "" }, bank: { judul: d.judul, mapel: { nama_mapel: d.mapel || "" } } };
   S.murid = { id: "guru", nama: d.guru || "Guru (uji coba)" };
   S.bagian = d.soal || [];
@@ -1367,8 +1362,7 @@ function catatanCobaHTML(r) {
 function selesai() { if (S.coba) { mulaiUjiCoba(); return; } S.murid = null; S.soal = []; S.token = ""; S.rinci = null; pilihSesi(S.sesi.id); }
 
 const _QS = new URLSearchParams(location.search);
-if (_QS.has("papan")) document.addEventListener("DOMContentLoaded", () => papanMulai(_QS.get("papan"))); // layar proyektor game kelas
-else if (_QS.has("coba")) mulaiUjiCoba(); else mulai();
+if (_QS.has("coba")) mulaiUjiCoba(); else mulai();
 </script>
 </body>
 </html>

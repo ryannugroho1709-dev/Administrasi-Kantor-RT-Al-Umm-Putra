@@ -30,8 +30,8 @@ const TUR_DAFTAR = {
   ] },
   "ujian": { id: "uj", versi: 2, langkah: [
     { sel: ".uj3-hero", judul: "🧠 Pusat Ujian Online", teks: "Buat soal, buka sesi latihan/ujian, dan pantau hasil santri dari sini." },
-    { sel: ".uj-item .uj-b-hijau", judul: "✨ BARU: 🧪 Uji coba", teks: "Kerjakan soal seperti santri untuk mengecek kunci & tingkat kesulitan. Nilainya <b>tidak disimpan ke mana pun</b>." },
-    { sel: ".uj-item .btn-accent", judul: "▶ Buka sesi", teks: "Pilih kelas, latihan atau ujian, lalu bagikan token ke santri. Rekap nilai muncul otomatis." },
+    { sel: ".ujb-kartu .uj-b-hijau", judul: "✨ BARU: 🧪 Uji coba", teks: "Kerjakan soal seperti santri untuk mengecek kunci & tingkat kesulitan. Nilainya <b>tidak disimpan ke mana pun</b>." },
+    { sel: ".ujb-buka", judul: "▶ Buka sesi", teks: "Pilih kelas, latihan atau ujian, lalu bagikan token ke santri. Rekap nilai muncul otomatis." },
     { sel: ".uj3-cepat, .uj3-ubin", judul: "⚡ Akses cepat", teks: "Di <b>Rekap</b> sesi ujian ada tombol baru: <b>🔁 Remedial</b> (nilai terbaik yang dipakai) dan <b>📢 Tampilkan hasil</b> (santri melihat kunci & pembahasan)." },
   ] },
   "input-nilai": { id: "nl", versi: 3, langkah: [
