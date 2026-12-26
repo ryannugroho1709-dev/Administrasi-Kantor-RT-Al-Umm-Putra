@@ -2,6 +2,7 @@
 //  BANK TUJUAN PEMBELAJARAN (TP) — PAKET A, SEMESTER GENAP  (draf, dipilih & disunting guru di Peta Pertemuan)
 //  Disusun dari CP 2025 (Kepka BSKAP 046/H/KR/2025) Fase A (kelas 1–2), B (3–4), C (5–6).
 //  CP resmi hanya per fase; pembagian ke kelas & semester adalah usulan lembaga.
+//  Penempatan per kelas diselaraskan dengan contoh alur TP di Panduan Mata Pelajaran 2025 (Kemendikdasmen); kalimatnya tulisan lembaga.
 //  Satu baris = satu TP:  [*]<nomor elemen CP> Judul | Tujuan pembelajaran | pertanyaan numerasi (bila cocok)
 //  "*" = disarankan sebagai materi Inti. Nomor elemen mengikuti urutan elemen di src/cp-data/2025/<mapel>.json.
 // ============================================================
@@ -54,7 +55,8 @@ window.TPB = window.TPB || {};
 *3 Keliling dan luas | Menentukan keliling dan luas segitiga dan segiempat. | Persegi panjang 8 cm x 5 cm. Keliling dan luasnya?
 3 Sudut | Mengukur besar sudut pada bangun datar. | Sudut siku-siku berapa derajat?
 *4 Kubus dan balok | Mengurai kubus dan balok serta mengenali pandangan depan, atas, dan samping. | Kubus punya berapa rusuk?
-*5 Data dan tabel frekuensi | Menyajikan data dalam tabel frekuensi dan diagram batang serta menarik informasi. | Berapa banyak data seluruhnya?`,
+*5 Data dan tabel frekuensi | Menyajikan data dalam tabel frekuensi dan diagram batang serta menarik informasi. | Berapa banyak data seluruhnya?
+2 Pola bilangan | Menemukan aturan pola yang memakai perkalian atau pembagian lalu menentukan bilangan berikutnya. | 2, 6, 18, ... Bilangan berikutnya?`,
     6: `*1 Operasi hitung bilangan besar | Menyelesaikan operasi hitung bilangan cacah sampai 100.000 termasuk soal uang. | Rp50.000 dibelikan 3 buku @Rp12.500. Kembalinya?
 *1 Pecahan, desimal, persen | Menyelesaikan masalah yang memuat pecahan, desimal, dan persen. | Diskon 20% dari Rp40.000 berapa?
 *2 Rasio dan proporsi | Menyelesaikan masalah rasio satuan dan proporsi. | 3 kg beras Rp45.000. Harga 5 kg?
@@ -181,13 +183,14 @@ window.TPB = window.TPB || {};
 *3 Kekayaan budaya sekitar | Menjelaskan budaya daerah yang sesuai dan patut dijaga.
 4 Persatuan di lingkungan | Menunjukkan sikap menjaga persatuan.
 4 Peta wilayah kecamatan | Mengenal batas wilayah pada peta sederhana. | Ada berapa desa di kecamatanmu?`,
-    5: `*1 Sejarah lahirnya Pancasila | Menjelaskan urutan sejarah kelahiran Pancasila. | Urutkan peristiwanya menurut tanggal.
-*1 Hubungan antarsila | Menjelaskan sila-sila sebagai satu kesatuan.
+    5: `*1 Hubungan antarsila | Menjelaskan sila-sila sebagai satu kesatuan.
 *2 Norma, hak, dan kewajiban | Menerapkan norma, hak, dan kewajiban sebagai warga.
 *2 Musyawarah | Mempraktikkan musyawarah membuat kesepakatan kelas.
+*1 Makna sila dalam kehidupan | Memberi contoh penerapan makna tiap sila di rumah, sekolah, dan masyarakat.
 3 Menjaga keberagaman budaya | Menyajikan contoh sikap menghormati budaya daerah.
 4 Kabupaten dan provinsi | Mengenal kabupaten dan provinsi sebagai bagian NKRI. | Berapa kabupaten/kota di provinsimu?`,
-    6: `*1 Pancasila pandangan hidup | Menguraikan nilai Pancasila sebagai dasar negara dan pandangan hidup.
+    6: `*1 Sejarah lahirnya Pancasila | Menjelaskan urutan sejarah kelahiran Pancasila. | Urutkan peristiwanya menurut tanggal.
+*1 Pancasila pandangan hidup | Menguraikan nilai Pancasila sebagai dasar negara dan pandangan hidup.
 *2 Pembukaan UUD 1945 | Menjelaskan isi pokok Pembukaan UUD 1945. | Ada berapa alinea? Apa isi tiap alinea?
 *4 Gotong royong dan bela negara | Menunjukkan gotong royong sebagai wujud bela negara.
 *3 Persatuan dalam perbedaan | Memberi solusi sederhana saat ada perselisihan.
@@ -198,16 +201,16 @@ window.TPB = window.TPB || {};
   isi("ipa", {
     3: `*1 Pancaindra | Menjelaskan bentuk dan fungsi pancaindra serta cara merawatnya.
 *1 Siklus hidup makhluk hidup | Menjelaskan tahap hidup hewan dan tumbuhan. | Berapa hari tiap tahap kupu-kupu?
-*1 Wujud zat | Membedakan benda padat, cair, dan gas.
-1 Perubahan wujud zat | Menjelaskan mencair, membeku, dan menguap lewat percobaan. | Berapa menit es mencair?
+*1 Sumber dan bentuk energi | Menjelaskan sumber dan bentuk energi di sekitar.
 1 Merawat hewan dan tumbuhan | Menjelaskan upaya pelestarian makhluk hidup.
 2 Mengamati dan mencatat | Mengamati suatu gejala dan mencatat hasilnya dengan rapi. | Catat hasil ukur dalam tabel.`,
-    4: `*1 Sumber dan bentuk energi | Menjelaskan sumber dan bentuk energi di sekitar.
-*1 Perubahan bentuk energi | Memberi contoh perubahan energi pada alat sehari-hari. | Ada berapa perubahan energi pada kipas angin?
-*1 Gaya dan pengaruhnya | Membedakan jenis gaya dan pengaruhnya pada gerak dan bentuk benda. | Dorongan mana yang menempuh jarak terjauh?
+    4: `*1 Gaya dan pengaruhnya | Membedakan jenis gaya dan pengaruhnya pada gerak dan bentuk benda. | Dorongan mana yang menempuh jarak terjauh?
+*1 Wujud zat | Membedakan benda padat, cair, dan gas.
+*1 Perubahan wujud zat | Menjelaskan mencair, membeku, dan menguap lewat percobaan. | Berapa menit es mencair?
 1 Pelestarian sumber daya alam | Mengusulkan cara menjaga air, tanah, dan hutan.
 1 Tumbuhan dan bagian tubuhnya | Menjelaskan bagian tumbuhan dan peranannya bagi kehidupan.
-2 Percobaan sederhana | Merencanakan percobaan dan menyimpulkan hasil dengan panduan guru. | Bandingkan hasil ukur dua percobaan.`,
+2 Percobaan sederhana | Merencanakan percobaan dan menyimpulkan hasil dengan panduan guru. | Bandingkan hasil ukur dua percobaan.
+1 Perubahan bentuk energi | Memberi contoh perubahan energi pada alat sehari-hari. | Ada berapa perubahan energi pada kipas angin?`,
     5: `*1 Sistem pernapasan dan peredaran darah | Menjelaskan fungsi organ dan cara menjaga kesehatannya. | Berapa denyut nadimu per menit sebelum dan sesudah berlari?
 *1 Sistem pencernaan | Menjelaskan urutan pencernaan makanan dan cara merawatnya.
 *1 Ekosistem dan rantai makanan | Menganalisis hubungan makhluk hidup dengan lingkungannya.
@@ -226,12 +229,13 @@ window.TPB = window.TPB || {};
 *1 Denah lingkungan | Membaca dan membuat denah sederhana. | Berapa langkah dari kelas ke masjid?
 1 Kebutuhan dan keinginan | Membedakan kebutuhan dan keinginan. | Uang Rp10.000: apa yang didahulukan?
 1 Interaksi sosial | Memberi contoh hubungan baik dengan tetangga dan teman.
-2 Mewawancarai sederhana | Bertanya kepada warga sekitar dan menceritakan hasilnya.`,
+2 Mewawancarai sederhana | Bertanya kepada warga sekitar dan menceritakan hasilnya.
+1 Sejarah kampung kita | Menceritakan asal-usul kampung atau tokoh setempat dari cerita orang tua. | Kejadian itu kira-kira berapa tahun yang lalu?`,
     4: `*1 Peta kabupaten dan provinsi | Menunjukkan letak kabupaten dan provinsi pada peta. | Hitung jarak dua kota dengan skala peta.
 *1 Bentang alam | Mengelompokkan bentang alam dan hubungannya dengan pekerjaan penduduk.
 *1 Kegiatan ekonomi | Menjelaskan produksi, distribusi, dan konsumsi di sekitar.
 1 Nilai mata uang | Memakai uang dengan bijak dalam jual beli. | Belanja Rp17.500, uang Rp20.000. Kembalinya?
-1 Kearifan dan sejarah daerah | Menceritakan sejarah atau kebiasaan baik di daerah setempat.`,
+1 Budaya dan kearifan daerah | Menjelaskan kebiasaan baik di daerah serta hubungannya dengan alam dan pekerjaan penduduk.`,
     5: `*1 Letak geografis Indonesia | Menjelaskan letak dan kondisi geografis Indonesia dengan peta. | Selisih waktu WITA dan WIB berapa jam?
 *1 Pahlawan daerah | Menceritakan perjuangan pahlawan di daerah sekitar. | Urutkan peristiwa menurut tahunnya.
 1 Kegiatan ekonomi masyarakat | Menjelaskan kegiatan ekonomi di lingkungan sekitar.
@@ -241,6 +245,7 @@ window.TPB = window.TPB || {};
 *1 Kegiatan ekonomi dan perdagangan | Menjelaskan jual beli dan peran masyarakat dalam ekonomi. | Beli Rp8.000, jual Rp10.000. Untung berapa?
 1 Indonesia dan negara tetangga | Mengenal letak negara tetangga pada peta.
 1 Kebencanaan | Menjelaskan bencana di daerah sekitar dan cara bersiap.
+1 Keragaman budaya Indonesia | Menjelaskan keragaman budaya di Indonesia dan sikap saling menghormati.
 *1 Pemantapan akhir jenjang | Mengulang materi pokok IPS dan berlatih soal.`,
   });
   isi("pjok", {
@@ -326,21 +331,22 @@ window.TPB = window.TPB || {};
 *4 Salat Jumat dan salat sunah | Menjelaskan ketentuan salat Jumat dan salat sunah. | Berapa rakaat rawatib muakkad dalam sehari?
 5 Nabi Muhammad sebelum menjadi rasul | Menceritakan masa kecil dan muda Nabi Muhammad. | Urutkan peristiwa menurut usia beliau.
 3 Berbaik sangka kepada Allah | Memberi contoh berbaik sangka kepada Allah.`,
-    4: `*4 Puasa Ramadan | Menjelaskan syarat, rukun, dan pembatal puasa. | Berapa jam puasa hari ini?
-*2 Iman kepada kitab dan rasul | Menjelaskan iman kepada kitab dan rasul Allah.
+    4: `*2 Iman kepada kitab dan rasul | Menjelaskan iman kepada kitab dan rasul Allah.
 *1 Menjaga hubungan baik | Menjelaskan ayat dan hadis tentang hubungan baik dengan sesama.
+*4 Salat sunah | Menjelaskan dan mempraktikkan salat Rawatib, Duha, dan Tahajud. | Berapa rakaat Rawatib dalam sehari menurut yang diajarkan guru?
 4 Balig dan taklif | Menjelaskan tanda balig dan tanggung jawabnya.
 *5 Dakwah periode Makkah | Menceritakan dakwah Nabi di Makkah. | Berapa tahun dakwah di Makkah?
 3 Adab kepada pendidik | Mempraktikkan adab kepada guru.`,
-    5: `*4 Zakat, infak, dan sedekah | Membedakan zakat, infak, sedekah, dan hadiah. | Zakat fitrah 4 orang, masing-masing 1 sha', jumlahnya?
-*2 Iman kepada hari akhir | Menjelaskan iman kepada hari akhir dan pengaruhnya.
+    5: `*2 Iman kepada hari akhir | Menjelaskan iman kepada hari akhir dan pengaruhnya.
 *3 Adab kepada teman dan tetangga | Mempraktikkan adab kepada teman dan tetangga.
 *5 Nabi Muhammad periode Madinah | Menceritakan hijrah dan kehidupan di Madinah.
+*4 Puasa Ramadan | Menjelaskan syarat, rukun, dan pembatal puasa. | Berapa jam puasa hari ini?
+*4 Makanan halal dan haram | Menjelaskan makanan dan minuman halal dan haram beserta dalilnya.
 4 Puasa sunah | Menyebutkan macam puasa sunah dan waktunya. | Berapa hari puasa Senin-Kamis dalam sebulan?
 1 Ayat dan hadis tentang keragaman | Menjelaskan pesan ayat dan hadis tentang keragaman.`,
-    6: `*4 Makanan halal dan haram | Menjelaskan makanan dan minuman halal dan haram beserta dalilnya.
-*2 Qada dan qadar | Menjelaskan iman kepada takdir dengan contoh ikhtiar.
+    6: `*2 Qada dan qadar | Menjelaskan iman kepada takdir dengan contoh ikhtiar.
 *5 Khulafaurasyidin | Menceritakan keteladanan empat khalifah. | Berapa lama masa tiap khalifah?
+*4 Zakat, infak, dan sedekah | Membedakan zakat, infak, sedekah, dan hadiah. | Zakat fitrah 4 orang, masing-masing 1 sha', jumlahnya?
 3 Berdoa dan bertawakal | Mempraktikkan doa dan tawakal setelah ikhtiar.
 3 Adab kepada hewan dan tumbuhan | Memberi contoh menyayangi hewan dan tumbuhan.
 *1 Pemantapan akhir jenjang | Mengulang surah, praktik ibadah, dan materi pokok.`,

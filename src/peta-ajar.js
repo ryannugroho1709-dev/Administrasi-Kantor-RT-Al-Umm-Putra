@@ -53,6 +53,31 @@ const PA_BAGIAN = [
   ["prakarya", "Prakarya", "PK", /prakarya/i, (t) => (t >= 11 ? "prakarya-dan-kewirausahaan-kerajinan" : "prakarya-kerajinan")],
   ["media", "Media Kreatif", "MK", /media kreatif/i, () => "iv-kreator-konten"],
 ];
+// Panduan Mata Pelajaran resmi (Kemendikdasmen 2025): contoh alur TP per kelas. id CP → [berkas PDF, halaman PDF per fase]
+const PA_PANDUAN_URL = "https://kurikulum.kemendikdasmen.go.id/file/panduan/dokumen/";
+const PA_PANDUAN = {
+  "pendidikan-agama-islam-dan-budi-pekerti": ["Panduan%20Mata%20Pelajaran%20Pendidikan%20Agama%20Islam%20dan%20Budi%20Pekerti.pdf", { A: 131, B: 133, C: 136, D: 144, E: 161, F: 175 }],
+  "pendidikan-pancasila": ["2.%20Final%20Panduan%20Mata%20Pelajaran%20Pendidikan%20Pancasila_12_09_2025_Revisi%203.pdf", { A: 105, B: 107, C: 110, D: 112, E: 115, F: 174 }],
+  "bahasa-indonesia": ["4.%20Panduan%20Mata%20Pelajaran%20Bahasa%20Indonesia_16_09_2025_Revisi%203.pdf", { A: 88, B: 90, C: 93, D: 96, E: 100, F: 102 }],
+  "matematika": ["5.%20Final%20Panduan%20Mata%20Pelajaran%20Matematika_12_09_2025_Revisi%203.pdf", { A: 260, B: 262, C: 264, D: 266, E: 269, F: 270 }],
+  "bahasa-inggris": ["3.%20Final%20Panduan%20Mata%20Pelajaran%20Bahasa%20Inggris_12_09_2025_Revisi%203.pdf", { B: 94, D: 117, F: 131 }],
+  "ilmu-pengetahuan-alam-dan-sosial": ["7.%20Final%20Panduan%20Mata%20Pelajaran%20IPAS_03_10_2025_Revisi%204.pdf", { B: 69, C: 71 }],
+  "ilmu-pengetahuan-alam": ["Panduan%20Mata%20Pelajaran%20IPA.pdf", { D: 77, E: 80 }],
+  "ilmu-pengetahuan-sosial": ["12.%20Final%20Panduan%20Mata%20Pelajaran%20IPS_12_09_2025_Revisi%203.pdf", { D: 85, E: 89 }],
+  "biologi": ["9.%20Final%20Panduan%20Mata%20Pelajaran%20Bilogi_18_Sep_2025_revisi%203.pdf", { F: 53 }],
+  "kimia": ["11.%20Final%20Panduan%20Mata%20Pelajaran%20Kimia_17_09_2025_Revisi%204.pdf", { F: 70 }],
+  "fisika": ["10.%20Final%20Panduan%20Mata%20Pelajaran%20Fisika_18_09_2025_Revisi%204.pdf", { F: 49 }],
+  "geografi": ["14.%20Final%20Panduan%20Mata%20Pelajaran%20Geografi_12_09_2025_Revisi%203.pdf", { F: 51 }],
+  "ekonomi": ["15.%20Final%20Panduan%20Mata%20Pelajaran%20Ekonomi_12_09_2025_Revisi%203.pdf", { F: 62 }],
+  "sosiologi": ["16.%20Final%20Panduan%20Mata%20Pelajaran%20Sosiologi_12_09_2025_Revisi%203.pdf", { F: 48 }],
+  "sejarah": ["Panduan%20Mata%20Pelajaran%20Sejarah.pdf", { F: 74 }],
+  "informatika": ["32.%20Panduan%20Mata%20Pelajaran%20Informatika.pdf", { D: 91, E: 94, F: 96 }],
+  "pendidikan-jasmani-olahraga-dan-kesehatan": ["Panduan%20Mata%20Pelajaran%20PJOK.pdf", { B: 86, D: 88, E: 90, F: 92 }],
+  "seni-rupa": ["18.%20Panduan%20Mata%20Pelajaran%20Seni%20Rupa.pdf", { A: 74, D: 75, F: 77 }],
+  "prakarya-kerajinan": ["23.%20Final%20Panduan%20Mata%20Pelajaran%20Prakarya%20Keraijnan%20&%20Prakarya%20dan%20Kewirausahaan%20Kerajinan_12_09_2025_Revisi%203.pdf", { D: 46, E: 49 }],
+  "prakarya-dan-kewirausahaan-kerajinan": ["23.%20Final%20Panduan%20Mata%20Pelajaran%20Prakarya%20Keraijnan%20&%20Prakarya%20dan%20Kewirausahaan%20Kerajinan_12_09_2025_Revisi%203.pdf", { F: 52 }],
+  "iv-kreator-konten": ["Panduan%20Muatan%20Keterampilan%20Kreator%20Konten.pdf", { B: 79, D: 88, F: 99 }],
+};
 function _paBagian(mapel, tingkat) {
   if (mapel.masuk_diniyyah && !mapel.masuk_umum && !/\bpai\b/i.test(mapel.nama_mapel || "")) return [];
   return PA_BAGIAN.filter((b) => b[3].test(mapel.nama_mapel || "")).map(([k, nama, aw, , cp]) => ({ k, nama, aw, cp: cp(tingkat) }));
@@ -60,7 +85,7 @@ function _paBagian(mapel, tingkat) {
 const _paSkrip = {};
 function _paMuatBank(tingkat) {
   const b = tingkat <= 6 ? "a" : tingkat <= 9 ? "b" : "c";
-  return (_paSkrip[b] = _paSkrip[b] || new Promise((ok, gagal) => { const s = document.createElement("script"); s.src = `src/tp-bank-${b}.js?v=1`; s.onload = ok; s.onerror = () => { delete _paSkrip[b]; gagal(new Error("bank TP gagal dimuat")); }; document.head.appendChild(s); }));
+  return (_paSkrip[b] = _paSkrip[b] || new Promise((ok, gagal) => { const s = document.createElement("script"); s.src = `src/tp-bank-${b}.js?v=2`; s.onload = ok; s.onerror = () => { delete _paSkrip[b]; gagal(new Error("bank TP gagal dimuat")); }; document.head.appendChild(s); }));
 }
 // draf TP lembaga untuk kelas & mapel ini (baru semester genap)
 async function _paDraf(kelasId, mapelId) {
@@ -302,10 +327,14 @@ function paPakaiTempel() {
   b.forEach((x) => { const [j, ...t] = x.split(":"); PA.ed.tp.push({ id: _paId(), no: _paNoBaru(), j: _paBersih(j).slice(0, 90), t: t.join(":").trim(), n: "", el: 0, cp: "", bg: "", pr: "inti", als: "" }); });
   PA.kotor = true; closeModal(); _paGambar(); toast(`${b.length} target ditambahkan`, "ok");
 }
+function _paTautPanduan(id, fase) {
+  const p = PA_PANDUAN[id]; if (!p) return ""; const h = p[1][fase];
+  return `<p class="pa-panduan"><a href="${PA_PANDUAN_URL}${p[0]}${h ? "#page=" + h : ""}" target="_blank" rel="noopener">📘 Panduan resmi Kemendikdasmen (PDF)</a> ${h ? `— contoh alur TP mulai halaman PDF ${h}` : "— contoh alur TP untuk fase ini belum tersedia"}</p>`;
+}
 async function paLihatCp(id, fase) {
   try {
     const d = await _cpMuatMapel(id), f = d && d.fase[fase]; if (!f) { toast("CP fase ini tidak tersedia", "warn"); return; }
-    openModal(`<div class="sp-modal"><h3>🎯 CP Resmi — Fase ${fase}</h3><p class="bsp-ket">${_paE(_cpJudulRapi(d.nama))} · ${_paE(f.judul)} · ${_paE(CP_VERSI[CP_VERSI.length - 1].dasar)}</p>${f.elemen.map((e, i) => { const n = PA.ed ? PA.ed.tp.filter((x) => x.cp === id && x.el === i + 1 && x.pr !== "lewati").length : 0; return `<div class="pa-cp"><b>${_paE(e.nama)}</b> <i class="${n ? "" : "nol"}">${n} TP dipakai</i>${e.cp.map((c) => `<p>${_paE(c)}</p>`).join("")}</div>`; }).join("")}</div>`, { lebar: true });
+    openModal(`<div class="sp-modal"><h3>🎯 CP Resmi — Fase ${fase}</h3><p class="bsp-ket">${_paE(_cpJudulRapi(d.nama))} · ${_paE(f.judul)} · ${_paE(CP_VERSI[CP_VERSI.length - 1].dasar)}</p>${_paTautPanduan(id, fase)}${f.elemen.map((e, i) => { const n = PA.ed ? PA.ed.tp.filter((x) => x.cp === id && x.el === i + 1 && x.pr !== "lewati").length : 0; return `<div class="pa-cp"><b>${_paE(e.nama)}</b> <i class="${n ? "" : "nol"}">${n} TP dipakai</i>${e.cp.map((c) => `<p>${_paE(c)}</p>`).join("")}</div>`; }).join("")}</div>`, { lebar: true });
   } catch (e) { toast("Gagal memuat CP: " + (e.message || e), "err"); }
 }
 

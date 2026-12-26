@@ -1,6 +1,7 @@
 // ============================================================
 //  BANK TUJUAN PEMBELAJARAN (TP) — PAKET B (kelas 7–9), SEMESTER GENAP  (draf; format lihat tp-bank-a.js)
 //  Disusun dari CP 2025 Fase D. Pembagian ke kelas & semester adalah usulan lembaga, boleh diubah guru.
+//  Penempatan per kelas diselaraskan dengan contoh alur TP di Panduan Mata Pelajaran 2025 (Kemendikdasmen); kalimatnya tulisan lembaga.
 // ============================================================
 window.TPB = window.TPB || {};
 (function (T) {
@@ -12,7 +13,8 @@ window.TPB = window.TPB || {};
 2 Pertidaksamaan linear satu variabel | Menyelesaikan pertidaksamaan linear satu variabel. | 3x < 12, nilai x yang mungkin?
 *4 Hubungan antarsudut | Menentukan besar sudut pada garis berpotongan dan garis sejajar yang dipotong transversal. | Sudut pelurus 65 derajat berapa?
 4 Jumlah sudut segitiga | Menentukan sudut yang belum diketahui pada segitiga. | Dua sudutnya 50 dan 60. Sudut ketiga?
-*5 Diagram batang dan lingkaran | Menyajikan dan membaca data dalam diagram batang dan lingkaran. | Bagian 25% dari 40 santri berapa orang?`,
+*5 Diagram batang dan lingkaran | Menyajikan dan membaca data dalam diagram batang dan lingkaran. | Bagian 25% dari 40 santri berapa orang?
+4 Kesebangunan | Menentukan syarat dua bangun sebangun dan menghitung sisi yang belum diketahui. | Tiang 2 m bayangannya 3 m. Pohon yang bayangannya 9 m tingginya berapa?`,
     8: `*2 Relasi dan fungsi | Menjelaskan relasi dan fungsi dengan diagram panah, tabel, dan grafik. | f(x) = 2x + 1, f(4) = ?
 *2 Persamaan garis lurus | Menentukan gradien dan persamaan garis lurus. | Gradien garis lewat (0,1) dan (2,5)?
 *2 Sistem persamaan linear dua variabel | Menyelesaikan SPLDV dalam masalah sehari-hari. | 2 buku + 1 pena Rp13.000; 1 buku + 1 pena Rp8.000. Harga buku?
@@ -24,6 +26,7 @@ window.TPB = window.TPB || {};
 *3 Tabung, kerucut, dan bola | Menentukan luas permukaan dan volume tabung, kerucut, dan bola. | Volume tabung r = 7, t = 10?
 *3 Lingkaran | Menghitung keliling, luas, panjang busur, dan luas juring. | Luas juring 90 derajat dengan r = 14?
 *5 Peluang | Menentukan peluang dan frekuensi relatif kejadian tunggal. | Peluang mata dadu genap?
+*4 Transformasi geometri | Menentukan hasil pergeseran, pencerminan, perputaran, dan perbesaran pada bidang koordinat. | Titik (2, 3) dicerminkan terhadap sumbu X menjadi titik berapa?
 5 Sampel dan perbandingan data | Mengambil sampel dan membandingkan dua kelompok data. | Kelompok mana yang datanya lebih merata?
 *1 Pemantapan TKA: bilangan dan aljabar | Berlatih soal bilangan, rasio, dan aljabar serta membahas kesalahan. | Soal tipe apa yang paling sering keliru?
 *4 Pemantapan TKA: geometri dan data | Berlatih soal geometri, pengukuran, dan data.`,
@@ -73,19 +76,19 @@ window.TPB = window.TPB || {};
   });
   isi("pancasila", {
     7: `*3 Keberagaman Indonesia | Mengenali keberagaman suku, agama, ras, dan antargolongan serta sikap yang tepat. | Baca data jumlah suku: apa artinya?
-*3 Menjaga budaya daerah | Menjelaskan pelestarian kearifan lokal yang baik.
-*4 Wilayah NKRI | Menjelaskan wilayah Indonesia dalam wawasan nusantara. | Berapa luas laut dibanding darat?
+*4 Proklamasi Kemerdekaan | Menjelaskan peristiwa dan makna proklamasi. | Susun garis waktu peristiwanya.
 4 Menjaga keutuhan wilayah | Memberi contoh menjaga lingkungan dan persatuan.
 2 Menerapkan norma | Menerapkan norma dalam kehidupan di asrama dan masyarakat.`,
     8: `*2 Peraturan perundang-undangan | Menjelaskan tata urutan peraturan di Indonesia. | Urutkan dari yang tertinggi.
 *2 Fungsi dan kedudukan UUD 1945 | Menjelaskan sejarah dan fungsi UUD 1945.
-*4 Proklamasi Kemerdekaan | Menjelaskan peristiwa dan makna proklamasi. | Susun garis waktu peristiwanya.
-3 Tradisi dan masyarakat global | Menunjukkan tanggung jawab menjaga budaya baik.
+*4 Wilayah NKRI | Menjelaskan wilayah Indonesia dalam wawasan nusantara. | Berapa luas laut dibanding darat?
+*3 Menjaga budaya daerah | Menjelaskan pelestarian kearifan lokal yang baik.
 1 Pancasila sebagai pandangan hidup | Memberi contoh penerapan nilai Pancasila.`,
     9: `*2 Hak dan kewajiban warga negara | Menjelaskan dan menerapkan hak dan kewajiban warga negara.
 *2 Kemerdekaan berpendapat | Menyampaikan pendapat dengan santun dan bertanggung jawab di era informasi.
 *4 Menjaga keutuhan NKRI | Menjelaskan ancaman terhadap keutuhan negara dan cara menghadapinya.
 *1 Hubungan Pancasila, UUD, dan NKRI | Menjelaskan keterkaitan Pancasila, UUD 1945, Bhinneka Tunggal Ika, dan NKRI.
+3 Tradisi dan masyarakat global | Menunjukkan tanggung jawab menjaga budaya baik.
 1 Pemantapan akhir jenjang | Mengulang materi pokok dan berlatih soal.`,
   });
   isi("ipa", {
@@ -100,12 +103,14 @@ window.TPB = window.TPB || {};
 *1 Getaran, gelombang, dan bunyi | Menganalisis getaran, gelombang, dan bunyi. | 30 getaran dalam 10 detik, frekuensinya?
 *1 Cahaya dan alat optik | Menjelaskan pemantulan, pembiasan, dan alat optik.
 1 Unsur, senyawa, dan campuran | Membedakan unsur, senyawa, dan campuran.
-2 Praktikum dan laporan | Melakukan percobaan dan menulis laporan.`,
+2 Praktikum dan laporan | Melakukan percobaan dan menulis laporan.
+1 Zat aditif dan adiktif | Menjelaskan jenis zat aditif dan zat adiktif serta akibatnya bagi tubuh.`,
     9: `*1 Listrik | Menerapkan konsep listrik dan menghitung energi listrik. | Lampu 10 watt menyala 12 jam, berapa Wh?
 *1 Kemagnetan | Menjelaskan kemagnetan dan pemanfaatannya.
 *1 Pewarisan sifat | Menganalisis pewarisan sifat pada makhluk hidup. | Aa x Aa, peluang aa berapa?
 *1 Bioteknologi konvensional | Membuat dan menjelaskan produk bioteknologi sederhana. | Berapa gram ragi untuk 1 kg bahan?
 1 Tanah dan lingkungan | Menjelaskan peran tanah dan cara menjaganya.
+1 Perubahan iklim | Menjelaskan hubungan kegiatan manusia dengan perubahan iklim dan upaya menguranginya. | Apa yang ditunjukkan grafik suhu ini dari tahun ke tahun?
 *2 Pemantapan akhir jenjang | Mengulang materi pokok IPA dan berlatih soal.`,
   });
   isi("ips", {
@@ -124,24 +129,27 @@ window.TPB = window.TPB || {};
 *1 Perubahan iklim dan bencana | Menjelaskan penyebab, dampak, dan mitigasi bencana. | Baca grafik curah hujan: bulan berapa rawan?
 *1 Ekonomi kreatif dan kewirausahaan | Merancang usaha sederhana. | Hitung modal, harga jual, dan laba.
 1 Perdagangan internasional | Menjelaskan manfaat dan tantangan perdagangan internasional.
+1 Ekonomi digital | Menjelaskan manfaat dan risiko jual beli serta pembayaran digital.
+1 Belajar dari negara maju | Membandingkan potensi dan kemajuan beberapa negara dengan Indonesia. | Data apa yang membedakan kedua negara pada tabel ini?
 *1 Pemantapan akhir jenjang | Mengulang materi pokok IPS dan berlatih soal.`,
   });
   isi("inform", {
-    7: `*2 Komponen komputer | Menjelaskan perangkat komputer dan fungsinya.
-*2 Dokumen dan presentasi | Membuat dokumen dan presentasi sederhana.
+    7: `*2 Dokumen dan presentasi | Membuat dokumen dan presentasi sederhana.
 *1 Lembar kerja | Mengolah data sederhana pada lembar kerja. | Pakai rumus SUM untuk menjumlah data.
+*2 Fakta, opini, dan hoaks | Membedakan fakta, opini, dan hoaks.
 2 Mesin pencari | Mencari informasi dengan kata kunci tepat dan menilai sumbernya.
 1 Berpikir komputasional | Memecah masalah menjadi langkah kecil. | Berapa langkah paling sedikit?`,
     8: `*1 Data terstruktur | Mengurutkan dan menyaring data pada lembar kerja. | Berapa rata-rata data ini?
 *2 Jaringan dan internet | Menjelaskan jaringan lokal dan internet.
-*2 Fakta, opini, dan hoaks | Membedakan fakta, opini, dan hoaks.
+*2 Komponen komputer | Menjelaskan perangkat komputer dan fungsinya.
 1 Pseudocode | Menuliskan langkah penyelesaian dalam pseudocode.
 2 Adab dan jejak digital | Menjaga jejak digital dan adab di dunia maya.`,
     9: `*2 Membuat konten bermanfaat | Membuat konten digital yang bermanfaat dan jujur.
-*2 Keamanan data | Menjaga kata sandi dan data pribadi.
+*2 Keamanan data | Menjaga kata sandi dan data pribadi serta mengenali malware.
 *1 Mengolah himpunan data | Menyelesaikan persoalan dengan data terstruktur. | Buat grafik dan jelaskan artinya.
 1 Projek informatika | Membuat projek sederhana berkelompok.
-2 Menilai informasi | Memeriksa kebenaran informasi dari beberapa sumber.`,
+2 Menilai informasi | Memeriksa kebenaran informasi dari beberapa sumber.
+2 Sehat di dunia digital | Mengatur waktu memakai gawai dan menjaga perhatian saat belajar. | Berapa jam gawai dipakai dalam sepekan?`,
   });
   isi("pjok", {
     7: `*1 Permainan bola kecil | Mempraktikkan keterampilan bola kecil. | Berapa pukulan berhasil dari 10?
@@ -202,7 +210,7 @@ window.TPB = window.TPB || {};
 4 Berbagi dengan aman | Menjelaskan cara berbagi konten yang aman dengan izin.`,
     8: `*1 Merancang konten untuk sasaran | Merancang konten sesuai sasaran.
 *2 Tahap produksi | Menerapkan praproduksi, produksi, dan pascaproduksi.
-*3 Menyunting audio dan video | Menyunting audio dan video sederhana. | Potong menjadi 60 detik.
+*3 Konten tulisan, gambar, dan audio | Membuat dan menyunting konten tulisan, gambar, dan audio sesuai kebutuhan. | Berapa detik bagian yang perlu dipotong?
 5 Menilai konten | Menilai konten dan memperbaikinya.
 4 Publikasi terjadwal | Menyusun jadwal publikasi.`,
     9: `*1 Konten pesanan | Merancang konten sesuai permintaan lembaga.

@@ -138,3 +138,5 @@
   .pa-langkah button { flex-direction: column; font-size: 12px; padding: 8px 4px; }
   .pa-kepala em { margin-left: 0; } .pa-saring .pa-kanan { margin-left: 0; }
 }
+.pa-panduan { font-size: 12.5px; margin: 6px 0 4px; line-height: 1.5; }
+.pa-panduan a { color: #0f766e; font-weight: 700; text-decoration: underline; }

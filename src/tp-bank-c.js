@@ -1,6 +1,7 @@
 // ============================================================
 //  BANK TUJUAN PEMBELAJARAN (TP) — PAKET C (kelas 10–12), SEMESTER GENAP  (draf; format lihat tp-bank-a.js)
 //  Kelas 10 = Fase E, kelas 11–12 = Fase F (CP 2025). Pembagian ke kelas & semester adalah usulan lembaga.
+//  Penempatan per kelas diselaraskan dengan contoh alur TP di Panduan Mata Pelajaran 2025 (Kemendikdasmen); kalimatnya tulisan lembaga.
 // ============================================================
 window.TPB = window.TPB || {};
 (function (T) {
@@ -14,13 +15,13 @@ window.TPB = window.TPB || {};
 4 Diagram pencar | Menjelaskan hubungan dua variabel dengan diagram pencar. | Hubungannya naik, turun, atau tidak ada?`,
     11: `*2 Komposisi dan invers fungsi | Menentukan komposisi dan invers fungsi. | f(x) = 2x + 3, inversnya?
 *3 Lingkaran | Menjelaskan hubungan busur, tali busur, sudut pusat, dan sudut keliling. | Sudut pusat 80 derajat, sudut kelilingnya?
-*4 Regresi linear sederhana | Memperkirakan garis yang paling sesuai dengan data. | Perkirakan nilai y saat x = 10.
-4 Asosiasi dan sebab-akibat | Membedakan hubungan data dan sebab-akibat.
-*1 Barisan dan deret | Menerapkan barisan dan deret aritmetika dan geometri. | Suku ke-10 dari 3, 7, 11, ...?`,
+*1 Barisan dan deret | Menerapkan barisan dan deret aritmetika dan geometri. | Suku ke-10 dari 3, 7, 11, ...?
+*2 Transformasi fungsi | Menjelaskan pergeseran dan perubahan grafik fungsi. | y = x² digeser 3 ke kanan menjadi?
+1 Pinjaman dan bunga | Menghitung pertumbuhan pinjaman berbunga sebagai model matematika, disertai penjelasan hukum riba. | Berapa total yang membengkak setelah 3 tahun?`,
     12: `*4 Permutasi dan kombinasi | Menghitung banyak susunan dan pilihan. | Memilih 2 dari 5 santri ada berapa cara?
 *4 Peluang kejadian majemuk | Menentukan peluang kejadian saling lepas dan saling bebas. | Peluang dua dadu berjumlah 7?
-*2 Transformasi fungsi | Menjelaskan pergeseran dan perubahan grafik fungsi. | y = x² digeser 3 ke kanan menjadi?
-1 Pinjaman dan bunga | Menghitung pertumbuhan pinjaman berbunga sebagai model matematika, disertai penjelasan hukum riba. | Berapa total yang membengkak setelah 3 tahun?
+*4 Regresi linear sederhana | Memperkirakan garis yang paling sesuai dengan data. | Perkirakan nilai y saat x = 10.
+4 Asosiasi dan sebab-akibat | Membedakan hubungan data dan sebab-akibat.
 *2 Pemantapan akhir jenjang | Berlatih soal seluruh elemen dan membahas kesalahan. | Tipe soal mana yang masih sulit?`,
   });
   isi("bindo", {
@@ -67,13 +68,14 @@ window.TPB = window.TPB || {};
 *4 Indonesia dalam hubungan antarnegara | Menganalisis peran Indonesia dalam hubungan antarnegara.
 2 Taat hukum | Menerapkan perilaku taat hukum.`,
     11: `*2 Demokrasi dan keterbukaan informasi | Menunjukkan sikap bertanggung jawab di era keterbukaan informasi.
+*4 Sistem pemerintahan | Menganalisis sistem pemerintahan dan lembaga negara. | Baca bagan: berapa lembaga dan apa tugasnya?
+*2 Perubahan UUD 1945 | Menjelaskan masa berlakunya UUD 1945 dan alasan perubahannya.
+1 Keterkaitan sila-sila | Menjelaskan keterkaitan sila-sila Pancasila.`,
+    12: `*2 Pelanggaran hak dan kewajiban | Menganalisis kasus pelanggaran hak dan pengingkaran kewajiban serta solusinya.
+*1 Pancasila di kehidupan global | Menganalisis peluang dan tantangan penerapan nilai Pancasila.
 *3 Konflik dan solusi | Menganalisis potensi konflik keberagaman dan solusinya.
 *4 Ancaman terhadap negara | Menganalisis ancaman, tantangan, hambatan, dan gangguan.
 3 Kegiatan gotong royong | Merancang kegiatan gotong royong. | Susun anggaran kegiatannya.
-1 Keterkaitan sila-sila | Menjelaskan keterkaitan sila-sila Pancasila.`,
-    12: `*2 Pelanggaran hak dan kewajiban | Menganalisis kasus pelanggaran hak dan pengingkaran kewajiban serta solusinya.
-*4 Sistem pemerintahan | Menganalisis sistem pemerintahan dan lembaga negara. | Baca bagan: berapa lembaga dan apa tugasnya?
-*1 Pancasila di kehidupan global | Menganalisis peluang dan tantangan penerapan nilai Pancasila.
 *2 Pemantapan akhir jenjang | Mengulang materi pokok dan berlatih soal.`,
   });
   isi("sejarah", {
@@ -126,11 +128,11 @@ window.TPB = window.TPB || {};
 2 Penelitian sosial sederhana | Mewawancarai dan melaporkan hasil pengamatan. | Sajikan jawaban dalam persen.`,
     11: `*1 Konflik sosial | Menganalisis penyebab konflik dan penyelesaiannya.
 *1 Integrasi sosial | Menjelaskan cara membangun persatuan masyarakat.
-*1 Kesetaraan dalam perbedaan sosial | Menjelaskan sikap adil dalam perbedaan sosial.
+*2 Projek pemberdayaan | Merancang kegiatan pemberdayaan masyarakat. | Susun anggaran dan sasaran.
 2 Mengkaji masalah sosial | Mengkaji masalah sosial di sekitar. | Buat tabel hasil kajian.`,
     12: `*1 Perubahan sosial | Menganalisis perubahan sosial budaya dan dampaknya.
 *1 Globalisasi | Menjelaskan globalisasi dan sikap yang tepat.
-*2 Projek pemberdayaan | Merancang kegiatan pemberdayaan masyarakat. | Susun anggaran dan sasaran.
+*1 Kesetaraan dalam perbedaan sosial | Menjelaskan sikap adil dalam perbedaan sosial.
 *1 Pemantapan akhir jenjang | Mengulang materi pokok dan berlatih soal.`,
   });
   isi("biologi", {
@@ -139,11 +141,12 @@ window.TPB = window.TPB || {};
 1 Keanekaragaman hayati | Menjelaskan klasifikasi dan pelestarian keanekaragaman hayati.
 2 Percobaan lingkungan | Merancang pengamatan lingkungan dan melaporkannya.`,
     11: `*1 Sistem organ dan koordinasi | Menganalisis kerja sama sistem organ tubuh. | Hitung denyut nadi dan artinya.
-1 Pertumbuhan dan perkembangan | Menjelaskan pertumbuhan makhluk hidup.
-2 Pengamatan ilmiah | Melakukan pengamatan dan menulis laporan.`,
+2 Pengamatan ilmiah | Melakukan pengamatan dan menulis laporan.
+1 Sintesis protein | Menjelaskan peran DNA dan RNA dalam pembentukan protein secara sederhana.`,
     12: `*1 Pewarisan sifat | Menerapkan prinsip pewarisan sifat. | Perbandingan keturunan Aa x Aa?
 1 Bioteknologi modern | Menganalisis bioteknologi modern dan etikanya.
-2 Kajian ilmiah | Menilai informasi ilmiah dari beberapa sumber.`,
+2 Kajian ilmiah | Menilai informasi ilmiah dari beberapa sumber.
+1 Pertumbuhan dan perkembangan | Menjelaskan pertumbuhan makhluk hidup.`,
   });
   isi("kimia", {
     10: `*1 Struktur atom | Menjelaskan partikel penyusun atom. | Nomor atom 11, massa 23. Neutronnya?
@@ -163,11 +166,13 @@ window.TPB = window.TPB || {};
 1 Pengukuran | Memakai alat ukur dengan benar. | Baca hasil jangka sorong ini.
 2 Percobaan gerak | Merancang percobaan gerak dan mengolah datanya.`,
     11: `*1 Fluida | Menerapkan hukum fluida dalam kehidupan sehari-hari. | Tekanan pada kedalaman 2 m?
+*1 Kalor dan termodinamika | Menghitung perpindahan kalor dan menjelaskan hukum termodinamika pada alat sehari-hari. | Berapa kalor untuk memanaskan 1 kg air dari 25°C ke 75°C? (c = 4.200 J/kg°C)
 1 Gelombang | Menganalisis gejala gelombang. | v = f x lambda, berapa v?
 2 Praktikum | Melakukan praktikum dan mengolah data.`,
     12: `*1 Rangkaian listrik | Mengevaluasi rangkaian listrik. | V = 12, R = 4. Arusnya?
 1 Elektromagnetik | Menjelaskan gejala elektromagnetik dan pemanfaatannya.
-2 Kajian teknologi | Mengkaji penerapan fisika pada teknologi.`,
+2 Kajian teknologi | Mengkaji penerapan fisika pada teknologi.
+1 Fisika modern | Menjelaskan gejala kuantum dan radioaktivitas serta pemanfaatannya.`,
   });
   isi("inform", {
     10: `*2 Pengolah dokumen dan angka | Mengolah dokumen, lembar kerja, dan presentasi secara terpadu. | Pakai rumus IF dan AVERAGE.
@@ -235,11 +240,11 @@ window.TPB = window.TPB || {};
 5 Menilai jangkauan | Menilai tanggapan terhadap konten. | Hitung persentase tanggapan.`,
     11: `*1 Ciri khas kreator | Merancang ciri khas karya yang baik dan jujur.
 *3 Produksi lanjutan | Memakai perangkat untuk produksi yang lebih baik.
-*4 Berbagai platform | Menyesuaikan konten untuk beberapa platform.
 5 Pengembangan usaha | Menyusun rencana usaha konten. | Hitung biaya dan pemasukan.`,
     12: `*2 Projek konten akhir | Mengelola projek konten dari awal sampai akhir.
 *1 Portofolio profesional | Menyusun portofolio karya.
 *5 Usaha konten | Mengevaluasi pengembangan usaha konten. | Bandingkan target dan hasil.
+*4 Berbagai platform | Menyesuaikan konten untuk beberapa platform.
 4 Etika publikasi | Menerapkan adab dan aturan publikasi.`,
   });
 })(window.TPB);
