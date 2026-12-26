@@ -127,7 +127,7 @@ async function amSimpanManual(jadwalId) {
   pasang(); setTimeout(pasang, 1000);
 })();
 // kartu ikut segar (mis. setelah jurnal disimpan → Absen Pulang aktif), hanya saat halaman Absensi terbuka & tidak ada jendela
-setInterval(() => { if (qs("am-wadah") && !document.querySelector("#modal-overlay.open")) amIsiAbsensi(); }, 20000);
+setInterval(() => { if (!document.hidden && qs("am-wadah") && !document.querySelector("#modal-overlay.open")) amIsiAbsensi(); }, 20000);
 
 // ── Riwayat Absen: sesi MENGAWAS ikut masuk tabel yang sama dengan mengajar ──
 //    (status, 🛠️ perbaiki admin, 💬 konfirmasi WA, 📝 Ajukan Hadir guru, ACC pengajuan) — data tetap di kv ujian:hadir

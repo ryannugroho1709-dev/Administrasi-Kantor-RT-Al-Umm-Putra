@@ -3754,17 +3754,23 @@ function _mulaiAutoRefreshJadwalHariIni() {
   if (!STATE.guruId) return;
   _JADWAL_REFRESH_IV = setInterval(_refreshJadwalHariIniDiamDiam, 3 * 60 * 1000);
 }
+// Hemat egress: saat aplikasi tidak terlihat (tab/HP di latar belakang) data cukup dimuat tiap 15 menit; pengingat tetap jalan dari data
+// yang sudah ada. Begitu aplikasi dilihat lagi, data yang lebih tua dari 3 menit langsung disegarkan.
+let _JADWAL_REFRESH_T = Date.now();
 async function _refreshJadwalHariIniDiamDiam() {
   if (!STATE.guruId) return;
+  if (document.hidden && Date.now() - _JADWAL_REFRESH_T < 14.5 * 60 * 1000) { try { _cekPengingatJurnal(); } catch (e) {} return; }
+  _JADWAL_REFRESH_T = Date.now();
   try {
     const { jadwal, sesi } = await _muatJadwalDanSesiHariIni(STATE.guruId, tanggalISO(), hariIniIndo());
     STATE.jadwalHariIni = jadwal;
     STATE.sesiHariIni = sesi;
     _saringJadwalLiburKbm();
-    if (STATE.currentPage === "absensi-guru" || STATE.currentPage === "dashboard") refreshCurrentPage();
+    if (!document.hidden && (STATE.currentPage === "absensi-guru" || STATE.currentPage === "dashboard")) refreshCurrentPage();
     _cekPengingatJurnal();
   } catch (e) { console.warn("Gagal refresh jadwal berkala:", e); }
 }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && _JADWAL_REFRESH_IV && Date.now() - _JADWAL_REFRESH_T > 3 * 60 * 1000) _refreshJadwalHariIniDiamDiam(); });
 
 // ── PENGINGAT JURNAL — guru yang sudah absen masuk tapi belum isi jurnal tidak bisa absen pulang,
 // lalu sesinya jatuh Alpha setelah batas waktu lewat (kasus nyata yang pernah terjadi). Daftar ini
@@ -16526,7 +16532,7 @@ async function handleImportSiswa(evt) {
 <script src="src/rapi-soal.js?v=1"></script>
 <script src="src/soal-word.js?v=19"></script>
 <script src="src/jurnal-mengawas.js?v=7"></script>
-<script src="src/absen-mengawas.js?v=10"></script>
+<script src="src/absen-mengawas.js?v=11"></script>
 <script src="src/ilustrasi.js?v=4"></script>
 <script src="src/rapor-wkx.js?v=9"></script>
 <script src="src/nilai-tambahan.js?v=2"></script>
