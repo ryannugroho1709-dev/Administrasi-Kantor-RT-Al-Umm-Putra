@@ -6,7 +6,7 @@
 //  • Paket A & Putri memakai kalender Putra selama kalendernya sendiri masih kosong (arahan pengguna 27 Des 2026).
 //  • Mapel diniyah: TP ditulis guru / diisi setelah kitabnya ada — aplikasi tidak mengarang isinya.
 //  Data (kuliah_pengaturan, per ruang):
-//    "peta:<TP>:<sem>:<kelasId>"  → { [mapelId]: { tp:[{id,no,j,t,n,el,cp,bg,pr,als}], tgl:{kunciTanggal:[tpId]|["uh"]|["cad"]}, status, oleh, t, catatan, log } }
+//    "peta:<TP>:<sem>:<kelasId>"  → { [mapelId]: { buku, tp:[{id,no,j,t,n,el,cp,bg,pr,als,bk}], tgl:{kunciTanggal:[tpId]|["uh"]|["cad"]}, status, oleh, t, catatan, log } }
 //    "paham:<TP>:<sem>:<kelasId>" → { "<mapelId>|<tpId>": { belum:[siswaId], jml, pct, tgl, oleh, lanjut, t } }
 // ============================================================
 const PA = { ruang: "", pengelola: false, th: "", sem: "", mode: "", kls: "", saring: "saya", kelas: [], mapel: [], guru: [], jadwal: [], kaldik: [], atur: {}, pinjam: false, peta: {}, paham: {}, jurnal: [], ed: null, langkah: 1, kotor: false, wadah: null, memuat: false, urut: 0 };
@@ -253,7 +253,7 @@ function _paHtmlDaftar() {
       <span class="pa-k-atas"><small>${_paE(_paKelas(x.k).nama_kelas)} · Fase ${_paFase(t)}</small><em>${st[0]}</em></span><b>${_paE(_paMapel(x.m).nama_mapel || "?")}</b>
       <small>${_paE([...x.g].map(_paGuru).filter(Boolean).join(", ") || "—")} · ${r.s.perPekan}× sepekan</small>
       <span class="pa-k-bln">${Object.entries(bln).sort(([a], [b]) => a - b).map(([b, n]) => `<i>${PA_BULAN[b - 1].slice(0, 3)}<b>${n}</b></i>`).join("")}<i class="jml">Total<b>${r.s.slot.length}</b></i></span>
-      <small class="pa-k-ket">${r.tp.length ? `${r.pakai.length} TP dipakai · ${r.lewati.length} dilewati${r.kosong ? ` · ${r.kosong} pertemuan belum diisi` : ""}` : ada ? "Draf TP sudah disiapkan, tinggal dipilih" : "Mapel diniyah: tulis target atau tunggu kitabnya"}${_paTka(x.k, x.m) ? " · 🎓 Mapel TKA" : ""}</small></button>`;
+      <small class="pa-k-ket">${r.tp.length ? `${r.pakai.length} TP dipakai · ${r.lewati.length} dilewati${r.kosong ? ` · ${r.kosong} pertemuan belum diisi` : ""} · 📘 ${_paHitungBuku(r.tp).cek}/${r.tp.length} dicek` : ada ? "Draf TP sudah disiapkan, tinggal dipilih" : "Mapel diniyah: tulis target atau tunggu kitabnya"}${_paTka(x.k, x.m) ? " · 🎓 Mapel TKA" : ""}</small></button>`;
   }).join("");
   return `${_paInfoSem()}<div class="pa-saring">${punya.length && _paPimpinan() ? `<button class="${saya ? "on" : ""}" onclick="paPilih('saring','saya')">Mapel Saya</button><button class="${saya ? "" : "on"}" onclick="paPilih('saring','semua')">Semua Guru</button><s></s>` : ""}
       ${kelasAda.length > 1 ? `${saya || !_paPimpinan() ? `<button class="${PA.kls ? "" : "on"}" onclick="paPilih('kls','')">Semua Kelas</button>` : ""}${kelasAda.map((k) => `<button class="${k === PA.kls ? "on" : ""}" onclick="paPilih('kls','${k}')">${_paE(_paKelas(k).nama_kelas)}</button>`).join("")}` : ""}
@@ -265,7 +265,7 @@ function _paHtmlDaftar() {
 async function paSunting(kelasId, mapelId) {
   if (!(await _paAman())) return;
   const p = (PA.peta[kelasId] || {})[mapelId], ada = p && (p.tp || []).length;
-  PA.ed = { k: kelasId, m: mapelId, tp: ada ? p.tp.map((x) => ({ ...x })) : [], tgl: ada ? JSON.parse(JSON.stringify(p.tgl || {})) : {}, baru: !ada }; PA.langkah = ada ? 2 : 1; PA.kotor = false;
+  PA.ed = { k: kelasId, m: mapelId, tp: ada ? p.tp.map((x) => ({ ...x })) : [], tgl: ada ? JSON.parse(JSON.stringify(p.tgl || {})) : {}, buku: (ada && p.buku) || "", baru: !ada }; PA.langkah = ada ? 2 : 1; PA.kotor = false;
   try {
     if (!ada) { PA.ed.tp = await _paDraf(kelasId, mapelId); if (PA.ed && PA.ed.tp.length) { _paOtomatis(); PA.kotor = false; } }
     const r = await _paDb("kuliah_pengaturan", "nilai").eq("kunci", `paham:${PA.th}:${PA.sem}:${kelasId}`); PA.paham[kelasId] = ((_paData(r)[0] || {}).nilai) || {};
@@ -294,13 +294,34 @@ function _paHtmlSunting() {
 }
 function _paHtmlMateri(boleh) {
   const E = PA.ed, t = _paTingkat(_paKelas(E.k).nama_kelas), bg = _paBagian(_paMapel(E.m), t);
-  const baris = E.tp.map((x, i) => `<div class="pa-tp ${x.pr}"><div class="pa-tp-no">${_paE(x.no)}</div><div class="pa-tp-isi">${x.bg ? `<small>${_paE(x.bg)}</small>` : ""}<b>${_paE(x.j)}</b><p>${_paE(x.t)}</p>
-      ${x.n ? `<p class="pa-num">🔢 ${_paE(x.n)}</p>` : ""}${x.pr === "lewati" ? `<input class="input" ${boleh ? "" : "disabled"} placeholder="Alasan dilewati, mis. sudah dibahas di semester lalu" value="${_paE(x.als)}" oninput="PA.ed.tp[${i}].als=this.value;PA.kotor=true">` : ""}</div>
+  const baris = E.tp.map((x, i) => `<div class="pa-tp ${x.pr}"><div class="pa-tp-no">${_paE(x.no)}${_paHtmlFlip(x, i, boleh)}</div><div class="pa-tp-isi">${x.bg ? `<small>${_paE(x.bg)}</small>` : ""}<b>${_paE(x.j)}</b><p>${_paE(x.t)}</p>
+      ${x.n ? `<p class="pa-num">🔢 ${_paE(x.n)}</p>` : ""}${x.pr === "lewati" ? `<input class="input" ${boleh ? "" : "disabled"} placeholder="Alasan dilewati, mis. sudah dibahas di semester lalu" value="${_paE(x.als)}" oninput="PA.ed.tp[${i}].als=this.value;PA.kotor=true">` : ""}<div id="pa-bk-${i}">${_paHtmlTanpaBuku(x, i, boleh)}</div></div>
       <div class="pa-pr">${Object.entries(PA_PR).map(([k, v]) => `<button ${boleh ? "" : "disabled"} title="${v[2]}" class="${x.pr === k ? "on" : ""}" style="--sw:${v[1]}" onclick="paPr(${i},'${k}')">${v[0]}</button>`).join("")}${boleh ? `<button class="pa-kecil" onclick="paUbahTp(${i})" title="Ubah">✏️</button>` : ""}</div></div>`).join("");
   return `<div class="pa-ket">Tentukan mana yang <b>Inti</b>, mana yang <b>Ringkas</b>, dan mana yang <b>Lewati</b>.${bg.length && E.baru && E.tp.length ? " Daftar ini draf lembaga yang disusun dari CP 2025; bebas diubah." : ""}</div>
     <div class="pa-alat">${boleh ? `<button class="btn btn-sm btn-ghost" onclick="paUbahTp(-1)">+ Tambah TP</button><button class="btn btn-sm btn-ghost" onclick="paTempel()">📋 Tempel Daftar</button><button class="btn btn-sm btn-ghost" onclick="paSalin()">📑 Salin dari Peta Lain</button>` : ""}${[...new Map(bg.filter((b) => b.cp).map((b) => [b.cp, b])).values()].map((b) => `<button class="btn btn-sm btn-ghost" onclick="paLihatCp('${b.cp}','${_paFase(t)}')">🎯 CP Resmi${bg.length > 1 ? " " + b.nama : ""}</button>`).join("")}</div>
+    ${E.tp.length ? `<div class="pa-buku"><label><span>📘 Buku yang dipakai</span><input class="input" ${boleh ? "" : "disabled"} maxlength="120" placeholder="Judul buku dan penerbitnya" value="${_paE(E.buku)}" oninput="PA.ed.buku=this.value;PA.kotor=true"></label><p>Klik ikon di kiri tiap materi: <b class="hijau">✓</b> ada di buku, klik lagi <b class="merah">✕</b> tidak ada. <span id="pa-bk-jml" aria-live="polite">${_paTeksBuku(E.tp)}</span></p></div>` : ""}
     <div class="pa-tplist">${baris || `<div class="pa-kosong">${bg.length ? "Belum ada TP untuk semester ini." : "Mapel diniyah belum punya draf karena kitabnya belum diunggah."} ${boleh ? "Tulis sendiri lewat <b>Tempel Daftar</b> (satu baris satu target), atau salin dari peta lain." : ""}</div>`}</div>`;
 }
+// ── Cocokkan dengan buku guru: x.bk = "" belum diperiksa | "ada" | "tidak"; ikon berbalik (flip) saat diklik ──
+const PA_BK = { "": ["?", "Belum diperiksa"], ada: ["✓", "Ada di buku"], tidak: ["✕", "Tidak ada di buku"] };
+const _paBk = (x) => (PA_BK[x.bk] ? x.bk : "");
+const _paHitungBuku = (tp) => { const n = (k) => (tp || []).filter((x) => _paBk(x) === k).length; return { jml: (tp || []).length, ada: n("ada"), tidak: n("tidak"), cek: n("ada") + n("tidak") }; };
+const _paTeksBuku = (tp) => { const b = _paHitungBuku(tp); return `<b>${b.cek} dari ${b.jml}</b> sudah diperiksa${b.tidak ? `, ${b.tidak} tidak ada di buku` : ""}.`; };
+const _paLabelFlip = (x) => `${x.j}: ${PA_BK[_paBk(x)][1]}`;
+function _paHtmlFlip(x, i, boleh) { const k = _paBk(x); return `<button class="pa-flip ${k}" ${boleh ? "" : "disabled"} title="${PA_BK[k][1]}" aria-label="${_paE(_paLabelFlip(x))}" onclick="paFlip(${i},this)">${PA_BK[k][0]}</button>`; }
+function _paHtmlTanpaBuku(x, i, boleh) {
+  if (_paBk(x) !== "tidak" || x.pr === "lewati") return "";
+  return `<div class="pa-tanpa"><span>Tidak ada di buku. Materi ini tetap diajarkan dari sumber lain.</span>${boleh ? `<button onclick="paLewatiBuku(${i})">Lewati saja</button>` : ""}</div>`;
+}
+function paFlip(i, el) {
+  const x = PA.ed.tp[i]; x.bk = _paBk(x) === "ada" ? "tidak" : "ada"; PA.kotor = true;
+  el.classList.remove("putar"); void el.offsetWidth; el.classList.add("putar"); clearTimeout(el._t);
+  // isi diganti saat ikon tegak lurus (tengah putaran)
+  el._t = setTimeout(() => { const k = _paBk(x); el.className = `pa-flip ${k} putar`; el.textContent = PA_BK[k][0]; el.title = PA_BK[k][1]; el.setAttribute("aria-label", _paLabelFlip(x)); }, 200);
+  const p = qs("pa-bk-" + i), n = qs("pa-bk-jml"), s = document.querySelector(".pa-bawah span"); if (p) p.innerHTML = _paHtmlTanpaBuku(x, i, true); if (n) n.innerHTML = _paTeksBuku(PA.ed.tp);
+  if (s && !PA.ed.baru) { s.className = ""; s.textContent = "Ada perubahan yang belum disimpan"; }
+}
+function paLewatiBuku(i) { const x = PA.ed.tp[i]; if (!String(x.als || "").trim()) x.als = "Tidak ada di buku"; paPr(i, "lewati"); }
 function paPr(i, k) { const x = PA.ed.tp[i]; x.pr = k; PA.kotor = true; if (k === "lewati") Object.keys(PA.ed.tgl).forEach((d) => { PA.ed.tgl[d] = PA.ed.tgl[d].filter((v) => v !== x.id); }); const y = window.scrollY; _paGambar(); window.scrollTo(0, y); }
 function paUbahTp(i) {
   const x = i < 0 ? { j: "", t: "", n: "" } : PA.ed.tp[i];
@@ -394,7 +415,7 @@ async function paSimpan(status) {
   const tgl = Object.fromEntries(Object.entries(E.tgl).filter(([k, v]) => (v || []).length && (kunci.has(k) || k.slice(0, 10) < ini)));
   const log = lama.status === status ? lama.log || [] : [...(lama.log || []), { s: status, o: STATE.guruNama || "", t: Date.now() }].slice(-20);
   try {
-    await _paTulis(E.k, E.m, { tp: E.tp, tgl, status, oleh: lama.status === status && status === "disahkan" ? lama.oleh || "" : STATE.guruNama || "", t: Date.now(), catatan: status === "usulan" ? "" : lama.catatan || "", log });
+    await _paTulis(E.k, E.m, { tp: E.tp, tgl, buku: String(E.buku || "").trim(), status, oleh: lama.status === status && status === "disahkan" ? lama.oleh || "" : STATE.guruNama || "", t: Date.now(), catatan: status === "usulan" ? "" : lama.catatan || "", log });
     if (typeof _rgLog === "function") _rgLog("peta-" + status, { kelas: _paKelas(E.k).nama_kelas, mapel: _paMapel(E.m).nama_mapel });
     E.baru = false; E.tgl = tgl; PA.kotor = false; toast(status === "usulan" ? "Peta diajukan ke penyelenggara" : "Peta tersimpan", "ok"); paSegar();
   } catch (e) { toast("Gagal menyimpan: " + (e.message || e), "err"); }
@@ -422,7 +443,7 @@ async function paSalin() {
 }
 function paPakaiSalin(i) {
   const s = PA.sumber[i], E = PA.ed; if (!s || !E) return;
-  E.tp = s.p.tp.map((x) => ({ ...x })); const urut = Object.keys(s.p.tgl || {}).sort().map((k) => s.p.tgl[k]).filter((v) => (v || []).length), slot = _paPertemuan(E.k, E.m).slot;
+  E.tp = s.p.tp.map((x) => ({ ...x, bk: "" })); const urut = Object.keys(s.p.tgl || {}).sort().map((k) => s.p.tgl[k]).filter((v) => (v || []).length), slot = _paPertemuan(E.k, E.m).slot;
   // pertemuan lebih sedikit → cadangan dibuang dulu; masih kurang → disusun ulang otomatis
   while (urut.length > slot.length) { const c = urut.map((v) => v[0]).lastIndexOf("cad"); if (c < 0) break; urut.splice(c, 1); }
   if (!urut.length || urut.length > slot.length) _paOtomatis(); else { E.tgl = {}; slot.forEach((x, n) => (E.tgl[x.k] = [...(urut[n] || ["cad"])])); }
@@ -437,19 +458,20 @@ function _paBarisPantau() {
     const no = new Set(jr.flatMap((j) => _paNoJurnal(j.materi_pokok))), diajar = r.pakai.filter((t) => no.has(String(t.no)));
     const target = new Set(rencana.filter((z) => z.d < ini).flatMap((z) => ((p && p.tgl) || {})[z.k] || []));
     const cek = r.pakai.map((t) => (PA.paham[x.k] || {})[`${x.m}|${t.id}`]).filter((c) => c && c.pct != null);
-    return { ...x, p, r, st: _paStatus(p), jr, rencana, diajar, telat: r.pakai.filter((t) => target.has(t.id) && !no.has(String(t.no))), paham: cek.length ? Math.round(cek.reduce((a, c) => a + c.pct, 0) / cek.length) : null, rendah: cek.filter((c) => c.pct < PA_BATAS).length };
+    return { ...x, p, r, st: _paStatus(p), bk: _paHitungBuku(p && p.tp), jr, rencana, diajar, telat: r.pakai.filter((t) => target.has(t.id) && !no.has(String(t.no))), paham: cek.length ? Math.round(cek.reduce((a, c) => a + c.pct, 0) / cek.length) : null, rendah: cek.filter((c) => c.pct < PA_BATAS).length };
   });
 }
 function _paHtmlPantau() {
   const semua = _paBarisPantau(), d = PA.kls ? semua.filter((x) => x.k === PA.kls) : semua, n = (...s) => d.filter((x) => s.includes(x.st)).length;
+  const tanpa = {}; d.forEach((x) => ((x.p && x.p.tp) || []).filter((t) => _paBk(t) === "tidak").forEach((t) => { const k = `${_paMapel(x.m).nama_mapel} · ${t.j}`; (tanpa[k] = tanpa[k] || []).push(`${_paKelas(x.k).nama_kelas}${t.pr === "lewati" ? " (dilewati)" : " (sumber lain)"}`); }));
   const lewat = {}, dipakai = {}; d.forEach((x) => (x.p ? x.p.tp || [] : []).forEach((t) => { const o = t.pr === "lewati" ? lewat : dipakai, k = `${_paMapel(x.m).nama_mapel} · ${t.j}`; (o[k] = o[k] || []).push(_paKelas(x.k).nama_kelas + (t.als ? ` (${t.als})` : "")); }));
   const top = (o) => Object.entries(o).sort((a, b) => b[1].length - a[1].length).slice(0, 12);
-  return `${_paInfoSem()}<div class="pa-ubin">${[["Mapel × Kelas", d.length, "#334155"], ["Belum Disusun", n("kosong", "draf", "kembali"), "#dc2626"], ["Menunggu Diperiksa", n("usulan"), "#2563eb"], ["Menunggu Pengesahan", n("diperiksa"), "#d97706"], ["Disahkan", n("disahkan"), "#16a34a"]].map(([l, v, w]) => `<div style="--sw:${w}"><b>${v}</b><span>${l}</span></div>`).join("")}</div>
+  return `${_paInfoSem()}<div class="pa-ubin">${[["Mapel × Kelas", d.length, "#334155"], ["Belum Disusun", n("kosong", "draf", "kembali"), "#dc2626"], ["Menunggu Diperiksa", n("usulan"), "#2563eb"], ["Menunggu Pengesahan", n("diperiksa"), "#d97706"], ["Disahkan", n("disahkan"), "#16a34a"], ["Selesai Dicek dengan Buku", d.filter((x) => x.bk.jml && x.bk.cek === x.bk.jml).length, "#0f766e"]].map(([l, v, w]) => `<div style="--sw:${w}"><b>${v}</b><span>${l}</span></div>`).join("")}</div>
     <div class="pa-saring"><button class="${PA.kls ? "" : "on"}" onclick="paPilih('kls','')">Semua Kelas</button>${PA.kelas.map((k) => `<button class="${k.id === PA.kls ? "on" : ""}" onclick="paPilih('kls','${k.id}')">${_paE(k.nama_kelas)}</button>`).join("")}<button class="pa-kanan" onclick="paCetak('${PA.kls}')">🖨️ Buku Kurikulum</button></div>
-    <div class="pa-tabel"><table><thead><tr><th>Kelas</th><th>Mapel & Guru</th><th>Status</th><th>Elemen CP</th><th>TP Diajarkan</th><th>Pertemuan</th><th>Rata-rata Paham</th><th></th></tr></thead><tbody>${d.map((x) => { const st = PA_STATUS[x.st], jp = x.r.pakai.length; return `<tr><td>${_paE(_paKelas(x.k).nama_kelas)}</td><td><b>${_paE(_paMapel(x.m).nama_mapel)}</b><small>${_paE([...x.g].map(_paGuru).filter(Boolean).join(", ") || "—")}</small></td><td><em style="--sw:${st[1]}">${st[0]}</em></td>
-      <td>${x.r.elSemua ? `${x.r.elPakai}/${x.r.elSemua}` : "—"}</td><td>${jp ? `<div class="pa-bar"><i style="width:${Math.round((x.diajar.length / jp) * 100)}%"></i></div>${x.diajar.length}/${jp}${x.telat.length ? `<small class="merah">${x.telat.length} terlewat jadwal</small>` : ""}` : "—"}</td><td>${x.jr.length}/${x.rencana.length}<small>dari ${x.r.s.slot.length}</small></td>
-      <td>${x.paham == null ? "—" : `<b class="${x.paham < PA_BATAS ? "merah" : "hijau"}">${x.paham}%</b>${x.rendah ? `<small>${x.rendah} TP di bawah ${PA_BATAS}%</small>` : ""}`}</td><td>${x.p ? `<button class="btn btn-sm btn-ghost" onclick="paTinjau('${x.k}','${x.m}')">Buka</button>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="8">Belum ada jadwal pelajaran.</td></tr>`}</tbody></table></div>
-    <div class="pa-ajukan"><div class="pa-kotak"><h4>✅ Paling Banyak Dipakai</h4>${top(dipakai).map(([k, v]) => `<p>${_paE(k)} <small>${v.length} kelas</small></p>`).join("") || "<p>Belum ada peta tersimpan.</p>"}</div><div class="pa-kotak"><h4>⏭️ Sering Dilewati</h4>${top(lewat).map(([k, v]) => `<p>${_paE(k)} <small>${_paE(v.join(", "))}</small></p>`).join("") || "<p>Belum ada TP yang dilewati.</p>"}</div></div>`;
+    <div class="pa-tabel"><table><thead><tr><th>Kelas</th><th>Mapel & Guru</th><th>Status</th><th>Cek Buku</th><th>Elemen CP</th><th>TP Diajarkan</th><th>Pertemuan</th><th>Rata-rata Paham</th><th></th></tr></thead><tbody>${d.map((x) => { const st = PA_STATUS[x.st], jp = x.r.pakai.length; return `<tr><td>${_paE(_paKelas(x.k).nama_kelas)}</td><td><b>${_paE(_paMapel(x.m).nama_mapel)}</b><small>${_paE([...x.g].map(_paGuru).filter(Boolean).join(", ") || "—")}</small></td><td><em style="--sw:${st[1]}">${st[0]}</em></td>
+      <td>${x.bk.jml ? `<b class="${x.bk.cek === x.bk.jml ? "hijau" : ""}">${x.bk.cek}/${x.bk.jml}</b>${x.bk.tidak ? `<small class="merah">${x.bk.tidak} tidak ada di buku</small>` : ""}${x.p.buku ? `<small>${_paE(x.p.buku)}</small>` : ""}` : "Belum mulai"}</td><td>${x.r.elSemua ? `${x.r.elPakai}/${x.r.elSemua}` : "—"}</td><td>${jp ? `<div class="pa-bar"><i style="width:${Math.round((x.diajar.length / jp) * 100)}%"></i></div>${x.diajar.length}/${jp}${x.telat.length ? `<small class="merah">${x.telat.length} terlewat jadwal</small>` : ""}` : "—"}</td><td>${x.jr.length}/${x.rencana.length}<small>dari ${x.r.s.slot.length}</small></td>
+      <td>${x.paham == null ? "—" : `<b class="${x.paham < PA_BATAS ? "merah" : "hijau"}">${x.paham}%</b>${x.rendah ? `<small>${x.rendah} TP di bawah ${PA_BATAS}%</small>` : ""}`}</td><td>${x.p ? `<button class="btn btn-sm btn-ghost" onclick="paTinjau('${x.k}','${x.m}')">Buka</button>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="9">Belum ada jadwal pelajaran.</td></tr>`}</tbody></table></div>
+    <div class="pa-ajukan"><div class="pa-kotak"><h4>✅ Paling Banyak Dipakai</h4>${top(dipakai).map(([k, v]) => `<p>${_paE(k)} <small>${v.length} kelas</small></p>`).join("") || "<p>Belum ada peta tersimpan.</p>"}</div><div class="pa-kotak"><h4>⏭️ Sering Dilewati</h4>${top(lewat).map(([k, v]) => `<p>${_paE(k)} <small>${_paE(v.join(", "))}</small></p>`).join("") || "<p>Belum ada TP yang dilewati.</p>"}</div><div class="pa-kotak"><h4>📕 Tidak Ada di Buku</h4>${top(tanpa).map(([k, v]) => `<p>${_paE(k)} <small>${_paE(v.join(", "))}</small></p>`).join("") || "<p>Belum ada materi yang ditandai.</p>"}</div></div>`;
 }
 async function paTinjau(k, m) { await paSunting(k, m); PA.langkah = 3; _paGambar(); }
 
@@ -459,7 +481,7 @@ function paCetak(kelasId, mapelId) {
   const w = window.open("", "_blank"); if (!w) { toast("Izinkan jendela baru untuk mencetak", "err"); return; }
   const isi = d.map((x) => {
     const p = PA.peta[x.k][x.m], r = _paRingkas(x.k, x.m, p), t = _paTingkat(_paKelas(x.k).nama_kelas), tgl = (id) => r.s.slot.filter((s) => (p.tgl[s.k] || []).includes(id)).map((s) => _spTgl(s.d)).join(", ");
-    return `<section><h2>${_paE(_paMapel(x.m).nama_mapel)} — ${_paE(_paKelas(x.k).nama_kelas)}</h2><p>${_paPaket(t)} · Fase ${_paFase(t)} · Tutor: ${_paE([...x.g].map(_paGuru).filter(Boolean).join(", ") || "—")} · ${r.s.slot.length} pertemuan · Status: ${PA_STATUS[_paStatus(p)][0]}${p.sah && p.status === "disahkan" ? ` oleh ${_paE(String(p.sah.o))}, ${new Date(p.sah.t).toLocaleDateString("id-ID", { dateStyle: "long" })}` : ""}</p>
+    return `<section><h2>${_paE(_paMapel(x.m).nama_mapel)} — ${_paE(_paKelas(x.k).nama_kelas)}</h2><p>${_paPaket(t)} · Fase ${_paFase(t)} · Tutor: ${_paE([...x.g].map(_paGuru).filter(Boolean).join(", ") || "—")} · ${r.s.slot.length} pertemuan${p.buku ? ` · Buku: ${_paE(p.buku)}` : ""} · Status: ${PA_STATUS[_paStatus(p)][0]}${p.sah && p.status === "disahkan" ? ` oleh ${_paE(String(p.sah.o))}, ${new Date(p.sah.t).toLocaleDateString("id-ID", { dateStyle: "long" })}` : ""}</p>
       <table><thead><tr><th>No</th><th>Materi</th><th>Tujuan Pembelajaran</th><th>Kedalaman</th><th>Tanggal</th></tr></thead><tbody>${r.pakai.map((z) => `<tr><td>${_paE(z.no)}</td><td><b>${_paE(z.j)}</b>${z.bg ? `<br><small>${_paE(z.bg)}</small>` : ""}</td><td>${_paE(z.t)}</td><td>${PA_PR[z.pr][0]}</td><td>${tgl(z.id) || "—"}</td></tr>`).join("")}</tbody></table>
       ${r.lewati.length ? `<p><b>Tidak dipakai semester ini:</b> ${r.lewati.map((z) => `${_paE(z.j)}${z.als ? ` (${_paE(z.als)})` : ""}`).join("; ")}</p>` : ""}</section>`; }).join("");
   const judul = mapelId ? "PETA MENGAJAR" : "BUKU KURIKULUM", nm = PA_RUANG[PA.ruang].nama;

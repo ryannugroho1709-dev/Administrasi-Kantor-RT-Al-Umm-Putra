@@ -140,3 +140,14 @@
 }
 .pa-panduan { font-size: 12.5px; margin: 6px 0 4px; line-height: 1.5; }
 .pa-panduan a { color: #0f766e; font-weight: 700; text-decoration: underline; }
+/* Cocokkan dengan buku: ikon berbalik (flip) */
+.pa-buku { display: grid; gap: 8px; padding: 12px 14px; margin-bottom: 10px; border: 1px solid var(--garis); border-radius: 12px; background: var(--kartu); font-size: 13px; }
+.pa-buku label { display: grid; gap: 5px; font-weight: 700; } .pa-buku p { margin: 0; color: var(--redup); line-height: 1.6; } .pa-buku p > span b { color: var(--text-primary, #0f172a); }
+.pa .pa-flip { display: grid; place-items: center; width: 44px; height: 44px; margin-top: 6px; padding: 0; border-radius: 50%; border: 2px dashed #94a3b8; background: none; color: #64748b; font-size: 20px; font-weight: 800; line-height: 1; }
+.pa .pa-flip.ada { border: 0; background: #15803d; color: #fff; } .pa .pa-flip.tidak { border: 0; background: #dc2626; color: #fff; }
+.pa-flip.putar { animation: pa-flip .4s ease-in-out; }
+@keyframes pa-flip { 0% { transform: perspective(260px) rotateY(0); } 50% { transform: perspective(260px) rotateY(90deg); } 50.01% { transform: perspective(260px) rotateY(-90deg); } 100% { transform: perspective(260px) rotateY(0); } }
+@media (prefers-reduced-motion: reduce) { .pa-flip.putar { animation: none; } }
+.pa-tanpa { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: #fef2f2; color: #7f1d1d; font-size: 12.5px; }
+.pa .pa-tanpa button { border: 1px solid #fca5a5; background: #fff; color: #991b1b; border-radius: 9px; padding: 7px 12px; font-size: 12.5px; font-weight: 700; }
+@media (max-width: 760px) { .pa-tp { grid-template-columns: 46px 1fr; } }
