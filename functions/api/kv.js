@@ -58,7 +58,7 @@ export async function onRequestPost({ request }) {
       const id = String(q.id || ""); if (!id) return json({ ok: false, galat: "Santri tidak dikenal" }, 400);
       const x = await sb(`kuliah_pengaturan?kunci=eq.portal:akun&select=v:nilai->${encodeURIComponent(JSON.stringify(id))}`, {}, r);
       const a = (x && x[0] && x[0].v) || {};
-      await kvGabung("portal:akun", { [id]: { ...a, h: null, v: (a.v || 0) + 1, gagal: 0, kunci: null, kx: 0, sj: [], pr: [] } }, r);
+      await kvGabung("portal:akun", { [id]: { ...a, h: null, v: (a.v || 0) + 1, gagal: 0, kunci: null, gagalT: 0, kunciT: null, kx: 0, sj: [], pr: [] } }, r);
       return json({ ok: true, v: (a.v || 0) + 1 });
     }
     return json({ ok: false, galat: "Aksi tidak dikenal" }, 400);

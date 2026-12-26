@@ -55,7 +55,7 @@ async function api(b, q, metode) {
   let r;
   try { r = metode === "POST" ? await fetch("/api/portal", { method: "POST", headers: h, body: JSON.stringify(q || {}) }) : await fetch("/api/portal?b=" + b + (q ? "&" + new URLSearchParams(q) : ""), { headers: h }); }
   catch (e) { throw new Error("Internet terputus. Periksa koneksi lalu coba lagi."); }
-  const d = await r.json().catch(() => ({ ok: false, galat: "Server sedang sibuk, coba lagi" }));
+  const d = await r.json().catch(() => ({ ok: false, gangguan: true, galat: "Portal sedang sibuk, bukan salahmu. Coba lagi beberapa menit lagi ya." }));
   if (d.keluar && P.akun) { simpanAkun({ ...P.akun, tok: null }); P.akun.tok = null; }
   if (!d.ok) { const e = new Error(d.galat || "Gagal"); e.keluar = d.keluar; e.data = d; throw e; }
   return d;
@@ -109,12 +109,12 @@ function kerangkaMasuk(judul, sub, isi) {
     <div class="halaman"><p class="sub-masuk">${sub}</p><h2>${judul}</h2>${isi}<button class="lapor-bawah pegas" onclick="laporTanpaMasuk()">${svgP(D.wa, 15)} Ada kendala masuk? Lapor ke admin</button></div></div></div>`;
 }
 // pesan berhasil/gagal langsung di kotak masuk (selain toast), supaya santri tahu hasilnya
-function kabarMasuk(jenis, teks) {
+function kabarMasuk(jenis, teks, judul) { // judul: ganti tulisan "Berhasil"/"Gagal Masuk"
   const h = document.querySelector(".panel-masuk .halaman"); if (!h) return toastP(teks);
   let el = h.querySelector(".kabar-masuk"); if (!el) { el = document.createElement("div"); const j = h.querySelector("h2"); j ? j.after(el) : h.prepend(el); }
   el.className = "kabar-masuk " + jenis; el.setAttribute("role", jenis === "ok" ? "status" : "alert");
-  const kd = /tanggal lahir/i.test(teks) ? "Tanggal lahir tidak cocok" : /tunggu|terkunci|terlalu banyak/i.test(teks) ? "Akun terkunci / harus menunggu" : /PIN/.test(teks) ? "Lupa PIN" : "Lainnya";
-  el.innerHTML = `<span>${jenis === "ok" ? "✓" : "!"}</span><div><b>${jenis === "ok" ? "Berhasil" : "Gagal Masuk"}</b>${escP(teks)}${jenis === "ok" ? "" : `<button class="lapor-kabar" onclick="laporTanpaMasuk('${kd}')">💬 Lapor ke admin</button>`}</div>`;
+  const kd = /gangguan|sibuk|terputus/i.test(teks) ? "Lainnya" : /tanggal lahir/i.test(teks) ? "Tanggal lahir tidak cocok" : /tunggu|terkunci|terlalu banyak/i.test(teks) ? "Akun terkunci / harus menunggu" : /PIN/.test(teks) ? "Lupa PIN" : "Lainnya";
+  el.innerHTML = `<span>${jenis === "ok" ? "✓" : "!"}</span><div><b>${judul || (jenis === "ok" ? "Berhasil" : "Gagal Masuk")}</b>${escP(teks)}${jenis === "ok" ? "" : `<button class="lapor-kabar" onclick="laporTanpaMasuk('${kd}')">💬 Lapor ke admin</button>`}</div>`;
   if (jenis !== "ok") { const pn = document.querySelector(".panel-masuk"); if (pn) { pn.classList.remove("goyang"); void pn.offsetWidth; pn.classList.add("goyang"); } getar(140); }
 }
 const namaPanggil = (n) => String(n || "").trim().split(/\s+/).find((x) => !/^(muhammad|muhamad|moh\.?|m\.?|ahmad|abdul|abd\.?)$/i.test(x)) || String(n || "").trim().split(/\s+/)[0] || "";
@@ -162,18 +162,30 @@ function pilihNama(id) {
   M.siswa = P.daftar.santri.find((s) => s.id === id); M.tgl = null;
   const th = new Date().getFullYear(), opsi = (a, b, f) => { let o = ""; for (let i = a; b >= a ? i <= b : i >= b; i += b >= a ? 1 : -1) o += `<option value="${i}">${f ? f(i) : i}</option>`; return o; };
   kerangkaMasuk("Tanggal lahirmu", "LANGKAH 3 DARI 3", `<div style="display:flex;gap:10px;align-items:center;margin-bottom:14px"><span style="width:46px;height:46px;border-radius:16px;overflow:hidden">${avatarSVG(null, id, 46)}</span><b style="color:var(--tx)">${escP(M.siswa.nama)}</b></div>
-    <div style="display:grid;grid-template-columns:1fr 1.6fr 1.3fr;gap:8px"><div><label class="lbl" for="tg-h">Tanggal</label><select class="isian" id="tg-h">${opsi(1, 31)}</select></div><div><label class="lbl" for="tg-b">Bulan</label><select class="isian" id="tg-b">${opsi(1, 12, (i) => BULAN_P[i - 1])}</select></div><div><label class="lbl" for="tg-t">Tahun</label><select class="isian" id="tg-t">${opsi(th - 5, th - 22)}</select></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1.6fr 1.3fr;gap:8px"><div><label class="lbl" for="tg-h">Tanggal</label><select class="isian" id="tg-h" onchange="lihatTanggal()"><option value="">Pilih</option>${opsi(1, 31)}</select></div><div><label class="lbl" for="tg-b">Bulan</label><select class="isian" id="tg-b" onchange="lihatTanggal()"><option value="">Pilih</option>${opsi(1, 12, (i) => BULAN_P[i - 1])}</select></div><div><label class="lbl" for="tg-t">Tahun</label><select class="isian" id="tg-t" onchange="lihatTanggal()"><option value="">Pilih</option>${opsi(th - 5, th - 22)}</select></div></div>
+    <div id="tg-lihat" role="status" hidden style="margin-top:12px;padding:10px 12px;border-radius:14px;text-align:center;font-size:13px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff"></div>
     <p style="font-size:12px;color:#5a5474;margin:10px 2px">Sesuai data di sekolah. Kalau tidak cocok padahal benar, tekan Lapor Kendala.</p>
     <button class="tombol lebar" id="tb-tgl" onclick="cekTanggal()">Lanjut</button>
     <div style="display:flex;gap:8px;margin-top:10px"><button class="tombol garis" style="flex:1" onclick="layarNama(M.kelas)">Kembali</button><button class="tombol garis" style="flex:1" onclick="laporTanpaMasuk()">Lapor Kendala</button></div>`);
-  $p("tg-t").value = th - 12;
+}
+// tanggal yang dipilih ditulis jelas supaya salah pilih ketahuan sebelum dikirim
+function tanggalDipilih() {
+  const h = +$p("tg-h").value, b = +$p("tg-b").value, t = +$p("tg-t").value; if (!h || !b || !t) return null;
+  const p2 = (n) => String(n).padStart(2, "0"), ada = new Date(Date.UTC(t, b - 1, h)).getUTCDate() === h; // 31 Februari dsb. tidak ada
+  return { ada, iso: `${t}-${p2(b)}-${p2(h)}`, teks: `${h} ${BULAN_P[b - 1]} ${t}` };
+}
+function lihatTanggal() {
+  const el = $p("tg-lihat"), x = tanggalDipilih(); el.hidden = !x; if (!x) return;
+  el.innerHTML = x.ada ? `Tanggal lahirmu: <b>${x.teks}</b>` : `<b>${x.teks}</b> tidak ada di kalender`;
 }
 async function cekTanggal() {
-  const p2 = (n) => String(n).padStart(2, "0");
-  M.tgl = `${$p("tg-t").value}-${p2($p("tg-b").value)}-${p2($p("tg-h").value)}`;
+  const x = tanggalDipilih();
+  if (!x) return kabarMasuk("gagal", "Pilih tanggal, bulan, dan tahun lahirmu dulu.", "Belum Lengkap");
+  if (!x.ada) return kabarMasuk("gagal", `${x.teks} tidak ada di kalender. Periksa lagi pilihanmu.`, "Tanggal Keliru");
+  M.tgl = x.iso;
   const t = $p("tb-tgl"); t.disabled = true; t.textContent = "Memeriksa…";
   try { const d = await kirim("cek", { r: P.r, siswa: M.siswa.id, tgl: M.tgl }); P.akun = null; layarPin(d.punyaPin); kabarMasuk("ok", `Tanggal lahir cocok. Assalamu'alaikum, ${namaPanggil(M.siswa.nama)}! ${d.punyaPin ? "Sekarang masukkan PIN-mu." : "Sekarang buat PIN rahasiamu."}`); getar(30); }
-  catch (e) { t.disabled = false; t.textContent = "Lanjut"; kabarMasuk("gagal", e.message); }
+  catch (e) { t.disabled = false; t.textContent = "Lanjut"; if ((e.data || {}).gangguan) return kabarMasuk("gagal", e.message, "Portal Sedang Gangguan"); kabarMasuk("gagal", (/tidak cocok/.test(e.message) ? `Kamu memilih ${x.teks}. ` : "") + e.message); }
 }
 function layarPin(punya) {
   M.pin = ""; M.pin1 = null; M.mode = punya ? "masuk" : "buat";
@@ -210,9 +222,9 @@ async function selesaiPin() {
   } catch (e) {
     M.pin = ""; document.querySelectorAll("#pin-titik i").forEach((i) => i.classList.remove("terisi"));
     const dt = e.data || {};
-    if (dt.perluTgl) { try { await ambilDaftar(); M.kelas = M.siswa.kelas; pilihNama(M.siswa.id); return kabarMasuk("ok", e.message); } catch (x) { return kabarMasuk("gagal", x.message); } }
+    if (dt.perluTgl) { try { await ambilDaftar(); M.kelas = M.siswa.kelas; pilihNama(M.siswa.id); return kabarMasuk("ok", e.message, "PIN Sudah Di-reset"); } catch (x) { return kabarMasuk("gagal", x.message); } }
     if (dt.pinLemah) { layarPin(false); return kabarMasuk("gagal", e.message + ". Buat PIN lain."); }
-    kabarMasuk("gagal", e.message);
+    kabarMasuk("gagal", e.message, dt.gangguan ? "Portal Sedang Gangguan" : "");
   }
 }
 // PIN lama (4–5 angka / mudah ditebak) wajib diganti setelah masuk
