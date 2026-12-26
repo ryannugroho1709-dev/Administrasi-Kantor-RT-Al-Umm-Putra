@@ -13,6 +13,7 @@ const _cfEditorUjian = async () => { await _cfTunggu(() => JU.daftar && JU.dafta
 
 // ── kata kunci untuk setiap menu utama ──
 const CF_KATA_MENU = {
+  "portal-santri": "portal santri siswa akun pin", "rangkuman-santri": "rangkuman santri siswa", "survei-wali": "portal wali santri siswa orang tua survei",
   dashboard: "beranda dasbor halaman utama ringkasan", "absensi-guru": "absen masuk pulang kehadiran guru tutor presensi selfie lokasi", monitor: "pantau kelas berjalan monitoring hari ini",
   "rekap-siswa": "rekap kehadiran santri siswa persen alpha izin sakit", "riwayat-absen": "riwayat absen alpha klarifikasi terlambat tukar jam izin", "jurnal-guru": "jurnal mengajar materi kelas absensi santri",
   jadwal: "jadwal pelajaran roster jam mengajar mapel kelas", kurikulum: "kurikulum capaian pembelajaran cp", silabus: "silabus atp alur tujuan pembelajaran", "modul-ajar": "modul ajar rpp unduh perangkat ajar",
@@ -63,18 +64,18 @@ const CF_FITUR = [
   { j: "Kertas Kerja BOSP", i: "📒", l: "Menu kiri › Kertas Kerja BOSP", k: "kertas kerja bosp arkas usulan pagu tahap", s: () => typeof bspBolehSusun === "function" && bspBolehSusun(), a: () => bspBukaKK() },
   { j: "Draft RKAS & Realisasi", i: "🗂️", l: "Menu kiri › Draft RKAS", k: "draft rkas realisasi nota belanja bosp bulan kegiatan", s: () => typeof _rkBoleh === "function" && _rkBoleh(), a: () => rkBuka() },
   // Pengelola
-  { j: "Pencarian Cepat Data", i: "🔎", l: "Ruang Pengelola › Data › Pencarian Cepat", k: "cari santri alumni guru nik nisn no induk hp", pg: "pg-cari" },
-  { j: "Buku Induk Siswa", i: "📘", l: "Ruang Pengelola › Data › Buku Induk Siswa", k: "buku induk lembar induk no induk nis kelengkapan data", pg: "pg-induk" },
-  { j: "Buku Klaper", i: "🔤", l: "Ruang Pengelola › Data › Buku Klaper", k: "buku klaper abjad indeks siswa", pg: "pg-klaper" },
-  { j: "Alumni", i: "🎖️", l: "Ruang Pengelola › Data › Alumni", k: "alumni lulusan paket c tracer pendataan dinas", pg: "pg-alumni" },
-  { j: "Arsip e-Ijazah", i: "📄", l: "Ruang Pengelola › Data › Alumni › Arsip e-Ijazah", k: "ijazah e-ijazah eijazah pdf ijazah folder drive", pg: "pg-alumni" },
-  { j: "SOP Induk & Capaian", i: "📋", l: "Ruang Pengelola › Pengelolaan › SOP Induk", k: "sop tupoksi tugas pokok ceklis capaian penanggung jawab pj", pg: "pg-sop" },
+  { j: "Pencarian Cepat Data", i: "🔎", l: "Ruang Pengelola › Data Induk › Pencarian Cepat", k: "cari santri alumni guru nik nisn no induk hp", pg: "pg-cari" },
+  { j: "Buku Induk Siswa", i: "📘", l: "Ruang Pengelola › Data Induk › Buku Induk Siswa", k: "buku induk lembar induk no induk nis kelengkapan data", pg: "pg-induk" },
+  { j: "Buku Klaper", i: "🔤", l: "Ruang Pengelola › Data Induk › Buku Klaper", k: "buku klaper abjad indeks siswa", pg: "pg-klaper" },
+  { j: "Alumni", i: "🎖️", l: "Ruang Pengelola › Data Induk › Alumni", k: "alumni lulusan paket c tracer pendataan dinas", pg: "pg-alumni" },
+  { j: "Arsip e-Ijazah", i: "📄", l: "Ruang Pengelola › Data Induk › Alumni › Arsip e-Ijazah", k: "ijazah e-ijazah eijazah pdf ijazah folder drive", pg: "pg-alumni" },
+  { j: "SOP Induk & Capaian", i: "📋", l: "Ruang Pengelola › Mutu Lembaga › SOP Induk", k: "sop tupoksi tugas pokok ceklis capaian penanggung jawab pj", pg: "pg-sop" },
   { j: "SOP & Tugas Saya", i: "✅", l: "Menu kiri › SOP & Tugas", k: "sop tugas saya ceklis harian pekanan baca pahami pengingat", s: () => STATE.ruang !== "Pg", a: () => sopBuka("saya") },
-  { j: "Rancangan BOSP (ARKAS)", i: "💰", l: "Ruang Pengelola › Keuangan › Rancangan BOSP", k: "rancangan bosp arkas pagu honor pengelola bendahara", pg: "pg-bosp" },
-  { j: "Draft RKAS Semua Jenjang", i: "🗂️", l: "Ruang Pengelola › Keuangan › Draft RKAS Jenjang", k: "rkas jenjang pantau realisasi", pg: "pg-rkas" },
-  { j: "Data SSH (Batas Harga)", i: "🏷️", l: "Ruang Pengelola › Keuangan › Data SSH", k: "ssh standar harga batas harga satuan", pg: "pg-ssh" },
-  { j: "Buku Induk Siswa (Semua Jenjang)", i: "🎓", l: "Ruang Pengelola › Data › Buku Induk Siswa", k: "peserta didik rekap siswa semua jenjang unduh excel buku induk aktif nonaktif lulus", pg: "pg-induk" },
-  { j: "Buku Induk Guru & PTK", i: "👤", l: "Ruang Pengelola › Data › Buku Induk Guru & PTK", k: "ptk guru dapodik nuptk honda akun jadwal nonaktif", pg: "pg-induk-guru" },
+  { j: "Rancangan BOSP (ARKAS)", i: "💰", l: "Ruang Pengelola › Anggaran BOSP › Rancangan BOSP", k: "rancangan bosp arkas pagu honor pengelola bendahara", pg: "pg-bosp" },
+  { j: "Draft RKAS Semua Jenjang", i: "🗂️", l: "Ruang Pengelola › Anggaran BOSP › Draft RKAS Jenjang", k: "rkas jenjang pantau realisasi", pg: "pg-rkas" },
+  { j: "Data SSH (Batas Harga)", i: "🏷️", l: "Ruang Pengelola › Anggaran BOSP › Data SSH", k: "ssh standar harga batas harga satuan", pg: "pg-ssh" },
+  { j: "Buku Induk Siswa (Semua Jenjang)", i: "🎓", l: "Ruang Pengelola › Data Induk › Buku Induk Siswa", k: "peserta didik rekap siswa semua jenjang unduh excel buku induk aktif nonaktif lulus", pg: "pg-induk" },
+  { j: "Buku Induk Guru & PTK", i: "👤", l: "Ruang Pengelola › Data Induk › Buku Induk Guru & PTK", k: "ptk guru dapodik nuptk honda akun jadwal nonaktif", pg: "pg-induk-guru" },
   // Kantor Maya (admin / yang diizinkan menonton)
   { j: "Kantor Maya PKBM", i: "🏢", l: "Menu kiri › Kantor PKBM", k: "kantor maya virtual 3d headquarters rapat petugas", s: _cfAdmin, a: () => ktBuka() },
   { j: "Struktur Organisasi (ubah sendiri)", i: "🧭", l: "Kantor PKBM › 🏢 Direktori › Struktur", k: "struktur organisasi bagan atasan bawahan susunan", s: _cfAdmin, a: async () => { await ktBuka(); await _cfTunggu(() => KT.staf && KT.staf.length && typeof kmDirektori === "function"); kmDirektori("struktur"); } },
@@ -102,7 +103,7 @@ function _cfBoleh(e) {
   } catch (x) { return false; }
 }
 function _cfDaftar() {
-  const menu = MENU.flatMap((g) => g.items.map((it) => ({ ...it, grup: g.group }))).filter(_cfBolehMenu)
+  const menu = MENU.flatMap((g) => g.items.map((it) => ({ ...it, grup: (typeof smGrup === "function" && smGrup(it.key)) || g.group }))).filter(_cfBolehMenu)
     .map((it) => ({ id: "menu:" + it.key, j: t(it.i18n), i: it.icon, l: `Menu kiri › ${it.grup} › ${t(it.i18n)}`, k: CF_KATA_MENU[it.key] || "", m: it.key, menu: true }));
   const fitur = CF_FITUR.map((e, n) => ({ ...e, id: "f:" + n })).filter(_cfBoleh);
   return [...fitur, ...menu];

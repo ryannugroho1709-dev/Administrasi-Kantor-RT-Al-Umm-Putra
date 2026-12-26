@@ -346,7 +346,7 @@ renderSidebar = function () {
   const tambahItem = (key, html, onclick, kelas = "") => {
     const el = document.createElement("div");
     el.className = "nav-item" + (key === STATE.currentPage ? " active" : "") + (kelas ? " " + kelas : "");
-    el.innerHTML = html; el.onclick = onclick; nav.appendChild(el);
+    el.dataset.key = key; el.innerHTML = html; el.onclick = onclick; nav.appendChild(el);
   };
   if (STATE.ruang === "Pg") {
     RG_MENU_PENGELOLA.forEach((g) => {
@@ -375,8 +375,8 @@ renderSidebar = function () {
   }
   // bagian bawah: pengaturan ruang (admin), halaman santri, kembali ke pilihan ruang
   tambahLabel(STATE.ruang === "Pg" ? "Lainnya" : "Santri & Ruang");
-  if (rgRuang().jenjang) tambahItem("rg-profil", `${rgSvg("pg-beranda")}<span>Profil Lembaga</span>`, () => rgBukaProfil());
-  if (rgRuang().jenjang) tambahItem("rg-santri", `${rgSvg("rg-santri")}<span>Halaman Ujian Santri</span>`, () => window.open(_rgAlamatSantri(STATE.ruang), "_blank", "noopener"));
+  if (rgRuang().jenjang) tambahItem("rg-profil", `${rgSvg("rg-profil")}<span>Profil Lembaga</span>`, () => rgBukaProfil());
+  if (rgRuang().jenjang) tambahItem("rg-santri", `${rgSvg("rg-santri")}<span>Halaman Ujian Siswa</span>`, () => window.open(_rgAlamatSantri(STATE.ruang), "_blank", "noopener"));
   if (rgBisaPengaturan()) tambahItem("rg-atur", `${rgSvg("rg-atur")}<span>Pengaturan Ruang</span>`, () => rgBukaPengaturan());
   if (RG.daftar.filter((x) => rgAkses(x.id) !== "-").length > 1) tambahItem("rg-balik", `${rgSvg("rg-balik")}<span>Kembali Ke Pilihan Ruang</span>`, () => rgTampilPilih(), "rg-balik");
   renderBottomNav();

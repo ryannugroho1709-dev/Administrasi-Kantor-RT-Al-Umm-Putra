@@ -1,0 +1,199 @@
+// ============================================================
+//  SUSUN MENU — merapikan menu samping (lihat src/susun-menu.css)
+//  • Menu dikelompokkan ulang menurut PEKERJAAN, bukan urutan fitur dibuat. Menu harian selalu tampil;
+//    kelompok lain dilipat (akordeon, satu terbuka) dan kelompok halaman yang sedang dibuka ikut terbuka.
+//  • Komputer: tombol lipat → rel ikon yang melebar saat disentuh tetikus. HP: laci dengan tirai pudar,
+//    bisa digeser ke kiri / tombol Esc untuk menutup.
+//  • Berkas ini HANYA memindah elemen yang sudah dibuat renderSidebar (hak akses, gembok, lencana, dan
+//    aksinya tetap milik fitur masing-masing). Menu baru yang belum terdaftar di SM_* masuk "Lainnya",
+//    jadi tidak pernah hilang.
+//  Dimuat paling akhir, setelah semua fitur yang menambah menu.
+// ============================================================
+// [id, nama, warna ikon, ikon garis, daftar menu, bagian besar]; id "" = selalu tampil tanpa judul
+const SM_JENJANG = [
+  ["", "", "", "", ["dashboard", "absensi-guru", "jurnal-guru", "jadwal", "sop", "kantor"]],
+  ["ajar", "Pembelajaran", "#86efac", '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>', ["kosp", "kurikulum", "silabus", "modul-ajar", "kaldik"], "Akademik"],
+  ["ujian", "Asesmen & Ujian", "#fdba74", '<path d="M9 3h6v3H9z"/><path d="M9 4.5H6V21h12V4.5h-3"/><path d="m9 13 2 2 4-4"/>', ["bank-soal", "kop-soal", "jadwal-ujian", "ujian", "rg-santri"], "Akademik"],
+  ["nilai", "Penilaian & Rapor", "#fde047", '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/>', ["input-nilai", "rapor-umum", "rapor-diniyyah", "rapor", "rapor-pend"], "Akademik"],
+  ["santri", "Kesiswaan", "#c4b5fd", '<circle cx="8.5" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M2.5 20c.5-3.6 3-5.6 6-5.6s5.5 2 6 5.6"/><path d="M16.5 14.6c2.7 0 4.5 1.6 5 4.4"/>', ["data-siswa", "rekap-siswa", "rangkuman-santri", "champions"], "Siswa"],
+  ["portal", "Portal Layanan", "#7dd3fc", '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>', ["ppdb", "portal-santri", "survei-wali"], "Siswa"],
+  ["guru", "Kepegawaian", "#5eead4", '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2"/><path d="M14.5 10h4M14.5 13.5h4"/>', ["data-guru", "monitor", "riwayat-absen", "kepsek", "laporan-kinerja", "murojaah-guru"], "Manajemen"],
+  ["uang", "Keuangan", "#fcd34d", '<path d="M4 7a2 2 0 0 1 2-2h11v3"/><path d="M4 7v10a2 2 0 0 0 2 2h14V8H5"/><path d="M16 13.5h.01"/>', ["kas", "bayar-wali", "insentif", "insentif-musyrif"], "Manajemen"],
+  ["bosp", "Anggaran BOSP", "#fca5a5", '<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M16 3.6A9 9 0 0 1 20.4 8H16z"/>', ["bsp-rkas", "bsp-kk", "bop-data", "bop-laporan", "rg-cekbarang"], "Manajemen"],
+  ["lembaga", "Tata Kelola", "#cbd5e1", '<path d="M3 21h18M4.5 10h15M12 3l8 5v2H4V8z"/><path d="M7 10v8M12 10v8M17 10v8M4.5 18h15"/>', ["rg-profil", "bel-sekolah", "pengaturan", "rg-atur", "riwayat-terhapus"], "Manajemen"],
+  ["pribadi", "Pribadi", "#f9a8d4", '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>', ["kuliah"], "Pribadi"],
+];
+const SM_PENGELOLA = [
+  ["", "", "", "", ["pg-beranda", "pg-cari", "kantor"]],
+  ["data", "Data Induk", "#7dd3fc", '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>', ["pg-induk", "pg-klaper", "pg-induk-guru", "pg-alumni"]],
+  ["uang", "Anggaran BOSP", "#fcd34d", '<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M6.5 15h4"/>', ["pg-bosp", "pg-rkas", "pg-real", "pg-rkas-real", "pg-ssh", "rg-cekbarang", "pg-rek", "pg-juknis"]],
+  ["kelola", "Mutu Lembaga", "#86efac", '<path d="M12 3 4.5 6v5.5c0 4.5 3 7.8 7.5 9.5 4.5-1.7 7.5-5 7.5-9.5V6z"/><path d="m9 11.8 2.2 2.2 4-4.3"/>', ["pg-sop", "pg-kosp", "pg-cp", "pg-rapor-pend"]],
+  ["atur", "Tata Kelola", "#cbd5e1", '<path d="M3 21h18M4.5 10h15M12 3l8 5v2H4V8z"/><path d="M7 10v8M12 10v8M17 10v8M4.5 18h15"/>', ["rg-atur"]],
+];
+const SM_SEGERA = ["segera", "Dalam Pengembangan", "#94a3b8", '<path d="M6 3h12M6 21h12M7 3v3a5 5 0 0 0 10 0V3M7 21v-3a5 5 0 0 1 10 0v3"/>', []];
+// Menu yang disisipkan fitur lain tanpa data-key → dikenali dari penandanya
+const SM_TANDA = { sop: "sop", kosp: "kosp", kantor: "kantor", raporPend: "rapor-pend", rkas: "bsp-rkas", bsp: "bsp-kk", cekbarang: "rg-cekbarang" };
+const SM = { buka: null, aktif: null, siap: false };
+const _smPeta = () => (typeof RG !== "undefined" && RG.siap && STATE.ruang === "Pg" ? SM_PENGELOLA : SM_JENJANG);
+const _smKunci = (el) => el.dataset.key || SM_TANDA[Object.keys(SM_TANDA).find((k) => el.dataset[k])] || "";
+const _smLebar = () => matchMedia("(min-width:861px)").matches;
+const _smSvg = (isi, kelas) => `<svg class="${kelas}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${isi}</svg>`;
+// Nama kelompok sebuah menu (dipakai Cari Cepat & Cari Fitur supaya petunjuk letaknya sama dengan yang terlihat)
+function smGrup(key) { const g = SM_JENJANG.find((x) => x[4].includes(key)); return g ? g[1] || "Menu Utama" : ""; }
+
+// ── Ikon: yang masih emoji diberi ikon garis, yang kembar dibedakan ──
+Object.assign(IKON_GARIS, {
+  jadwal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11M3 14.5h18"/>',
+  ujian: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="m9 10 2 2 4-4"/>',
+  "murojaah-guru": '<path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z"/><path d="M12 6.5V19.5"/>',
+  "bayar-wali": '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6.5 15h3"/>',
+  "portal-santri": '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+  "rangkuman-santri": '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 16v-3M12 16V8M16 16v-5"/>',
+  champions: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4c0 3 1.2 5 3.5 5M17 6h3c0 3-1.2 5-3.5 5M12 14v4M8 21h8M9.5 18h5"/>',
+  "survei-wali": '<circle cx="8" cy="7" r="3"/><circle cx="16.5" cy="8" r="2.5"/><circle cx="12.3" cy="14.5" r="2"/><path d="M2.5 20c.3-4 2.5-6.5 5.5-6.5M21.5 20c-.3-3.5-2-6-4.8-6M8.8 21c.3-1.8 1.6-2.8 3.5-2.8s3.2 1 3.5 2.8"/>',
+  kuliah: '<path d="M6 9a6 6 0 0 1 12 0v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M9.5 5.5V4a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v1.5M6 14h12M10 14v2.5h4V14"/>',
+  kantor: '<path d="M4 21V5l8-2v18M12 8l8 2v11M2 21h20"/><path d="M7.5 8.5h1M7.5 12.5h1M7.5 16.5h1M15.5 13.5h1M15.5 17h1"/>',
+});
+if (typeof RG_IKON !== "undefined") RG_IKON["rg-profil"] = '<path d="M3 21h18M4.5 10h15M12 3l8 5v2H4v-2z"/><path d="M6.5 10v8M10.2 10v8M13.8 10v8M17.5 10v8M4.5 18h15"/>';
+
+// ── Akordeon ──
+function _smTerapkanBuka() {
+  document.querySelectorAll("#nav-list .sm-blok").forEach((b) => {
+    const on = b.dataset.grup === SM.buka;
+    b.classList.toggle("buka", on);
+    b.querySelector(".sm-judul").setAttribute("aria-expanded", on);
+    b.querySelector(".sm-isi").inert = !on;
+  });
+}
+function smBuka(id) {
+  SM.buka = SM.buka === id ? null : id;
+  _smTerapkanBuka();
+  const b = document.querySelector(`#nav-list .sm-blok[data-grup="${id}"]`);
+  if (SM.buka && b) setTimeout(() => { if (SM.buka === id && b.isConnected) b.scrollIntoView({ block: "nearest", behavior: gkKurangi() ? "auto" : "smooth" }); }, 280);
+}
+
+// ── Susun ulang isi #nav-list ──
+function _smSusun() {
+  const nav = qs("nav-list"), item = [...nav.querySelectorAll(".nav-item")];
+  if (!item.length) return;
+  const peta = _smPeta().map((g) => [...g.slice(0, 4), [], g[5]]), segera = [...SM_SEGERA.slice(0, 4), []], sisa = [];
+  const urut = _smPeta().map((g) => g[4]);
+  let balik = null;
+  item.forEach((el) => {
+    const k = _smKunci(el);
+    el.setAttribute("role", "button"); el.tabIndex = 0;
+    const nama = el.querySelector("span:not(.nav-icon):not(.nav-badge):not(.nav-badge-count):not(.nav-kunci)");
+    if (k === "kantor" && document.documentElement.classList.contains("tema-elegan")) el.firstElementChild.outerHTML = svgIkon("kantor");
+    if (el.classList.contains("active")) el.setAttribute("aria-current", "page");
+    if (!el.title && nama) el.title = nama.textContent.trim();
+    if (el.classList.contains("rg-balik")) { balik = el; return; }
+    if (k.startsWith("pg-") && el.querySelector(".nav-badge")) { segera[4].push(el); return; }
+    const i = urut.findIndex((u) => u.includes(k));
+    if (i < 0) sisa.push(el); else peta[i][4].push([urut[i].indexOf(k), el]);
+  });
+  peta.forEach((g) => { // urut sesuai daftar; menu bergembok di belakang
+    g[4] = g[4].sort((a, b) => a[1].classList.contains("rg-terkunci") - b[1].classList.contains("rg-terkunci") || a[0] - b[0]).map((x) => x[1]);
+  });
+  if (segera[4].length) peta.push(segera);
+  if (sisa.length) { const l = peta.find((g) => g[0] === "atur"); if (l) l[4].push(...sisa); else peta.push(["sisa", "Lainnya", "#cbd5e1", SM_PENGELOLA[4][3], sisa, "Lainnya"]); }
+
+  nav.innerHTML = "";
+  let grupAktif = null, n = 0, bagianKini = "";
+  peta.forEach(([id, nama, warna, ikon, isi, bagian]) => {
+    if (!isi.length) return;
+    if (bagian && bagian !== bagianKini) { const l = document.createElement("div"); l.className = "sm-bagian"; l.textContent = bagian; l.style.setProperty("--i", n); nav.appendChild(l); bagianKini = bagian; }
+    if (!id || isi.length === 1) { // menu harian, atau kelompok berisi satu menu: tidak perlu dilipat
+      const d = document.createElement("div"); d.className = id ? "sm-tunggal" : "sm-harian"; d.style.setProperty("--i", n++); d.append(...isi); nav.appendChild(d); return;
+    }
+    const b = document.createElement("div"); b.className = "sm-blok"; b.dataset.grup = id; b.style.setProperty("--i", n++); b.style.setProperty("--w", warna);
+    const lencana = isi.reduce((a, el) => a + (parseInt((el.querySelector(".nav-badge-count") || {}).textContent, 10) || 0), 0);
+    b.innerHTML = `<button type="button" class="sm-judul" aria-expanded="false" title="${nama}"><i>${_smSvg(ikon, "sm-ikon")}</i><span>${nama}</span>${lencana ? `<em class="nav-badge-count">${lencana > 99 ? "99+" : lencana}</em>` : ""}${_smSvg('<path d="m9 6 6 6-6 6"/>', "sm-panah")}</button><div class="sm-isi"><div></div></div>`;
+    b.querySelector(".sm-judul").onclick = () => smBuka(id);
+    b.querySelector(".sm-isi > div").append(...isi);
+    if (isi.some((el) => el.classList.contains("active"))) { grupAktif = id; b.classList.add("ada-aktif"); }
+    nav.appendChild(b);
+  });
+  let kaki = qs("sm-kaki");
+  if (!kaki) { kaki = document.createElement("div"); kaki.id = "sm-kaki"; nav.after(kaki); }
+  kaki.replaceChildren(...(balik ? [balik] : []));
+  smProfil();
+  nav.querySelectorAll('[data-key="kepsek"]').forEach((p) => [p, p.closest(".sm-blok")].forEach((e) => e && e.querySelector(".nav-badge-count") && e.querySelector(".nav-badge-count").classList.add("genting"))); // izin menunggu persetujuan = merah
+  return grupAktif;
+}
+
+// ── Kartu profil di kaki menu: foto & nama (→ menu akun) + tombol pindah ruang ──
+function _smJabatan() {
+  try {
+    if (isAdmin()) return "Admin Utama";
+    const j = _jabatanGuru(STATE.guruId).map((x) => x.nama).filter(Boolean);
+    if (j.length) return j.join(" · ");
+    const g = (LOOKUP.guruAll || []).find((x) => x.id === STATE.guruId) || (STATE.daftarGuru || []).find((x) => x.id === STATE.guruId);
+    return (g && g.jabatan) || "Guru";
+  } catch (e) { return "Guru"; }
+}
+function smProfil() {
+  const kaki = qs("sm-kaki"); if (!kaki) return;
+  kaki.querySelector(".mw-profil")?.remove();
+  if (!STATE.guruId || !STATE.guruNama) return; // belum masuk → tombol pindah ruang biasa yang tampil
+  const nama = _namaSingkatTopbar(STATE.guruNama), foto = (qs("guru-pill-foto") || document.createElement("i")).getAttribute("src"), balik = kaki.querySelector(".rg-balik");
+  const inisial = nama.replace(/^(ust(adz|adzah)?\.?|h\.|hj\.)\s+/i, "").split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
+  const d = document.createElement("div"); d.className = "mw-profil";
+  d.innerHTML = `<button type="button" class="mw-akun" title="${escapeHtml(STATE.guruNama)} — buka menu akun"><span class="mw-foto">${escapeHtml(inisial)}</span><span class="mw-nama"><b>${escapeHtml(nama)}</b><small>${escapeHtml(_smJabatan())}</small></span></button>`
+    + (balik ? `<button type="button" class="mw-ruang" title="Kembali ke pilihan ruang" aria-label="Kembali ke pilihan ruang">${_smSvg('<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>', "ikon-garis")}</button>` : "");
+  if (foto) { const img = new Image(); img.alt = ""; img.onload = () => d.querySelector(".mw-foto").replaceChildren(img); img.src = foto; } // alamat sama dengan foto di bilah atas → tidak diunduh dua kali
+  d.querySelector(".mw-akun").onclick = () => { toggleSidebar(false); bukaMenuAkun(); };
+  if (balik) d.querySelector(".mw-ruang").onclick = () => { toggleSidebar(false); balik.onclick(); };
+  kaki.appendChild(d);
+}
+
+(function smPasang() {
+  if (typeof renderSidebar !== "function") return;
+  const asli = renderSidebar;
+  const kotakAktif = () => { const a = document.querySelector("#nav-list .nav-item.active"); if (!a) return null; const r = a.getBoundingClientRect(); return r.height && !a.closest(".sm-blok:not(.buka)") ? r : null; };
+  renderSidebar = function () { // eslint-disable-line no-global-assign
+    const nav = qs("nav-list"), gulir = nav.scrollTop, lama = kotakAktif();
+    const h = asli.apply(this, arguments);
+    try {
+      const grup = _smSusun(), kini = (STATE.ruang || "") + "|" + STATE.currentPage, pindah = kini !== SM.aktif;
+      if (pindah) { if (grup) SM.buka = grup; SM.aktif = kini; }
+      nav.classList.toggle("sm-diam", !pindah); // digambar ulang tanpa pindah halaman → jangan memantul lagi
+      nav.classList.add("sm-seketika"); _smTerapkanBuka(); nav.scrollTop = gulir; void nav.offsetHeight; nav.classList.remove("sm-seketika");
+      if (pindah && lama && !gkKurangi()) _smGeserPenanda(nav, lama, kotakAktif());
+    } catch (e) { console.warn("Susun menu:", e); }
+    return h;
+  };
+  // Penanda menu aktif meluncur dari menu lama ke menu baru
+  function _smGeserPenanda(nav, dari, ke) {
+    const a = nav.querySelector(".nav-item.active"); if (!ke || !a || !a.animate || Math.abs(dari.top - ke.top) < 2) return;
+    const p = document.createElement("div"), n = nav.getBoundingClientRect(), g = getComputedStyle(a);
+    p.className = "sm-penanda";
+    Object.assign(p.style, { left: ke.left - n.left + "px", top: ke.top - n.top + nav.scrollTop + "px", width: ke.width + "px", height: ke.height + "px", background: g.background, borderRadius: g.borderRadius });
+    nav.appendChild(p); a.classList.add("sm-menunggu");
+    const gerak = p.animate([{ transform: `translateY(${dari.top - ke.top}px)` }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" });
+    const beres = () => { p.remove(); a.classList.remove("sm-menunggu"); };
+    gerak.onfinish = beres; gerak.oncancel = beres; setTimeout(beres, 400);
+  }
+
+  // tombol lipat (komputer) di kepala menu samping
+  const sb = qs("sidebar"), akar = document.documentElement;
+  const tombol = document.createElement("button");
+  tombol.type = "button"; tombol.id = "sm-lipat"; tombol.innerHTML = _smSvg('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="sm-lipat-panah" d="m16 9.5-2.5 2.5 2.5 2.5"/>', "ikon-garis");
+  const terap = (ciut) => { akar.classList.toggle("sm-ciut", ciut); tombol.title = ciut ? "Lebarkan menu" : "Ciutkan menu"; tombol.setAttribute("aria-label", tombol.title); };
+  let ciut = false; try { ciut = localStorage.getItem("menuCiut") === "1"; } catch (e) {}
+  terap(ciut);
+  akar.classList.add("sm-mewah");
+  tombol.onclick = () => { ciut = !ciut; try { localStorage.setItem("menuCiut", ciut ? "1" : "0"); } catch (e) {} terap(ciut); tombol.blur(); sb.classList.toggle("sm-tahan", ciut); };
+  ["mouseenter", "mouseleave"].forEach((x) => sb.addEventListener(x, () => sb.classList.remove("sm-tahan"))); // baru diciutkan: jangan langsung melebar lagi selama tetikus masih di situ
+  sb.querySelector(".brand").appendChild(tombol);
+
+  // papan ketik: Enter/Spasi membuka menu, Esc menutup laci
+  sb.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("nav-item")) { e.preventDefault(); e.target.click(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !_smLebar() && sb.classList.contains("open")) toggleSidebar(false); });
+  // HP: geser ke kiri untuk menutup laci
+  let t0 = null;
+  sb.addEventListener("touchstart", (e) => { t0 = e.touches[0] ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+  sb.addEventListener("touchend", (e) => { const t = e.changedTouches[0]; if (t0 && t && !_smLebar() && t.clientX - t0.x < -60 && Math.abs(t.clientY - t0.y) < 50) toggleSidebar(false); t0 = null; }, { passive: true });
+  // foto/nama di bilah atas berganti → kartu profil ikut
+  if (typeof _perbaruiFotoGuruPill === "function") { const f = _perbaruiFotoGuruPill; _perbaruiFotoGuruPill = function () { const r = f.apply(this, arguments); smProfil(); return r; }; } // eslint-disable-line no-global-assign
+  renderSidebar();
+})();
