@@ -14,6 +14,7 @@ import { sb, json, cekAdmin, cekRangkuman, kodeWali, SB, ANON } from "../_wali.j
 import { fiturGet, fiturPost, cekTahfizh } from "../_portal-fitur.js";
 import { obaGet, obaPost, obaSiap } from "../_oba.js";
 import { akdGet, akdPost } from "../_akademik.js";
+import { kartuGet, kartuPost } from "../_kartu-surat.js";
 import { perbaruiPeta, catatZiyadah, petaSantri } from "../_muroj-peta.js";
 import { lombaUntukSantri, daftarSantri as champDaftar, beritaChamp } from "../_champions.js";
 import { simpanSetorDiam } from "../_musabaqah.js";
@@ -378,6 +379,7 @@ export async function onRequestGet(ctx) {
     }
     const o = await obaGet(b, { ses, u, kv, kvSatu, simpananCf, kvGabung: ses.uji ? async () => null : kvGabung, daftarSantri: (r) => daftarSesi(ses, r), hariIni, json }); if (o) return o; // OBA (functions/_oba.js)
     const ak = await akdGet(b, { ses, u, kv, kvGabung: ses.uji ? async () => null : kvGabung, daftarSantri: (r) => daftarSesi(ses, r), hariIni, json, simpananCf, rahasia: rahasia(env) }); if (ak) return ak; // Akademik: TKA, B. Arab, B. Inggris, Matematika (functions/_akademik.js)
+    const ks1 = await kartuGet(b, { ses, u, kv, kvSatu, simpananCf, daftarSantri, namaTampil, semuaGuru, json }); if (ks1) return ks1; // Kartu Surat (functions/_kartu-surat.js)
     const f = await fiturGet(b, { ses, u, env, ctx, kv, daftarSantri: (r) => daftarSesi(ses, r), hariIni, json }); if (f) return f;
     return json({ ok: false, galat: "Bagian tidak dikenal" }, 400);
   } catch (e) { return jawabGalat(e); }
@@ -608,6 +610,7 @@ export async function onRequestPost(ctx) {
     }
     const o = await obaPost(q, { ses, kv, kvSatu, simpananCf, kvG, daftarSantri: (r) => daftarSesi(ses, r), hariIni, json }); if (o) return o; // OBA (functions/_oba.js)
     const ak = await akdPost(q, { ses, kv, kvG, daftarSantri: (r) => daftarSesi(ses, r), hariIni, json, simpananCf, rahasia: rahasia(env) }); if (ak) return ak; // Akademik (functions/_akademik.js)
+    const ks2 = await kartuPost(q, { ses, kvSatu, kvG, json }); if (ks2) return ks2; // Kartu Surat (functions/_kartu-surat.js)
     const f = await fiturPost(q, { ses, kv, kvGabung: kvG, daftarSantri: (r) => daftarSesi(ses, r), json }); if (f) return f;
     return json({ ok: false, galat: "Aksi tidak dikenal" }, 400);
   } catch (e) { return jawabGalat(e); }
