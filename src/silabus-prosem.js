@@ -98,11 +98,19 @@ async function _spMuat() {
     ]);
     SP.jadwal = (jd.data || []).filter((x) => x.aktif !== false); SP.kaldik = kd.data || []; SP.jurnal = jr.data || [];
     SP.data = data || {}; SP.atur = atur || {};
+    // Paket A & Putri memakai Kalender Akademik Putra selama kalendernya sendiri masih kosong (arahan pengguna 27 Des 2026)
+    if (!SP.kaldik.length && !kd.error && STATE.ruang !== "Pa" && typeof supaSemua !== "undefined") {
+      const [k, a] = await Promise.all([
+        supaSemua.from("kaldik_item").select("judul,jenis,keterangan,tanggal_mulai,tanggal_selesai").eq("ruang_id", "Pa").gte("tanggal_mulai", dari).lte("tanggal_mulai", sampai).order("tanggal_mulai"),
+        supaSemua.from("kuliah_pengaturan").select("nilai").eq("ruang_id", "Pa").eq("kunci", `silabus:${SP.th}:atur`).maybeSingle(),
+      ]);
+      SP.kaldik = k.data || []; if (!Object.keys(SP.atur).length) SP.atur = (a.data && a.data.nilai) || {};
+    }
   } catch (e) { toast("Gagal memuat silabus: " + (e.message || e), "err"); }
   SP.muat = false; _spGambar();
 }
 const _spMapel = (id) => (LOOKUP.mapel || []).find((m) => m.id === id) || {};
-const _spKelas = (id) => (LOOKUP.kelas || []).find((k) => k.id === id) || {};
+const _spKelas = (id) => (LOOKUP.kelas || []).find((k) => k.id === id) || SP.kelasLuar || {}; // kelasLuar: kelas jenjang lain, dipinjamkan Peta Mengajar
 const _spGuru = (id) => ((LOOKUP.guruAll || LOOKUP.guru || []).find((g) => g.id === id) || {}).nama || "";
 function _spMapelData(mapelId) {
   const d = SP.data[mapelId]; if (d && d.bab && Object.keys(d.bab).length) return d;

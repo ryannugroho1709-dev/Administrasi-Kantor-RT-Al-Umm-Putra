@@ -101,7 +101,7 @@ function _ncTemaDari(rows, sub) {
     let b = x.replace(/^[\d.\-)\s]+/, "").replace(/[.\s]+$/, "").trim();
     if (_NC_BISING.test(b)) return;
     // buang awalan penanda pertemuan: "Dars 6 : Al-Ma'un" → "Al-Ma'un", "Bab 2 - Fungsi" → "Fungsi"
-    const inti = b.replace(/^(darsul\s+\w+|dars(\s+ke)?\s+[\w-]+|bab\s+[\w-]+|pertemuan(\s+ke)?\s+[\w-]+|pertemuan\s+terakhir|materi|lanjutan|melanjutkan)\s*[:\-–.]?\s*/i, "").trim();
+    const inti = b.replace(/^(darsul\s+\w+|dars(\s+ke)?\s+[\w-]+|bab\s+[\w-]+|pertemuan(\s+ke)?\s+[\w-]+|pertemuan\s+terakhir|materi|lanjutan|melanjutkan|(?:(?:mengulang|penugasan)\s+)?tp\s+[a-z]*\d+)\s*[:\-–.]?\s*/i, "").trim();
     const huruf = (s) => /[a-z؀-ۿ]{3}/i.test(s.replace(/\b(dars|bab|pertemuan)\b/gi, ""));
     if (inti.length >= 4 && huruf(inti)) b = inti;
     if (b.length < 4 || _NC_BISING.test(b) || !huruf(b)) return;
