@@ -83,19 +83,19 @@ function _paBagian(mapel, tingkat) {
   return PA_BAGIAN.filter((b) => b[3].test(mapel.nama_mapel || "")).map(([k, nama, aw, , cp]) => ({ k, nama, aw, cp: cp(tingkat) }));
 }
 const _paSkrip = {};
-function _paMuatBank(tingkat) {
-  const b = tingkat <= 6 ? "a" : tingkat <= 9 ? "b" : "c";
-  return (_paSkrip[b] = _paSkrip[b] || new Promise((ok, gagal) => { const s = document.createElement("script"); s.src = `src/tp-bank-${b}.js?v=2`; s.onload = ok; s.onerror = () => { delete _paSkrip[b]; gagal(new Error("bank TP gagal dimuat")); }; document.head.appendChild(s); }));
+function _paMuatBank(tingkat, sem = PA.sem) {
+  const b = (tingkat <= 6 ? "a" : tingkat <= 9 ? "b" : "c") + (sem === "ganjil" ? "-ganjil" : "");
+  return (_paSkrip[b] = _paSkrip[b] || new Promise((ok, gagal) => { const s = document.createElement("script"); s.src = `src/tp-bank-${b}.js?v=3`; s.onload = ok; s.onerror = () => { delete _paSkrip[b]; gagal(new Error("bank TP gagal dimuat")); }; document.head.appendChild(s); }));
 }
-// draf TP lembaga untuk kelas & mapel ini (baru semester genap)
+// draf TP lembaga untuk kelas & mapel ini
 async function _paDraf(kelasId, mapelId) {
-  if (PA.sem !== "genap") return [];
   const t = _paTingkat(_paKelas(kelasId).nama_kelas), bg = _paBagian(_paMapel(mapelId), t); if (!bg.length) return [];
-  await _paMuatBank(t);
-  const per = bg.map((b) => String(((window.TPB || {})[b.k] || {})[t] || "").split("\n").map((x) => x.trim()).filter(Boolean).map((baris, i) => {
+  const ganjil = PA.sem === "ganjil"; await _paMuatBank(t);
+  const bank = (ganjil ? window.TPBG : window.TPB) || {};
+  const per = bg.map((b) => String((bank[b.k] || {})[t] || "").split("\n").map((x) => x.trim()).filter(Boolean).map((baris, i) => {
     const m = baris.match(/^(\*?)(\d)\s+(.+)$/); if (!m) return null;
     const [j, teks, num] = m[3].split(" | ");
-    return { id: `${b.k}${t}g${i + 1}`, no: (bg.length > 1 ? b.aw : "") + (i + 1), j: j.trim(), t: (teks || "").trim(), n: (num || "").trim(), el: +m[2], cp: b.cp, bg: bg.length > 1 ? b.nama : "", pr: m[1] ? "inti" : "ringkas", als: "" };
+    return { id: `${b.k}${t}${ganjil ? "s" : "g"}${i + 1}`, no: (bg.length > 1 ? b.aw : "") + (i + 1), j: j.trim(), t: (teks || "").trim(), n: (num || "").trim(), el: +m[2], cp: b.cp, bg: bg.length > 1 ? b.nama : "", pr: m[1] ? "inti" : "ringkas", als: "" };
   }).filter(Boolean));
   // mapel gabungan: diselang-seling agar tiap bagian kebagian sejak awal
   const hasil = []; for (let i = 0; i < Math.max(...per.map((x) => x.length)); i++) per.forEach((x) => x[i] && hasil.push(x[i]));
@@ -253,7 +253,7 @@ function _paHtmlDaftar() {
       <span class="pa-k-atas"><small>${_paE(_paKelas(x.k).nama_kelas)} · Fase ${_paFase(t)}</small><em>${st[0]}</em></span><b>${_paE(_paMapel(x.m).nama_mapel || "?")}</b>
       <small>${_paE([...x.g].map(_paGuru).filter(Boolean).join(", ") || "—")} · ${r.s.perPekan}× sepekan</small>
       <span class="pa-k-bln">${Object.entries(bln).sort(([a], [b]) => a - b).map(([b, n]) => `<i>${PA_BULAN[b - 1].slice(0, 3)}<b>${n}</b></i>`).join("")}<i class="jml">Total<b>${r.s.slot.length}</b></i></span>
-      <small class="pa-k-ket">${r.tp.length ? `${r.pakai.length} TP dipakai · ${r.lewati.length} dilewati${r.kosong ? ` · ${r.kosong} pertemuan belum diisi` : ""}` : ada ? (PA.sem === "genap" ? "Draf TP sudah disiapkan, tinggal dipilih" : "Tulis TP atau salin dari peta lain") : "Mapel diniyah: tulis target atau tunggu kitabnya"}${_paTka(x.k, x.m) ? " · 🎓 Mapel TKA" : ""}</small></button>`;
+      <small class="pa-k-ket">${r.tp.length ? `${r.pakai.length} TP dipakai · ${r.lewati.length} dilewati${r.kosong ? ` · ${r.kosong} pertemuan belum diisi` : ""}` : ada ? "Draf TP sudah disiapkan, tinggal dipilih" : "Mapel diniyah: tulis target atau tunggu kitabnya"}${_paTka(x.k, x.m) ? " · 🎓 Mapel TKA" : ""}</small></button>`;
   }).join("");
   return `${_paInfoSem()}<div class="pa-saring">${punya.length && _paPimpinan() ? `<button class="${saya ? "on" : ""}" onclick="paPilih('saring','saya')">Mapel Saya</button><button class="${saya ? "" : "on"}" onclick="paPilih('saring','semua')">Semua Guru</button><s></s>` : ""}
       ${kelasAda.length > 1 ? `${saya || !_paPimpinan() ? `<button class="${PA.kls ? "" : "on"}" onclick="paPilih('kls','')">Semua Kelas</button>` : ""}${kelasAda.map((k) => `<button class="${k === PA.kls ? "on" : ""}" onclick="paPilih('kls','${k}')">${_paE(_paKelas(k).nama_kelas)}</button>`).join("")}` : ""}
