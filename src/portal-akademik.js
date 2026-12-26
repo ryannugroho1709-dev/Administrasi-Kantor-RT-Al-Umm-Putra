@@ -25,17 +25,33 @@ const akPersen = (b, n) => (n ? Math.round((b / n) * 100) : 0);
 const akGrad = (k) => `linear-gradient(140deg,${AK_K[k].g[0]},${AK_K[k].g[1]})`;
 const akTeks = (t) => (t ? `<div class="${_akAr(t) ? "quran" : ""}" dir="auto" style="margin:0 0 10px;padding:12px;border-radius:16px;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);font-size:calc(${_akAr(t) ? 24 : 14.5}px * var(--akh,1));${_akAr(t) ? "text-align:center;" : ""}color:var(--tx);line-height:${_akAr(t) ? 2 : 1.7};white-space:pre-line">${escP(t)}</div>` : "");
 // cocokkan jawaban di HP (sama dengan functions/_bank.js cocok) — dipakai Mode Belajar saja; tryout dinilai di server
-const _akAngka = (v) => { const t = String(v == null ? "" : v).trim().replace(/\s/g, "").replace(",", "."); const m = t.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/); if (m) return +m[2] ? +m[1] / +m[2] : NaN; return /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? +t : NaN; };
+const _akAngka = (v) => {
+  let t = String(v == null ? "" : v).trim().replace(/[−–]/g, "-").replace(/\s+/g, " "), m = t.match(/^(-?)(\d+) (\d+)\/(\d+)$/); // pecahan campuran
+  if (m) return +m[4] ? (m[1] ? -1 : 1) * (+m[2] + m[3] / m[4]) : NaN;
+  t = t.replace(/ /g, "").replace(",", "."); const persen = t.endsWith("%"); if (persen) t = t.slice(0, -1);
+  m = t.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/); const n = m ? (+m[2] ? +m[1] / +m[2] : NaN) : /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? +t : NaN;
+  return persen ? n / 100 : n;
+};
+const _akSamaRapi = (t) => String(t).toLowerCase().replace(/[−–]/g, "-").replace(/[×·]/g, "*").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿˣ]+/g, (x) => "^" + [...x].map((c) => "0123456789-nx"["⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿˣ".indexOf(c)]).join("")).replace(/\^\(([^()]*)\)/g, "^$1").replace(/√\((\d+)\)/g, "√$1").replace(/\s*([-+*\/=:<>≤≥^(),])\s*/g, "$1").replace(/\s+/g, " ").trim();
+// satu kunci isian vs jawaban: nilai yang sama dibenarkan (1/2 = 0,5 = 50%); kunci diawali "=" → bentuknya harus persis
+function _akSama(k, jw) {
+  k = String(k).trim(); if (/^=[^=]/.test(k)) return _akSamaRapi(k.slice(1)).replace(",", ".") === _akSamaRapi(jw).replace(",", ".");
+  const a = _akAngka(k), b = _akAngka(jw); if (!Number.isFinite(a) || !Number.isFinite(b)) return _akSamaRapi(k) === _akSamaRapi(jw);
+  const pa = k.endsWith("%"), pb = String(jw).trim().endsWith("%"); // kunci 50%, dijawab 50 (atau sebaliknya): tanda % boleh tertinggal
+  return Math.abs(a - b) < 1e-6 || (pa !== pb && Math.abs((pa ? a * 100 : a) - (pb ? b * 100 : b)) < 1e-6);
+}
+
 function akCocok(s, j) {
   const jn = s.jenis || "pg";
   if (jn === "pg") return j === s.kunci;
   if (jn === "mcma") return Array.isArray(j) && j.length === s.kunci.length && [...j].sort((a, b) => a - b).every((x, i) => x === s.kunci[i]);
   if (jn === "bs") return Array.isArray(j) && j.length === s.kunci.length && j.every((x, i) => x === s.kunci[i]);
   const jw = String(j == null ? "" : j).trim(); if (!jw) return false;
-  return String(s.kunci).split("|").some((k) => { const a = _akAngka(k), b = _akAngka(jw); return Number.isFinite(a) && Number.isFinite(b) ? Math.abs(a - b) < 1e-6 : k.trim().toLowerCase() === jw.toLowerCase(); });
+  return String(s.kunci).split("|").some((k) => _akSama(k, jw));
 }
 const akTerjawab = (s, j) => (s.jenis === "mcma" ? Array.isArray(j) && j.length > 0 : s.jenis === "bs" ? Array.isArray(j) && j.length === s.opsi.length && j.every((x) => x === 0 || x === 1) : s.jenis === "isian" ? String(j == null ? "" : j).trim() !== "" : Number.isInteger(j));
-const akKunciTeks = (s) => (s.jenis === "isian" ? String(s.kunci).split("|").join(" atau ") : s.jenis === "bs" ? s.opsi.map((o, i) => `${i + 1}. ${s.kunci[i] ? "Benar" : "Salah"}`).join(" · ") : s.jenis === "mcma" ? s.kunci.map((k) => AK_HURUF[k]).join(", ") : AK_HURUF[s.kunci] || "-");
+const akKunciRapi = (k) => String(k).split("|").map((x) => x.trim().replace(/^=(?=[^=])/, "")).join(" atau ");
+const akKunciTeks = (s) => (s.jenis === "isian" ? akKunciRapi(s.kunci) : s.jenis === "bs" ? s.opsi.map((o, i) => `${i + 1}. ${s.kunci[i] ? "Benar" : "Salah"}`).join(" · ") : s.jenis === "mcma" ? s.kunci.map((k) => AK_HURUF[k]).join(", ") : AK_HURUF[s.kunci] || "-");
 const akJawabTeks = (s, j) => (!akTerjawab(s, j) ? "Tidak dijawab" : s.jenis === "isian" ? String(j) : s.jenis === "bs" ? j.map((x, i) => `${i + 1}. ${x ? "Benar" : "Salah"}`).join(" · ") : s.jenis === "mcma" ? j.map((k) => AK_HURUF[k]).join(", ") : AK_HURUF[j]);
 
 (function akGaya() { // gaya khusus layar ujian (peta nomor, ragu-ragu, pernyataan benar/salah)
@@ -217,7 +233,7 @@ function akTampilLatih() {
     <div id="ak-bawah" style="margin-top:12px">${s.jenis === "pg" ? "" : `<button class="tombol lebar" onclick="akPeriksa()">${svgP(D.ceklis, 16)} Periksa Jawaban</button>`}</div>`, "tanyaKeluar()");
 }
 // tombol − dan / untuk isian: papan angka di sebagian HP (iPhone) tidak punya keduanya
-const akTombolTanda = (aksi) => `<div style="display:flex;gap:8px;justify-content:center;margin-top:9px">${[["-", "− minus"], ["/", "/ per"]].map(([t, n]) => `<button type="button" class="ak-tanda pegas" onpointerdown="event.preventDefault()" onclick="akTanda('${t}','${aksi}')">${n}</button>`).join("")}</div>`;
+const akTombolTanda = (aksi) => `<div style="display:flex;gap:8px;justify-content:center;margin-top:9px">${[["-", "− minus"], ["/", "/ per"]].map(([t, n]) => `<button type="button" class="ak-tanda pegas" onpointerdown="event.preventDefault()" onclick="akTanda('${t}','${aksi}')">${n}</button>`).join("")}${window.RUMUS ? RUMUS.tombol("ak-isian") : ""}</div>`;
 function akTanda(t, aksi) {
   const el = $p("ak-isian"); if (!el || el.disabled) return; let v = el.value;
   if (t === "-") v = v.startsWith("-") ? v.slice(1) : "-" + v; else if (v && !v.includes("/")) v += "/";
@@ -226,7 +242,7 @@ function akTanda(t, aksi) {
 // area jawaban sesuai jenis soal. hasil (opsional) = { j, kunci } untuk menandai benar/salah
 function akHtmlJawab(s, j, kunci, aksi = "akPilih") {
   const ada = kunci !== false && kunci != null;
-  if (s.jenis === "isian") return `<input class="ak-isian" id="ak-isian" inputmode="${s.huruf ? "text" : "decimal"}" autocomplete="off" maxlength="40" placeholder="Jawaban…" value="${escP(j || "")}" ${ada ? "disabled" : ""} oninput="${aksi}(this.value)">${ada ? "" : akTombolTanda(aksi)}${ada ? `<p style="margin:8px 0 0;text-align:center;font-weight:800;color:${akCocok({ ...s, kunci }, j) ? "#16a34a" : "#dc2626"}">${akCocok({ ...s, kunci }, j) ? "✓ Benar" : "Jawaban benar: " + escP(String(kunci).split("|").join(" atau "))}</p>` : ""}`;
+  if (s.jenis === "isian") return `<div data-rumus-lingkup><input class="ak-isian" id="ak-isian" inputmode="${s.huruf ? "text" : "decimal"}" autocomplete="off" maxlength="60" data-rumus="isi" placeholder="Jawaban…" value="${escP(j || "")}" ${ada ? "disabled" : ""} oninput="${aksi}(this.value)">${ada ? "" : akTombolTanda(aksi)}${ada ? `<p style="margin:8px 0 0;text-align:center;font-weight:800;color:${akCocok({ ...s, kunci }, j) ? "#16a34a" : "#dc2626"}">${akCocok({ ...s, kunci }, j) ? "✓ Benar" : "Jawaban benar: " + escP(akKunciRapi(kunci))}</p>` : ""}</div>`;
   if (s.jenis === "bs") return s.opsi.map((o, n) => { const x = (j || [])[n], k = ada ? kunci[n] : null; return `<div class="ak-bs kaca${ada ? (x === k ? " benar" : " salah") : ""}"><p dir="auto">${escP(o)}</p><button class="${x === 1 ? "on-b" : ""}" ${ada ? "disabled" : `onclick="${aksi}([${n},1])"`}>Benar</button><button class="${x === 0 ? "on-s" : ""}" ${ada ? "disabled" : `onclick="${aksi}([${n},0])"`}>Salah</button></div>${ada && x !== k ? `<small style="display:block;margin:-4px 0 8px 12px;color:#dc2626;font-weight:800">Seharusnya: ${k ? "Benar" : "Salah"}</small>` : ""}`; }).join("");
   const multi = s.jenis === "mcma";
   return `<div style="display:flex;flex-direction:column;gap:9px">${s.opsi.map((o, n) => {

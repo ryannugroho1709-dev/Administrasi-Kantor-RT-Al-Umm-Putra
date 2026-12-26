@@ -212,7 +212,7 @@ function bsEditor(jj, id, salin) {
   BS.edit = { s, jjLama: lama && !salin ? jj : null, id: lama && !salin ? id : null };
   const topik = [...new Set([..._bsSemua().map((x) => x.topik), ...BS_PILAR])].sort();
   openModal(`<h3 style="margin:0 0 4px">${lama && !salin ? "✏️ Ubah Soal" : salin ? "📄 Gandakan Soal" : "➕ Tambah Soal"}</h3><p class="bs-catatan" style="margin:0 0 12px">Soal tersimpan di Bank Soal Satu Pintu dan bisa dipakai guru lain. Kunci jawaban tidak terlihat santri.</p>
-    <div class="bs-f" id="bs-form">
+    <div class="bs-f" id="bs-form" data-rumus-lingkup data-jenjang="${{ A: 1, B: 2, C: 3 }[s.jj] || ""}">
       <label>Jenjang<div class="bs-seg" id="bs-f-jj">${Object.entries(BS_JJ).map(([k, j]) => `<button type="button" class="${s.jj === k ? "on" : ""}" style="${_bsW(j[2], j[3])}" onclick="bsFJenjang('${k}')">${j[0]}<br><small style="font-weight:600">${j[1]}</small></button>`).join("")}</div></label>
       <label>Untuk kelas <small style="font-weight:600">(kosongkan = semua kelas di jenjang itu)</small><div class="bs-seg" id="bs-f-kelas"></div></label>
       <div class="dua"><label>Mapel<input class="input" id="bs-f-mapel" maxlength="40" value="${_bsE(s.mapel || "Bahasa Arab")}" list="bs-dl-mapel"><datalist id="bs-dl-mapel">${BS_MAPEL.map((m) => `<option value="${m}">`).join("")}</datalist></label>
@@ -222,7 +222,8 @@ function bsEditor(jj, id, salin) {
       <label>Jenis soal<div class="bs-seg" id="bs-f-jenis">${Object.entries(BS_JENIS).map(([k, j]) => `<button type="button" class="${s.jenis === k ? "on" : ""}" style="${_bsW("13,148,136", "#0f766e")}" onclick="bsFJenis('${k}')">${j[0]} ${j[1]}<br><small style="font-weight:600">${j[2]}</small></button>`).join("")}</div></label>
       <label>Tingkat kesulitan<div class="bs-seg" id="bs-f-lv">${[1, 2, 3, 4, 5].map((v) => `<button type="button" class="${s.lv === v ? "on" : ""}" style="${_bsW("217,119,6", "#b45309")}" onclick="bsFLv(${v})">${"★".repeat(v)}<br><small style="font-weight:600">${BS_LV[v]}</small></button>`).join("")}</div></label>
       <label>Teks bacaan / teks Arab <small style="font-weight:600">(boleh kosong · untuk soal literasi, tempel teks bacaannya di sini)</small><textarea class="input" id="bs-f-teks" rows="3" maxlength="3000" dir="auto" placeholder="Teks bacaan, tabel, atau النص العربي">${_bsE(s.teks)}</textarea></label>
-      <label>Pertanyaan<textarea class="input" id="bs-f-tanya" rows="2" maxlength="1500" dir="auto" placeholder="Mis. Apa arti kata berikut?">${_bsE(s.tanya)}</textarea></label>
+      <label>Pertanyaan<textarea class="input" id="bs-f-tanya" data-rumus-utama rows="2" maxlength="1500" dir="auto" placeholder="Mis. Apa arti kata berikut?">${_bsE(s.tanya)}</textarea></label>
+      ${window.RUMUS ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">${RUMUS.tombol()}<small style="opacity:.75">Masuk ke kotak yang terakhir diketuk: pertanyaan, pilihan, atau pembahasan.</small></div>` : ""}
       <label><span id="bs-f-opsi-jdl"></span><div class="bs-opsi-ed" id="bs-f-opsi"></div></label>
       <label>Pembahasan <small style="font-weight:600">(muncul setelah santri menjawab latihan)</small><textarea class="input" id="bs-f-bahas" rows="2" maxlength="2000" dir="auto">${_bsE(s.bahas)}</textarea></label>
       <label>Sumber / kitab<input class="input" id="bs-f-sumber" maxlength="80" list="bs-dl-sumber" value="${_bsE(s.sumber)}" placeholder="Mis. Contoh soal resmi TKA Pusmendik 2025"><datalist id="bs-dl-sumber">${BS_SUMBER.map((x) => `<option value="${_bsE(x)}">`).join("")}</datalist></label>
@@ -240,7 +241,7 @@ function _bsBacaForm() {
   else document.querySelectorAll("#bs-f-opsi input[type=text]").forEach((x, i) => { s.opsi[i] = x.value.trim(); });
   return s;
 }
-function bsFJenjang(k) { _bsBacaForm(); BS.edit.s.jj = k; BS.edit.s.kelas = []; document.querySelectorAll("#bs-f-jj button").forEach((b, i) => b.classList.toggle("on", "ABC"[i] === k)); bsFKelas(); }
+function bsFJenjang(k) { _bsBacaForm(); BS.edit.s.jj = k; BS.edit.s.kelas = []; qs("bs-form").dataset.jenjang = { A: 1, B: 2, C: 3 }[k]; document.querySelectorAll("#bs-f-jj button").forEach((b, i) => b.classList.toggle("on", "ABC"[i] === k)); bsFKelas(); }
 function bsFKelas() { const s = BS.edit.s, el = qs("bs-f-kelas"); if (el) el.innerHTML = BS_KELAS[s.jj].map((k) => `<button type="button" class="${s.kelas.includes(k) ? "on" : ""}" onclick="bsFTogKelas(${k})">Kelas ${k}</button>`).join(""); }
 function bsFTogKelas(k) { const s = BS.edit.s; s.kelas = s.kelas.includes(k) ? s.kelas.filter((x) => x !== k) : [...s.kelas, k].sort((a, b) => a - b); bsFKelas(); }
 function bsFLv(v) { BS.edit.s.lv = v; document.querySelectorAll("#bs-f-lv button").forEach((b, i) => b.classList.toggle("on", i + 1 === v)); }
@@ -258,9 +259,9 @@ function bsFJenis(k) {
 }
 function bsFOpsi() {
   const s = BS.edit.s, el = qs("bs-f-opsi"), jdl = qs("bs-f-opsi-jdl"); if (!el) return;
-  const J = { pg: "Pilihan jawaban <small style='font-weight:600'>· ketuk huruf untuk menandai jawaban yang benar</small>", mcma: "Pilihan jawaban <small style='font-weight:600'>· tandai SEMUA jawaban yang benar (lebih dari satu)</small>", bs: "Pernyataan <small style='font-weight:600'>· ketuk B / S untuk kunci tiap pernyataan</small>", isian: "Jawaban benar <small style='font-weight:600'>· boleh beberapa, pisahkan dengan | (mis. 3/4|0,75)</small>" };
+  const J = { pg: "Pilihan jawaban <small style='font-weight:600'>· ketuk huruf untuk menandai jawaban yang benar</small>", mcma: "Pilihan jawaban <small style='font-weight:600'>· tandai SEMUA jawaban yang benar (lebih dari satu)</small>", bs: "Pernyataan <small style='font-weight:600'>· ketuk B / S untuk kunci tiap pernyataan</small>", isian: "Jawaban benar <small style='font-weight:600'>· bentuk senilai otomatis benar (3/4 = 0,75 = 75%). Jawaban lain dipisah |. Awali = bila bentuknya harus persis (=3/4)</small>" };
   if (jdl) jdl.innerHTML = J[s.jenis] || J.pg;
-  if (s.jenis === "isian") { el.innerHTML = `<input type="text" class="input" id="bs-f-isian" maxlength="60" value="${_bsE(typeof s.kunci === "string" ? s.kunci : "")}" placeholder="Mis. 12 atau 3/4|0,75">`; return; }
+  if (s.jenis === "isian") { el.innerHTML = `<input type="text" class="input" id="bs-f-isian" data-rumus="teks" maxlength="60" value="${_bsE(typeof s.kunci === "string" ? s.kunci : "")}" placeholder="Mis. 12 atau 3/4">`; return; }
   const on = (i) => (s.jenis === "pg" ? s.kunci === i : s.jenis === "mcma" ? (s.kunci || []).includes(i) : !!(s.kunci || [])[i]);
   const tanda = (i) => (s.jenis === "bs" ? (on(i) ? "B" : "S") : on(i) ? "✓" : "ABCDEF"[i]);
   el.innerHTML = s.opsi.map((o, i) => `<div class="r"><button type="button" class="kunci${on(i) ? " on" : ""}" title="${s.jenis === "bs" ? "Ketuk: Benar / Salah" : "Tandai sebagai jawaban benar"}" onclick="bsFKunci(${i})"${s.jenis === "bs" && !on(i) ? ' style="background:#fee2e2;color:#b91c1c;border-color:#fca5a5"' : ""}>${tanda(i)}</button><input type="text" class="input" maxlength="400" dir="auto" value="${_bsE(o)}" placeholder="${s.jenis === "bs" ? "Pernyataan " + (i + 1) : "Pilihan " + "ABCDEF"[i]}">${s.opsi.length > 2 ? `<button type="button" class="btn btn-sm btn-outline" title="Hapus" onclick="bsFHapusOpsi(${i})">✕</button>` : ""}</div>`).join("")
@@ -367,7 +368,7 @@ function _bsUrai(teksMasuk) {
       const k = [...new Set([...bintang, ...huruf])].filter((x) => x < s.opsi.length).sort((a, b) => a - b);
       if (k.length > 1) { s.jenis = "mcma"; s.kunci = k; } else s.kunci = k.length ? k[0] : -1;
     }
-    const t = tanya.join("\n"), bagi = t.split("|"); s.tanya = bagi[0].trim(); s.teks = bagi.slice(1).join("|").trim();
+    const t = tanya.join("\n").replace(/\\\(.*?\\\)/g, (x) => x.replace(/\|/g, "\\vert ")), bagi = t.split("|"); s.tanya = bagi[0].trim(); s.teks = bagi.slice(1).join("|").trim();
     if (!s.tanya && _bsAr(s.teks)) s.tanya = "Pilih jawaban yang tepat!";
     return s;
   }).filter(Boolean);

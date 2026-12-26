@@ -1,0 +1,56 @@
+/* PAPAN RUMUS MATEMATIKA (27 Des 2026) — lihat src/rumus.js */
+.rms{display:inline-block;max-width:100%;vertical-align:middle;unicode-bidi:isolate;direction:ltr;line-height:1.2;white-space:nowrap;padding:4px 0 5px}
+.rms.panjang{overflow-x:auto;overflow-y:hidden;padding:3px 0}
+.rms .ML__base{line-height:1.2}
+.rms .ML__latex{line-height:1.2}
+.rms-tunggu{opacity:.75}
+
+.rms-b{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(37,99,235,.24);background:rgba(37,99,235,.1);color:#1d4ed8;font-family:inherit;font-weight:800;font-size:12.5px;line-height:1;padding:9px 13px;border-radius:12px;cursor:pointer;transition:transform .12s ease}
+.rms-b:active{transform:scale(.95)}
+.rms-b i{font-style:normal;font-family:Georgia,"Times New Roman",serif;font-size:15px;font-weight:700}
+.rms-b.setara{border-color:rgba(13,148,136,.26);background:rgba(13,148,136,.11);color:#0f766e}
+.rms-lihat{margin:6px 0 4px;padding:9px 12px;border-radius:12px;background:rgba(37,99,235,.06);border:1px dashed rgba(37,99,235,.28);font-size:15px;line-height:1.7;white-space:pre-line;overflow-wrap:anywhere;color:var(--text-primary,#1f2937);text-align:left}
+.rms-lihat>small{display:block;font-size:11px;font-weight:700;opacity:.65;margin-bottom:2px;line-height:1.4}
+.rms-lihat .rms{cursor:pointer;border-radius:7px;padding:0 3px}
+.rms-lihat .rms:hover{background:rgba(37,99,235,.12)}
+
+.rms-tirai{position:fixed;inset:0;z-index:100000;background:rgba(8,18,38,.5);display:flex;align-items:flex-end;justify-content:center;animation:rmsMuncul .15s ease;-webkit-tap-highlight-color:transparent}
+.rms-panel{width:100%;max-width:640px;max-height:96vh;max-height:96dvh;display:flex;flex-direction:column;background:var(--surface,#fff);color:var(--text-primary,#1f2937);border-radius:22px 22px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.28);padding:12px 12px calc(12px + env(safe-area-inset-bottom));animation:rmsNaik .22s ease;font-family:"Plus Jakarta Sans",system-ui,sans-serif;touch-action:manipulation}
+@media(min-width:700px){.rms-tirai{align-items:center;padding:16px}.rms-panel{border-radius:22px;padding:16px}}
+@keyframes rmsMuncul{from{opacity:0}}
+@keyframes rmsNaik{from{transform:translateY(40px);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.rms-tirai,.rms-panel{animation:none}}
+.rms-atas{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.rms-atas b{font-size:15px;flex:1;min-width:0}
+.rms-atas b i{font-style:normal;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:10px;margin-right:8px;color:#fff;background:linear-gradient(135deg,#3b82f6,#1d4ed8);font-family:Georgia,serif;font-size:16px}
+.rms-jj{display:flex;gap:3px;background:rgba(100,116,139,.13);border-radius:11px;padding:3px}
+.rms-jj button{border:0;background:none;color:inherit;font-family:inherit;font-weight:800;font-size:12px;line-height:1;padding:8px 10px;border-radius:9px;cursor:pointer}
+.rms-jj button.on{background:#1d4ed8;color:#fff}
+.rms-x{border:0;width:34px;height:34px;border-radius:11px;background:rgba(220,38,38,.1);color:#dc2626;font-size:15px;font-weight:800;cursor:pointer}
+.rms-kotak{border:2px solid rgba(37,99,235,.35);border-radius:15px;background:rgba(37,99,235,.045);min-height:66px;display:flex;align-items:center;padding:3px 8px;overflow:hidden}
+.rms-kotak math-field{flex:1;min-width:0;width:100%;font-size:25px;border:0;background:transparent;outline:none;color:inherit;--caret-color:#1d4ed8;--selection-background-color:rgba(37,99,235,.2);--placeholder-color:#3b82f6}
+.rms-kotak math-field::part(virtual-keyboard-toggle),.rms-kotak math-field::part(menu-toggle){display:none}
+.rms-ket{font-size:11.5px;min-height:17px;margin:4px 4px 6px;opacity:.8;overflow-wrap:anywhere}
+.rms-ket.salah{color:#dc2626;opacity:1;font-weight:700}
+.rms-tab{display:flex;gap:6px;overflow-x:auto;padding:1px 0 8px;scrollbar-width:none}
+.rms-tab::-webkit-scrollbar{display:none}
+.rms-tab button{flex:none;border:1px solid rgba(var(--w),.2);background:rgba(var(--w),.1);color:rgb(var(--w));font-family:inherit;font-weight:800;font-size:12px;line-height:1;padding:9px 12px;border-radius:11px;cursor:pointer}
+.rms-tab button.on{background:rgb(var(--w));color:#fff}
+.rms-isi{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;align-content:start;height:172px;padding:1px}
+.rms-isi.lebar{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.rms-isi button{border:1px solid rgba(var(--w),.16);background:rgba(var(--w),.08);color:inherit;border-radius:12px;min-height:52px;padding:4px 3px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14.5px;overflow:hidden;font-family:inherit}
+.rms-isi button small{font-size:9.5px;font-weight:700;opacity:.7;line-height:1.1;text-align:center}
+.rms-isi.lebar button{min-height:64px}
+.rms-isi button:active,.rms-angka button:active{transform:scale(.94)}
+.rms-angka{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:8px}
+.rms-angka button{border:0;border-radius:11px;min-height:42px;background:rgba(100,116,139,.13);color:inherit;font-family:inherit;font-weight:800;font-size:17px;line-height:1;cursor:pointer;padding:0}
+.rms-angka button.op{background:rgba(217,119,6,.14);color:#b45309}
+.rms-angka button.nav{background:rgba(79,70,229,.12);color:#4f46e5}
+.rms-angka button.hapus{background:rgba(220,38,38,.12);color:#dc2626}
+.rms-kaki{display:flex;gap:8px;margin-top:10px}
+.rms-kaki button{border:0;border-radius:14px;min-height:46px;font-family:inherit;font-weight:800;font-size:14px;line-height:1;cursor:pointer;padding:0 16px}
+.rms-kaki .kosongkan{background:rgba(220,38,38,.1);color:#dc2626}
+.rms-kaki .pakai{flex:1;color:#fff;background:linear-gradient(135deg,#3b82f6,#1d4ed8);box-shadow:0 6px 18px rgba(29,78,216,.3)}
+@media(max-height:640px){.rms-isi{height:124px}.rms-angka button{min-height:36px}.rms-kotak{min-height:54px}}
+.uje-opsi-baris+.rms-lihat,.uje-jodoh-baris+.rms-lihat,.bs-opsi-ed .r+.rms-lihat{margin:2px 0 6px;padding:4px 12px;width:fit-content;max-width:100%;line-height:1.4}
+.uje-opsi-baris+.rms-lihat>small,.uje-jodoh-baris+.rms-lihat>small,.bs-opsi-ed .r+.rms-lihat>small{display:none}

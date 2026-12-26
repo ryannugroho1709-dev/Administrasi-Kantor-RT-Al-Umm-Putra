@@ -11,7 +11,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.106.2"></script>
 <script src="src/config.js?v=4"></script>
-<script src="src/nilai-uraian.js?v=1"></script>
+<link rel="stylesheet" href="src/rumus.css?v=1">
+<script src="src/rumus.js?v=1"></script>
+<script src="src/nilai-uraian.js?v=2"></script>
 <link rel="stylesheet" href="src/santri-lentera.css?v=1">
 <script src="src/santri-lentera.js?v=1"></script>
 <style>
@@ -645,8 +647,8 @@ function tampilSoal() {
   } else if (s.jenis === "isian") {
     // titik kosong ___ di teks soal jadi kotak isian; tanpa ___ → satu kotak di bawah soal
     const jw = S.jawab.isian[s.no] || [];
-    const kotak = (x, satu) => `<input class="isian-kotak ${satu ? "isian-satu" : ""}" dir="auto" ${kbAktif(s) ? `inputmode="none"` : ""} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${satu ? "✏️ Ketik jawabanmu…" : "…"}" value="${esc(jw[x] || "")}" oninput="ketikIsian(${x},this.value)">`;
-    isi = (/_{3,}/.test(s.t || "") ? `<div class="petunjuk" style="background:#e6f7f5;color:#0f766e">✏️ Isi kotak kosong pada soal di atas.</div>` : kotak(0, true)) + kbSaklarHTML(s);
+    const kotak = (x, satu) => `<input class="isian-kotak ${satu ? "isian-satu" : ""}" data-rumus="isi" dir="auto" ${kbAktif(s) ? `inputmode="none"` : ""} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${satu ? "✏️ Ketik jawabanmu…" : "…"}" value="${esc(jw[x] || "")}" oninput="ketikIsian(${x},this.value)">`;
+    isi = (/_{3,}/.test(s.t || "") ? `<div class="petunjuk" style="background:#e6f7f5;color:#0f766e">✏️ Isi kotak kosong pada soal di atas.</div>` : kotak(0, true)) + rumusHTML(s) + kbSaklarHTML(s);
   } else if (s.jenis === "jodoh") {
     const jw = S.jawab.jodoh[s.no] || [], pakai = new Set(jw.filter((x) => x !== null && x !== undefined));
     isi = `<div class="petunjuk" style="background:#fdf2f8;color:#9d174d">🔗 Pasangkan: untuk tiap pernyataan, ketuk <b>huruf</b> jawaban yang tepat.</div>
@@ -663,10 +665,10 @@ function tampilSoal() {
     isi = rekamHTML(s);
   } else {
     const v = S.jawab.uraian[s.no] || "";
-    isi = `<textarea id="uraian" dir="auto" ${kbAktif(s) ? `inputmode="none"` : ""} placeholder="✍️ Tulis jawabanmu di sini…" oninput="ketikUraian(this.value)">${esc(v)}</textarea><div class="hitung-kata" id="hitung-kata">${v.trim() ? v.trim().split(/\s+/).length : 0} kata</div>` + kbSaklarHTML(s);
+    isi = `<textarea id="uraian" dir="auto" ${kbAktif(s) ? `inputmode="none"` : ""} placeholder="✍️ Tulis jawabanmu di sini…" oninput="ketikUraian(this.value)">${esc(v)}</textarea><div class="hitung-kata" id="hitung-kata">${v.trim() ? v.trim().split(/\s+/).length : 0} kata</div>` + rumusHTML(s) + kbSaklarHTML(s);
   }
   const teksSoal = s.jenis === "isian" && /_{3,}/.test(s.t || "")
-    ? (() => { let x = -1; const jw = S.jawab.isian[s.no] || []; return String(s.t).split(/_{3,}/).map((bag, i, arr) => fmt(bag) + (i < arr.length - 1 ? (x++, `<input class="isian-kotak" dir="auto" ${kbAktif(s) ? `inputmode="none"` : ""} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${x + 1}" value="${esc(jw[x] || "")}" oninput="ketikIsian(${x},this.value)">`) : "")).join(""); })()
+    ? (() => { let x = -1; const jw = S.jawab.isian[s.no] || []; return String(s.t).split(/_{3,}/).map((bag, i, arr) => fmt(bag) + (i < arr.length - 1 ? (x++, `<input class="isian-kotak" data-rumus="isi" dir="auto" ${kbAktif(s) ? `inputmode="none"` : ""} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${x + 1}" value="${esc(jw[x] || "")}" oninput="ketikIsian(${x},this.value)">`) : "")).join(""); })()
     : fmt(s.t);
   const stimTeks = typeof stimulus === "object" && stimulus ? stimulus.teks : stimulus;
   const ragu = S.ragu.has(kunciRagu(s));
@@ -678,7 +680,7 @@ function tampilSoal() {
       <div class="progres"><i style="width:${Math.round((terjawab * 100) / total)}%"></i></div>
       <div class="progres-teks"><span>${terjawab} dari ${total} terjawab</span><span id="simpan-info">☁️ tersimpan</span></div>
     </div>
-    <div class="wadah" style="margin-top:14px"><div class="kartu kartu-soal ${ar ? "arab" : ""}" style="--warna:${WARNA[s.jenis]}">
+    <div class="wadah" style="margin-top:14px"><div class="kartu kartu-soal ${ar ? "arab" : ""}" data-rumus-lingkup data-jenjang="${rumusJenjang()}" style="--warna:${WARNA[s.jenis]}">
       <div class="kepala-soal"><span class="no-bulat">${n}</span>
         <div><div class="jenis-soal">${LABEL[s.jenis]}</div><div class="sub-soal">Soal ${noDiBagian} dari ${S.soal.filter((x) => x.jenis === s.jenis).length} · ${n}/${total}</div></div>
         <button class="ragu-btn ${ragu ? "aktif" : ""}" onclick="toggleRagu()">🚩 ${ragu ? "Ragu" : "Ragu-ragu"}</button></div>
@@ -868,7 +870,7 @@ document.addEventListener("input", (e) => {
   const t = e.target;
   if (!ujianBerjalan() || !_kotakJawab(t)) return;
   const lama = _isiLama.has(t) ? _isiLama.get(t) : t.value;
-  if (t.value.length - lama.length >= _BATAS_SISIP) { t.value = lama; _pesanTempel(); return; }
+  if (t.value.length - lama.length >= _BATAS_SISIP && !e.dariRumus) { t.value = lama; _pesanTempel(); return; }
   _isiLama.set(t, t.value);
 }, true);
 // Tanpa peringatan bawaan browser ("Leave site?"): jawaban sudah tersimpan di HP setiap kali diubah dan di server
@@ -1146,8 +1148,8 @@ function jawabanKunciHTML(jenis, s, j, k, ada) {
     return `<div class="h4-tabel">${Array.from({ length: nTitik }, (_, i) => {
       const v = (j || [])[i], alt = ada ? [].concat(k[i] || []) : [];
       const ok = ada && v && alt.some((a) => normal(a) === normal(v));
-      return `<div class="tr ${ada ? (ok ? "ok" : "no") : ""}">${nTitik > 1 ? `<span class="nomor">(${i + 1})</span>` : ""}<span><small>Jawabanmu</small><b dir="auto">${v && String(v).trim() ? esc(v) : kosong}</b></span>${ada ? `<span><small>Kunci</small><b dir="auto">${alt.map(esc).join(" <i>/</i> ")}</b></span>` : ""}</div>`;
-    }).join("")}</div>${ada && k.some((a) => [].concat(a).length > 1) ? `<div class="h4-kunci-kecil">Tanda / = jawaban lain yang juga dianggap benar.</div>` : ""}${tutup}`;
+      return `<div class="tr ${ada ? (ok ? "ok" : "no") : ""}">${nTitik > 1 ? `<span class="nomor">(${i + 1})</span>` : ""}<span><small>Jawabanmu</small><b dir="auto">${v && String(v).trim() ? esc(v) : kosong}</b></span>${ada ? `<span><small>Kunci</small><b dir="auto">${alt.map(esc).join(" &nbsp;<i>atau</i>&nbsp; ")}</b></span>` : ""}</div>`;
+    }).join("")}</div>${tutup}`;
   }
   if (jenis === "jodoh") {
     const p = s.p || [];
@@ -1185,6 +1187,9 @@ function kbAktif(s) {
   const k = kunciKB(s);
   return KB.nyala.has(k) || (soalArab(s) && !KB.mati.has(k));
 }
+// papan rumus (src/rumus.js) untuk soal isian & uraian yang tidak berbahasa Arab; tombol menyesuaikan jenjang kelas
+const rumusHTML = (s) => (kbAktif(s) || soalArab(s) ? "" : `<div style="margin-top:10px">${RUMUS.tombol("", "Tulis rumus")}</div>`);
+function rumusJenjang() { const n = parseInt(String(S.sesi?.kelas?.nama_kelas || S.sesi?.bank?.tingkat || "").replace(/^\D+/, ""), 10); return n >= 10 ? 3 : n >= 7 ? 2 : n >= 1 ? 1 : ""; }
 // tombol saklar di bawah kotak jawaban
 function kbSaklarHTML(s) {
   const on = kbAktif(s);

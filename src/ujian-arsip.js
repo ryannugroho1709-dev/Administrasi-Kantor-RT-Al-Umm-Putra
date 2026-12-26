@@ -63,9 +63,10 @@ async function ujCetakSoal(bankId, denganKunci) {
     ${bagian}${lembarKunci}
     <footer><span>${e(b.judul)} · ${e(mapel)} · Kelas ${e(b.tingkat || "-")}</span><span>Arsip soal · dicetak ${e(new Date().toLocaleDateString("id-ID"))}</span></footer>
     <script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>`;
+  const rumus = window.RUMUS && RUMUS.ada(html); if (rumus) await RUMUS.siap().catch(() => {});
   const w = window.open("", "_blank");
   if (!w) { toast("Izinkan pop-up untuk mencetak / simpan PDF", "err"); return; }
-  w.document.open(); w.document.write(html); w.document.close();
+  w.document.open(); w.document.write(rumus ? RUMUS.htmlSemua(html).replace("</head>", () => RUMUS.tautanCss() + "</head>") : html); w.document.close();
 }
 
 // ── Pengumpulan soal per jadwal ujian ───────────────────────

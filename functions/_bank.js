@@ -61,8 +61,23 @@ export function acakSoal(rnd, s) {
   if (j === "mcma") { const urut = kocok(rnd, s.opsi.map((_, i) => i)); return { opsi: urut.map((i) => s.opsi[i]), kunci: s.kunci.map((k) => urut.indexOf(k)).sort((a, b) => a - b) }; }
   return { opsi: s.opsi, kunci: s.kunci };
 }
-// angka dari jawaban isian: "0,75" "3/4" "-2" → bilangan (NaN bila bukan angka)
-const _angka = (v) => { const t = String(v == null ? "" : v).trim().replace(/\s/g, "").replace(",", "."); const m = t.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/); if (m) return +m[2] ? +m[1] / +m[2] : NaN; return /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? +t : NaN; };
+// angka dari jawaban isian: "0,75" "3/4" "1 1/2" "-2" "75%" → bilangan (NaN bila bukan angka) · sama dengan src/portal-akademik.js _akAngka
+const _angka = (v) => {
+  let t = String(v == null ? "" : v).trim().replace(/[−–]/g, "-").replace(/\s+/g, " "), m = t.match(/^(-?)(\d+) (\d+)\/(\d+)$/); // pecahan campuran
+  if (m) return +m[4] ? (m[1] ? -1 : 1) * (+m[2] + m[3] / m[4]) : NaN;
+  t = t.replace(/ /g, "").replace(",", "."); const persen = t.endsWith("%"); if (persen) t = t.slice(0, -1);
+  m = t.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/); const n = m ? (+m[2] ? +m[1] / +m[2] : NaN) : /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? +t : NaN;
+  return persen ? n / 100 : n;
+};
+const _samaIsianRapi = (t) => String(t).toLowerCase().replace(/[−–]/g, "-").replace(/[×·]/g, "*").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿˣ]+/g, (x) => "^" + [...x].map((c) => "0123456789-nx"["⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿˣ".indexOf(c)]).join("")).replace(/\^\(([^()]*)\)/g, "^$1").replace(/√\((\d+)\)/g, "√$1").replace(/\s*([-+*\/=:<>≤≥^(),])\s*/g, "$1").replace(/\s+/g, " ").trim();
+// satu kunci isian vs jawaban: nilai yang sama dibenarkan (1/2 = 0,5 = 50%); kunci diawali "=" → bentuknya harus persis
+function _samaIsian(k, jw) {
+  k = String(k).trim(); if (/^=[^=]/.test(k)) return _samaIsianRapi(k.slice(1)).replace(",", ".") === _samaIsianRapi(jw).replace(",", ".");
+  const a = _angka(k), b = _angka(jw); if (!Number.isFinite(a) || !Number.isFinite(b)) return _samaIsianRapi(k) === _samaIsianRapi(jw);
+  const pa = k.endsWith("%"), pb = String(jw).trim().endsWith("%"); // kunci 50%, dijawab 50 (atau sebaliknya): tanda % boleh tertinggal
+  return Math.abs(a - b) < 1e-6 || (pa !== pb && Math.abs((pa ? a * 100 : a) - (pb ? b * 100 : b)) < 1e-6);
+}
+
 // apakah jawaban santri benar? (j: pg = indeks · mcma = [indeks] · bs = [1|0] · isian = teks). Kunci isian boleh beberapa, dipisah "|"
 export function cocok(s, j) {
   const jenis = s.jenis || "pg";
@@ -70,7 +85,7 @@ export function cocok(s, j) {
   if (jenis === "mcma") return Array.isArray(j) && j.length === s.kunci.length && [...j].map(Number).sort((a, b) => a - b).every((x, i) => x === s.kunci[i]);
   if (jenis === "bs") return Array.isArray(j) && j.length === s.kunci.length && j.every((x, i) => (x === 1 || x === 0) && x === s.kunci[i]);
   const jw = String(j == null ? "" : j).trim().slice(0, 60); if (!jw) return false;
-  return String(s.kunci).split("|").some((k) => { const a = _angka(k), b = _angka(jw); return Number.isFinite(a) && Number.isFinite(b) ? Math.abs(a - b) < 1e-6 : k.trim().toLowerCase() === jw.toLowerCase(); });
+  return String(s.kunci).split("|").some((k) => _samaIsian(k, jw));
 }
 
 // benih acak (sama dengan src/portal-murojaah.js benih): soal yang sama untuk benih yang sama

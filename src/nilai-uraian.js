@@ -13,7 +13,7 @@
 const NU = (() => {
   const HARAKAT = /[ؐ-ًؚ-ٰٟۖ-ۭـ]/g;
   const arab = (s) => /[؀-ۿ]/.test(s);
-  const normal = (s) => String(s || "").toLowerCase()
+  const normal = (s) => (window.RUMUS ? RUMUS.teksSemua(s) : String(s || "")).toLowerCase()
     .replace(HARAKAT, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
     .replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660)
     .replace(/[«»"“”'‘’()\[\]{}﴿﴾.,،؛;:!?؟\/\\\-–—_*•…|]+/g, " ").replace(/\s+/g, " ").trim();

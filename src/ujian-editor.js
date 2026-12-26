@@ -200,8 +200,8 @@ function _ujeGambar() {
         <div class="uj-sub" style="flex:1;min-width:200px">${UJE_PETUNJUK[tab]}</div>
       </div>
       ${UJE_JENIS_BARU.includes(tab) && UJ.versi !== undefined && UJ.versi < 4 ? `<div class="uj-peringatan">⚠️ Penilaian otomatis ${UJE_LABEL[tab]} butuh pembaruan database. Minta admin menjalankan <b>SQL_UJIAN_SANTRI_4.sql</b> di Supabase → SQL Editor sebelum soal ini dipakai ujian.</div>` : ""}
-      <details class="uje-stim" ${bg.stimulus ? "open" : ""}><summary>📖 Teks bacaan untuk semua soal di bagian ini (opsional)</summary>
-        <textarea dir="auto" class="input" rows="4" placeholder="Tempel teks bacaan/cerita di sini" oninput="UJE.m.bagian['${tab}'].stimulus=this.value">${escapeHtml(bg.stimulus)}</textarea></details>
+      <details class="uje-stim" data-rumus-lingkup data-jenjang="${_ujeJenjang()}" ${bg.stimulus ? "open" : ""}><summary>📖 Teks bacaan untuk semua soal di bagian ini (opsional)</summary>
+        <textarea dir="auto" class="input" rows="4" placeholder="Tempel teks bacaan/cerita di sini" oninput="UJE.m.bagian['${tab}'].stimulus=this.value">${escapeHtml(bg.stimulus)}</textarea>${window.RUMUS ? RUMUS.tombol() : ""}</details>
       <div id="uje-daftar">${bg.soal.map((s, i) => _ujeKartu(tab, s, i)).join("") || `<div class="uj-kosong">Belum ada soal ${UJE_LABEL[tab]}.</div>`}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         <button class="btn btn-sm uje-b-tambah" onclick="ujeTambah('${tab}')">➕ Tambah soal ${UJE_LABEL[tab]}</button>
@@ -231,6 +231,7 @@ function _ujeMedia(j, s, i) {
   return `<div class="uje-gambar">
     ${s.g ? `<img src="${escapeHtml(s.g)}" alt=""><button class="uje-ik merah" onclick="${S}.g='';_ujeGambar()">✕ gambar</button>`
       : `<label class="btn btn-sm uje-b-gambar">🖼️ Gambar soal<input type="file" accept="image/*" style="display:none" onchange="ujeUnggahGambar('${j}',${i},this)"></label>`}
+    ${window.RUMUS ? RUMUS.tombol() : ""}
     ${s.au ? `<audio controls preload="none" src="${escapeHtml(s.au)}"></audio><button class="uje-ik merah" onclick="${S}.au='';_ujeGambar()">✕ audio</button>`
       : `<label class="btn btn-sm uje-b-audio" title="Untuk soal menyimak / listening: mp3, m4a, wav, ogg (maks 15 MB)">🔊 Audio<input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" style="display:none" onchange="ujeUnggahAudio('${j}',${i},this)"></label>`}
   </div>`;
@@ -249,8 +250,8 @@ function _ujeKartu(j, s, i) {
       <label class="uje-bs-pilih"><input type="checkbox" ${s.rek ? "checked" : ""} onchange="${S}.rek=this.checked"> 🎤 Santri menjawab dengan <b>rekaman suara</b> (ujian speaking / hafalan / membaca)</label>`;
   else if (j === "isian") {
     const n = _ujeJumlahTitik(s.t), kt = (s.kt || []).slice(0, n); while (kt.length < n) kt.push("");
-    isi = `<div class="uje-isian">${kt.map((v, x) => `<div class="uje-opsi-baris"><span class="uje-titik">${n > 1 ? `Titik ${x + 1}` : "Jawaban"}</span><input dir="auto" class="input" value="${escapeHtml(v)}" placeholder="mis. Jakarta / DKI Jakarta" oninput="${S}.kt[${x}]=this.value;_ujeTandaKunci('${j}',${i})"></div>`).join("")}
-      <div class="uj-sub">Beberapa jawaban yang sama-sama benar dipisah garis miring <b>/</b>. Huruf besar/kecil, spasi & tanda baca di ujung tidak dipersoalkan.</div></div>`;
+    isi = `<div class="uje-isian">${kt.map((v, x) => `<div class="uje-opsi-baris"><span class="uje-titik">${n > 1 ? `Titik ${x + 1}` : "Jawaban"}</span><input dir="auto" class="input" id="uje-kt-${i}-${x}" data-rumus="teks" value="${escapeHtml(v)}" placeholder="mis. Jakarta / DKI Jakarta, atau 3/4" oninput="${S}.kt[${x}]=this.value;_ujeTandaKunci('${j}',${i})">${window.RUMUS ? `<button type="button" class="rms-b setara" title="Tambahkan bentuk lain yang nilainya sama, mis. 1/2 → 0,5 dan 50%" onclick="RUMUS.tambahSetara('uje-kt-${i}-${x}')">＝ Setara</button>` : ""}</div>`).join("")}
+      <div class="uj-sub">Beberapa jawaban yang sama-sama benar dipisah garis miring berspasi <b>&nbsp;/&nbsp;</b>. Pecahan ditulis rapat: <b>3/4</b>. Tombol <b>＝ Setara</b> menambahkan bentuk lain yang nilainya sama. Huruf besar/kecil, spasi & tanda baca di ujung tidak dipersoalkan.</div></div>`;
   } else if (j === "jodoh") {
     isi = `<div class="uje-jodoh"><div class="uje-jodoh-h"><span>Kiri (pernyataan)</span><span>Kanan (pasangan benar)</span></div>
       ${(s.o || []).map((o, x) => `<div class="uje-jodoh-baris"><span class="uje-no-kecil">${x + 1}</span><input dir="auto" class="input" value="${escapeHtml(o)}" placeholder="mis. Ibu kota Jepang" oninput="${S}.o[${x}]=this.value;_ujeTandaKunci('${j}',${i})"><span class="uje-panah">↔</span><input dir="auto" class="input" value="${escapeHtml((s.p || [])[x] || "")}" placeholder="mis. Tokyo" oninput="${S}.p[${x}]=this.value;_ujeTandaKunci('${j}',${i})">${(s.o || []).length > 2 ? `<button class="uje-ik" title="Hapus pasangan" onclick="${S}.o.splice(${x},1);${S}.p.splice(${x},1);_ujeGambar()">✕</button>` : ""}</div>`).join("")}
@@ -275,7 +276,7 @@ function _ujeKartu(j, s, i) {
           : `<label class="uje-ik" title="Pilihan berupa gambar">🖼️<input type="file" accept="image/*" style="display:none" onchange="ujeUnggahGambar('${j}',${i},this,${k})"></label>`}
         ${(s.o || []).length > 2 ? `<button class="uje-ik" title="Hapus pilihan" onclick="ujeHapusOpsi('${j}',${i},${k})">✕</button>` : ""}</div>`; }).join("")}
         ${(s.o || []).length < 8 ? `<button class="uje-ik" style="margin-top:4px" onclick="${S}.o.push('');_ujeGambar()">＋ pilihan</button>` : ""}</div>`;
-  return `<div class="uje-kartu ${ada ? "" : "uje-tanpa-kunci"}" id="uje-k-${i}">
+  return `<div class="uje-kartu ${ada ? "" : "uje-tanpa-kunci"}" id="uje-k-${i}" data-rumus-lingkup data-jenjang="${_ujeJenjang()}">
     <div class="uje-kartu-atas"><span class="uje-no">${i + 1}</span>
       ${ada ? "" : `<span class="uje-lencana">⚠️ belum ada kunci</span>`}
       <span style="flex:1"></span>
@@ -284,7 +285,7 @@ function _ujeKartu(j, s, i) {
       <button class="uje-ik" title="Gandakan" onclick="ujeGanda('${j}',${i})">⧉</button>
       <button class="uje-ik merah" title="Hapus soal" onclick="ujeHapus('${j}',${i})">🗑</button></div>
     <details ${s.stimulus ? "open" : ""} class="uje-stim"><summary>📖 Teks bacaan khusus soal ini</summary><textarea dir="auto" class="input" rows="3" oninput="${S}.stimulus=this.value">${escapeHtml(s.stimulus || "")}</textarea></details>
-    <textarea dir="auto" class="input uje-teks" rows="2" placeholder="${escapeHtml(placeholder)}" oninput="${S}.t=this.value" ${j === "isian" ? `onchange="_ujeSinkronTitik(${i})"` : ""}>${escapeHtml(s.t || "")}</textarea>
+    <textarea dir="auto" class="input uje-teks" rows="2" data-rumus-utama placeholder="${escapeHtml(placeholder)}" oninput="${S}.t=this.value" ${j === "isian" ? `onchange="_ujeSinkronTitik(${i})"` : ""}>${escapeHtml(s.t || "")}</textarea>
     ${_ujeMedia(j, s, i)}
     ${isi}
     ${j === "pgk" ? `<label class="uje-bs-pilih"><input type="checkbox" ${s.bs ? "checked" : ""} onchange="ujeUbahBS(${i},this.checked)"> 📋 Bentuk tabel ${s.bs ? `<select onchange="UJE.m.bagian.pgk.soal[${i}].bs=UJE_BS[this.value];_ujeGambar()">${UJE_BS.map((p, x) => `<option value="${x}" ${s.bs[0] === p[0] ? "selected" : ""}>${p[0]} / ${p[1]}</option>`).join("")}</select>` : "Benar/Salah (tiap pernyataan dinilai sendiri)"}</label>` : ""}
@@ -292,6 +293,8 @@ function _ujeKartu(j, s, i) {
       <textarea dir="auto" class="input" rows="2" placeholder="mis. 🏭 Kata kuncinya nilai tambah… 📖 Modul hlm. 21" oninput="${S}.penjelasan=this.value">${escapeHtml(s.penjelasan || "")}</textarea></details>
   </div>`;
 }
+// jenjang papan rumus dari tingkat kelas bank soal: 1 = SD, 2 = SMP, 3 = SMA (kosong = pilihan terakhir guru)
+function _ujeJenjang() { const n = parseInt(String((UJE.m && UJE.m.tingkat) || "").replace(/^\D+/, ""), 10); return n >= 10 ? 3 : n >= 7 ? 2 : n >= 1 ? 1 : ""; }
 function _ujeTandaKunci(j, i) {
   const el = qs("uje-k-" + i); if (el) el.classList.toggle("uje-tanpa-kunci", !_ujeAdaKunci(j, UJE.m.bagian[j].soal[i]));
   _ujeHitungFooter();
@@ -306,7 +309,7 @@ async function ujePecahKalimat(j, i) {
   const s = UJE.m.bagian[j].soal[i];
   const kal = await promptTema("Tulis kalimat yang BENAR. Akan dipecah per kata (atau pakai / untuk memisah bagian).", s.o.filter((x) => String(x).trim()).join(" "), { judul: "Pecah kalimat", ikon: "✂️", teksOk: "Pecah" });
   if (!kal || !kal.trim()) { _ujeGambar(); return; }
-  s.o = (kal.includes("/") ? kal.split("/") : kal.trim().split(/\s+/)).map((x) => x.trim()).filter(Boolean);
+  s.o = (kal.includes("/") ? kal.split("/") : kal.match(/\\\(.*?\\\)|\S+/g) || []).map((x) => x.trim()).filter(Boolean); // rumus \( … \) tidak dipecah
   _ujeGambar();
 }
 function ujeTambah(j) {
@@ -524,6 +527,37 @@ function _ujeRapikanTeks(t) {
     .replace(/^(\s*)([a-eA-E])\s*[.)]\s*(?=\S)/gm, "$1$2. ")
     .replace(/\n{3,}/g, "\n\n");
 }
+// Rumus Word (OMML) → LaTeX untuk \( … \): pecahan, pangkat, indeks, akar, kurung, sigma/integral, limit, matriks, garis atas
+function _ujeOmml(el) {
+  const satu = (x, nama) => [...x.childNodes].find((c) => c.nodeName === "m:" + nama), semua = (x, nama) => [...x.childNodes].filter((c) => c.nodeName === "m:" + nama);
+  const val = (x, pr, nama) => { const p = satu(x, pr), v = p && satu(p, nama); return v ? v.getAttribute("m:val") ?? "" : null; };
+  const isi = (x) => (x ? [...x.childNodes].map(olah).join("") : "");
+  const SIMBOL = { "×": "\\times ", "÷": "\\div ", "·": "\\cdot ", "⋅": "\\cdot ", "±": "\\pm ", "≤": "\\le ", "≥": "\\ge ", "≠": "\\ne ", "≈": "\\approx ", "∞": "\\infty ", "∠": "\\angle ", "△": "\\triangle ", "°": "^{\\circ}", "→": "\\to ", "⇒": "\\Rightarrow ", "⇔": "\\Leftrightarrow ", "∈": "\\in ", "∉": "\\notin ", "∪": "\\cup ", "∩": "\\cap ", "⊂": "\\subset ", "⊆": "\\subseteq ", "∅": "\\emptyset ", "⊥": "\\perp ", "∥": "\\parallel ", "−": "-", "%": "\\%", "<": "\\lt ", ">": "\\gt ", "{": "\\{", "}": "\\}", "&": "\\&", "#": "\\#", "$": "\\$", "_": "\\_", "∑": "\\sum ", "∫": "\\int ", "∏": "\\prod ", "∂": "\\partial ", "√": "\\surd ", "…": "\\ldots ",
+    α: "\\alpha ", β: "\\beta ", γ: "\\gamma ", δ: "\\delta ", ε: "\\epsilon ", ζ: "\\zeta ", η: "\\eta ", θ: "\\theta ", λ: "\\lambda ", μ: "\\mu ", π: "\\pi ", ρ: "\\rho ", σ: "\\sigma ", τ: "\\tau ", φ: "\\phi ", ϕ: "\\phi ", χ: "\\chi ", ψ: "\\psi ", ω: "\\omega ", Γ: "\\Gamma ", Δ: "\\Delta ", "∆": "\\Delta ", Θ: "\\Theta ", Λ: "\\Lambda ", Σ: "\\Sigma ", Φ: "\\Phi ", Ω: "\\Omega " };
+  const teks = (t) => [...t.replace(/\u2061/g, "").replace(/[\u{1D400}-\u{1D7FF}ℎ]/gu, (c) => c.normalize("NFKC"))].map((c) => SIMBOL[c] || c).join(""); // huruf miring khas Word (𝑥) → huruf biasa
+  const kurung = { "{": "\\{", "}": "\\}", "|": "|", "‖": "\\Vert ", "⌊": "\\lfloor ", "⌋": "\\rfloor ", "⌈": "\\lceil ", "⌉": "\\rceil ", "⟨": "\\langle ", "⟩": "\\rangle " };
+  function olah(c) {
+    const n = c.nodeName.replace(/^m:/, "");
+    if (n === "r") return semua(c, "t").map((t) => { const s = t.textContent; return /^\s*[A-Za-z]{2,}[A-Za-z\s]*$/.test(s) ? (/^\s*(sin|cos|tan|cot|sec|csc|log|ln|lim|max|min|det)\s*$/.test(s) ? "\\" + s.trim() + " " : satu(c, "rPr") && satu(satu(c, "rPr"), "nor") ? `\\text{${s}}` : s) : teks(s); }).join("");
+    if (n === "f") return val(c, "fPr", "type") === "noBar" ? `\\binom{${isi(satu(c, "num"))}}{${isi(satu(c, "den"))}}` : `\\frac{${isi(satu(c, "num"))}}{${isi(satu(c, "den"))}}`;
+    if (n === "sSup") return `{${isi(satu(c, "e"))}}^{${isi(satu(c, "sup"))}}`;
+    if (n === "sSub") return `{${isi(satu(c, "e"))}}_{${isi(satu(c, "sub"))}}`;
+    if (n === "sSubSup") return `{${isi(satu(c, "e"))}}_{${isi(satu(c, "sub"))}}^{${isi(satu(c, "sup"))}}`;
+    if (n === "sPre") return `{}_{${isi(satu(c, "sub"))}}^{${isi(satu(c, "sup"))}}${isi(satu(c, "e"))}`;
+    if (n === "rad") { const d = isi(satu(c, "deg")); return `\\sqrt${d ? `[${d}]` : ""}{${isi(satu(c, "e"))}}`; }
+    if (n === "d") { const a = val(c, "dPr", "begChr") ?? "(", b = val(c, "dPr", "endChr") ?? ")", x = semua(c, "e").map(isi).join(val(c, "dPr", "sepChr") ?? "|"); return `\\left${kurung[a] || a || "."}${x}\\right${kurung[b] || b || "."}`; }
+    if (n === "nary") { const o = val(c, "naryPr", "chr") || "∫", a = isi(satu(c, "sub")), b = isi(satu(c, "sup")); return `${(SIMBOL[o] || o).trim()}${a ? `_{${a}}` : ""}${b ? `^{${b}}` : ""} ${isi(satu(c, "e"))}`; }
+    if (n === "func") return `${isi(satu(c, "fName"))} ${isi(satu(c, "e"))}`;
+    if (n === "limLow") return `${isi(satu(c, "e")).trim()}_{${isi(satu(c, "lim"))}} `;
+    if (n === "limUpp") return `\\overset{${isi(satu(c, "lim"))}}{${isi(satu(c, "e"))}}`;
+    if (n === "bar") return `\\${val(c, "barPr", "pos") === "top" ? "overline" : "underline"}{${isi(satu(c, "e"))}}`;
+    if (n === "acc") { const a = val(c, "accPr", "chr") ?? "\u0302", x = isi(satu(c, "e")); return `\\${a === "\u20D7" || a === "→" ? (x.length > 1 ? "overrightarrow" : "vec") : a === "\u0305" || a === "\u0304" ? "overline" : "hat"}{${x}}`; }
+    if (n === "m") return `\\begin{matrix}${semua(c, "mr").map((r) => semua(r, "e").map(isi).join(" & ")).join(" \\\\ ")}\\end{matrix}`;
+    if (n === "eqArr") return `\\begin{matrix}${semua(c, "e").map(isi).join(" \\\\ ")}\\end{matrix}`;
+    return /Pr$/.test(n) ? "" : isi(c);
+  }
+  return isi(el);
+}
 // .docx dibaca langsung dari isi XML-nya supaya penomoran otomatis Word (1. 2. / a. b.) & gambar ikut terbaca
 async function _ujeTeksDocx(file) {
   await _ujeMuatSkrip(_UJE_CDN.jszip);
@@ -558,12 +592,14 @@ async function _ujeTeksDocx(file) {
     UJE.impor.gambar.push(`data:image/${ext};base64,${await f.async("base64")}`);
     return ` [[GAMBAR:${UJE.impor.gambar.length - 1}]] `;
   };
+  const rumusWord = (el) => { const l = _ujeOmml(el).replace(/\s+/g, " ").trim(); return l ? (/^[\d.,]+$/.test(l) ? l : `\\(${l}\\)`) : ""; };
   const teksRun = async (p) => {
     let s = "";
     const jalan = async (el) => {
       for (const c of el.childNodes) {
         const n = c.nodeName;
         if (n === "w:t") s += c.textContent;
+        else if (n === "m:oMath") s += rumusWord(c); // rumus yang diketik lewat Insert → Equation
         else if (n === "w:tab") s += "   ";
         else if (n === "w:br" || n === "w:cr") s += "\n";
         else if (n === "a:blip") s += await gambarMedia(c.getAttribute("r:embed"));
@@ -1006,7 +1042,7 @@ function _ujeKeBank() {
       }
       if (j === "isian") {
         const n = _ujeJumlahTitik(s.t);
-        const k = Array.from({ length: n }, (_, x) => String((s.kt || [])[x] || "").split("/").map((v) => v.trim()).filter(Boolean));
+        const k = Array.from({ length: n }, (_, x) => window.RUMUS ? RUMUS.pisahKunci((s.kt || [])[x]) : String((s.kt || [])[x] || "").split("/").map((v) => v.trim()).filter(Boolean));
         if (k.some((a) => !a.length)) galat.push(`${L}: jawaban titik kosong belum diisi`);
         return { no, t, n, ...media, k, ...pj };
       }

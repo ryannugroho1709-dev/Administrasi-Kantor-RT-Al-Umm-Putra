@@ -198,6 +198,7 @@ const _swArab = (t) => { const a = (String(t).match(new RegExp(_SW_AR_HURUF.sour
 
 // ── Penulis XML Word ──
 function _swRuns(teks, o) {
+  if (window.RUMUS) teks = RUMUS.teksSemua(teks); // rumus \( … \) → tulisan biasa (3/4, x²)
   const huruf = [...String(teks)], dasar = o.ar ? "a" : "l";
   const jenis = huruf.map((ch) => (_SW_AR.test(ch) ? "a" : /[A-Za-zÀ-ɏ]/.test(ch) ? "l" : null));
   // netral (spasi, tanda baca, angka): ikut tulisan di kiri-kanannya bila sama; di perbatasan Arab–Latin ikut arah paragraf
