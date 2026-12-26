@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Negeri Kata</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Baloo+2:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="src/negeri.css?v=1">
+</head>
+<body data-tema="oasis">
+<canvas id="layar" aria-label="Oasis kristal kata Arab"></canvas>
+<div id="keping" hidden><div id="hasilbagi" hidden></div></div>
+<div id="kilat"></div>
+<div id="atas" hidden><div>
+  <button class="bulat" id="b-menu" aria-label="Kembali ke daftar ruang"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div id="misi" aria-live="polite"><small id="m-nama"></small><b id="m-teks"></b></div>
+  <button class="bulat" id="b-suara" aria-label="Suara" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path id="s-on" d="M17 9a4 4 0 010 6M19.5 6.5a8 8 0 010 11"/></svg></button>
+</div></div>
+<div id="bawah" hidden><div>
+  <div id="kabar" role="status"></div>
+  <div id="bintang" hidden></div>
+  <div id="kitab"></div>
+  <div id="alat" role="group" aria-label="Pilih cetakan atau harakat"></div>
+</div></div>
+<div id="menu" class="lapis"><div>
+  <h1>Negeri Kata</h1>
+  <p id="m-p">Tiga huruf bisa melahirkan banyak kata. Tempa akar kata Arab, temukan huruf aslinya, dan nyalakan harakat akhirnya.</p>
+  <div id="ruang"></div>
+  <div class="baris"><button class="tokoh" id="t-pa" aria-pressed="true">Santri putra</button><button class="tokoh" id="t-pi" aria-pressed="false">Santri putri</button></div>
+</div></div>
+<div id="akhir" class="lapis" hidden><div>
+  <h2 id="a-judul"></h2><p class="sebab" id="a-sebab"></p>
+  <div id="bukti"></div>
+  <div id="uji"></div>
+  <div class="baris"><button class="kedua" id="a-ulang">Putar ulang</button><button class="kedua" id="a-lagi">Kata lain</button><button class="utama" id="a-lanjut">Ruang berikutnya</button></div>
+</div></div>
+<script src="assets/vendor/three-r128.min.js"></script>
+<script src="src/negeri-mesin.js?v=1"></script>
+<script src="src/negeri-kata.js?v=1"></script>
+</body>
+</html>
