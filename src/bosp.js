@@ -514,12 +514,12 @@ function _bspGambarGab() {
   const f = BSP.f, tampil = semua.filter((b) => (!f.ruang || b.ruang === f.ruang) && (!f.bulan || (b.bulan || {})[f.bulan]));
   const h = bspHitung(semua, total), bagi = BSP_RUANG.reduce((a, r) => a + (Number(pagu[r]) || 0), 0);
   const kartuRuang = BSP_RUANG.map((r) => {
-    const rr = typeof rgRuang === "function" ? rgRuang(r) : { warna: "#64748b" }, kk = BSP.gab[r], st = bspStatus(kk, r), lbl = BSP_LABEL_STATUS[st.status], rows = _bspBarisRuang(kk, r), sudah = rows.reduce((a, b) => a + bspTotalBaris(b), 0), pg = Number(pagu[r]) || 0;
-    return `<div class="card bsp-ruang" style="--rw:${rr.warna}"><div class="bsp-ruang-h"><b>${_bspE(_bspNamaRuang(r))}</b><em style="--st:${lbl[1]}">${lbl[0]}</em></div>
+    const rr = typeof rgRuang === "function" ? rgRuang(r) : { warna: "#64748b" }, kk = BSP.gab[r], st = bspStatus(kk, r), lbl = BSP_LABEL_STATUS[st.status], dRows = typeof saBarisRuangDraft === "function" ? saBarisRuangDraft(r) : null, rows = dRows || _bspBarisRuang(kk, r), sudah = rows.reduce((a, b) => a + bspTotalBaris(b), 0), pg = Number(pagu[r]) || 0;
+    return `<div class="card bsp-ruang" style="--rw:${rr.warna}"><div class="bsp-ruang-h"><b>${_bspE(_bspNamaRuang(r))}</b><em style="--st:${dRows ? "#7c3aed" : lbl[1]}">${dRows ? "Sama ARKAS" : lbl[0]}</em></div>
       <div class="bsp-ruang-angka"><span>Pagu <b>${bspRp(pg)}</b></span><span>Dianggarkan <b>${bspRp(sudah)}</b></span><span>${rows.length} uraian</span></div>
       <div class="bsp-progres"><i style="width:${pg ? Math.min(100, (sudah / pg) * 100) : 0}%"></i></div>
       ${st.catatan ? `<small class="bsp-ruang-cat">Catatan: ${_bspE(st.catatan)}</small>` : ""}
-      ${bend ? `<div class="bsp-ruang-aksi">${st.status === "diajukan" ? `<button class="btn btn-sm btn-accent" onclick="bspPutuskan('${r}','disahkan')">Sahkan</button><button class="btn btn-sm btn-outline" onclick="bspPutuskan('${r}','dikembalikan')">Kembalikan</button>` : st.status === "disahkan" ? `<button class="btn btn-sm btn-outline" onclick="bspPutuskan('${r}','dikembalikan')">Buka untuk Revisi</button>` : `<small>Menunggu ruang mengajukan</small>`}</div>` : ""}</div>`;
+      ${dRows ? `<div class="bsp-ruang-aksi"><span class="bsp-ruang-draft">📥 Dari Draft RKAS (= ARKAS)</span></div>` : bend ? `<div class="bsp-ruang-aksi">${st.status === "diajukan" ? `<button class="btn btn-sm btn-accent" onclick="bspPutuskan('${r}','disahkan')">Sahkan</button><button class="btn btn-sm btn-outline" onclick="bspPutuskan('${r}','dikembalikan')">Kembalikan</button>` : st.status === "disahkan" ? `<button class="btn btn-sm btn-outline" onclick="bspPutuskan('${r}','dikembalikan')">Buka untuk Revisi</button>` : `<small>Menunggu ruang mengajukan</small>`}</div>` : ""}</div>`;
   }).join("");
   const cek = (nama, nilai, batas, jenis) => { const p = h.pct(nilai), ok = jenis === "maks" ? p <= batas : p >= batas; return `<span class="bsp-cek ${total ? (ok ? "ok" : "gagal") : ""}">${ok ? "✓" : "✗"} ${nama} ${p.toFixed(1)}% <small>(${jenis === "maks" ? "maks" : "min"} ${batas}%)</small></span>`; };
   sec.innerHTML = `<div class="bsp">

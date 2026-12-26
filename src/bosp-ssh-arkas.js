@@ -289,3 +289,133 @@ if (typeof _bspGambarGab === "function") {
       : bspBendahara() ? `<div class="sa-sumber"><span class="sa-ik">💡</span><div><b>Draft RKAS Gabungan bisa langsung dikirim ke sini</b><small>Tidak perlu menunggu tiap jenjang mengajukan Kertas Kerja: buka Draft RKAS Gabungan → Kesiapan ke Kertas Kerja → 🧪 Uji Coba → 📤 Kirim ke Rancangan BOSP.</small></div>${typeof rkBukaGabungan === "function" ? `<div class="sa-sumber-tombol"><button class="btn btn-sm sa-btn-ungu" onclick="rkBukaGabungan(${BSP.th})">📂 Buka Draft Gabungan</button></div>` : ""}</div>` : "");
   };
 }
+
+// ============================================================
+//  DRAFT RKAS = ARKAS → SINKRON KE RANCANGAN BOSP
+//  Tiap rincian Draft sudah menyimpan ark:{k: kode kegiatan ARKAS, u: barang SSH/SBU ARKAS}. Dari situ:
+//  kode kegiatan pasti (bukan tebakan kamus), rekening belanja ikut barang SSH-nya (seperti di ARKAS).
+//  Rancangan BOSP menampilkan status sinkron dan tombol Sinkronkan (Bendahara) → draft_gab versi baru.
+// ============================================================
+const _saNrm = (s) => String(s || "").toLowerCase().replace(/\b(ssh27|sbu27)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+let _saIdx = null;
+function _saIndeks() {
+  const B = (typeof BSP_ARKAS !== "undefined" && BSP_ARKAS.barang) || [];
+  if (_saIdx && _saIdx.n === B.length) return _saIdx.d;
+  const d = B.map((b) => { const s = _saNrm(b.nama); return { b, s, t: new Set(s.split(" ")) }; });
+  _saIdx = { n: B.length, d }; return d;
+}
+// barang SSH ARKAS yang namanya tercatat di Draft (nama di Draft kadang dipendekkan / diberi keterangan dalam kurung)
+function _saBarangDariArk(u) {
+  if (!u || typeof BSP_ARKAS === "undefined" || !BSP_ARKAS.siap) return null;
+  const v27 = /^\s*(ssh27|sbu27)/i.test(u), D = _saIndeks();
+  const pilih = (c) => c.sort((a, b) => (v27 ? b.b.v27 - a.b.v27 : 0) || a.s.length - b.s.length)[0].b;
+  for (const q of [_saNrm(u), _saNrm(String(u).replace(/\([^)]*\)/g, " "))]) {
+    if (!q) continue;
+    const tk = q.split(" ");
+    let c = D.filter((x) => x.s.startsWith(q)); if (c.length) return pilih(c);
+    c = D.filter((x) => tk.every((w) => x.t.has(w))); if (c.length) return pilih(c);
+  }
+  return null;
+}
+// kode kegiatan + rekening resmi satu rincian Draft dari catatan ARKAS-nya (null bila belum dicatat)
+function saRekDariArk(x) {
+  const a = x && x.ark; if (!a || !a.k) return null;
+  const u = String(a.u || ""), b = _saBarangDariArk(u), nmRek = (k) => (typeof bspNamaRekArkas === "function" && bspNamaRekArkas(k)) || "";
+  let rek = "", kodeRek = "";
+  if (b) { kodeRek = b.kr; rek = nmRek(b.kr); }
+  else if (/^honor (guru|tutor)/i.test(u)) rek = "Belanja Jasa Tenaga Pendidikan (Honorarium Guru/Tutor)";
+  else if (/^05\.02\.0[35]$/.test(a.k) && /buku/i.test(u)) { kodeRek = "5.2.05.01.01.0001"; rek = nmRek(kodeRek) || "Belanja Modal Buku Umum"; }
+  if (rek && !kodeRek) kodeRek = ((typeof BSP_REK !== "undefined" && BSP_REK.find((r) => r.nama === rek)) || {}).kode || "";
+  return { kode: a.k, kegiatan: _bspNamaKeg(a.k), rek, kodeRek, jenis: rek ? _bspJenisRek(rek) : "", ssh: b ? b.nama : u, dariArkas: true };
+}
+// Kesiapan, kategori Juknis, dan kiriman ke Rancangan BOSP memakai catatan ARKAS lebih dulu, baru tebakan kamus
+if (typeof kbTebakDraft === "function") {
+  const _saTebakAsli = kbTebakDraft;
+  kbTebakDraft = function (x) {
+    const a = saRekDariArk(x); if (!a) return _saTebakAsli.apply(this, arguments);
+    if (!a.rek) { const g = _saTebakAsli.apply(this, arguments); if (g && g.rek) { a.rek = g.rek; a.jenis = g.jenis || _bspJenisRek(g.rek); a.kodeRek = (BSP_REK.find((r) => r.nama === g.rek) || {}).kode || ""; } }
+    return a;
+  };
+}
+// rincian Draft ketiga jenjang yang siap dikirim, dihitung langsung dari Draft (tidak perlu membuka Kesiapan dulu)
+function _saSiapDraft() {
+  if (!RK.gab) return RK._kbSiap || [];
+  return ["A", "Pa", "Pi"].flatMap((r) => _rkItemJenjang(r)).filter((x) => !x.otomatis && x.jumlah).map((x) => {
+    const t = kbTebakDraft(x), rr = t && t.rek ? BSP_REK.find((z) => z.nama === t.rek) : null;
+    return { ...x, kode: t ? t.kode : "", kegiatan: t ? t.kegiatan : "", rek: t ? t.rek : "", kodeRek: (t && t.kodeRek) || (rr && rr.kode) || "", ssh: t && t.ssh };
+  });
+}
+if (typeof _saBarisDraft === "function") {
+  const _saBarisDraftAsli = _saBarisDraft;
+  _saBarisDraft = function () {
+    if (!RK.gab) return _saBarisDraftAsli();
+    const simpan = RK._kbSiap; RK._kbSiap = _saSiapDraft();
+    try {
+      const h = _saBarisDraftAsli(), ssh = Object.fromEntries(RK._kbSiap.map((x) => ["d" + x.ruang + "-" + String(x.id).replace(/[^\w-]/g, ""), x.ssh]));
+      h.siap.forEach((b) => { if (ssh[b.id]) b.ssh = { nama: ssh[b.id] }; });
+      return h;
+    } finally { RK._kbSiap = simpan; }
+  };
+}
+// jejak Draft (jumlah per bulan per rincian) → untuk tahu apakah Rancangan BOSP masih sama dengan Draft terbaru
+function _saJejakDraft(gab) {
+  const simpan = RK.gab; RK.gab = gab;
+  try {
+    const out = {};
+    ["A", "Pa", "Pi"].flatMap((r) => _rkItemJenjang(r)).filter((x) => !x.otomatis && x.jumlah).forEach((x) => {
+      out["d" + x.ruang + "-" + String(x.id).replace(/[^\w-]/g, "")] = Object.entries(x.perBulan || {}).filter(([, v]) => Number(v)).map(([m, v]) => m + ":" + Math.round(v)).sort().join(",");
+    });
+    return out;
+  } finally { RK.gab = simpan; }
+}
+const _saJejakGab = (d) => Object.fromEntries(Object.entries((d && d.baris) || {}).map(([id, b]) => [id, BSP_12.filter((m) => bspTotalBulan(b, m)).map((m) => m + ":" + Math.round(bspTotalBulan(b, m))).sort().join(",")]));
+async function _saMuatDraftJenjang(th) {
+  const r = await supaSemua.from("kuliah_pengaturan").select("ruang_id,nilai").eq("kunci", "bosp:rkas:" + th);
+  if (r.error) throw r.error;
+  return Object.fromEntries(["A", "Pa", "Pi"].map((x) => [x, (r.data || []).find((d) => d.ruang_id === x)?.nilai || {}]));
+}
+// bandingkan Rancangan BOSP (draft_gab) dengan Draft RKAS terbaru → {sama, baru, hilang, ubah, totalDraft}
+async function saCekSinkron(th) {
+  const gab = await _saMuatDraftJenjang(th), a = _saJejakDraft(gab), b = _saJejakGab(_saDraftGab());
+  const baru = Object.keys(a).filter((k) => !(k in b)), hilang = Object.keys(b).filter((k) => !(k in a)), ubah = Object.keys(a).filter((k) => k in b && a[k] !== b[k]);
+  const simpan = RK.gab; RK.gab = gab; let totalDraft = 0;
+  try { totalDraft = ["A", "Pa", "Pi"].flatMap((r) => _rkItemJenjang(r)).filter((x) => !x.otomatis).reduce((s, x) => s + (Number(x.jumlah) || 0), 0); } finally { RK.gab = simpan; }
+  return { sama: !baru.length && !hilang.length && !ubah.length && !!_saDraftGab(), baru: baru.length, hilang: hilang.length, ubah: ubah.length, totalDraft, gab };
+}
+// tombol di Rancangan BOSP: muat Draft ketiga jenjang lalu kirim sebagai versi baru (konfirmasi tetap muncul)
+async function saSinkronDraft() {
+  if (!bspBendahara()) { toast("Hanya Bendahara BOSP yang bisa menyinkronkan", "warn"); return; }
+  const tombol = document.querySelector(".sa-sinkron button"); if (tombol) { tombol.disabled = true; tombol.textContent = "Menyiapkan…"; }
+  try {
+    RK.th = BSP.th; RK.gab = await _saMuatDraftJenjang(BSP.th); RK._kbSiap = null;
+    await Promise.all([typeof bspMuatArkas === "function" ? bspMuatArkas().catch(() => {}) : null, typeof bspMuatRekening === "function" ? bspMuatRekening().catch(() => {}) : null]);
+    await bspKirimDraftGab();
+  } catch (e) { toast("Gagal menyinkronkan: " + (e.message || e), "err"); }
+  finally { const t = document.querySelector(".sa-sinkron button"); if (t) { t.disabled = false; t.textContent = "🔄 Sinkronkan dari Draft RKAS"; } }
+}
+// kartu ruang di Rancangan BOSP ikut Draft yang dikirim (bukan Kertas Kerja usulan lama)
+function saBarisRuangDraft(r) {
+  const d = _saDraftGab(); if (!d || (BSP.f && BSP.f.sumber === "ruang")) return null;
+  return Object.entries(d.baris).filter(([, b]) => b.ruang === r).map(([id, b]) => ({ ...b, id }))
+    .concat(_bspPengelola().length ? _bspBarisPengelolaRuang(r) : [], typeof kbBarisRuang === "function" ? kbBarisRuang(r) : []);
+}
+if (typeof _bspGambarGab === "function") {
+  const _saGambarGab2 = _bspGambarGab;
+  _bspGambarGab = function () {
+    _saGambarGab2();
+    if (STATE.currentPage !== "pg-bosp" || BSP.mode === "review") return;
+    const tempat = document.querySelector("#page-rg .sa-sumber") || document.querySelector("#page-rg .bsp-atas"); if (!tempat) return;
+    const th = BSP.th, d = _saDraftGab(), bend = bspBendahara();
+    tempat.insertAdjacentHTML("afterend", `<div class="sa-sinkron memuat"><span class="sa-ik">⏳</span><div><b>Memeriksa kesamaan dengan Draft RKAS…</b></div></div>`);
+    saCekSinkron(th).then((c) => {
+      const el = document.querySelector("#page-rg .sa-sinkron"); if (!el || BSP.th !== th) return;
+      const isiPg = typeof bspTotalPengelola === "function" ? bspTotalPengelola() : 0, isiKb = (typeof kbBarisGab === "function" ? kbBarisGab() : []).reduce((a, b) => a + bspTotalBaris(b), 0);
+      const total = c.totalDraft + isiPg + isiKb, pagu = Number(((BSP.umum || {}).pagu || {}).total) || 0;
+      const rinci = [c.baru && `${c.baru} rincian baru`, c.ubah && `${c.ubah} berubah nominal/bulan`, c.hilang && `${c.hilang} sudah dihapus di Draft`].filter(Boolean).join(" · ");
+      el.className = "sa-sinkron " + (c.sama ? "sama" : "beda");
+      el.innerHTML = `<span class="sa-ik">${c.sama ? "✅" : "🔄"}</span><div><b>${c.sama ? `Rancangan BOSP sudah sama dengan Draft RKAS (= ARKAS)` : d ? `Draft RKAS sudah berubah sejak versi ${d.versi} dikirim` : "Rancangan BOSP belum memakai Draft RKAS"}</b>
+        <small>Draft 3 jenjang ${_saRp(c.totalDraft)} + Honor Pengelola ${_saRp(isiPg)} + Kegiatan Bersama ${_saRp(isiKb)} = <b>${_saRp(total)}</b>${pagu ? ` dari pagu ${_saRp(pagu)}${total === pagu ? " ✓" : ` (selisih ${_saRp(pagu - total)})`}` : ""}${rinci ? ` · ${rinci}` : ""}</small></div>
+        ${bend ? `<div class="sa-sumber-tombol"><button class="btn btn-sm ${c.sama ? "btn-outline" : "sa-btn-ungu"}" onclick="saSinkronDraft()">🔄 Sinkronkan dari Draft RKAS</button></div>` : c.sama ? "" : `<small>Minta Bendahara BOSP menyinkronkan.</small>`}`;
+    }).catch((e) => { const el = document.querySelector("#page-rg .sa-sinkron"); if (el) el.remove(); console.warn("cek sinkron", e); });
+  };
+}
