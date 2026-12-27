@@ -1,13 +1,75 @@
-/* 🔍 Cari Fitur */
-.cf-tombol{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;min-width:34px;color:var(--accent,#0d5c4b)}
-.cf-tombol:hover{background:var(--accent-soft,#e6f2ee)}
-.cf-input{font-size:16px;padding:12px 14px}
-.cf-ket{font-size:11px;color:var(--text-secondary);margin:6px 2px}
-.cf-hasil{max-height:56vh;overflow-y:auto;margin-top:6px;display:flex;flex-direction:column;gap:4px}
-.cf-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--border-soft,#e5e7eb);background:var(--surface,#fff);border-radius:12px;padding:9px 10px;cursor:pointer;font:inherit;color:inherit}
-.cf-item:hover,.cf-item.on{border-color:var(--accent,#0d5c4b);background:var(--accent-soft,#eef6f3)}
-.cf-ikon{width:32px;height:32px;border-radius:10px;background:var(--accent-soft,#e6f2ee);display:flex;align-items:center;justify-content:center;flex:none;font-size:16px}
-.cf-teks{flex:1;min-width:0}.cf-teks b{display:block;font-size:13px}.cf-teks small{display:block;font-size:11px;color:var(--text-secondary);white-space:normal}
-.cf-buka{font-size:11.5px;font-weight:800;color:var(--accent,#0d5c4b);flex:none}
-.cf-contoh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--text-secondary);padding:8px 2px}
-.cf-contoh button{border:1px solid var(--border-soft,#e5e7eb);background:var(--surface,#fff);border-radius:99px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;color:var(--text-primary)}
+/* 🔍 Pencarian: satu kotak untuk menu, siswa, guru, dan alumni (cari-fitur.js) */
+.cu,.cu-pemicu,.cu-sorot{--cu-emas:var(--emas,#c9a24a);--cu-gerak:cubic-bezier(.22,.8,.26,1)}
+.cu-pemicu{display:flex;align-items:center;gap:10px;width:min(340px,42vw);height:40px;padding:0 8px 0 14px;border:1px solid var(--border-soft);border-radius:12px;background:var(--surface);color:var(--text-secondary);font:inherit;font-size:12.5px;cursor:pointer;text-align:left;transition:border-color .2s,box-shadow .2s}
+.cu-pemicu:hover{border-color:color-mix(in srgb,var(--cu-emas) 70%,transparent);box-shadow:0 6px 18px rgba(10,26,68,.08)}
+.cu-pemicu span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cu kbd,.cu-pemicu kbd{font:600 10.5px/1 inherit;font-family:inherit;padding:4px 7px;border-radius:6px;border:1px solid var(--border-soft);background:var(--bg);color:var(--text-secondary);white-space:nowrap}
+.cu-svg,.cu .ikon-garis,.cu-pemicu .ikon-garis{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cu{position:fixed;inset:0;z-index:9000;display:flex;justify-content:center;align-items:flex-start;padding:9vh 20px 20px;visibility:hidden;opacity:0;background:rgba(6,14,38,.46);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);transition:opacity .2s,visibility 0s .2s}
+.cu.buka{visibility:visible;opacity:1;transition:opacity .2s}
+.cu-panel{width:min(880px,100%);max-height:min(640px,80vh);display:flex;flex-direction:column;background:var(--surface);color:var(--text-primary);border-radius:20px;overflow:hidden;border:1px solid color-mix(in srgb,var(--cu-emas) 34%,transparent);box-shadow:0 34px 90px rgba(4,12,36,.42);transform:translateY(-14px) scale(.985);transition:transform .32s var(--cu-gerak)}
+.cu.buka .cu-panel{transform:none}
+.cu-atas{display:flex;align-items:center;gap:13px;padding:17px 20px;position:relative}
+.cu-atas::after{content:"";position:absolute;left:20px;right:20px;bottom:0;height:1px;background:linear-gradient(90deg,var(--cu-emas),color-mix(in srgb,var(--cu-emas) 12%,transparent))}
+.cu-atas>.cu-svg{width:22px;height:22px;color:var(--cu-emas)}
+.cu-atas input{flex:1;min-width:0;border:0;outline:0;background:none;color:inherit;font:500 17px/1.4 inherit;font-family:inherit}
+.cu-atas input::placeholder{color:var(--text-secondary);opacity:.8}
+.cu-tutup{border:0;background:none;color:var(--text-secondary);font:600 12.5px inherit;font-family:inherit;cursor:pointer;padding:6px;border-radius:8px}
+.cu-saring{display:flex;gap:6px;padding:12px 20px 4px;overflow-x:auto;scrollbar-width:none}
+.cu-saring::-webkit-scrollbar{display:none}
+.cu-saring button{border:1px solid var(--border-soft);background:none;color:var(--text-secondary);font:600 12px inherit;font-family:inherit;border-radius:99px;padding:7px 13px;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+.cu-saring button[aria-pressed=true]{background:var(--p-deep,#0a1a44);border-color:transparent;color:#f3dfae}
+.cu-saring i{font-style:normal;opacity:.7;margin-left:5px;font-variant-numeric:tabular-nums}
+.cu-isi{display:grid;grid-template-columns:minmax(0,1fr) 300px;flex:1;min-height:0}
+.cu-isi.polos{grid-template-columns:1fr}.cu-isi.polos .cu-rinci{display:none}
+.cu-daftar{overflow-y:auto;padding:6px 12px 14px;min-height:260px;scrollbar-width:thin}
+.cu-kel{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text-secondary);padding:13px 10px 6px}
+.cu-baris{position:relative;display:flex;align-items:center;gap:13px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:9px 12px;border-radius:12px;cursor:pointer;min-height:50px}
+.cu-baris.on{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.cu-baris.on::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--cu-emas)}
+.cu-baris>.ikon-garis,.cu-baris>.cu-svg{color:var(--text-secondary);width:34px;padding:0 7px;box-sizing:border-box}
+.cu-baris.on>.ikon-garis,.cu-baris.on>.cu-svg{color:var(--accent)}
+.cu-ava{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:11.5px;font-weight:700;color:#f3dfae;background:var(--p-deep,#0a1a44);box-shadow:inset 0 0 0 1.2px var(--cu-emas)}
+.cu-teks{flex:1;min-width:0}.cu-teks b{display:block;font-size:13.5px;font-weight:600;line-height:1.35}
+.cu-teks small{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cu mark{background:none;color:inherit;font-weight:800;box-shadow:inset 0 -2px 0 var(--cu-emas)}
+.cu-stat{font-size:11px;font-weight:600;color:var(--text-secondary);white-space:nowrap}
+.cu-stat.aktif{color:var(--ok)}
+.cu-rinci{border-left:1px solid var(--border-soft);padding:24px 20px;overflow-y:auto;background:color-mix(in srgb,var(--bg) 55%,var(--surface))}
+.cu-rinci .cu-ava{width:60px;height:60px;font-size:19px;margin-bottom:14px}
+.cu-rinci>.ikon-garis,.cu-rinci>.cu-svg{width:34px;height:34px;color:var(--cu-emas);margin-bottom:14px;stroke-width:1.2}
+.cu-rinci h4{font-size:16px;font-weight:700;line-height:1.35;margin:0 0 4px}
+.cu-rinci p{font-size:12px;color:var(--text-secondary);margin:0 0 16px;line-height:1.5}
+.cu-rinci dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:12px;margin:0 0 18px}
+.cu-rinci dt{color:var(--text-secondary)}.cu-rinci dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.cu-jalur{list-style:none;padding:0;margin:0 0 18px;font-size:12.5px}
+.cu-jalur li{position:relative;padding:0 0 13px 20px;line-height:1.4}
+.cu-jalur li::before{content:"";position:absolute;left:3px;top:5px;width:7px;height:7px;border-radius:50%;box-shadow:0 0 0 1.4px var(--cu-emas)}
+.cu-jalur li:last-child{font-weight:700;padding-bottom:0}.cu-jalur li:last-child::before{background:var(--cu-emas)}
+.cu-jalur li:not(:last-child)::after{content:"";position:absolute;left:6px;top:15px;bottom:-3px;width:1px;background:color-mix(in srgb,var(--cu-emas) 50%,transparent)}
+.cu-aksi{display:grid;gap:7px}
+.cu-aksi button{border:1px solid var(--border-soft);background:var(--surface);color:var(--text-primary);border-radius:10px;padding:10px 13px;font:600 12.5px inherit;font-family:inherit;cursor:pointer;text-align:left}
+.cu-aksi button:first-child{background:var(--p-deep,#0a1a44);color:#f3dfae;border-color:transparent}
+.cu-kaki{display:flex;gap:16px;padding:10px 20px;border-top:1px solid var(--border-soft);font-size:11px;color:var(--text-secondary)}
+.cu-kaki span{display:flex;gap:6px;align-items:center}
+.cu-kosong{text-align:center;padding:44px 24px;color:var(--text-secondary);font-size:12.5px;line-height:1.6}.cu-kosong b{display:block;color:var(--text-primary);font-size:14.5px;margin-bottom:4px}
+.cu-coba{display:flex;flex-wrap:wrap;gap:7px;padding:2px 10px}
+.cu-coba button{border:1px solid var(--border-soft);background:none;color:var(--text-primary);border-radius:99px;padding:8px 13px;font:500 12px inherit;font-family:inherit;cursor:pointer}
+.cu button:focus-visible,.cu-pemicu:focus-visible{outline:2px solid var(--cu-emas);outline-offset:2px}
+.dark .cu-saring button[aria-pressed=true],.dark .cu-aksi button:first-child{box-shadow:inset 0 0 0 1px var(--cu-emas)}
+@media(max-width:860px){.cu{padding:0}.cu-panel{width:100%;height:100dvh;max-height:none;border-radius:0;border:0}
+ .cu-isi{grid-template-columns:1fr}.cu-rinci,.cu-kaki{display:none}.cu-atas{padding:14px 16px}.cu-atas::after{left:16px;right:16px}.cu-saring{padding:12px 16px 4px}.cu-daftar{padding:4px 8px 24px}
+ .cu-saring button{padding:10px 15px}.cu-teks small{white-space:normal}
+ .cu-isi.lihat .cu-daftar{display:none}.cu-isi.lihat .cu-rinci{display:block;border:0;background:none}.cu-aksi button{padding:14px}}
+@media(min-width:861px){.cu-kembali{display:none!important}}
+.cu-kembali{border:0;background:none;color:var(--accent);font:600 13px inherit;font-family:inherit;padding:6px 0 18px;cursor:pointer;display:block}
+@media(prefers-reduced-motion:reduce){.cu,.cu-panel{transition:none}}
+html .cu .cu-atas input#cu-input,html .cu .cu-atas input#cu-input:focus{outline:0!important;box-shadow:none!important;border:0!important;background:none!important;padding:0;border-radius:0}
+@media(min-width:861px){.cu-panel{height:min(590px,80vh)}}
+.cu-info{padding:12px 12px 4px;font-size:12px;color:var(--text-secondary)}.cu-info button{border:0;background:none;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;padding:6px}
+.cu-kosong .cu-coba{justify-content:center;margin-top:12px}
+.cu-pemicu{width:clamp(150px,22vw,300px)}
+#mobile-cari-btn .cu-svg{width:21px;height:21px}
+.cu-sorot>td{background:color-mix(in srgb,var(--cu-emas) 24%,transparent)!important;transition:background .4s}
+@media(max-width:1080px){.cu-pemicu{width:auto}.cu-pemicu kbd{display:none}}
+@media(max-width:860px){#cf-tombol{display:none}}

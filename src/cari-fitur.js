@@ -1,10 +1,10 @@
 // ============================================================
-//  🔍 CARI FITUR — ikon kaca pembesar di samping pilihan bahasa.
-//  Ketik kata apa saja (mis. "stempel", "tukar jadwal", "sidik jari", "coffee break") → muncul fitur beserta
-//  LETAKNYA (Menu › Tombol › Bagian) dan tombol untuk langsung membukanya. Hanya fitur yang boleh dibuka
-//  akun ini yang ditampilkan (mengikuti hak akses menu, Admin utama/Kedua, Pengelola, Bendahara).
+//  🔍 PENCARIAN — satu kotak untuk menu, fitur, siswa, guru, dan alumni (Ctrl+K, "/", atau kotak Cari di bilah atas).
+//  Menggantikan Cari Fitur, Cari Cepat, dan Pencarian Cepat (Pengelola). Fitur ditampilkan beserta LETAKNYA; orang
+//  beserta rincian singkat dan tombol membuka datanya. Semua mengikuti hak akses akun yang sedang masuk:
+//  • siswa & guru ruang ini: Admin, Kepala Sekolah/TU, atau yang diberi akses Data Siswa / Data Guru
+//  • semua jenjang + alumni: Admin dan anggota ruang Pengelola (bukan Mode Lihat)
 // ============================================================
-const CF = { q: "", pilih: 0 };
 const _cfAdmin = () => typeof isAdmin === "function" && isAdmin();
 const _cfAdminUtama = () => _cfAdmin() && !(typeof isAdminKedua === "function" && isAdminKedua());
 const _cfAturUjian = () => typeof _juBolehAtur === "function" && _juBolehAtur();
@@ -64,7 +64,6 @@ const CF_FITUR = [
   { j: "Kertas Kerja BOSP", i: "📒", l: "Menu kiri › Kertas Kerja BOSP", k: "kertas kerja bosp arkas usulan pagu tahap", s: () => typeof bspBolehSusun === "function" && bspBolehSusun(), a: () => bspBukaKK() },
   { j: "Draft RKAS & Realisasi", i: "🗂️", l: "Menu kiri › Draft RKAS", k: "draft rkas realisasi nota belanja bosp bulan kegiatan", s: () => typeof _rkBoleh === "function" && _rkBoleh(), a: () => rkBuka() },
   // Pengelola
-  { j: "Pencarian Cepat Data", i: "🔎", l: "Ruang Pengelola › Data Induk › Pencarian Cepat", k: "cari santri alumni guru nik nisn no induk hp", pg: "pg-cari" },
   { j: "Buku Induk Siswa", i: "📘", l: "Ruang Pengelola › Data Induk › Buku Induk Siswa", k: "buku induk lembar induk no induk nis kelengkapan data", pg: "pg-induk" },
   { j: "Buku Klaper", i: "🔤", l: "Ruang Pengelola › Data Induk › Buku Klaper", k: "buku klaper abjad indeks siswa", pg: "pg-klaper" },
   { j: "Alumni", i: "🎖️", l: "Ruang Pengelola › Data Induk › Alumni", k: "alumni lulusan paket c tracer pendataan dinas", pg: "pg-alumni" },
@@ -91,7 +90,12 @@ function _cfMenu(key) { for (const g of MENU) for (const it of g.items) if (it.k
 function _cfBolehMenu(it) {
   if (!it || !it.fase1) return false;
   if (it.kuliahOnly && !(typeof kulBolehAkses === "function" && kulBolehAkses())) return false;
-  if (it.adminOnly && !adaAksesModul(it.key) && !(it.kepsekAllowed && isKepsekOrTU()) && !(it.bendaharaAllowed && typeof isBendahara === "function" && isBendahara()) && !(it.kepalaAllowed && typeof isKepsek === "function" && isKepsek())) return false;
+  if (it.ppdbOnly && !(typeof ppdbBolehAkses === "function" && ppdbBolehAkses())) return false;
+  if (typeof RG !== "undefined" && RG.siap && STATE.ruang !== "Pg") {
+    if (it.ruangPa && STATE.ruang !== "Pa") return false;
+    if (rgKhususPengisi(it.key) || (it.key !== "dashboard" && !it.kuliahOnly && !rgAdaFitur(it.key))) return false;
+  }
+  if (it.adminOnly && !adaAksesModul(it.key) && !(it.kepsekAllowed && isKepsekOrTU()) && !(it.bendaharaAllowed && typeof isBendahara === "function" && isBendahara()) && !(it.kepalaAllowed && typeof isKepsek === "function" && isKepsek()) && !(it.rangkumanAllowed && typeof bolehRangkuman === "function" && bolehRangkuman())) return false;
   return true;
 }
 function _cfBoleh(e) {
@@ -121,37 +125,226 @@ function _cfCari(q) {
   }).filter(Boolean).sort((a, b) => b.skor - a.skor).slice(0, 25).map((x) => x.e);
 }
 
-// ── tampilan ──
-function cfBuka() {
-  openModal(`<h3>🔍 Cari Fitur</h3>
-    <input id="cf-input" class="input cf-input" placeholder="Ketik apa saja… mis. stempel, tukar jadwal, sidik jari, slip gaji" autocomplete="off"/>
-    <div class="cf-ket">Hanya menampilkan fitur yang boleh Anda buka. Tekan ↑↓ untuk memilih, Enter untuk membuka.</div>
-    <div id="cf-hasil" class="cf-hasil"></div>
-    <div class="cf-ket">Mencari nama guru/siswa? <a href="#" onclick="event.preventDefault();closeModal();bukaPencarianCepat()">Buka Cari Cepat</a></div>`);
-  const inp = qs("cf-input"); inp.value = CF.q || ""; inp.focus(); inp.select();
-  inp.addEventListener("input", () => { CF.q = inp.value; CF.pilih = 0; _cfTampil(); });
-  inp.addEventListener("keydown", (ev) => {
-    const n = qsa("#cf-hasil .cf-item").length;
-    if (ev.key === "ArrowDown") { ev.preventDefault(); CF.pilih = Math.min(n - 1, CF.pilih + 1); _cfTandai(); }
-    else if (ev.key === "ArrowUp") { ev.preventDefault(); CF.pilih = Math.max(0, CF.pilih - 1); _cfTandai(); }
-    else if (ev.key === "Enter") { ev.preventDefault(); qsa("#cf-hasil .cf-item")[CF.pilih]?.click(); }
-  });
-  _cfTampil();
+// ── DATA ORANG (siswa, guru, alumni) ──
+// Disimpan PER AKUN + RUANG + HAK AKSES (kunci). Begitu akun diganti, data akun sebelumnya langsung dibuang dan
+// hak akses dicek lagi setiap kali hasil ditampilkan — daftar yang dimuat admin tidak pernah terbawa ke guru lain.
+const CU = { q: "", saring: "semua", i: 0, hasil: [], data: null, muat: "", galat: "" };
+function _cuHak() {
+  if (!STATE.guruId) return { pg: false, siswa: false, guru: false };
+  const pg = _cfAdmin() || (typeof rgAkses === "function" && rgAkses("Pg") === "U"); // semua jenjang + alumni
+  const pimpinan = typeof isKepsekOrTU === "function" && isKepsekOrTU();
+  return { pg, siswa: pg || adaAksesModul("data-siswa") || pimpinan, guru: pg || adaAksesModul("data-guru") || pimpinan };
 }
-function _cfTandai() { qsa("#cf-hasil .cf-item").forEach((el, i) => { el.classList.toggle("on", i === CF.pilih); if (i === CF.pilih) el.scrollIntoView({ block: "nearest" }); }); }
-function _cfTampil() {
-  const w = qs("cf-hasil"); if (!w) return;
-  if (!(CF.q || "").trim()) {
-    const contoh = ["stempel", "tukar jadwal", "sidik jari", "slip gaji", "sholat", "buku induk", "soal belum terkumpul", "izin sakit"];
-    w.innerHTML = `<div class="cf-contoh">Coba: ${contoh.map((c) => `<button onclick="CF.q='${c}';qs('cf-input').value='${c}';_cfTampil()">${c}</button>`).join("")}</div>`; return;
+const _cuKunci = () => { const h = _cuHak(); return [STATE.guruId || "", STATE.ruang || "", +h.pg, +h.siswa, +h.guru].join("|"); };
+function _cuData() { // data yang sah untuk akun ini, atau null
+  if (CU.data && CU.data.kunci !== _cuKunci()) CU.data = null;
+  return CU.data;
+}
+const _cuNamaRg = (r) => (typeof rgNamaPendek === "function" && r ? rgNamaPendek(r) : "");
+async function _cuMuat() {
+  const h = _cuHak(), kunci = _cuKunci(), ada = _cuData();
+  if (!(h.siswa || h.guru) || CU.muat === kunci || (ada && Date.now() - ada.t < 600000)) return;
+  CU.muat = kunci; CU.galat = "";
+  const isi = (r) => { if (r.error) throw r.error; return r.data || []; };
+  try {
+    const db = h.pg ? supaSemua : supa;
+    const qSiswa = () => { const q = db.from("siswa").select("id,nama,nis,nisn,nik,no_kk,no_wa_ayah,no_wa_ibu,nama_ayah,nama_ibu,kelas_id,ruang_id,status_aktif,alasan_mutasi,tanggal_mutasi").order("nama"); return h.pg ? q : q.eq("status_aktif", true); };
+    const qGuru = () => { const q = db.from("guru").select("id,nama,nip_nik,no_wa,email,jabatan,ruang,status_aktif").order("nama"); return h.pg ? q : q.eq("status_aktif", true); };
+    const [s, k, g] = await Promise.all([
+      h.siswa ? qSiswa().then(isi) : [], h.siswa ? db.from("kelas").select("id,nama_kelas").then(isi) : [], h.guru ? qGuru().then(isi) : [],
+      h.pg && typeof alMuat === "function" ? alMuat().catch(() => {}) : null,
+    ]);
+    if (kunci !== _cuKunci()) return; // akun/ruang berganti selagi memuat → hasilnya dibuang
+    const kelas = Object.fromEntries(k.map((x) => [x.id, typeof formatKelasLabel === "function" ? formatKelasLabel(x.nama_kelas) : x.nama_kelas]));
+    CU.data = { kunci, t: Date.now(),
+      siswa: s.filter((x) => x.nama).map((x) => { const on = x.status_aktif !== false, lulus = /lulus|tamat/i.test(x.alasan_mutasi || ""), th = String(x.tanggal_mutasi || "").slice(0, 4), kl = kelas[x.kelas_id] || "";
+        return { jenis: "siswa", id: x.id, rg: x.ruang_id, kelasId: x.kelas_id, aktif: on, j: x.nama, l: [on ? kl || "Belum berkelas" : "", _cuNamaRg(x.ruang_id)].filter(Boolean).join(" · "), stat: on ? "Aktif" : `${lulus ? "Lulus" : "Keluar"} ${th}`.trim(),
+          d: [["Kelas", on ? kl : ""], ["Jenjang", _cuNamaRg(x.ruang_id)], ["No. Induk", x.nis], ["NISN", x.nisn]], n: [["No. Induk", x.nis], ["NISN", x.nisn], ["NIK", x.nik], ["No. KK", x.no_kk], ["WA ayah", x.no_wa_ayah], ["WA ibu", x.no_wa_ibu]], ortu: [["Ayah", x.nama_ayah], ["Ibu", x.nama_ibu]] }; }),
+      guru: g.filter((x) => x.nama).map((x) => ({ jenis: "guru", id: x.id, aktif: x.status_aktif !== false, wa: x.no_wa, j: x.nama, l: [x.jabatan || "Guru", (x.ruang || []).map(_cuNamaRg).filter(Boolean).join(", ")].filter(Boolean).join(" · "), stat: x.status_aktif === false ? "Nonaktif" : "Aktif",
+        d: [["Jabatan", x.jabatan || "Guru"], ["Ruang", (x.ruang || []).map(_cuNamaRg).filter(Boolean).join(", ")], ["WhatsApp", x.no_wa]], n: [["NIP/NIK", x.nip_nik], ["WA", x.no_wa]], ortu: [["Email", x.email]] })),
+      alumni: h.pg && typeof _alDaftar === "function" ? _alDaftar().map((x) => ({ jenis: "alumni", id: x.id, j: x.nama, l: x.lulus ? "Lulus " + x.lulus : "Alumni", stat: "Alumni", ijazah: typeof alUrlIjazah === "function" ? alUrlIjazah(x) : null, d: [["Tahun lulus", x.lulus], ["NISN", x.nisn], ["No. HP", x.hp]], n: [["NISN", x.nisn], ["NIK", x.nik], ["HP", x.hp], ["No. ijazah", x.no_ijazah]] })) : [] };
+  } catch (e) { console.warn("Pencarian:", e); if (kunci === _cuKunci()) CU.galat = "gagal"; }
+  finally { if (CU.muat === kunci) CU.muat = ""; if (_cuTerbuka()) _cuTampil(true); }
+}
+
+// ── MENCARI ──
+const _cuKata = (q) => _cfNorm(q).split(/\s+/).filter(Boolean);
+const _cuAngka = (s) => String(s || "").replace(/\D/g, "");
+const _cuJalur = (e) => e.l.split("›").map((x) => x.replace(/[^\p{L}\p{N}\s&/().,+-]/gu, "").replace(/\s+/g, " ").trim()).filter(Boolean);
+function _cuLetak(e) { const j = _cuJalur(e).filter((x) => x !== "Menu kiri"); if (j.length > 1 && _cfNorm(j[j.length - 1]) === _cfNorm(e.j)) j.pop(); return j.join("  ›  "); }
+function _cuFitur(q) { // "santri" dan "siswa" dianggap sama; judul kembar ditampilkan sekali
+  const lain = /santri/i.test(q) ? q.replace(/santri/gi, "siswa") : /siswa/i.test(q) ? q.replace(/siswa/gi, "santri") : "", sudah = new Set();
+  return [..._cfCari(q), ...(lain ? _cfCari(lain) : [])].filter((e) => { const n = _cfNorm(e.j.replace(/\(.*?\)/g, "")).trim(); if (sudah.has(n)) return false; sudah.add(n); return true; }).map((e) => ({ ...e, jenis: "fitur" }));
+}
+function _cuOrang(jenis, q) {
+  const d = _cuData(), h = _cuHak(); if (!d || q.trim().length < 2 || !(jenis === "alumni" ? h.pg : h[jenis])) return [];
+  const kata = _cuKata(q), ang = _cuAngka(q), hasil = [];
+  const awal = (teks) => { const x = " " + _cfNorm(teks); return kata.length > 0 && kata.every((w) => x.includes(" " + w)); };
+  for (const x of d[jenis]) {
+    if (awal(x.j + " " + x.l)) { hasil.push([awal(x.j) ? (x.aktif === false ? 1 : 0) : 2, x]); continue; }
+    const no = ang.length >= 4 && (x.n || []).find(([, v]) => _cuAngka(v).includes(ang)), o = !no && (x.ortu || []).find(([, v]) => v && (awal(v) || (v.includes("@") && v.toLowerCase().includes(q.trim().toLowerCase()))));
+    if (no || o) hasil.push([3, { ...x, sebab: (no || o).join(" ") }]);
   }
-  const hasil = _cfCari(CF.q); CF.hasil = hasil;
-  w.innerHTML = hasil.length ? hasil.map((e, i) => `<button class="cf-item ${i === CF.pilih ? "on" : ""}" onclick="cfJalankan('${e.id}')"><span class="cf-ikon">${e.i || "•"}</span><span class="cf-teks"><b>${escapeHtml(e.j)}</b><small>📍 ${escapeHtml(e.l)}</small></span><span class="cf-buka">Buka ›</span></button>`).join("")
-    : `<div class="empty-state" style="padding:18px">Tidak ditemukan fitur untuk "${escapeHtml(CF.q)}".<br><small>Bisa jadi fitur itu belum ada, atau tidak termasuk hak akses akun ini.</small></div>`;
+  return hasil.sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 }
+
+// ── TAMPILAN ──
+const CU_KEL = [["fitur", "Menu & Fitur"], ["siswa", "Siswa"], ["guru", "Guru"], ["alumni", "Alumni"]];
+const _cuSvg = (p) => `<svg class="cu-svg" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const CU_KACA = _cuSvg('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>');
+const _cuTerbuka = () => !!qs("cu") && qs("cu").classList.contains("buka");
+const _cuInisial = (n) => String(n).replace(/^(ust(adz|adzah)?\.?|h\.|hj\.)\s+/i, "").split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
+function _cuTanda(s, q) {
+  const k = _cuKata(q).filter((w) => w.length > 1); if (!k.length) return escapeHtml(s);
+  // ditandai dulu dengan karakter khusus, baru di-escape → aman dari HTML di nama
+  return escapeHtml(String(s).replace(new RegExp("(^|[^\\p{L}\\p{N}])(" + k.join("|") + ")", "giu"), "$1\u0001$2\u0002")).replace(/\u0001/g, "<mark>").replace(/\u0002/g, "</mark>");
+}
+function _cuIkon(e) {
+  if (e.jenis !== "fitur") return `<span class="cu-ava" aria-hidden="true">${escapeHtml(_cuInisial(e.j))}</span>`;
+  if (e.m && IKON_GARIS[e.m]) return _cuSvg(IKON_GARIS[e.m]);
+  const p = e.pg && typeof RG_IKON !== "undefined" && RG_IKON[e.pg]; return _cuSvg(p || '<circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/>');
+}
+// Tombol untuk satu orang: [tulisan, aksi@ruang] — hanya yang memang boleh dibuka akun ini
+function _cuAksi(e) {
+  const h = _cuHak(), boleh = (k) => _cfBolehMenu(_cfMenu(k)), a = [], diPg = STATE.ruang === "Pg";
+  if (e.jenis === "siswa") {
+    const sini = e.rg === STATE.ruang || (!h.pg && !diPg), bisaRuang = sini || (typeof rgAkses === "function" && rgAkses(e.rg) !== "-"), rg = sini ? STATE.ruang : e.rg;
+    const data = e.aktif && bisaRuang && boleh("data-siswa") ? [["Buka data siswa", "data@" + rg]] : [], induk = h.pg ? [["Buka lembar induk", "induk@Pg"]] : [];
+    a.push(...(sini ? [...data, ...induk] : [...induk, ...data]));
+    if (e.aktif && e.kelasId && bisaRuang) { if (boleh("rekap-siswa")) a.push(["Lihat rekap kehadiran", "rekap@" + rg]); if (boleh("rapor-umum")) a.push(["Lihat rapor umum", "rapor@" + rg]); }
+  } else if (e.jenis === "guru") {
+    const sini = !diPg && (LOOKUP.guruAll || []).some((x) => x.id === e.id) && boleh("data-guru");
+    if (sini) a.push(["Buka data guru", "guru@" + STATE.ruang]); if (h.pg) a.push(["Buka buku induk guru", "ptk@Pg"]);
+    if (e.wa && normalisasiNomorWa(e.wa).valid) a.push(["Kirim WhatsApp", "wa@"]);
+  } else { a.push(["Buka data alumni", "alumni@Pg"]); if (e.ijazah) a.push([e.ijazah.gabung ? "Buka e-Ijazah angkatan" : "Buka e-Ijazah", "ijazah@"]); }
+  return a;
+}
+const _cuKunciAkhir = () => "cariAkhir:" + (STATE.guruId || "");
+function _cuAkhir() { try { const a = JSON.parse(localStorage.getItem(_cuKunciAkhir()) || "[]"), semua = _cfDaftar(); return a.map((j) => semua.find((x) => x.j === j)).filter(Boolean).slice(0, 5).map((e) => ({ ...e, jenis: "fitur" })); } catch (e) { return []; } }
+function _cuCatat(e) { try { const a = JSON.parse(localStorage.getItem(_cuKunciAkhir()) || "[]"); localStorage.setItem(_cuKunciAkhir(), JSON.stringify([e.j, ...a.filter((x) => x !== e.j)].slice(0, 8))); } catch (x) {} } // hanya fitur; nama orang tidak pernah disimpan
+
+function _cuTampil(tetap) {
+  const h = _cuHak(), q = CU.q.trim(), wadah = qs("cu-daftar"), orang = h.siswa || h.guru, pilih = tetap ? CU.hasil[CU.i] : null;
+  if (tetap && qs("cu-isi").classList.contains("lihat")) return; // HP: sedang membaca rincian
+  qs("cu-isi").classList.remove("lihat"); CU.hasil = [];
+  const baris = (e) => {
+    const n = CU.hasil.push(e) - 1, ket = e.jenis === "fitur" ? _cuLetak(e) : [e.l, e.sebab].filter(Boolean).join(" · ");
+    return `<button type="button" class="cu-baris" role="option" id="cu-b${n}" data-n="${n}" tabindex="-1">${_cuIkon(e)}<span class="cu-teks"><b>${_cuTanda(e.j, q)}</b><small>${escapeHtml(ket)}</small></span>${e.stat ? `<span class="cu-stat ${e.stat === "Aktif" ? "aktif" : ""}">${escapeHtml(e.stat)}</span>` : ""}</button>`;
+  };
+  let html = "", tab = "";
+  if (!q) {
+    const akhir = _cuAkhir(), contoh = ["tukar jadwal", "izin sakit", "slip gaji", ...(_cfAturUjian() ? ["stempel"] : []), ...(h.pg ? ["buku induk"] : ["kalender"])];
+    html = (akhir.length ? `<div class="cu-kel">Terakhir dibuka</div>${akhir.map(baris).join("")}` : "") + `<div class="cu-kel">Coba cari</div><div class="cu-coba">${contoh.map((c) => `<button type="button">${c}</button>`).join("")}</div>`;
+  } else {
+    const isi = { fitur: _cuFitur(q), siswa: _cuOrang("siswa", q), guru: _cuOrang("guru", q), alumni: _cuOrang("alumni", q) }, jml = (k) => isi[k].length;
+    const total = CU_KEL.reduce((a, [k]) => a + jml(k), 0), kel = CU_KEL.filter(([k]) => k === "fitur" || (k === "alumni" ? h.pg : h[k]));
+    if (CU.saring !== "semua" && !kel.some(([k]) => k === CU.saring)) CU.saring = "semua";
+    // nama orang didahulukan kecuali ada menu yang judulnya diawali kata itu
+    const w = _cuKata(q)[0], menuDulu = !w || isi.fitur.some((e) => _cfNorm(e.j).startsWith(w)), urut = menuDulu ? kel : [...kel.slice(1), kel[0]];
+    urut.forEach(([k, nama]) => {
+      if (!jml(k) || (CU.saring !== "semua" && CU.saring !== k)) return;
+      const batas = CU.saring === "semua" ? 5 : 40, sisa = jml(k) - batas;
+      html += `<div class="cu-kel">${nama}</div>${isi[k].slice(0, batas).map(baris).join("")}` + (sisa > 0 ? (CU.saring === "semua" ? `<div class="cu-coba"><button type="button" data-semua="${k}">Tampilkan ${sisa} lagi</button></div>` : `<div class="cu-info">Masih ada ${sisa} lagi. Ketik lebih lengkap untuk mempersempit.</div>`) : "");
+    });
+    if (orang && q.length >= 2 && CU.muat) html += `<div class="cu-info">Memuat data siswa dan guru…</div>`;
+    else if (orang && CU.galat && !_cuData()) html += `<div class="cu-info">Data siswa dan guru gagal dimuat. <button type="button" data-ulang="1">Coba lagi</button></div>`;
+    else if (!html) html = `<div class="cu-kosong"><b>Tidak ada yang cocok dengan “${escapeHtml(CU.q.trim())}”</b>${total ? `Ada ${total} hasil di kelompok lain.<div class="cu-coba"><button type="button" data-semua="semua">Lihat semua hasil</button></div>` : "Coba kata yang lebih pendek. Bisa juga fitur itu di luar hak akses akun ini."}</div>`;
+    if (kel.length > 1) tab = [["semua", "Semua"], ...kel].map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="${k === CU.saring}">${n}<i>${k === "semua" ? total : jml(k)}</i></button>`).join("");
+  }
+  qs("cu-saring").innerHTML = tab; qs("cu-saring").style.display = tab ? "" : "none";
+  wadah.innerHTML = html; if (!tetap) wadah.scrollTop = 0;
+  CU.i = pilih ? Math.max(0, CU.hasil.findIndex((x) => x.jenis === pilih.jenis && x.id === pilih.id)) : 0;
+  qs("cu-isi").classList.toggle("polos", !CU.hasil.length); _cuTandai();
+}
+function _cuTandai(gulir) {
+  qsa("#cu-daftar .cu-baris").forEach((b, n) => { const on = n === CU.i; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); if (on && gulir) b.scrollIntoView({ block: "nearest" }); });
+  const e = CU.hasil[CU.i]; qs("cu-input").setAttribute("aria-activedescendant", e ? "cu-b" + CU.i : ""); if (e) _cuRinci(e); else qs("cu-rinci").innerHTML = "";
+}
+function _cuRinci(e) {
+  const w = qs("cu-rinci"), aksi = e.jenis === "fitur" ? [["Buka sekarang", ""]] : _cuAksi(e);
+  w.innerHTML = `<button type="button" class="cu-kembali">‹ Kembali ke hasil</button>${_cuIkon(e)}<h4>${escapeHtml(e.j)}</h4>`
+    + (e.jenis === "fitur" ? `<p>Letaknya di aplikasi</p><ol class="cu-jalur">${_cuJalur(e).map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ol>`
+      : `<p>${{ siswa: "Siswa", guru: "Guru", alumni: "Alumni" }[e.jenis]}${e.stat && e.jenis !== "alumni" ? " · " + escapeHtml(e.stat) : ""}</p><dl>${e.d.filter(([, v]) => v).map(([a, v]) => `<dt>${a}</dt><dd>${escapeHtml(v)}</dd>`).join("")}</dl>`)
+    + `<div class="cu-aksi">${aksi.map(([n], i) => `<button type="button" data-a="${i}">${n}</button>`).join("")}</div>`;
+  w.querySelector(".cu-kembali").onclick = () => qs("cu-isi").classList.remove("lihat");
+  w.querySelectorAll(".cu-aksi button").forEach((b) => { b.onclick = () => _cuPakai(e, aksi[+b.dataset.a][1]); });
+}
+function _cuPakai(e, aksi) {
+  if (e.jenis === "fitur") { cuTutup(true); _cuCatat(e); return cfJalankan(e.id); }
+  if (aksi === undefined) aksi = (_cuAksi(e)[0] || [])[1]; if (!aksi) return;
+  cuTutup(true);
+  if (aksi === "wa@") return void window.open("https://wa.me/" + normalisasiNomorWa(e.wa).nomor, "_blank", "noopener");
+  if (aksi === "ijazah@") return void window.open(e.ijazah.url, "_blank", "noopener");
+  return _cuBukaOrang(`org:${aksi}:${e.id}`);
+}
+// Tunggu sampai isi halaman selesai dimuat (kerangka abu-abu hilang) supaya pilihan kelas tidak tertimpa muatan awal
+const _cuDiam = async (id) => { await new Promise((r) => setTimeout(r, 60)); return _cfTunggu(() => qs(id) && qs(id).innerHTML && !qs(id).querySelector(".skel-wrap"), 12000); };
+async function _cuBukaOrang(kode) {
+  const m = /^org:(\w+)@(\w*):(.+)$/.exec(kode); if (!m) return; const [, aksi, rg, id] = m, h = _cuHak();
+  try {
+    if (rg && STATE.ruang !== rg) return rgAkses(rg) === "-" ? toast("Akun ini tidak bisa membuka ruang itu", "warn") : _cfPindah(rg, kode);
+    if (rg === "Pg" && !h.pg) return toast("Data ini di luar hak akses akun ini", "warn");
+    const hal = (k) => { const it = _cfMenu(k); if (!_cfBolehMenu(it)) { toast("Halaman ini di luar hak akses akun ini", "warn"); return false; } showPage(it.key, it.page, it.i18n); return STATE.currentPage === k; };
+    const hilang = () => toast("Datanya tidak ditemukan. Mungkin baru saja diubah atau dihapus.", "warn");
+    if (aksi === "induk") { await rgBukaPengelola("pg-induk"); return (BI.siswa || []).some((x) => x.id === id) ? biLembar(id) : hilang(); }
+    if (aksi === "ptk") { await rgBukaPengelola("pg-induk-guru"); return (BI.guru || []).some((x) => x.id === id) ? biLembarGuru(id) : hilang(); }
+    if (aksi === "alumni") { await rgBukaPengelola("pg-alumni"); return (AL.data || {})[id] ? alDetail(id) : hilang(); }
+    if (aksi === "guru") { if (!hal("data-guru")) return; await ensureLookups(); const g = (LOOKUP.guruAll || []).find((x) => x.id === id); return g ? openFormGuru(g) : hilang(); }
+    const r = await supa.from("siswa").select("*,kelas(nama_kelas)").eq("id", id).maybeSingle(); if (r.error) throw r.error; if (!r.data) return hilang();
+    if (aksi === "data") { if (!hal("data-siswa")) return; await ensureLookups(); return openFormSiswa(r.data); }
+    if (aksi === "rekap") { if (!hal("rekap-siswa")) return; await _cuDiam("rekap-siswa-table"); if (STATE.currentPage !== "rekap-siswa") return; qs("rk-kelas").value = r.data.kelas_id; await renderRekapSiswa(); return _cuSorot("#rekap-siswa-table tr", r.data.nama); }
+    if (aksi === "rapor") { if (!hal("rapor-umum")) return; await _cuDiam("rapor-umum-content"); if (STATE.currentPage !== "rapor-umum") return; qs("ru-kelas").value = r.data.kelas_id; await onGantiKelasRapor("ru"); await _cuDiam("rapor-umum-content"); qs("ru-siswa").value = id; return renderRaporUmum(); }
+  } catch (x) { console.warn("Pencarian:", x); toast("Belum bisa dibuka. Coba lagi sebentar.", "err"); }
+}
+function _cuSorot(sel, nama) { const b = [...document.querySelectorAll(sel)].find((x) => [...x.children].some((c) => c.textContent.trim() === nama)); if (b) { b.scrollIntoView({ block: "center" }); b.classList.add("cu-sorot"); setTimeout(() => b.classList.remove("cu-sorot"), 2600); } }
+
+// Layar masuk, pilihan ruang, kunci PIN admin, dan masuk harian: pencarian tidak boleh terbuka di atas/di baliknya
+const _cuTerkunci = () => !!document.querySelector("#ak-masuk,#rg-pilih,#kh-kunci,.ka-lapis") || (typeof KA !== "undefined" && KA.terkunci);
+function cfBuka() {
+  if (!STATE.guruId || _cuTerbuka() || _cuTerkunci() || qs("modal-overlay")?.classList.contains("open")) return; // jangan menimpa layar masuk, PIN, pilihan ruang, atau formulir
+  _cuPasang(); CU.dari = document.activeElement; CU.q = ""; CU.saring = "semua"; const inp = qs("cu-input"), h = _cuHak(); inp.value = "";
+  inp.placeholder = h.siswa ? "Cari siswa, guru, atau menu" : h.guru ? "Cari guru atau menu" : "Cari menu atau fitur";
+  _cuTampil(); qs("cu").classList.add("buka"); inp.focus();
+}
+function cuTutup(pindah) { if (!_cuTerbuka()) return; qs("cu").classList.remove("buka"); qs("cu-input").blur(); CU.hasil = []; setTimeout(() => { if (!_cuTerbuka()) { qs("cu-daftar").innerHTML = ""; qs("cu-rinci").innerHTML = ""; } }, 260); if (!pindah && CU.dari && CU.dari.focus) CU.dari.focus(); }
+function _cuPasang() {
+  if (qs("cu")) return;
+  document.body.insertAdjacentHTML("beforeend", `<div class="cu" id="cu" role="dialog" aria-modal="true" aria-label="Pencarian"><div class="cu-panel"><div class="cu-atas">${CU_KACA}<input id="cu-input" type="text" role="combobox" aria-expanded="true" aria-controls="cu-daftar" aria-label="Cari" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="cu-tutup">Tutup</button></div><div class="cu-saring" id="cu-saring"></div><div class="cu-isi" id="cu-isi"><div class="cu-daftar" id="cu-daftar" role="listbox" aria-label="Hasil"></div><aside class="cu-rinci" id="cu-rinci"></aside></div><div class="cu-kaki"><span><kbd>↑</kbd><kbd>↓</kbd> pilih</span><span><kbd>Enter</kbd> buka</span><span><kbd>Esc</kbd> tutup</span></div></div></div>`);
+  const inp = qs("cu-input"), d = qs("cu-daftar"), sempit = () => innerWidth <= 860;
+  inp.oninput = () => { CU.q = inp.value; if (!CU.q.trim()) CU.saring = "semua"; else if (CU.q.trim().length >= 2) _cuMuat(); _cuTampil(); };
+  inp.onkeydown = (ev) => {
+    const n = CU.hasil.length;
+    if ((ev.key === "ArrowDown" || ev.key === "ArrowUp") && n) { ev.preventDefault(); CU.i = (CU.i + (ev.key === "ArrowDown" ? 1 : -1) + n) % n; _cuTandai(true); }
+    else if (ev.key === "Enter" && n && !ev.isComposing) { ev.preventDefault(); const e = CU.hasil[CU.i]; if (sempit() && e.jenis !== "fitur") { inp.blur(); qs("cu-isi").classList.add("lihat"); } else _cuPakai(e); }
+  };
+  d.onmousemove = (ev) => { const b = ev.target.closest(".cu-baris"); if (b && +b.dataset.n !== CU.i && !sempit()) { CU.i = +b.dataset.n; _cuTandai(); } };
+  d.onclick = (ev) => {
+    const b = ev.target.closest(".cu-baris"), c = ev.target.closest(".cu-coba button, [data-ulang]");
+    if (b) { const e = CU.hasil[CU.i = +b.dataset.n]; _cuTandai(); if (sempit() && e.jenis !== "fitur") { inp.blur(); qs("cu-isi").classList.add("lihat"); } else _cuPakai(e); return; }
+    if (!c) return;
+    if (c.dataset.ulang) _cuMuat(); else if (c.dataset.semua) CU.saring = c.dataset.semua; else CU.q = inp.value = c.textContent;
+    if (CU.q.trim().length >= 2) _cuMuat(); _cuTampil(); if (!sempit()) inp.focus();
+  };
+  qs("cu-saring").onclick = (ev) => { const b = ev.target.closest("button"); if (b) { CU.saring = b.dataset.k; _cuTampil(); if (!sempit()) inp.focus(); } };
+  document.querySelector("#cu .cu-tutup").onclick = () => cuTutup(); qs("cu").onmousedown = (ev) => { if (ev.target.id === "cu") cuTutup(); };
+  new MutationObserver(() => { if (_cuTerkunci()) { CU.data = null; if (_cuTerbuka()) cuTutup(true); } }).observe(document.body, { childList: true }); // layar kunci muncul → tutup & buang data
+}
+// Ctrl+K atau "/" membuka; Esc menutup; Tab tetap di dalam kotak
+document.addEventListener("keydown", (ev) => {
+  const buka = _cuTerbuka(), el = ev.target, ketik = /^(INPUT|TEXTAREA|SELECT|MATH-FIELD)$/.test(el.tagName || "") || el.isContentEditable;
+  if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === "k") { if (!STATE.guruId) return; ev.preventDefault(); buka ? cuTutup() : cfBuka(); }
+  else if (ev.key === "/" && !ketik && !buka) { if (!STATE.guruId) return; ev.preventDefault(); cfBuka(); }
+  else if (ev.key === "Escape" && buka) { ev.stopPropagation(); cuTutup(); }
+  else if (ev.key === "Tab" && buka) {
+    const f = [...qs("cu").querySelectorAll("input,button:not([tabindex='-1'])")].filter((x) => x.offsetParent), a = f[0], z = f[f.length - 1];
+    if (ev.shiftKey && document.activeElement === a) { ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); }
+  }
+}, true);
+
 const _cfRuangJenjang = () => { const s = (typeof RG !== "undefined" && RG.saya) || {}; if (["A", "Pa", "Pi"].includes(s.ruang_utama)) return s.ruang_utama; return (s.ruang || []).find((r) => ["A", "Pa", "Pi"].includes(r)) || "Pa"; };
 function _cfPindah(r, id) { try { sessionStorage.setItem("cf:buka", JSON.stringify({ id, t: Date.now() })); } catch (e) {} toast("Pindah ruang dulu…", "info"); rgPindah(r); }
 async function cfJalankan(id) {
+  if (String(id).startsWith("org:")) return _cuBukaOrang(id); // lanjutan membuka data orang setelah pindah ruang
   const e = _cfDaftar().find((x) => x.id === id); if (!e) return;
   closeModal();
   try {
@@ -169,12 +362,12 @@ setTimeout(async () => {
     setTimeout(() => cfJalankan(s.id), 800);
   } catch (e) {}
 }, 1200);
-// tombol kaca pembesar di samping pilihan bahasa
+// Satu tombol pencarian: kotak "Cari" di bilah atas (komputer) dan kaca pembesar di bilah HP
 (function cfPasang() {
   const pasang = () => {
-    const wadah = qs("topbar-prefs"), bahasa = qs("lang-switch"); if (!wadah || !bahasa || qs("cf-tombol")) return;
-    bahasa.insertAdjacentHTML("afterend", `<span class="pill cf-tombol" id="cf-tombol" onclick="cfBuka()" title="Cari fitur aplikasi" aria-label="Cari fitur"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/></svg></span>`);
+    const atas = qs("topbar-controls"), hp = qs("mobile-cari-btn");
+    if (atas && !qs("cf-tombol")) atas.insertAdjacentHTML("afterbegin", `<button type="button" class="cu-pemicu" id="cf-tombol" onclick="cfBuka()" aria-label="Cari">${CU_KACA}<span>Cari…</span><kbd>Ctrl K</kbd></button>`);
+    if (hp && !hp.querySelector("svg")) { hp.innerHTML = CU_KACA; hp.setAttribute("aria-label", "Cari"); }
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pasang); else pasang();
-  setTimeout(pasang, 2000);
 })();

@@ -46,7 +46,7 @@
 <link rel="stylesheet" href="src/buku-klaper.css?v=11">
 <link rel="stylesheet" href="src/jadwal-susun.css?v=1">
 <link rel="stylesheet" href="src/sop.css?v=5">
-<link rel="stylesheet" href="src/cari-fitur.css?v=1">
+<link rel="stylesheet" href="src/cari-fitur.css?v=2">
 <link rel="stylesheet" href="src/kosp.css?v=4">
 <link rel="stylesheet" href="src/kas.css?v=9">
 <link rel="stylesheet" href="src/hp.css?v=3">
@@ -536,9 +536,6 @@ body.ma-sedang-geser{cursor:grabbing}body.ma-sedang-geser .ma-rak{outline:2px da
   .bn-item.active{color:var(--accent);background:var(--accent-soft);}
   .bn-item:active{transform:scale(.96);}
 }
-/* ── PENCARIAN CEPAT ── */
-.cari-item:hover,.cari-item.cari-pilih{background:var(--accent-soft);}
-.cari-item .ikon-garis{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
 /* ── SKELETON LOADING — kerangka abu-abu berkilau, menggantikan spinner di area daftar/tabel ── */
 .skel-wrap{display:flex;flex-direction:column;gap:10px;padding:6px 2px;width:100%;}
 .skel{border-radius:10px;background:linear-gradient(90deg,var(--nl) 25%,var(--nd) 50%,var(--nl) 75%);background-size:200% 100%;animation:skelKilau 1.3s ease-in-out infinite;}
@@ -1283,7 +1280,7 @@ table.bop-table tfoot td{font-weight:800;background:var(--surface2);}
         <b data-i18n="appNameLine1">PKBM Al-Umm Barabai</b>
         <span data-i18n="appNameLine2">Guru Kelas Rumah Tahfizh Putra</span>
       </div>
-      <button class="btn btn-ghost" id="mobile-cari-btn" onclick="bukaPencarianCepat()" style="flex-shrink:0;" aria-label="Cari cepat">🔎</button>
+      <button class="btn btn-ghost" id="mobile-cari-btn" onclick="bukaPencarianCepat()" style="flex-shrink:0;" aria-label="Cari">🔎</button>
     </div>
     <div id="topbar">
       <div class="who">
@@ -2914,76 +2911,8 @@ function renderBottomNav() {
     + `<button type="button" class="bn-item" onclick="toggleSidebar(true)" aria-label="Semua menu">${svgIkon("menu")}<span>Menu</span></button>`;
 }
 
-// ── Pencarian cepat (Ctrl+K atau "/") — cari menu, guru, atau siswa dari halaman mana saja ──
-let _CARI_SISWA_CACHE = null;
-async function bukaPencarianCepat() {
-  openModal(`
-    <h3>🔎 Cari Cepat</h3>
-    <input id="cari-cepat-input" class="input" placeholder="Ketik nama menu, guru, atau siswa..." autocomplete="off"/>
-    <div style="font-size:10.5px;color:var(--text-secondary);margin:6px 0 10px;">Tips: tekan <b>Ctrl+K</b> atau <b>/</b> di komputer untuk membuka ini, ↑↓ untuk memilih, Enter untuk membuka.</div>
-    <div id="cari-cepat-hasil" style="max-height:55vh;overflow-y:auto;"></div>
-  `);
-  const inp = qs("cari-cepat-input");
-  inp.focus();
-  inp.addEventListener("input", () => _renderHasilCari(inp.value));
-  inp.addEventListener("keydown", _navigasiHasilCari);
-  _renderHasilCari("");
-  await ensureLookups();
-  if (!_CARI_SISWA_CACHE && (adaAksesModul("data-siswa") || isKepsekOrTU())) {
-    try { _CARI_SISWA_CACHE = await apiGetAllSiswa(); } catch (e) { _CARI_SISWA_CACHE = []; }
-  }
-  if (qs("cari-cepat-input")) _renderHasilCari(qs("cari-cepat-input").value);
-}
-function _cocokCari(teks, q) {
-  const a = String(teks || "").toLowerCase(), b = q.toLowerCase().trim();
-  if (!b) return true;
-  return b.split(/\s+/).every((kata) => a.includes(kata));
-}
-function _renderHasilCari(q) {
-  const wadah = qs("cari-cepat-hasil");
-  if (!wadah) return;
-  const menuBoleh = MENU.flatMap((g) => g.items.map((it) => ({ ...it, grup: (typeof smGrup === "function" && smGrup(it.key)) || g.group })))
-    .filter((it) => !it.kuliahOnly || (typeof kulBolehAkses === "function" && kulBolehAkses()))
-    .filter((it) => !it.ppdbOnly || (typeof ppdbBolehAkses === "function" && ppdbBolehAkses()))
-    .filter((it) => !it.ruangPa || (STATE.ruang || "Pa") === "Pa")
-    .filter((it) => !it.adminOnly || adaAksesModul(it.key) || (it.kepsekAllowed && isKepsekOrTU()) || (it.bendaharaAllowed && typeof isBendahara === "function" && isBendahara()) || (it.kepalaAllowed && typeof isKepsek === "function" && isKepsek()) || (it.rangkumanAllowed && typeof bolehRangkuman === "function" && bolehRangkuman()));
-  const hasilMenu = menuBoleh.filter((m) => _cocokCari(t(m.i18n) + " " + m.grup, q)).slice(0, 8);
-  const bolehLihatData = isAdmin() || isKepsekOrTU() || adaAksesModul("data-guru");
-  const hasilGuru = q.trim() && bolehLihatData ? (LOOKUP.guruAll || []).filter((g) => g.status_aktif !== false && _cocokCari(g.nama, q)).slice(0, 6) : [];
-  const hasilSiswa = q.trim() && _CARI_SISWA_CACHE ? _CARI_SISWA_CACHE.filter((s) => _cocokCari(s.nama + " " + (s.kelas?.nama_kelas || ""), q)).slice(0, 6) : [];
-  const baris = (ikon, judul, sub, aksi) => `<div class="cari-item" tabindex="-1" onclick="${aksi}" style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;cursor:pointer;">
-      <span style="width:30px;height:30px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;">${ikon}</span>
-      <span style="min-width:0;"><b style="font-size:12.5px;display:block;">${escapeHtml(judul)}</b><span style="font-size:10.5px;color:var(--text-secondary);">${escapeHtml(sub)}</span></span>
-    </div>`;
-  const grup = (judul, isi) => isi.length ? `<div style="font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--text-secondary);text-transform:uppercase;margin:10px 4px 4px;">${judul}</div>${isi.join("")}` : "";
-  const html = grup("Menu", hasilMenu.map((m) => baris(svgIkon(m.key) || m.icon, t(m.i18n), m.grup, `closeModal();showPage('${m.key}','${m.page}','${m.i18n}')`)))
-    + grup("Guru", hasilGuru.map((g) => baris(svgIkon("data-guru"), g.nama, g.jabatan || "Guru", `closeModal();showPage('data-guru','page-data-guru','menuDataGuru')`)))
-    + grup("Siswa", hasilSiswa.map((s) => baris(svgIkon("data-siswa"), s.nama, s.kelas?.nama_kelas || "-", `closeModal();showPage('data-siswa','page-data-siswa','menuDataSiswa')`)));
-  wadah.innerHTML = html || `<div class="empty-state" style="padding:20px;">Tidak ada yang cocok dengan "${escapeHtml(q)}".</div>`;
-  const pertama = wadah.querySelector(".cari-item");
-  if (pertama) pertama.classList.add("cari-pilih");
-}
-function _navigasiHasilCari(e) {
-  const item = qsa("#cari-cepat-hasil .cari-item");
-  if (!item.length) return;
-  let i = item.findIndex((x) => x.classList.contains("cari-pilih"));
-  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-    e.preventDefault();
-    item[i]?.classList.remove("cari-pilih");
-    i = e.key === "ArrowDown" ? Math.min(item.length - 1, i + 1) : Math.max(0, i - 1);
-    item[i].classList.add("cari-pilih");
-    item[i].scrollIntoView({ block: "nearest" });
-  } else if (e.key === "Enter") {
-    e.preventDefault();
-    (item[i] || item[0]).click();
-  }
-}
-document.addEventListener("keydown", (e) => {
-  const tag = (e.target.tagName || "").toLowerCase();
-  const sedangMengetik = tag === "input" || tag === "textarea" || tag === "select" || e.target.isContentEditable;
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (STATE.guruId) bukaPencarianCepat(); }
-  else if (e.key === "/" && !sedangMengetik && STATE.guruId) { e.preventDefault(); bukaPencarianCepat(); }
-});
+// ── Pencarian (Ctrl+K atau "/") — satu kotak untuk menu, siswa, guru, dan alumni, lihat src/cari-fitur.js ──
+function bukaPencarianCepat() { if (typeof cfBuka === "function") cfBuka(); }
 // Angka notifikasi di sidebar menu Kepala Sekolah (izin/sakit hari ini + tukar jadwal yang menunggu
 // diproses) — dipanggil saat boot, setelah login, dan setiap kali antrian berubah (disetujui/ditolak/
 // ada pengajuan baru) supaya angkanya selalu real-time tanpa perlu refresh manual.
@@ -16620,13 +16549,13 @@ async function handleImportSiswa(evt) {
 <script src="src/jadwal-susun.js?v=1"></script>
 <script src="src/impor-data.js?v=3"></script>
 <script src="src/nilai-cp.js?v=7"></script>
-<script src="src/cari-fitur.js?v=6"></script>
+<script src="src/cari-fitur.js?v=7"></script>
 <script src="src/sop-data.js?v=1"></script>
 <script src="src/sop.js?v=3"></script>
 <script src="src/kosp.js?v=4"></script>
 <script src="src/alumni.js?v=9"></script>
 <script src="src/alumni-ijazah.js?v=3"></script>
-<script src="src/buku-induk.js?v=11"></script>
+<script src="src/buku-induk.js?v=12"></script>
 <script src="src/bosp-rkas-real.js?v=4"></script>
 <script src="src/bosp-ssh-arkas.js?v=2"></script>
 <script src="src/bosp-cek-ssh.js?v=5"></script>
@@ -16644,5 +16573,5 @@ async function handleImportSiswa(evt) {
 <script src="src/gerak.js?v=1"></script>
 </body>
 <link rel="stylesheet" href="src/susun-menu.css?v=4">
-<script src="src/susun-menu.js?v=4"></script>
+<script src="src/susun-menu.js?v=5"></script>
 </html>

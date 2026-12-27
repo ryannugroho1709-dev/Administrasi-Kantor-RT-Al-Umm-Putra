@@ -24,7 +24,7 @@ const SM_JENJANG = [
   ["pribadi", "Pribadi", "#f9a8d4", '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>', ["kuliah"], "Pribadi"],
 ];
 const SM_PENGELOLA = [
-  ["", "", "", "", ["pg-beranda", "pg-cari", "kantor"]],
+  ["", "", "", "", ["pg-beranda", "kantor"]],
   ["data", "Data Induk", "#7dd3fc", '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>', ["pg-induk", "pg-klaper", "pg-induk-guru", "pg-alumni"]],
   ["uang", "Anggaran BOSP", "#fcd34d", '<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M6.5 15h4"/>', ["pg-bosp", "pg-rkas", "pg-real", "pg-rkas-real", "pg-ssh", "rg-cekbarang", "pg-rek", "pg-juknis"]],
   ["kelola", "Mutu Lembaga", "#86efac", '<path d="M12 3 4.5 6v5.5c0 4.5 3 7.8 7.5 9.5 4.5-1.7 7.5-5 7.5-9.5V6z"/><path d="m9 11.8 2.2 2.2 4-4.3"/>', ["pg-sop", "pg-kosp", "pg-cp", "pg-rapor-pend"]],
@@ -38,7 +38,7 @@ const _smPeta = () => (typeof RG !== "undefined" && RG.siap && STATE.ruang === "
 const _smKunci = (el) => el.dataset.key || SM_TANDA[Object.keys(SM_TANDA).find((k) => el.dataset[k])] || "";
 const _smLebar = () => matchMedia("(min-width:861px)").matches;
 const _smSvg = (isi, kelas) => `<svg class="${kelas}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${isi}</svg>`;
-// Nama kelompok sebuah menu (dipakai Cari Cepat & Cari Fitur supaya petunjuk letaknya sama dengan yang terlihat)
+// Nama kelompok sebuah menu (dipakai pencarian supaya petunjuk letaknya sama dengan yang terlihat)
 function smGrup(key) { const g = SM_JENJANG.find((x) => x[4].includes(key)); return g ? g[1] || "Menu Utama" : ""; }
 
 // ── Ikon: yang masih emoji diberi ikon garis, yang kembar dibedakan ──

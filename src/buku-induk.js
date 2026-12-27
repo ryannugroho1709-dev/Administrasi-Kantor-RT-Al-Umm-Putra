@@ -1,14 +1,13 @@
 // ============================================================
-//  BUKU INDUK, BUKU KLAPER & PENCARIAN CEPAT — Ruang Pengelola → Data
+//  BUKU INDUK & BUKU KLAPER — Ruang Pengelola → Data
 //  • Buku Induk: semua peserta didik (aktif, mutasi, lulus) per jenjang, urut No. Induk; Lembar Buku Induk
 //    per santri (A. Keterangan diri, B. Tempat tinggal, C. Pendidikan sebelumnya, D. Orang tua, E. Wali,
 //    F. Perkembangan/meninggalkan sekolah) + cek kelengkapan + cetak + unduh Excel.
 //    Isian yang belum ada di Data Siswa (jenis kelamin, agama, anak ke-, wali, dll.) disimpan per santri di
 //    kv "bosp:induk:<ruang>:<siswaId>" (satu baris per santri → hemat kuota).
 //  • Buku Klaper: daftar abjad A–Z per jenjang (nama, No. Induk, NISN, JK, tahun masuk, keadaan), cetak & Excel.
-//  • Pencarian Cepat: satu kotak cari nama / NIK / NISN / No. Induk / HP → santri, alumni, guru sekaligus.
 // ============================================================
-const BI = { siswa: null, kelas: [], tambah: {}, guru: null, t: 0, f: { rg: "Pa", status: "aktif", cari: "" }, k: { rg: "Pa", status: "semua" }, q: "" };
+const BI = { siswa: null, kelas: [], tambah: {}, guru: null, t: 0, f: { rg: "Pa", status: "aktif", cari: "" }, k: { rg: "Pa", status: "semua" } };
 const _biE = (s) => escapeHtml(s == null ? "" : String(s));
 const _biTgl = (d) => (d ? new Date(d + (String(d).length === 10 ? "T00:00:00" : "")).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "");
 const BI_RG = ["A", "Pa", "Pi"];
@@ -236,7 +235,7 @@ function biLembar(id) {
   const wSt = { aktif: "#16a34a", lulus: "#7c3aed", mutasi: "#dc2626" }[k.kode] || "#64748b";
   const sec = document.getElementById("page-rg");
   sec.innerHTML = `<div class="bil">
-    <div class="bil-alat"><button class="bk2-btn" onclick="${BI.dariCari ? "biBukaCari()" : "biBukaInduk()"}">‹ Kembali</button><span></span>
+    <div class="bil-alat"><button class="bk2-btn" onclick="biBukaInduk()">‹ Kembali</button><span></span>
       ${ubah ? `<button class="bk2-btn utama" style="--bk:${BI_WARNA_RG[x.ruang_id] || "#8a5523"}" onclick="biUbahLembar('${id}')">✏️ Lengkapi Isian</button>` : ""}<button class="bk2-btn" onclick="biCetakLembar('${id}')">🖨️ Cetak</button>
       ${t.url_ijazah ? `<a class="bk2-btn" href="${_biE(t.url_ijazah)}" target="_blank" rel="noopener">📄 e-Ijazah</a>` : ""}</div>
     ${_bilKepala({ warna: BI_WARNA_RG[x.ruang_id] || "#8a5523", foto: x.foto_url, nama: x.nama, label: "LEMBAR BUKU INDUK PESERTA DIDIK", persen,
@@ -364,50 +363,22 @@ function biUnduhKlaper() {
   _biXlsx(d.map((x, i) => ({ No: i + 1, Huruf: _biHuruf(x.nama), Nama: x.nama, Jenjang: _biNamaRg(x.ruang_id), "No Induk": x.nis || "", NISN: x.nisn || "", "L/P": biJk(x), "Tahun Masuk": biTahunMasuk(x) || "", Keadaan: biKeadaan(x).teks })), "Buku Klaper", `Buku Klaper ${_biNamaRg(BI.k.rg)} ${tanggalISO()}.xlsx`);
 }
 
-// ── PENCARIAN CEPAT ──
-async function biBukaCari() {
-  BI.dariCari = false;
-  const sec = _rgBukaHal("pg-cari", "Pencarian Cepat", `<div class="card bc-kotak"><h3>🔎 Pencarian Cepat</h3><p class="rg-ket">Ketik nama, NIK, NISN, No. Induk, atau nomor HP. Mencari di santri (aktif, lulus, keluar) semua jenjang, alumni, dan guru sekaligus.</p>
-    <input class="input bc-input" id="bc-input" placeholder="Contoh: Ahmad, 0071118652, 6307…" value="${_biE(BI.q)}" oninput="BI.q=this.value;clearTimeout(BI._t);BI._t=setTimeout(_biCariTampil,200)" autocomplete="off"></div><div id="bc-hasil"><div class="card"><div class="rg-memuat">Menyiapkan data…</div></div></div>`);
-  try {
-    await Promise.all([biMuat(), typeof alMuat === "function" ? alMuat().catch(() => {}) : null, BI.guru ? null : supaSemua.from("guru").select("id,nama,nip_nik,no_wa,email,jabatan,ruang,ruang_utama,status_aktif").then((r) => { BI.guru = r.data || []; })]);
-  } catch (e) { document.getElementById("bc-hasil").innerHTML = `<div class="card">Gagal memuat: ${_biE(e.message)}</div>`; return; }
-  _biCariTampil(); setTimeout(() => document.getElementById("bc-input")?.focus(), 50);
-}
-function _biCariTampil() {
-  const w = document.getElementById("bc-hasil"); if (!w) return;
-  const q = BI.q.toLowerCase().trim(), qd = q.replace(/\D/g, "");
-  if (q.length < 2) { w.innerHTML = `<div class="card bc-kosong">Ketik minimal 2 huruf/angka.</div>`; return; }
-  const cocok = (vals) => vals.some((v) => { const s = String(v || "").toLowerCase(); return s && (s.includes(q) || (qd.length >= 4 && s.replace(/\D/g, "").includes(qd))); });
-  const siswa = (BI.siswa || []).filter((x) => cocok([x.nama, x.nis, x.nisn, x.nik, x.no_kk, x.no_wa_ayah, x.no_wa_ibu, x.nama_ayah, x.nama_ibu])).slice(0, 40);
-  const alumni = (typeof _alDaftar === "function" && AL.data ? _alDaftar() : []).filter((x) => cocok([x.nama, x.nik, x.nisn, x.hp, x.no_ijazah])).slice(0, 20);
-  const guru = (BI.guru || []).filter((x) => cocok([x.nama, x.nip_nik, x.no_wa, x.email])).slice(0, 20);
-  const n = siswa.length + alumni.length + guru.length;
-  const tanda = (s) => { const t = _biE(s || ""); if (!q) return t; const i = t.toLowerCase().indexOf(_biE(q)); return i < 0 ? t : t.slice(0, i) + "<mark>" + t.slice(i, i + _biE(q).length) + "</mark>" + t.slice(i + _biE(q).length); };
-  w.innerHTML = !n ? `<div class="card bc-kosong">Tidak ditemukan untuk "<b>${_biE(BI.q)}</b>".</div>` : `
-    ${siswa.length ? `<div class="card"><div class="bc-judul">🎓 Peserta Didik <small>${siswa.length}</small></div>${siswa.map((x) => { const k = biKeadaan(x); return `<button class="bc-baris" onclick="BI.dariCari=true;biLembar('${x.id}')"><div><b>${tanda(x.nama)}</b><small>${_biE(_biNamaRg(x.ruang_id))} · No. Induk ${tanda(x.nis || "—")} · NISN ${tanda(x.nisn || "—")}${x.nik && qd.length >= 4 && x.nik.includes(qd) ? ` · NIK ${tanda(x.nik)}` : ""}</small></div><span class="bi-keadaan bi-k-${k.kode}">${_biE(k.teks)}</span></button>`; }).join("")}</div>` : ""}
-    ${alumni.length ? `<div class="card"><div class="bc-judul">🎖️ Alumni <small>${alumni.length}</small></div>${alumni.map((x) => `<button class="bc-baris" onclick="alDetail('${x.id}')"><div><b>${tanda(x.nama)}</b><small>Lulus ${_biE(x.lulus || "—")} · NISN ${tanda(x.nisn || "—")} · HP ${tanda(x.hp || "—")}</small></div><span class="bi-keadaan bi-k-lulus">Alumni</span></button>`).join("")}</div>` : ""}
-    ${guru.length ? `<div class="card"><div class="bc-judul">👤 Guru & PTK <small>${guru.length}</small></div>${guru.map((x) => `<div class="bc-baris"><div><b>${tanda(x.nama)}</b><small>${_biE(x.jabatan || "Guru")} · ${_biE((x.ruang || []).map((r) => (typeof rgNamaPendek === "function" ? rgNamaPendek(r) : r)).join(", "))}${x.no_wa ? ` · WA ${tanda(x.no_wa)}` : ""}</small></div><span class="bi-keadaan bi-k-${x.status_aktif === false ? "mutasi" : "aktif"}">${x.status_aktif === false ? "Nonaktif" : "Aktif"}</span></div>`).join("")}</div>` : ""}`;
-}
-
 (function biPasang() {
   if (typeof RG_IKON !== "undefined") {
     RG_IKON["pg-induk"] = '<path d="M4 4h12a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h12"/><path d="M9 8h6"/>';
     RG_IKON["pg-induk-guru"] = '<circle cx="9" cy="7" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4h5M16 8h5M16 12h3"/>';
     RG_IKON["pg-klaper"] = '<path d="M5 4h14v16H5z"/><path d="M9 4v16"/><path d="M12 9h4M12 13h4"/>';
-    RG_IKON["pg-cari"] = '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>';
   }
   if (typeof RG_MENU_PENGELOLA !== "undefined") {
     const g = RG_MENU_PENGELOLA.find((x) => x.group === "Data");
     if (g) {
-      if (!g.items.some((x) => x[0] === "pg-cari")) g.items.unshift(["pg-cari", "", "Pencarian Cepat"]);
       g.items = g.items.filter((x) => x[0] !== "pg-pd" && x[0] !== "pg-ptk");
       [["pg-induk", "Buku Induk Siswa"], ["pg-induk-guru", "Buku Induk Guru & PTK"], ["pg-klaper", "Buku Klaper"]].forEach(([k, n]) => { if (!g.items.some((x) => x[0] === k)) g.items.push([k, "", n]); });
     }
   }
-  if (typeof PG_MODUL_SIAP !== "undefined") ["pg-cari", "pg-induk", "pg-induk-guru", "pg-klaper"].forEach((k) => { if (!PG_MODUL_SIAP.includes(k)) PG_MODUL_SIAP.push(k); });
+  if (typeof PG_MODUL_SIAP !== "undefined") ["pg-induk", "pg-induk-guru", "pg-klaper"].forEach((k) => { if (!PG_MODUL_SIAP.includes(k)) PG_MODUL_SIAP.push(k); });
   if (typeof rgBukaPengelola === "function") {
     const a = rgBukaPengelola;
-    rgBukaPengelola = async function (key) { if (key === "pg-induk" || key === "pg-pd") { BI.mode = "pd"; return biBukaInduk(); } if (key === "pg-induk-guru" || key === "pg-ptk") { BI.mode = "guru"; return biBukaInduk(); } if (key === "pg-klaper") return biBukaKlaper(); if (key === "pg-cari") return biBukaCari(); return a.apply(this, arguments); };
+    rgBukaPengelola = async function (key) { if (key === "pg-induk" || key === "pg-pd") { BI.mode = "pd"; return biBukaInduk(); } if (key === "pg-induk-guru" || key === "pg-ptk") { BI.mode = "guru"; return biBukaInduk(); } if (key === "pg-klaper") return biBukaKlaper(); return a.apply(this, arguments); };
   }
 })();
