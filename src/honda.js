@@ -22,7 +22,8 @@ const HD_LEMBAGA = "PKBM Al Umm Barabai", HD_JENIS = "Tutor Kesetaraan", HD_BESA
 const _hdSemua = (j) => Object.entries(DN_ISI.honda || {}).filter(([k, v]) => v && k.startsWith(j + ":")).map(([k, v]) => ({ id: k, ...v }));
 const _hdPenerima = () => _hdSemua("p").sort((a, b) => String(a.nama).localeCompare(b.nama, "id", { sensitivity: "base" }));
 const _hdAktif = () => _hdPenerima().filter((x) => x.status !== "Nonaktif");
-const _hdKurang = (x) => ["nik", "tempat", "tgl", "rek", "hp", "ibu", "alamat"].filter((f) => !x[f]).map((f) => HD_ISI.find((z) => z[0] === f)[1]).concat(x.pend ? [] : ["Pendidikan Terakhir"]);
+// kelengkapan mengikuti SIMANTIF bila datanya dari unduhan
+const _hdKurang = (x) => x.kosong ? (/^(-|lengkap|sudah lengkap|tidak ada)$/i.test(x.kosong) ? [] : x.kosong.split(/\s*[,;]\s*/)) : ["nik", "tempat", "tgl", "rek", "hp", "ibu", "alamat"].filter((f) => !x[f]).map((f) => HD_ISI.find((z) => z[0] === f)[1]).concat(x.pend ? [] : ["Pendidikan Terakhir"]);
 const _hdNm = (s) => String(s || "").toLowerCase().replace(/,.*$/, "").replace(/[^a-z]+/g, " ").trim();
 const _hdOpsi = (a, v) => a.map(([k, n]) => `<option value="${_dnE(k)}" ${k === v ? "selected" : ""}>${_dnE(n)}</option>`).join("");
 const _hdBpjs = (v) => (HD_BPJS.find((x) => x[0] === v) || ["", v || "Belum diisi"])[1];
@@ -38,7 +39,7 @@ async function hdBuka(tab) {
   if (!isAdmin()) { toast("Honda hanya bisa dibuka Admin utama", "warn"); return; }
   if (tab) HD.tab = tab;
   _rgBukaHal("honda", "Honda (SIMANTIF)", `<div class="card"><div class="rg-memuat">Memuat data penerima Honda…</div></div>`);
-  await _dnMuatServer(true); hdGambar();
+  await _dnMuatServer(true); hdGambar(); await _hdMuatGuru(); hdGambar();
 }
 function hdTab(t) { HD.tab = t; hdGambar(); }
 function hdGambar() {
@@ -54,6 +55,7 @@ function hdGambar() {
       <div><span>Insentif per bulan</span><b>${_dnRp(aktif.reduce((a, x) => a + (Number(x.besaran) || 0), 0))}</b><small>Jumlah untuk semua penerima aktif</small></div>
       <div><span>Belum lengkap</span><b>${aktif.filter((x) => _hdKurang(x).length).length} orang</b><small>Ada isian yang masih kosong</small></div></div>
     ${beda.length ? `<div class="dn-pesan"><b>${beda.length} data perlu diperbarui di SIMANTIF:</b> ${beda.slice(0, 6).map((x) => _dnE(x.nama)).join(", ")}${beda.length > 6 ? ", dan lainnya" : ""}.</div>` : ""}
+    ${_hdKartuLabel()}
     <nav class="dn-tab" role="tablist">${tab.map(([k, n, j]) => `<button role="tab" aria-selected="${HD.tab === k}" onclick="hdTab('${k}')">${n}${j ? `<em>${j}</em>` : ""}</button>`).join("")}</nav>
     <div class="dn-isi">${{ p: _hdHalP, c: _hdHalC, m: _hdHalM, b: _hdHalB }[HD.tab]()}</div>`}
     ${dnKartuAkun("simantif")}</div>`;
@@ -111,10 +113,10 @@ async function hdSimpanForm(id, btn) {
   const NM = [...HD_ISI, ["pend", "Pendidikan Terakhir"], ["bpjs", "Status BPJS"], ["tmt", "TMT tugas"]];
   x.beda = lama ? [...new Set([...(lama.beda || []), ...NM.filter(([f]) => String(lama[f] || "") !== x[f]).map((z) => z[1])])] : ["Penerima baru"];
   btn.disabled = true;
-  try { await _hdSimpan({ [id || "p:" + _dnId()]: x, ...(lama ? {} : _hdRiwayat(x.nama, "Penerima baru", "Ditambahkan di aplikasi")) }); closeModal(); toast("Data penerima disimpan", "ok"); hdGambar(); }
+  try { await _hdSimpan({ [id || "p:" + _dnId()]: x, ...(lama ? {} : _hdRiwayat(x.nama, "Penerima baru", "Ditambahkan di aplikasi")) }); closeModal(); toast("Data penerima disimpan", "ok"); hdGambar(); await _hdSinkronSatu(x); }
   catch (e) { btn.disabled = false; toast("Gagal menyimpan: " + e.message, "err"); }
 }
-async function _hdUbah(isi, pesan) { try { await _hdSimpan(isi); toast(pesan, "ok"); hdGambar(); return true; } catch (e) { toast("Gagal menyimpan: " + e.message, "err"); return false; } }
+async function _hdUbah(isi, pesan) { try { await _hdSimpan(isi); toast(pesan, "ok"); hdGambar(); const orang = Object.entries(isi).filter(([k, v]) => v && k.startsWith("p:")); if (orang.length === 1) await _hdSinkronSatu(orang[0][1]); return true; } catch (e) { toast("Gagal menyimpan: " + e.message, "err"); return false; } }
 const hdBeres = (id) => _hdUbah({ [id]: { ...DN_ISI.honda[id], beda: [] } }, "Ditandai sudah diperbarui di SIMANTIF");
 async function hdHapus(id) {
   const x = DN_ISI.honda[id];
@@ -141,8 +143,73 @@ async function hdAktifkan(id) {
   if (await konfirmasiTema(`Aktifkan lagi ${x.nama}?`, { judul: "Aktifkan penerima", teksYa: "Ya, aktifkan" })) await _hdUbah({ [id]: { ...x, status: "Aktif", alasan: "", berhenti: "", tempatM: "", beda: [...new Set([...(x.beda || []).filter((b) => b !== "Status nonaktif"), "Status aktif"])] }, ..._hdRiwayat(x.nama, "Aktifkan", "") }, "Penerima aktif lagi");
 }
 
+// ── Sinkron label Honda di Data Guru (SIMANTIF yang jadi acuan) ──
+// Cocok lewat: pilihan tangan (x.guru) → NIK → nama tanpa gelar. Guru yang sudah berlabel Honda di salah satu ruangnya dibiarkan (pembagian per jenjang itu pilihan pengguna).
+const _hdNmG = (s) => _hdNm(String(s || "").replace(/^((ust(adz|adzah|z|zh)?|drs?|dra|hj?|kh|ir|prof)\.?\s+)+/i, "")).replace(/\b(muhammad|muhamad|mohammad|mohamad|muh|moh|mhd|m)\b/g, "m").replace(/ /g, "");
+async function _hdMuatGuru() {
+  try { const r = await supaSemua.from("guru").select("id,nama,nip_nik,ruang,status_aktif,ruang_nonaktif,penerima_honda,honda_ruang"); if (r.error) throw r.error; HD.guru = r.data || []; HD.galatGuru = ""; }
+  catch (e) { HD.guru = null; HD.galatGuru = e.message || String(e); }
+}
+// Data Guru punya baris ganda (salinan lama yang nonaktif), jadi hanya baris aktif yang dicocokkan; hasilnya bisa lebih dari satu baris.
+const _hdGuruAktif = () => (HD.guru || []).filter((g) => g.status_aktif);
+function _hdGuruDari(x) {
+  const G = _hdGuruAktif(), m = _hdNmG(x.nama);
+  return G.filter((g) => g.id === x.guru || (x.nik && String(g.nip_nik || "").replace(/\D/g, "") === x.nik) || (m && _hdNmG(g.nama) === m));
+}
+// beda ejaan paling banyak 2 huruf (mis. Reizky / Riezky) → hanya diusulkan, tetap dipilih di layar
+function _hdBeda(a, b) { let p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[b.length]; }
+const _hdMirip = (x, G) => { const m = _hdNmG(x.nama), c = m.length > 7 ? G.filter((g) => _hdBeda(m, _hdNmG(g.nama)) <= 2) : []; return c.length === 1 ? c[0].id : ""; };
+const _hdRuangG = (g) => (g.ruang && g.ruang.length ? g.ruang : ["Pa"]);
+const _hdLabel = (g, r) => (r in (g.honda_ruang || {}) ? g.honda_ruang[r] : r === "Pa" ? g.penerima_honda : null);
+function _hdSelisih() {
+  const kena = new Map(), lepas = []; _hdPenerima().forEach((x) => { const L = _hdGuruDari(x); if (L.length) L.forEach((g) => { if (x.status !== "Nonaktif" || !kena.has(g.id)) kena.set(g.id, x); }); else if (x.status !== "Nonaktif") lepas.push(x); });
+  const pasang = [], copot = [];
+  _hdGuruAktif().forEach((g) => {
+    const x = kena.get(g.id), dapat = !!x && x.status !== "Nonaktif", L = _hdRuangG(g).map((r) => _hdLabel(g, r));
+    if (dapat && !L.some((v) => v === true)) pasang.push(g); else if (!dapat && L.some((v) => v === true)) copot.push(g);
+  });
+  return { pasang, copot, lepas, cocok: new Set([...kena.values()].filter((x) => x.status !== "Nonaktif").map((x) => x.id)).size };
+}
+function _hdKartuLabel() {
+  if (!_hdPenerima().length) return "";
+  if (!HD.guru) return HD.galatGuru ? `<div class="dn-pesan bahaya">Data Guru gagal dimuat, label Honda belum bisa dicocokkan: ${_dnE(HD.galatGuru)}</div>` : "";
+  const s = _hdSelisih(), n = s.pasang.length + s.copot.length;
+  return `<div class="dn-pesan ${n ? "" : "ok"}" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>Label Honda di Data Guru:</b> ${n ? `${n} guru belum sama.` : `sudah sama untuk ${s.cocok} guru.`}${s.lepas.length ? ` ${s.lepas.length} penerima tidak ditemukan di Data Guru.` : ""}</span>${n || s.lepas.length ? `<button class="dn-b kecil ${n ? "utama" : ""}" onclick="hdSinkron()">${n ? "Periksa dan sinkronkan" : "Lihat nama"}</button>` : ""}</div>`;
+}
+function hdSinkron() {
+  const s = _hdSelisih(), dipakai = new Set(_hdPenerima().flatMap(_hdGuruDari).map((g) => g.id)), sisa = _hdGuruAktif().filter((g) => !dipakai.has(g.id)).sort((a, b) => a.nama.localeCompare(b.nama)), nm = (L) => L.map((g) => _dnE(g.nama)).join(", ");
+  openModal(`<h3>Sinkronkan label Honda</h3><p class="dn-ket">Data SIMANTIF jadi acuan. Guru yang sudah berlabel Honda di salah satu jenjangnya tidak diubah.</p><div class="dn">
+    ${s.pasang.length ? `<div class="dn-pesan ok"><b>Jadi Honda (${s.pasang.length}):</b> ${nm(s.pasang)}</div>` : ""}${s.copot.length ? `<div class="dn-pesan bahaya"><b>Jadi Non-Honda (${s.copot.length}):</b> ${nm(s.copot)}. Periksa dulu apakah namanya hanya beda tulisan dengan daftar di bawah.</div>` : ""}
+    ${s.lepas.length ? `<div class="dn-pesan"><b>Tidak ditemukan di Data Guru (${s.lepas.length}).</b> Kalau orangnya ada dengan tulisan nama lain, pilih namanya. Nama yang mirip sudah dipilihkan.</div><div class="dn-f">${s.lepas.map((x) => ({ ...x, usul: _hdMirip(x, sisa) })).map((x) => `<label>${_dnE(x.nama)}<select data-hd-pasang="${x.id}"><option value="">Tidak ada di Data Guru</option>${sisa.map((g) => `<option value="${g.id}" ${g.id === x.usul ? "selected" : ""}>${_dnE(g.nama)}</option>`).join("")}</select></label>`).join("")}</div>` : ""}
+    <div class="dn-aksi"><button class="dn-b utama" onclick="hdJalanSinkron(this)">Sinkronkan</button><button class="dn-b" onclick="closeModal()">Batal</button></div></div>`, { lebar: true });
+}
+async function _hdTulisLabel(L, nilai) {
+  for (const g of L) {
+    const R = _hdRuangG(g), isi = { honda_ruang: { ...(g.honda_ruang || {}), ...Object.fromEntries(R.map((r) => [r, nilai])) } }; if (R.includes("Pa")) isi.penerima_honda = nilai;
+    const r = await supaSemua.from("guru").update(isi).eq("id", g.id).select("id"); if (r.error) throw r.error; if (!(r.data || []).length) throw new Error(`Data Guru ${g.nama} tidak bisa diubah`);
+    Object.assign(g, isi);
+  }
+}
+async function hdJalanSinkron(btn) {
+  btn.disabled = true;
+  try {
+    const isi = {}, pakai = new Set();
+    for (const el of document.querySelectorAll("[data-hd-pasang]")) if (el.value) { if (pakai.has(el.value)) throw new Error("Satu guru dipilih untuk dua penerima"); pakai.add(el.value); isi[el.dataset.hdPasang] = { ...DN_ISI.honda[el.dataset.hdPasang], guru: el.value }; }
+    if (Object.keys(isi).length) await _hdSimpan(isi);
+    const s = _hdSelisih(); await _hdTulisLabel(s.pasang, true); await _hdTulisLabel(s.copot, false);
+    closeModal(); toast(`Label Honda disamakan: ${s.pasang.length} jadi Honda, ${s.copot.length} jadi Non-Honda`, "ok");
+  } catch (e) { btn.disabled = false; toast("Gagal menyinkronkan: " + (e.message || e), "err"); }
+  hdGambar();
+}
+// satu orang, dipanggil otomatis setelah ditambah / dinonaktifkan / diaktifkan di halaman Honda
+async function _hdSinkronSatu(x) {
+  if (!HD.guru) return; const G = _hdGuruDari(x), s = _hdSelisih(), P = s.pasang.filter((g) => G.includes(g)), C = s.copot.filter((g) => G.includes(g)); if (!P.length && !C.length) return;
+  try { await _hdTulisLabel(P, true); await _hdTulisLabel(C, false); hdGambar(); }
+  catch (e) { toast("Label Honda di Data Guru gagal diubah: " + (e.message || e), "err"); }
+}
+
 // ── Impor ──
-const HD_KOLOM = [["ibu", /ibu/], ["berhenti", /(tanggal|tgl).*(berhenti|nonaktif|meninggal)/], ["alasan", /alasan/], ["noBpjs", /(^no|nomor|kartu|kpj).*(bpjs|kpj)|^(kpj|bpjs)$/], ["bpjs", /bpjs/], ["lembaga", /^(nama )?lembaga$/], ["nama", /^nama( lengkap| penerima| guru| tutor)?( .*tanpa gelar.*)?$/], ["nuptk", /nuptk/], ["nik", /^(nik|no nik|nomor induk kependudukan)/], ["tempat", /tempat.*lahir/], ["tgl", /(tanggal|tgl).*lahir/], ["rek", /rekening/], ["hp", /(\bhp\b|telepon|telp|whatsapp|\bwa\b|handphone)/], ["email", /e ?mail/], ["alamat", /alamat/], ["pend", /pendidikan/], ["tmt", /\btmt\b|awal bertugas/], ["verif", /verifikasi/], ["status", /^status( partisipasi| penerima| aktif)?$/], ["besaran", /besaran|insentif per bulan|nominal/], ["jenis", /^(nama )?jenis( insentif)?$/]];
+const HD_KOLOM = [["kosong", /masih kosong/], ["ibu", /ibu/], ["berhenti", /(tanggal|tgl).*(berhenti|nonaktif|meninggal)/], ["alasan", /alasan/], ["noBpjs", /(^no|nomor|kartu|kpj).*(bpjs|kpj)|^(kpj|bpjs)$/], ["bpjs", /bpjs/], ["lembaga", /^(nama )?lembaga$/], ["nama", /^nama( lengkap| penerima| guru| tutor)?( .*tanpa gelar.*)?$/], ["nuptk", /nuptk/], ["nik", /^(nik|no nik|nomor induk kependudukan)/], ["tempat", /tempat.*lahir/], ["tgl", /(tanggal|tgl).*lahir/], ["rek", /rekening/], ["hp", /(\bhp\b|telepon|telp|whatsapp|\bwa\b|handphone)/], ["email", /e ?mail/], ["alamat", /alamat/], ["pend", /pendidikan/], ["tmt", /\btmt\b|awal bertugas/], ["verif", /verifikasi/], ["status", /^status( partisipasi| penerima| aktif)?$/], ["besaran", /besaran|insentif per bulan|nominal/], ["jenis", /^(nama )?jenis( insentif)?$/]];
 function _hdTglBaca(v) {
   if (v === "" || v == null) return "";
   if (v instanceof Date) return isNaN(v) ? "" : `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, "0")}-${String(v.getDate()).padStart(2, "0")}`;
@@ -169,6 +236,8 @@ function hdUrai(wb) {
     if (x.nik) x.nik = x.nik.replace(/\D/g, "");
     if ("status" in x) x.status = /non|berhenti|keluar/i.test(x.status) ? "Nonaktif" : "Aktif";
     if ("bpjs" in x) x.bpjs = /disdik|dinas/i.test(x.bpjs) ? "Terdaftar Disdik" : /lain/i.test(x.bpjs) ? "Terdaftar Tempat Lain" : x.bpjs ? "Belum Terdaftar" : "";
+    if ("kosong" in x) x.kosong = x.kosong || "-";
+    if (x.pend) x.pend = (HD_PEND.find(([k]) => new RegExp("^" + k + "\\b", "i").test(x.pend)) || [""])[0];
     return x;
   }).filter((x) => x.nama && /[a-z]{2}/i.test(x.nama) && !/^(jumlah|total|mengetahui|catatan)\b/i.test(x.nama));
   return { L, asing: baik.asing, kolom: Object.keys(baik.peta) };
@@ -187,7 +256,7 @@ async function hdBaca(inp) {
       else { baru++; isi["p:" + _dnId()] = { status: "Aktif", verif: "Disetujui", jenis: HD_JENIS, lembaga: HD_LEMBAGA, besaran: HD_BESARAN, ...bersih, beda: [] }; }
     });
     HD.impor = isi; const nyangkut = P.filter((p) => !kena.has(p.id)), adaBeda = P.filter((p) => kena.has(p.id) && (p.beda || []).length), rusak = h.L.filter((x) => x.nik && x.nik.length !== 16);
-    const nmK = Object.fromEntries([...HD_ISI.map((z) => [z[0], z[1]]), ["pend", "Pendidikan"], ["bpjs", "Status BPJS"], ["noBpjs", "Nomor BPJS"], ["tmt", "TMT"], ["status", "Status"], ["verif", "Verifikasi"], ["alasan", "Alasan nonaktif"], ["berhenti", "Tanggal berhenti"], ["besaran", "Insentif"], ["jenis", "Jenis"], ["lembaga", "Lembaga"]]);
+    const nmK = Object.fromEntries([...HD_ISI.map((z) => [z[0], z[1]]), ["pend", "Pendidikan"], ["bpjs", "Status BPJS"], ["noBpjs", "Nomor BPJS"], ["tmt", "TMT"], ["status", "Status"], ["verif", "Verifikasi"], ["alasan", "Alasan nonaktif"], ["berhenti", "Tanggal berhenti"], ["besaran", "Insentif"], ["jenis", "Jenis"], ["lembaga", "Lembaga"], ["kosong", "Data yang masih kosong"]]);
     openModal(`<h3>Periksa sebelum mengimpor</h3><div class="dn"><div class="dn-angka"><div><span>Penerima baru</span><b>${baru}</b></div><div><span>Diperbarui</span><b>${kena.size}</b></div></div>
       <p class="dn-ket">Kolom terbaca: ${h.kolom.map((k) => _dnE(nmK[k] || k)).join(", ")}.${h.asing.length ? ` Tidak dipakai: ${h.asing.map(_dnE).join(", ")}.` : ""}</p>
       ${adaBeda.length ? `<div class="dn-pesan bahaya">Perubahan yang belum dipindah ke SIMANTIF akan tertimpa: ${adaBeda.map((x) => _dnE(x.nama)).join(", ")}.</div>` : ""}
@@ -197,7 +266,7 @@ async function hdBaca(inp) {
       <div class="dn-aksi"><button class="dn-b utama" onclick="hdImpor(this)">Impor ${Object.keys(isi).length} orang</button><button class="dn-b" onclick="closeModal()">Batal</button></div></div>`, { lebar: true });
   } catch (e) { toast("File tidak bisa dibaca: " + e.message, "err"); }
 }
-async function hdImpor(btn) { btn.disabled = true; if (await _hdUbah(HD.impor, `${Object.keys(HD.impor).length} penerima diimpor`)) { HD.impor = null; closeModal(); } else btn.disabled = false; }
+async function hdImpor(btn) { btn.disabled = true; if (await _hdUbah(HD.impor, `${Object.keys(HD.impor).length} penerima diimpor`)) { HD.impor = null; closeModal(); await _hdMuatGuru(); hdGambar(); const s = _hdSelisih(); if (s.pasang.length + s.copot.length + s.lepas.length) hdSinkron(); } else btn.disabled = false; }
 async function hdDariGuru(btn) {
   btn.disabled = true;
   try {

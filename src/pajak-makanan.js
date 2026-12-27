@@ -7,7 +7,7 @@
 //  Laporan pajak: kv "bosp:pajak-makan" (ruang "*") → { cara, lapor:{ id:{ th, bl (0 = bulan tidak tertulis), ket, no, tgl, n, st } } }
 //  Akun SIPANDA: terenkripsi lewat /api/dinas (functions/api/dinas.js), khusus Admin utama.
 // ============================================================
-const DN_ALAMAT = { sipanda: "https://sipanda.hstkab.go.id/login", simantif: "https://script.google.com/macros/s/AKfycbwP40GleYlgS8VZUixMW5VnKyrJOUmp5efjPokMygWSsYyE_-Xvq8d-h0qVyQkRBVYx/exec" };
+const DN_ALAMAT = { sipanda: "https://sipanda.hstkab.go.id/admin/dashboard", simantif: "https://script.google.com/macros/s/AKfycbwP40GleYlgS8VZUixMW5VnKyrJOUmp5efjPokMygWSsYyE_-Xvq8d-h0qVyQkRBVYx/exec" };
 const DN_NAMA = { sipanda: ["SIPANDA", "Username", "Kata sandi"], simantif: ["SIMANTIF", "Nama petugas", "PIN"] };
 const DN_BLN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const _dnE = (s) => escapeHtml(s == null ? "" : String(s));
