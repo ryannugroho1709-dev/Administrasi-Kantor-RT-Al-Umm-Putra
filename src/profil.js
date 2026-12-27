@@ -253,11 +253,21 @@ async function _hapusPinProfil(guruId) {
 }
 
 // ── Penyimpanan kunci-nilai umum (kuliah_pengaturan) ──
+// Tanda tangan, cap stempel dan naskah soal ujian (27 Des 2026): tidak terbaca dari luar → lewat server dengan akun guru.
+// Gagal baca = GALAT (bukan dianggap kosong), supaya soal yang ada tidak tertimpa. ttd diingat 10 menit (gambar besar, hemat kuota).
+const _KV_TERTUTUP = /^(ttd:|ujian:soal:)/, _KV_INGAT = {};
+async function _kvAmbilTertutup(kunci, bawaan) {
+  const k = STATE.ruang + "|" + kunci, a = _KV_INGAT[k]; if (a && Date.now() - a.t < 600000) return a.v;
+  const { isi } = await _kvServer("baca", { kunci }), v = isi && Object.keys(isi).length ? isi : bawaan;
+  if (kunci.startsWith("ttd:")) _KV_INGAT[k] = { t: Date.now(), v };
+  return v;
+}
 async function _kvAmbil(kunci, bawaan) {
+  if (_KV_TERTUTUP.test(kunci)) return _kvAmbilTertutup(kunci, bawaan);
   try { const r = await supa.from("kuliah_pengaturan").select("nilai").eq("kunci", kunci).maybeSingle(); return r.data && r.data.nilai != null ? r.data.nilai : bawaan; }
   catch (e) { return bawaan; }
 }
-async function _kvSimpan(kunci, nilai) { const { error } = await supa.from("kuliah_pengaturan").upsert({ kunci, nilai }); if (error) throw error; }
+async function _kvSimpan(kunci, nilai) { if (_KV_TERTUTUP.test(kunci)) { await _kvServer("simpan", { kunci, isi: nilai }); delete _KV_INGAT[STATE.ruang + "|" + kunci]; return; } const { error } = await supa.from("kuliah_pengaturan").upsert({ kunci, nilai }); if (error) throw error; }
 // Tambah/ubah sebagian entri tanpa menimpa entri lain (data bersama banyak guru, mis. pengumpulan soal).
 // Di server (SQL_PKBM_6_KV_GABUNG.sql) bila ada; bila belum, baca KETAT (gagal baca = batal, tidak menimpa).
 // Kunci yang berlaku di semua ruang — pemicu di server menyimpannya di ruang_id "*" (SQL_PKBM_1_RUANG.sql).
@@ -283,6 +293,7 @@ async function _kvServer(aksi, isi) {
   return d;
 }
 async function _kvGabung(kunci, potongan) {
+  if (_KV_TERTUTUP.test(kunci)) return (await _kvServer("gabung", { kunci, isi: potongan })).isi || {};
   if (_KV_SENSITIF.test(kunci)) { await _kvServer("gabung", { kunci, isi: potongan }); return {}; }
   const r = await supa.rpc("kv_gabung", { p_kunci: kunci, p_isi: potongan });
   if (!r.error) return r.data || {};

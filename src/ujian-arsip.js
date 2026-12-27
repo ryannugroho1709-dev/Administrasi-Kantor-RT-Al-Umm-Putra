@@ -270,6 +270,7 @@ async function uaKumpulkan(jadwalId, mapelId, kelasId) {
   if (!UA.bank || !UA.jadwal || UA.jadwal.id !== j.id) {
     setGlobalLoading(true, "Memuat…");
     try { await Promise.all([_uaMuatBank(), _kvAmbil("ujian:soal:" + j.id, {}).then((d) => { UA.data = d || {}; })]); UA.jadwal = j; }
+    catch (e) { toast("Gagal memuat: " + (e.message || e), "err"); return; }
     finally { setGlobalLoading(false); }
   }
   UA.jadwal = j;

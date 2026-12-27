@@ -5,11 +5,15 @@
 //  kunci itu lewat sini; server memeriksa token akun guru lalu menulis dengan header x-kunci-server.
 //  POST { aksi:"gabung", r, kunci, isi }   → kv_gabung (guru aktif yang mengajar/mendampingi di ruang r, atau admin)
 //  POST { aksi:"baca", r, kunci }          → isi kv; "portal:akun" disaring (hash PIN & kunci sidik jari tidak dikirim)
+//  POST { aksi:"simpan", r, kunci, isi }   → simpan utuh, khusus gambar tanda tangan/cap (ttd:*); isi null = hapus
 //  POST { aksi:"resetPin", r, id }         → h:null, v+1 (semua HP santri itu keluar), sidik jari & riwayat dihapus
 // ============================================================
 import { sb, json, SB, ANON, kvGabung, NAMA_RUANG } from "../_wali.js";
 
 export const KV_SENSITIF = /^(portal:|muroj:|mutabaah:|musyrif:halaqah$)/;
+// 27 Des 2026: tanda tangan, cap stempel dan naskah soal ujian tidak bisa dibaca/ditulis dari luar (SQL_PKBM_15_TTD_SOAL_TERTUTUP.sql)
+export const KV_TERTUTUP = /^(ttd:(kepala_sekolah|stempel)$|ujian:soal:)/;
+const dilayani = (k) => KV_SENSITIF.test(k) || KV_TERTUTUP.test(k);
 
 async function guruDariToken(request) {
   const tok = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -42,16 +46,25 @@ export async function onRequestPost({ request }) {
   if (!g) return json({ ok: false, galat: "Sesi akun guru tidak ditemukan. Keluar lalu masuk lagi dengan akun (email)." }, 401);
   try {
     if (q.aksi === "baca") {
-      if (!KV_SENSITIF.test(kunci)) return json({ ok: false, galat: "Kunci tidak dilayani di sini" }, 400);
+      if (!dilayani(kunci)) return json({ ok: false, galat: "Kunci tidak dilayani di sini" }, 400);
       const isi = await ambil(r, kunci);
       return json({ ok: true, isi: kunci === "portal:akun" ? saringAkun(isi) : isi });
     }
     if (!bolehTulis(g, r)) return json({ ok: false, galat: `Antum tidak mengajar di ${NAMA_RUANG[r]}, data tidak bisa diubah` }, 403);
     if (q.aksi === "gabung") {
-      if (!KV_SENSITIF.test(kunci)) return json({ ok: false, galat: "Kunci tidak dilayani di sini" }, 400);
+      if (!dilayani(kunci)) return json({ ok: false, galat: "Kunci tidak dilayani di sini" }, 400);
       if (kunci === "portal:akun") return json({ ok: false, galat: "Akun santri hanya bisa diubah lewat Reset PIN" }, 400);
       if (!q.isi || typeof q.isi !== "object" || Array.isArray(q.isi)) return json({ ok: false, galat: "Isi tidak sah" }, 400);
-      await kvGabung(kunci, q.isi, r);
+      if (kunci.startsWith("ttd:")) return json({ ok: false, galat: "Tanda tangan disimpan utuh" }, 400);
+      const hasil = await kvGabung(kunci, q.isi, r);
+      if (KV_TERTUTUP.test(kunci)) return json({ ok: true, isi: hasil || {} });
+      return json({ ok: true });
+    }
+    if (q.aksi === "simpan") {
+      if (!/^ttd:(kepala_sekolah|stempel)$/.test(kunci)) return json({ ok: false, galat: "Kunci tidak dilayani di sini" }, 400);
+      const v = q.isi == null ? null : q.isi;
+      if (v !== null && (typeof v !== "object" || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(String(v.img || "")) || v.img.length > 2e6)) return json({ ok: false, galat: "Gambar tidak sah atau terlalu besar" }, 400);
+      await sb("kuliah_pengaturan", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ kunci, nilai: v && { img: v.img, nama: String(v.nama || "").slice(0, 120), t: new Date().toISOString(), oleh: g.id } }) }, r);
       return json({ ok: true });
     }
     if (q.aksi === "resetPin") {

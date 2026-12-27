@@ -852,7 +852,9 @@ async function juCetakPdf(id, dariEditor, versi) {
 }
 // HTML jadwal siap cetak (dipakai PDF & Layar Penuh) — versi "warna" / "hemat"
 async function _juHtmlCetak(j, versi, cetak) {
-  const [ttd, cap] = await Promise.all([_kvAmbil(_JU_TTD, null).catch(() => null), _kvAmbil(_JU_CAP, null).catch(() => null)]);
+  let ttdGagal = ""; const _ttdLuput = (e) => { ttdGagal = e.message || String(e); return null; };
+  const [ttd, cap] = await Promise.all([_kvAmbil(_JU_TTD, null).catch(_ttdLuput), _kvAmbil(_JU_CAP, null).catch(_ttdLuput)]);
+  if (ttdGagal) toast("Tanda tangan/cap tidak termuat: " + ttdGagal, "err");
   const p = STATE.pengaturan || {};
   const logo = p.logo_kiri_url || p.logo_kanan_url || (typeof urlLogoSekolah === "function" ? urlLogoSekolah() : "");
   const lembaga = (p.nama_lembaga_kop || "Rumah Tahfizh Al Umm Putra Barabai").toUpperCase();
