@@ -410,7 +410,8 @@ function rgAdaFitur(key) {
   return !f || f.includes(key);
 }
 // Di Paket A & Putri, Nilai & Rapor diisi Admin utama dan Admin Pendamping saja
-const RG_NILAI_RAPOR = ["input-nilai", "rapor-umum", "rapor-diniyyah", "rapor"];
+const RG_NILAI_RAPOR = ["input-nilai", "rapor-umum", "rapor-diniyyah", "rapor", "rapor-paket-a"];
+
 function rgKhususPengisi(key) {
   if (!RG.siap || STATE.ruang === "Pa" || !RG_NILAI_RAPOR.includes(key)) return false;
   return !(isAdmin() || rgPendamping());

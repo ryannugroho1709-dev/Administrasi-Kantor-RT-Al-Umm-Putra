@@ -322,3 +322,8 @@ body.ut-buka{overflow:hidden}
 .nq-kt{overflow:hidden;border-radius:8px;background:#fff;box-shadow:0 0 0 1px var(--li),0 18px 34px -18px #0008;max-width:816px;width:100%;margin:0 auto}.nq-kt iframe{width:816px;height:3736px;border:0;transform-origin:0 0;display:block}.nq-kt>p{padding:20px}
 @media(max-width:720px){.ut .hs{grid-template-columns:1fr 1fr}.ut .sg{grid-template-columns:repeat(3,1fr);max-height:290px}.ut .gd>.k>.bs .pk{flex:1 1 130px}.ut .kp .sk .bs .t{flex:1}}
 @media(max-width:720px){.ut .k>.bs+.gl{margin-top:12px}}
+/* Rapor PKBM Paket A (src/rapor-paket-a.js) */
+.ut .rpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:16px;align-items:start}
+.ut .rpb{display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:10px;font-size:13px;padding:4px 0}
+.ut .lg2 td{white-space:nowrap}.ut .lg2 th:first-child,.ut .lg2 td:first-child{position:sticky;left:0;z-index:1;background:var(--nl)}
+@media(max-width:720px){.ut .lg2 td:first-child{max-width:130px;white-space:normal}}

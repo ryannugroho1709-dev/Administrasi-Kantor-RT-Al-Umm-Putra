@@ -12,7 +12,8 @@ const _pnlBolehSemua = () => isAdmin() || (typeof isKepsek === "function" && isK
 
 function _pnlWajib(mapelId, rowsMapel) {
   const p = typeof polaNilai === "function" ? polaNilai(mapelId) : { pola: "otomatis", pakai: {} };
-  if (p.pola === "satu") return ["satu"];
+  if (p.pola === "satu" || p.pola === "rata") return ["satu"];
+
   if (p.pola === "ujian") return ["uas"];
   if (p.pola === "tugas") return ["tugas", "uas"];
   if (p.pola === "standar") return ["uh", "tugas", "uas"];

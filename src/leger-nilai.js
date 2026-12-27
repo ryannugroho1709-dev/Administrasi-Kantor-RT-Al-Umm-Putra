@@ -48,6 +48,8 @@ function _lgRumusAkhir(P, utsWajib, ref) {
   const r = ref.r, rata = (x) => (x ? `IFERROR(AVERAGEIF(${x[0]}${r}:${x[1]}${r},">0"),0)` : "0"), sel = (c) => (c ? `N(${c}${r})` : "0");
   const nilai = { uh: rata(ref.uh), tugas: rata(ref.tg), uts: sel(ref.uts), uas: sel(ref.uas), kehadiran: sel(ref.hadir) };
   if (P.pola === "satu") return `IF(${nilai.uas}>0,${nilai.uas},"")`;
+  if (P.pola === "rata") return `IFERROR(ROUND(AVERAGEIF(${ref.uh[0]}${r}:${ref.tg[1]}${r},">0"),1),"")`; // kolom TP & SUM berdampingan
+
   const bagi = (w) => {
     const k = Object.keys(nilai).filter((x) => Number(w[x]) > 0);
     if (!k.length) return `""`;
@@ -89,13 +91,13 @@ async function unduhLegerNilai() {
       grupList.forEach((sub) => {
         const uh = new Set(), tg = new Set(); let adaUts = !!P.pakai.utsWajib;
         data.forEach(({ nilai }) => { const n = lens(nilai, sub); (n?.ulangan_harian || []).forEach((x) => uh.add(x.nama)); (n?.tugas || []).forEach((x) => tg.add(x.nama)); if (n?.ada_uts || (n?.uts || []).some((x) => Number(x.nilai) > 0)) adaUts = true; });
-        if (P.pakai.uh !== false) for (let i = 1; uh.size < 3; i++) uh.add(`Ulangan Harian ${i}`);
-        if (P.pakai.tugas !== false) for (let i = 1; tg.size < 2; i++) tg.add(`Tugas ${i}`);
+        if (P.pakai.uh !== false) for (let i = 1; uh.size < (P.pola === "rata" ? 5 : 3); i++) uh.add(P.pola === "rata" ? `TP ${i}` : `Ulangan Harian ${i}`);
+        if (P.pakai.tugas !== false) for (let i = 1; tg.size < (P.pola === "rata" ? 3 : 2); i++) tg.add(P.pola === "rata" ? `SUM ${i}` : `Tugas ${i}`);
         const awal = kolom.length + 1, g = { sub, awal, adaUts, uh: [], tg: [] };
         if (P.pakai.uh !== false) [...uh].forEach((k) => { g.uh.push(kolom.length + 1); kolom.push([k, 10, { sub, jenis: "uh", nama: k }]); });
         if (P.pakai.tugas !== false) [...tg].forEach((k) => { g.tg.push(kolom.length + 1); kolom.push([k, 9, { sub, jenis: "tugas", nama: k }]); });
         if (P.pakai.utsBisa !== false) { g.uts = kolom.length + 1; kolom.push(["UTS", 8, { sub, jenis: "uts", nama: "UTS" }]); }
-        g.uas = kolom.length + 1; kolom.push([P.pola === "satu" ? "Nilai" : "UAS", 8, { sub, jenis: "uas", nama: "UAS" }]);
+        if (P.pola !== "rata") { g.uas = kolom.length + 1; kolom.push([P.pola === "satu" ? "Nilai" : "UAS", 8, { sub, jenis: "uas", nama: "UAS" }]); }
         g.akhir = kolom.length + 1; kolom.push([subs.length ? `Akhir ${sub}` : "Nilai Akhir", 10, { sub, jenis: "akhir" }]);
         g.akhirKol = kolom.length; grupInfo.push(g);
       });
@@ -140,9 +142,9 @@ async function unduhLegerNilai() {
           g.uh.forEach((c) => { isi[c] = ambil(n.ulangan_harian, kolom[c - 1][0]); });
           g.tg.forEach((c) => { isi[c] = ambil(n.tugas, kolom[c - 1][0]); });
           if (g.uts) isi[g.uts] = ambil(n.uts, "UTS");
-          isi[g.uas] = ambil(n.uas, "UAS") ?? (P.pola === "satu" ? (Number(n.uas?.[0]?.nilai) > 0 ? Number(n.uas[0].nilai) : null) : null);
+          if (g.uas) isi[g.uas] = ambil(n.uas, "UAS") ?? (P.pola === "satu" ? (Number(n.uas?.[0]?.nilai) > 0 ? Number(n.uas[0].nilai) : null) : null);
           const L = _lgHuruf;
-          isi[g.akhir] = { formula: _lgRumusAkhir(P, !!P.pakai.utsWajib, { r: rr, uh: g.uh.length ? [L(g.uh[0]), L(g.uh[g.uh.length - 1])] : null, tg: g.tg.length ? [L(g.tg[0]), L(g.tg[g.tg.length - 1])] : null, uts: g.uts ? L(g.uts) : null, uas: L(g.uas), hadir: kH ? L(kH) : null }) };
+          isi[g.akhir] = { formula: _lgRumusAkhir(P, !!P.pakai.utsWajib, { r: rr, uh: g.uh.length ? [L(g.uh[0]), L(g.uh[g.uh.length - 1])] : null, tg: g.tg.length ? [L(g.tg[0]), L(g.tg[g.tg.length - 1])] : null, uts: g.uts ? L(g.uts) : null, uas: g.uas ? L(g.uas) : null, hadir: kH ? L(kH) : null }) };
         });
         if (kolRapor) { const sel = grupInfo.map((g) => `N(${_lgHuruf(g.akhir)}${rr})`); isi[kolRapor] = { formula: `IFERROR(ROUND((${sel.join("+")})/(${sel.map((s) => `(${s}>0)`).join("+")}),1),"")` }; }
         isi[kolom.length] = nilai?.capaian_pembelajaran || "";

@@ -117,8 +117,8 @@ function nlTempelNilai() {
   if (!qsa("#input-nilai-table tbody tr[data-siswa]").length) { toast("Tampilkan dulu daftar santri (pilih kelas & mapel)", "err"); return; }
   const P = NILAI_STATE.pola || polaNilai(qs("nl-mapel").value), pk = P.pakai, satu = P.pola === "satu", e = escapeHtml;
   const opsi = [];
-  if (pk.uh) { NILAI_STATE.kolomUH.forEach((k) => opsi.push([`uh|${k}`, k])); opsi.push(["uh|+", `＋ Ulangan Harian baru (UH ${NILAI_STATE.kolomUH.length + 1})`]); }
-  if (pk.tugas) { NILAI_STATE.kolomTugas.forEach((k) => opsi.push([`tugas|${k}`, k])); opsi.push(["tugas|+", `＋ Tugas baru (Tugas ${NILAI_STATE.kolomTugas.length + 1})`]); }
+  if (pk.uh) { NILAI_STATE.kolomUH.forEach((k) => opsi.push([`uh|${k}`, k])); opsi.push(["uh|+", P.pola === "rata" ? "＋ TP baru" : `＋ Ulangan Harian baru (UH ${NILAI_STATE.kolomUH.length + 1})`]); }
+  if (pk.tugas) { NILAI_STATE.kolomTugas.forEach((k) => opsi.push([`tugas|${k}`, k])); opsi.push(["tugas|+", P.pola === "rata" ? "＋ SUM baru" : `＋ Tugas baru (Tugas ${NILAI_STATE.kolomTugas.length + 1})`]); }
   if (pk.utsBisa) opsi.push(["uts|", "UTS"]);
   if (pk.uas) opsi.push(["uas|", satu ? "Nilai" : "UAS"]);
   // bawaan: kolom UH/Tugas pertama yang masih kosong, selain itu yang terakhir dipilih
@@ -161,7 +161,7 @@ function _ntGambar() {
   B.forEach((b) => { if (b.nilai !== null && !b.galat) n[b.siswaId ? (b.status === "pasti" ? "pasti" : "periksa") : "tidak"]++; });
   const urutNama = NT.santri.slice().sort((a, b) => a.nama.localeCompare(b.nama, "id"));
   const belum = NT.santri.filter((s) => !dipakai.has(s.id));
-  const label = NT.target.split("|")[1] === "+" ? `${NT.target.startsWith("uh") ? "Ulangan Harian" : "Tugas"} baru` : NT.target.split("|")[1] || NT.target.split("|")[0].toUpperCase();
+  const label = NT.target.split("|")[1] === "+" ? `${NILAI_STATE.pola?.pola === "rata" ? (NT.target.startsWith("uh") ? "TP" : "SUM") : NT.target.startsWith("uh") ? "Ulangan Harian" : "Tugas"} baru` : NT.target.split("|")[1] || NT.target.split("|")[0].toUpperCase();
   openModal(`<div class="nt-modal nt-lebar"><h3>🔎 Cocokkan Nama</h3>
     <div class="nt-ket">Kolom: <b>${e(label)}</b> · ${B.length} baris ditempel</div>
     <div class="nt-ringkas"><span class="ok">✅ ${n.pasti} Cocok</span><span class="awas">⚠️ ${n.periksa} Periksa</span><span class="bahaya">❓ ${n.tidak} Belum Ketemu</span>${ganda.size ? `<span class="bahaya">⛔ ${ganda.size} baris memilih santri yang sama</span>` : ""}</div>
@@ -203,7 +203,8 @@ async function _ntTerapkan() {
   // siapkan kolom: UH/Tugas baru → tambah kolom; UTS belum aktif → aktifkan (isian lain tidak hilang)
   if (kolom === "+") {
     _simpanIsianTabelKeState();
-    const daftar = jenis === "uh" ? NILAI_STATE.kolomUH : NILAI_STATE.kolomTugas, dasar = jenis === "uh" ? "Ulangan Harian" : "Tugas";
+    const daftar = jenis === "uh" ? NILAI_STATE.kolomUH : NILAI_STATE.kolomTugas, dasar = NILAI_STATE.pola?.pola === "rata" ? (jenis === "uh" ? "TP" : "SUM") : jenis === "uh" ? "Ulangan Harian" : "Tugas";
+
     let k = daftar.length + 1; while (daftar.includes(`${dasar} ${k}`)) k++;
     kolom = `${dasar} ${k}`; daftar.push(kolom);
     await gambarTabelNilai();

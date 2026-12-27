@@ -131,10 +131,13 @@ function _rcUnduh(blob, nama) {
 }
 
 // ── Label kelas / angka ──
-const RC_KELAS = { 7: ["VII", "Tujuh", "السابع"], 8: ["VIII", "Delapan", "الثامن"], 9: ["IX", "Sembilan", "التاسع"], 10: ["X", "Sepuluh", "العاشر"], 11: ["XI", "Sebelas", "الحادي عشر"], 12: ["XII", "Dua Belas", "الثاني عشر"] };
+const RC_KELAS = { 1: ["I", "Satu", "الأول"], 2: ["II", "Dua", "الثاني"], 3: ["III", "Tiga", "الثالث"], 4: ["IV", "Empat", "الرابع"], 5: ["V", "Lima", "الخامس"], 6: ["VI", "Enam", "السادس"], 7: ["VII", "Tujuh", "السابع"], 8: ["VIII", "Delapan", "الثامن"], 9: ["IX", "Sembilan", "التاسع"], 10: ["X", "Sepuluh", "العاشر"], 11: ["XI", "Sebelas", "الحادي عشر"], 12: ["XII", "Dua Belas", "الثاني عشر"] };
 const _rcAngkaKelas = (nama) => { const m = String(nama || "").match(/\d+/); return m ? parseInt(m[0], 10) : null; };
-const _rcKelasPanjang = (nama) => { const k = RC_KELAS[_rcAngkaKelas(nama)]; return k ? `${k[0]} (${k[1]})` : formatKelasLabel(nama) || "-"; };
-const _rcKelasRomawi = (nama) => (RC_KELAS[_rcAngkaKelas(nama)] || [formatKelasLabel(nama) || ""])[0];
+// Kelas 1–6 memakai nama rombelnya ("Kelas 2 A" → "II A"), seperti di berkas rapor Paket A
+const _rcRombelA = (nama) => { const n = _rcAngkaKelas(nama); return n >= 1 && n <= 6 ? formatKelasLabel(String(nama).replace(/kelas/i, " ").replace(/\d+/, " ").replace(/\s+/g, " ").trim()) : ""; };
+const _rcKelasPanjang = (nama) => { const k = RC_KELAS[_rcAngkaKelas(nama)]; if (_rcAngkaKelas(nama) <= 6 && k) return `${k[0]} ${_rcRombelA(nama)}`.trim(); return k ? `${k[0]} (${k[1]})` : formatKelasLabel(nama) || "-"; };
+const _rcKelasRomawi = (nama) => `${(RC_KELAS[_rcAngkaKelas(nama)] || [formatKelasLabel(nama) || ""])[0]} ${_rcRombelA(nama)}`.trim();
+
 const _rcAngkaArab = (s) => String(s).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const RC_BULAN_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 const _rcTanggalAr = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : `${_rcAngkaArab(d.getDate())} ${RC_BULAN_AR[d.getMonth()]} ${_rcAngkaArab(d.getFullYear())}`; };
@@ -234,7 +237,9 @@ function _rcDataPkbm(k, s) {
   }
   const cat = k.catatan.find((c) => c.siswa_id === s.id) || {};
   const h = k.hadir.find((r) => r.siswa?.id === s.id) || {};
-  const [al1, al2] = _rcPecahAlamat(s.alamat_asal);
+  // Paket A: "Alamat" di berkas rapor adalah alamat sekolah, bukan alamat siswa
+  const [al1, al2] = STATE.ruang === "A" ? ["Jl. Masjid Al Umm Komp. Bulau", "Indah Baru Desa Banua Binjai"] : _rcPecahAlamat(s.alamat_asal);
+
   const wali = guruWaliKelasDari(k.kelas.id);
   return {
     namaKaki: s.nama, tinggal: cat.keputusan === "Tinggal",

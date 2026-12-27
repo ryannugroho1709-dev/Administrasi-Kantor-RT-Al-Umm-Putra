@@ -80,7 +80,8 @@ async function bukaNilaiTambahan(prefix) {
   const c = _ntrC();
   if (!c || !c.susunan) { toast("Susunan rapor kelas ini belum bisa dimuat", "err"); return; }
   const wali = typeof guruWaliKelasDari === "function" ? guruWaliKelasDari(c.kelasId) : null;
-  const boleh = (typeof _rwkBolehAtur === "function" && _rwkBolehAtur()) || wali?.id === STATE.guruId;
+  const boleh = (typeof _rwkBolehAtur === "function" && _rwkBolehAtur()) || wali?.id === STATE.guruId || (STATE.ruang === "A" && typeof rgPendamping === "function" && rgPendamping()); // Paket A: Admin Pendamping = petugas pengisi nilai
+
   if (!boleh) { toast("Hanya wali kelas ini, Kepala Sekolah, atau Admin", "err"); return; }
   if (!c.susunan.manual) c.susunan.manual = (await _kvAmbil(_rsKvManual(c.kelasId, c.semester, c.tahun), {}).catch(() => ({}))) || {};
   NTR.sel = new Set(); if (NTR.idx >= _ntrItem().length) NTR.idx = 0;

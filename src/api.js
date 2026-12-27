@@ -1073,7 +1073,10 @@ const POLA_NILAI = {
   tugas: { label: "Tugas + UTS/UAS + Kehadiran", ket: "tanpa ulangan harian, ada tugas", ikon: "📒" },
   satu: { label: "Satu nilai", ket: "ekskul, muhadhoroh, dsb.", ikon: "⭐" },
   khusus: { label: "Atur sendiri", ket: "bobot khusus mapel ini", ikon: "🎛️" },
+  rata: { label: "Rata-rata TP & Sumatif", ket: "TP 1–5 dan SUM 1–3, semua dirata-rata", ikon: "🧮" },
 };
+// Paket A (berkas DAFTAR NILAI): PAI, Bahasa Inggris, PJOK, SBdP satu nilai; mapel lain rata-rata polos TP + SUM.
+const _RE_A_SATU = /^(pai|pendidikan agama|bahasa inggris|pjok|sbdp|seni budaya)\b(?!.*\/)/i;
 // Tanpa UH tapi ada tugas: ujian akhir tetap paling besar, tugas (proses) cukup besar, kehadiran 15%
 const BOBOT_TUGAS_BAWAAN = { tanpa_uts: { tugas: 35, uas: 50, kehadiran: 15 }, dengan_uts: { tugas: 25, uts: 25, uas: 35, kehadiran: 15 } };
 const BOBOT_UJIAN_BAWAAN = { tanpa_uts: { uas: 80, kehadiran: 20 }, dengan_uts: { uts: 30, uas: 50, kehadiran: 20 } };
@@ -1086,12 +1089,13 @@ function polaNilai(mapelId) {
   let pola = m?.pola;
   if (!pola) { // belum diatur: ekskul & muhadhoroh otomatis satu nilai
     const nama = (typeof LOOKUP !== "undefined" ? (LOOKUP.mapel || []).find((x) => x.id === mapelId)?.nama_mapel : "") || "";
-    pola = _RE_SATU_NILAI.test(nama) ? "satu" : "otomatis";
+    pola = _RE_SATU_NILAI.test(nama) ? "satu" : _state?.ruang === "A" ? (_RE_A_SATU.test(nama.trim()) ? "satu" : "rata") : "otomatis";
   }
   if (pola === "khusus" && !m?.bobot) pola = "standar";
   // deteksi (khusus pola otomatis): "standar" bila ada UH/Tugas, "ujian" bila hanya UAS/UTS (+Hadir)
   const bobot = (adaUTS, deteksi) => {
     if (pola === "satu") return { uas: 100 };
+    if (pola === "rata") return {};
     if (pola === "khusus") return m.bobot;
     const jenis = pola === "otomatis" ? (deteksi || "standar") : pola;
     const sumber = jenis === "ujian" ? (cfg.ujian_saja || BOBOT_UJIAN_BAWAAN) : jenis === "tugas" ? (cfg.tugas_saja || BOBOT_TUGAS_BAWAAN) : { tanpa_uts: cfg.tanpa_uts || BOBOT_STANDAR_BAWAAN.tanpa_uts, dengan_uts: cfg.dengan_uts || BOBOT_STANDAR_BAWAAN.dengan_uts };
@@ -1099,6 +1103,7 @@ function polaNilai(mapelId) {
   };
   // komponen yang ditampilkan di Input Nilai
   const pakai = pola === "satu" ? { uh: false, tugas: false, uas: true, kehadiran: false, utsBisa: false }
+    : pola === "rata" ? { uh: true, tugas: true, uas: false, kehadiran: false, utsBisa: false }
     : pola === "ujian" ? { uh: false, tugas: false, uas: true, kehadiran: true, utsBisa: true }
     : pola === "tugas" ? { uh: false, tugas: true, uas: true, kehadiran: true, utsBisa: true }
     : pola === "khusus" ? { uh: m.bobot.uh > 0, tugas: m.bobot.tugas > 0, uas: m.bobot.uas > 0, kehadiran: m.bobot.kehadiran > 0, utsBisa: m.bobot.uts > 0, utsWajib: m.bobot.uts > 0 }
@@ -1148,7 +1153,12 @@ function hitungNilaiAkhir(nilaiRow) {
     const v = rataUAS || rataUTS || rataUH || rataTugas || 0;
     return { rataUH, rataTugas, rataUTS, rataUAS, nilaiAkhir: Math.round(v * 10) / 10 };
   }
+  if (pola && pola.pola === "rata") { // rata-rata polos semua kolom TP & SUM yang terisi (sama dengan AVERAGE di berkas)
+    const v = _KOMP_NILAI.flatMap((k) => nilaiRow[k] || []).map((x) => Number(x && x.nilai) || 0).filter((x) => x > 0);
+    return { rataUH, rataTugas, rataUTS, rataUAS, nilaiAkhir: v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : 0 };
+  }
   // STATE di index.html dibuat dengan `const`, jadi TIDAK ada di window.STATE — dulu baris ini pakai
+
   // window.STATE sehingga bobot nilai dari Pengaturan tidak pernah terbaca (nilai akhir selalu jadi
   // rata-rata biasa). Ambil langsung dari STATE global kalau tersedia.
   const _state = (typeof STATE !== "undefined" ? STATE : window.STATE);

@@ -33,7 +33,10 @@ const UT = (() => {
   // ── hak akses ──
   const lihat = () => !!STATE.modeLihat || !STATE.guruId;
   const kepala = () => !lihat() && (isAdmin() || rgPendamping() || isKepsekOrTU());
-  const kelola = () => kepala() || (!lihat() && ((D.atur.koor || []).includes(STATE.guruId) || _jabatanGuru(STATE.guruId).some((j) => /koordinator.*tah?fi|tah?fi.*koordinator/i.test(j.nama || ""))));
+  // Koordinator = jabatan "Koordinator Tahfizh" di Data Guru (daftar lama di tahfizh:atur.koor tetap dibaca)
+  const RJ = /koordinator.*tah?fi|tah?fi.*koordinator/i, NJ = "Koordinator Tahfizh", jabKoor = (id) => _jabatanGuru(id).some((j) => RJ.test(j.nama || ""));
+  const daftarKoor = () => [...new Set([...(LOOKUP.guruJabatan || []).filter((j) => j.jabatan_master && RJ.test(j.jabatan_master.nama || "")).map((j) => j.guru_id), ...(D.atur.koor || [])])];
+  const kelola = () => kepala() || (!lihat() && ((D.atur.koor || []).includes(STATE.guruId) || jabKoor(STATE.guruId)));
   const bolehUji = (x) => !lihat() && (x.uji === STATE.guruId || kelola());
 
   // ── data ──
@@ -125,13 +128,50 @@ const UT = (() => {
   }
   const pilSuara = (k) => `<div class="pl" style="margin:5px 0 13px">${SUN.map((n, i) => `<button class="${i === +D.atur[k] ? "on" : ""}" aria-pressed="${i === +D.atur[k]}" onclick="UT.aturSuara('${k}',${i})">${n}</button>`).join("")}</div>`;
   function atur() {
-    const nm = (id) => pendek((D.guru.find((x) => x.id === id) || { nama: "Guru" }).nama), koor = D.atur.koor || [];
+    const nm = (id) => pendek((D.guru.find((x) => x.id === id) || { nama: "Guru" }).nama), koor = daftarKoor();
     return `<section class="k">${hd("lonceng", "Pengaturan ujian", "Berlaku untuk semua jadwal")}<div class="ps"><div><div class="bi" style="border:0;padding-top:0"><span><b>Batas nilai lulus</b><br><span class="r">Hanya saran untuk penguji</span></span><input type="number" min="0" max="100" aria-label="Batas nilai lulus" value="${D.atur.lulus}" onchange="UT.simpanAtur({lulus:Math.min(100,Math.max(0,Math.round(+this.value)||0))})"></div><b style="display:block">Suara kelas 3–6</b>${pilSuara("besar")}<b style="display:block">Suara kelas 1–2</b><p class="r">Lembut: tanpa jantung dan layar merah</p>${pilSuara("kecil")}</div>
       <div><b>Contoh suara</b><p class="r" style="margin-bottom:10px">Detik hanya berbunyi di 1 menit terakhir</p><div class="bs">${[["Ditegur", "tegur1", 0], ["Kesempatan terakhir", "tegur2", 0], ["Tetap salah", "lupa", 0], ["Mad, nun, mim", "tajwid", 0], ["Waktu habis", "habis", 0], ["Teguran lembut", "tegur1", 2]].map((x) => `<button class="t k" onclick="UT.bunyi('${x[1]}',${x[2]})">${x[0]}</button>`).join("")}</div></div></div></section>
-      ${kepala() ? `<section class="k">${hd("topi", "Koordinator tahfizh", "Boleh menyusun jadwal dan menguji siapa pun")}<div class="cip">${koor.map((id) => `<button class="t k" aria-label="Hapus ${e(nm(id))} dari koordinator" onclick="UT.koor('${e(id)}',0)">${e(nm(id))} ✕</button>`).join("") || `<span class="r">Belum ada</span>`}</div><label class="f">Tambah koordinator<select onchange="UT.koor(this.value,1)"><option value="">Pilih guru</option>${opsi(D.guru.filter((x) => !koor.includes(x.id)).map((x) => [x.id, pendek(x.nama)]), "")}</select></label></section>` : ""}`;
+      ${kepala() ? `<section class="k">${hd("topi", "Koordinator tahfizh", "Tercatat juga sebagai jabatan di Data Guru")}<div class="cip">${koor.map((id) => `<button class="t k" aria-label="Hapus ${e(nm(id))} dari koordinator" onclick="UT.koor('${e(id)}',0)">${e(nm(id))} ✕</button>`).join("") || `<span class="r">Belum ada</span>`}</div><label class="f">Tambah koordinator<select onchange="UT.koor(this.value,1)"><option value="">Pilih guru</option>${opsi(D.guru.filter((x) => !koor.includes(x.id)).map((x) => [x.id, pendek(x.nama)]), "")}</select></label></section>` : ""}`;
   }
   async function simpanAtur(p) { if (!kelola()) return; const baru = { ...D.atur, ...p }; const r = await supa.from("kuliah_pengaturan").upsert({ kunci: "tahfizh:atur", nilai: baru }); if (r.error) toast("Belum tersimpan: " + r.error.message, "err"); else { D.atur = baru; toast("Pengaturan tersimpan", "ok"); } gambar(); }
-  const koor = (id, ya) => id && kepala() && simpanAtur({ koor: ya ? [...new Set([...(D.atur.koor || []), id])] : (D.atur.koor || []).filter((x) => x !== id) });
+  // ── jabatan Koordinator Tahfizh di Data Guru ──
+  async function jabatanKoor() {
+    let j = (LOOKUP.jabatanMaster || []).find((x) => x.aktif !== false && RJ.test(x.nama || "")); if (j) return j;
+    j = await apiSimpanJabatanMaster({ kode: "koordinator_tahfizh", nama: NJ, urutan: Math.max(0, ...(LOOKUP.jabatanMaster || []).map((x) => x.urutan || 0)) + 1, aktif: true });
+    LOOKUP.jabatanMaster = [...(LOOKUP.jabatanMaster || []), j]; return j;
+  }
+  async function koor(id, ya) {
+    if (!id || !kepala()) return;
+    try {
+      const gr = (LOOKUP.guruAll || []).find((x) => x.id === id), T = () => supa.from("guru_jabatan");
+      const ini = unwrap(await T().select("guru_id,jabatan_id,is_utama,jabatan_master(kode,nama)").eq("guru_id", id)); let teks = (gr && gr.jabatan) || ""; // hanya baris koordinator yang disentuh, jabatan lain dibiarkan
+      const bagian = teks.split(/\s*&\s*/).filter((x) => x && !RJ.test(x));
+      if (ya) {
+        const j = await jabatanKoor();
+        const baru = ini.length ? [] : _cocokkanJabatanLama(bagian.join(" & ")); // jabatan lama yang masih berupa teks ikut dicatat
+        if (!ini.some((x) => x.jabatan_id === j.id) && !baru.includes(j.id)) baru.push(j.id);
+        if (baru.length) unwrap(await T().insert(baru.map((q, i) => ({ guru_id: id, jabatan_id: q, is_utama: !ini.length && !i }))).select());
+        teks = [...bagian, j.nama].join(" & ");
+      } else {
+        const lepas = ini.filter((x) => RJ.test((x.jabatan_master || {}).nama || "")), sisa = ini.filter((x) => !lepas.includes(x));
+        for (const x of lepas) unwrap(await T().delete().eq("guru_id", id).eq("jabatan_id", x.jabatan_id));
+        if (sisa.length && !sisa.some((x) => x.is_utama)) unwrap(await T().update({ is_utama: true }).eq("guru_id", id).eq("jabatan_id", sisa[0].jabatan_id));
+        teks = bagian.join(" & ");
+      }
+      if (gr) { await apiSimpanGuru({ id, jabatan: teks }); gr.jabatan = teks; }
+
+      if (typeof hematBacaBersihkan === "function") hematBacaBersihkan(); LOOKUP.guruJabatan = await apiGetSemuaGuruJabatan();
+      if ((D.atur.koor || []).includes(id)) return simpanAtur({ koor: D.atur.koor.filter((x) => x !== id) });
+      toast(ya ? "Koordinator tahfizh tercatat di Data Guru" : "Jabatan koordinator tahfizh dilepas", "ok");
+    } catch (x) { toast("Belum tersimpan: " + x.message, "err"); }
+    gambar();
+  }
+  // pilihan "Koordinator Tahfizh" di formulir Data Guru (ruang Paket A), dibuat saat pertama kali dipilih
+  if (typeof _gfJabPilihan === "function") {
+    const p0 = _gfJabPilihan, t0 = _gfJabTambah, perlu = () => STATE.ruang === RUANG && GF_JAB.mode === "master" && !p0().some((x) => RJ.test(x.nama));
+    _gfJabPilihan = () => (perlu() ? [...p0(), { key: "__koor", nama: NJ }] : p0()); // eslint-disable-line no-global-assign
+    _gfJabTambah = async (k) => { if (k !== "__koor") return t0(k); try { t0((await jabatanKoor()).id); } catch (x) { toast("Jabatan belum bisa ditambah: " + x.message, "err"); _gfJabRender(); } }; // eslint-disable-line no-global-assign
+  }
   async function pakai(siswa, id) { try { await _kvGabung(kPakai(), { [siswa]: id }); D.pakai[siswa] = id; toast("Nilai yang dipakai tersimpan", "ok"); } catch (x) { toast("Belum tersimpan: " + x.message, "err"); } gambar(); }
 
   // ── kotak tanya & rincian ──
@@ -390,5 +430,6 @@ const UT = (() => {
   if (typeof renderSidebar === "function" && typeof RG !== "undefined") pasangMenu();
 
   return { buka, muat, tab: (k) => { D.tab = k; gambar(); }, saring: (v) => { D.fKelas = v; gambar(); }, punya: (v) => { D.saya = v; gambar(); }, gantiSem: (v) => { [D.th, D.sem] = v.split("|"); muat(); }, simpanAtur, aturSuara: (k, i) => { bunyi("tegur1", i); simpanAtur({ [k]: i }); }, koor, pakai, rinci, hapus, ekspor, isiEkspor, pdf, excel, wa, salinTeks, _htmlPdf: () => htmlPdf(barisEkspor()), _teksWa: teksWa, form, isi, pil, pilSemua, simpanForm, tutup, ya, bunyi: (k, m) => bunyi(k, m), mulai, latihan, keluarLat, ulangLat, surah, ayat, tegur, catat, batalTegur, lanjut, urung, jeda, gantiSuara, minta, jamAkhir, buangCatatan, kembali, tulisCat, centang, cepat, kirim, _uji: () => E, _d: D,
-    alat: { D, ambil, e, $, f, rt, nh, pred, su, ar, daftar, tingkat, kls, pendek, tg, lihat, kepala, kelola, semKini, semGeser, semNm, semua, selesai, g, av, cin, hd, ang, opsi, opsiSurah, kosong, dialog, tanya, tutup, lembaga, RUANG } };
+    alat: { daftarKoor, D, ambil,
+ e, $, f, rt, nh, pred, su, ar, daftar, tingkat, kls, pendek, tg, lihat, kepala, kelola, semKini, semGeser, semNm, semua, selesai, g, av, cin, hd, ang, opsi, opsiSurah, kosong, dialog, tanya, tutup, lembaga, RUANG } };
 })();

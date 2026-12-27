@@ -77,7 +77,7 @@ function _logoAwal(){try{return localStorage.getItem("logoSekolahUrl")||"assets/
 <!-- pdf.js — hanya dipakai fitur "Ambil sampul dari halaman pertama PDF" di Modul Ajar (render page 1 ke canvas) -->
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script>if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";</script>
-<script src="src/api.js?v=35"></script>
+<script src="src/api.js?v=36"></script>
 <script>
 // ── Override apiPerbaikanAbsenAdmin: pakai RPC SECURITY DEFINER (bypass RLS) ──
 // Blok ini di index.html mengoverride versi dari api.js agar pasti termuat,
@@ -10555,8 +10555,9 @@ async function renderInputNilai() {
     const pilihLama = window._nlSubPilih && window._nlSubPilih.mapelId === mapelId ? window._nlSubPilih.sub : null;
     const sub = subs.length ? (pilihLama === "rekap" || subs.includes(pilihLama) ? pilihLama : subs[0]) : null;
     const data = sub && sub !== "rekap" ? asli.map((d) => ({ ...d, nilai: d.nilai ? lensaSub(d.nilai, sub) : d.nilai })) : asli;
-    const kolomUHSet = new Set(["Ulangan Harian 1"]);
-    const kolomTugasSet = new Set(["Tugas 1"]);
+    const rataTP = typeof polaNilai === "function" && polaNilai(mapelId).pola === "rata"; // Paket A: TP 1–5 & SUM 1–3
+    const kolomUHSet = new Set(rataTP ? [1, 2, 3, 4, 5].map((n) => "TP " + n) : ["Ulangan Harian 1"]);
+    const kolomTugasSet = new Set(rataTP ? [1, 2, 3].map((n) => "SUM " + n) : ["Tugas 1"]);
     let adaUTS = false;
     data.forEach(({ nilai }) => {
       if (!nilai) return;
@@ -10590,7 +10591,7 @@ async function gambarTabelNilai() {
   const P = polaNilai(mapelId); NILAI_STATE.pola = P;
   if (P.pakai.utsWajib) NILAI_STATE.adaUTS = true;
   if (!P.pakai.utsBisa) NILAI_STATE.adaUTS = false;
-  const adaUTS = NILAI_STATE.adaUTS, satu = P.pola === "satu", pk = P.pakai;
+  const adaUTS = NILAI_STATE.adaUTS, satu = P.pola === "satu", rataTP = P.pola === "rata", pk = P.pakai;
   NILAI_STATE.kkm = mapelAktif ? kkmMapel(mapelAktif, kelasId) : null;
   NILAI_STATE.dirty = false;
   const bSet = P.bobot(adaUTS) || {};
@@ -10601,7 +10602,7 @@ async function gambarTabelNilai() {
   if (subAktif === "rekap") { target.innerHTML = tabSub + _nlRekapSubHTML(mapelAktif, kelasAktif); return; }
   const nLama = subs.length ? _nlJumlahLama() : 0;
   const pitaLama = nLama ? `<div class="nl2-lama">⚠️ <b>${nLama} santri punya nilai lama</b> yang diisi sebelum mapel ini dipisah. Nilai lama itu <b>tidak ikut dihitung</b> lagi. Bila nilai itu milik <b>${escapeHtml(subAktif)}</b>, pindahkan ke sini: <button class="btn btn-sm btn-accent" onclick="nlPindahLama()">📥 Pindahkan ke ${escapeHtml(subAktif)}</button></div>` : "";
-  const bobotChip = P.pola === "otomatis" ? `<span class="nl2-chip" title="Dideteksi per santri">🤖 ada UH/Tugas → ${_chipB(P.bobot(adaUTS, "standar"))}</span><span class="nl2-chip" title="Dideteksi per santri">🤖 tugas tanpa UH → ${_chipB(P.bobot(adaUTS, "tugas"))}</span><span class="nl2-chip" title="Dideteksi per santri">🤖 hanya ujian → ${_chipB(P.bobot(adaUTS, "ujian"))}</span>` : satu ? `<span class="nl2-chip">nilai akhir = nilai yang diisi</span>` : Object.entries(NAMA_K).filter(([k]) => bSet[k] > 0 && (k !== "uts" || adaUTS)).map(([k, l]) => `<span class="nl2-chip">${l} ${bSet[k]}%</span>`).join("");
+  const bobotChip = P.pola === "otomatis" ? `<span class="nl2-chip" title="Dideteksi per santri">🤖 ada UH/Tugas → ${_chipB(P.bobot(adaUTS, "standar"))}</span><span class="nl2-chip" title="Dideteksi per santri">🤖 tugas tanpa UH → ${_chipB(P.bobot(adaUTS, "tugas"))}</span><span class="nl2-chip" title="Dideteksi per santri">🤖 hanya ujian → ${_chipB(P.bobot(adaUTS, "ujian"))}</span>` : rataTP ? `<span class="nl2-chip">nilai akhir = rata-rata semua kolom yang terisi</span>` : satu ? `<span class="nl2-chip">nilai akhir = nilai yang diisi</span>` : Object.entries(NAMA_K).filter(([k]) => bSet[k] > 0 && (k !== "uts" || adaUTS)).map(([k, l]) => `<span class="nl2-chip">${l} ${bSet[k]}%</span>`).join("");
   const sel = (cls, kolom, val, label) => `<td class="nl-sel" data-label="${escapeHtml(label)}"><input type="number" inputmode="decimal" min="0" max="100" step="any" class="input nl-in ${cls}"${kolom ? ` data-kolom="${escapeHtml(kolom)}"` : ""} value="${val}" aria-label="${escapeHtml(label)}"/></td>`;
   const jmlUjian = (adaUTS ? 1 : 0) + (pk.uas ? 1 : 0);
   const bolehAtur = isAdmin() || (typeof isKepsek === "function" && isKepsek());
@@ -10619,9 +10620,9 @@ async function gambarTabelNilai() {
     </div>
     <div class="nl2-toolbar">
       <div class="nl2-alat">
-        ${pk.uh ? `<button class="nl2-btn" onclick="tambahKolomNilai('uh')"><span>＋</span>UH</button>` : ""}
-        ${pk.tugas ? `<button class="nl2-btn" onclick="tambahKolomNilai('tugas')"><span>＋</span>Tugas</button>` : ""}
-        ${pk.uh && pk.tugas && typeof nlPindahNilai === "function" ? `<button class="nl2-btn" onclick="nlPindahNilai()" title="Pindahkan kolom nilai dari Tugas ke Ulangan Harian atau sebaliknya">⇄ Pindah Nilai</button>` : ""}
+        ${pk.uh ? `<button class="nl2-btn" onclick="tambahKolomNilai('uh')"><span>＋</span>${rataTP ? "TP" : "UH"}</button>` : ""}
+        ${pk.tugas ? `<button class="nl2-btn" onclick="tambahKolomNilai('tugas')"><span>＋</span>${rataTP ? "SUM" : "Tugas"}</button>` : ""}
+        ${pk.uh && pk.tugas && !rataTP && typeof nlPindahNilai === "function" ? `<button class="nl2-btn" onclick="nlPindahNilai()" title="Pindahkan kolom nilai dari Tugas ke Ulangan Harian atau sebaliknya">⇄ Pindah Nilai</button>` : ""}
         ${pk.utsBisa && !pk.utsWajib ? `<label class="nl2-btn nl2-saklar"><input type="checkbox" id="nl-ada-uts" ${adaUTS ? "checked" : ""} onchange="toggleUTSNilai(this.checked)"/><i></i>UTS</label>` : ""}
         <button class="nl2-btn nl2-tempel" onclick="nlTempelNilai()" title="Tempel daftar nama & nilai dari WA / catatan / Excel">📋 Tempel Nilai</button>
         <details class="nl2-menu"><summary class="nl2-btn">📊 Excel ▾</summary><div><button onclick="unduhLegerNilai()">⬇️ Unduh leger (diisi di Excel)</button><label>⬆️ Unggah leger yang sudah diisi<input type="file" accept=".xlsx,.xls" hidden onchange="unggahLegerNilai(this)"/></label></div></details>
@@ -10638,14 +10639,14 @@ async function gambarTabelNilai() {
       <thead>
         <tr class="nl-grup">
           <th rowspan="2" class="nl-col-nama">Nama Santri <small id="nl-progres" class="nl-progres"></small></th>
-          ${pk.uh ? `<th colspan="${kolomUH.length + 1}" class="nl-g-uh">Ulangan Harian</th>` : ""}
-          ${pk.tugas ? `<th colspan="${kolomTugas.length + 1}" class="nl-g-tugas">Tugas</th>` : ""}
+          ${pk.uh ? `<th colspan="${kolomUH.length + 1}" class="nl-g-uh">${rataTP ? "Sumatif Materi" : "Ulangan Harian"}</th>` : ""}
+          ${pk.tugas ? `<th colspan="${kolomTugas.length + 1}" class="nl-g-tugas">${rataTP ? "Ujian Modul" : "Tugas"}</th>` : ""}
           ${jmlUjian ? `<th colspan="${jmlUjian}" class="nl-g-ujian">${satu ? "Penilaian" : "Ujian"}</th>` : ""}
           <th colspan="${pk.kehadiran ? 3 : 2}" class="nl-g-hasil">Hasil</th>
         </tr>
         <tr class="nl-sub">
-          ${pk.uh ? kolomUH.map((k, i) => `<th title="${escapeHtml(k)}">${i + 1}</th>`).join("") + `<th class="nl-rata">Rata</th>` : ""}
-          ${pk.tugas ? kolomTugas.map((k, i) => `<th title="${escapeHtml(k)}">${i + 1}</th>`).join("") + `<th class="nl-rata">Rata</th>` : ""}
+          ${pk.uh ? kolomUH.map((k, i) => `<th title="${escapeHtml(k)}">${rataTP ? escapeHtml(k) : i + 1}</th>`).join("") + `<th class="nl-rata">Rata</th>` : ""}
+          ${pk.tugas ? kolomTugas.map((k, i) => `<th title="${escapeHtml(k)}">${rataTP ? escapeHtml(k) : i + 1}</th>`).join("") + `<th class="nl-rata">Rata</th>` : ""}
           ${adaUTS ? `<th>UTS</th>` : ""}${pk.uas ? `<th>${satu ? "Nilai" : "UAS"}</th>` : ""}
           ${pk.kehadiran ? `<th title="${escapeHtml(t("nilaiKehadiranOtomatis"))}">Hadir</th>` : ""}<th>Akhir</th><th>CP</th>
         </tr>
@@ -10735,6 +10736,8 @@ function _hitungUlangBarisNilai(tr) {
     lengkap = [...uts, ...uas].every((x) => !x.kosong) && (harian.every((x) => x.kosong) || harian.every((x) => !x.kosong));
     if (akhir && n) akhir.insertAdjacentHTML("beforeend", `<small class="nl-det">${hasil.deteksi === "ujian" ? "UAS+Hadir" : hasil.deteksi === "tugas" ? "Tugas+UAS" : "Standar"}</small>`);
   }
+  // Paket A: kolom yang belum dipakai siapa pun boleh kosong; kolom yang sudah dipakai harus terisi untuk semua
+  if (NILAI_STATE.pola?.pola === "rata") lengkap = adaIsi && [...uh, ...tugas].every((x) => !x.kosong || !qsa(`#input-nilai-table .nl-in[data-kolom="${CSS.escape(x.nama)}"]`).some((i) => i.value !== ""));
   tr.classList.toggle("nl-lengkap", lengkap);
 }
 function _perbaruiProgresNilai() {
@@ -10893,9 +10896,9 @@ function _nlRekapSubHTML(mapelAktif, kelasAktif) {
     <div style="overflow:auto"><table class="simple-table nl-tabel"><thead><tr><th class="nl-col-nama">Nama Santri</th>${subs.map((s) => `<th>${escapeHtml(s)}</th>`).join("")}<th>Nilai rapor</th><th>Capaian di Rapor</th></tr></thead><tbody>${baris}</tbody></table></div></div>`;
 }
 async function tambahKolomNilai(jenis) {
-  const label = jenis === "uh" ? "Nama kolom Ulangan Harian baru:" : "Nama kolom Tugas baru:";
-  const def   = jenis === "uh" ? `Ulangan Harian ${NILAI_STATE.kolomUH.length + 1}` : `Tugas ${NILAI_STATE.kolomTugas.length + 1}`;
-  const nama  = await promptTema(label, def, { judul: jenis === "uh" ? "Tambah Ulangan Harian" : "Tambah Tugas", ikon: "➕" });
+  const [nUH, nTugas] = NILAI_STATE.pola?.pola === "rata" ? ["TP", "SUM"] : ["Ulangan Harian", "Tugas"], nJ = jenis === "uh" ? nUH : nTugas;
+  const nama  = await promptTema(`Nama kolom ${nJ} baru:`, `${nJ} ${(jenis === "uh" ? NILAI_STATE.kolomUH : NILAI_STATE.kolomTugas).length + 1}`, { judul: `Tambah ${nJ}`, ikon: "➕" });
+
   if (!nama) return;
   _simpanIsianTabelKeState();
   if (jenis === "uh") NILAI_STATE.kolomUH.push(nama); else NILAI_STATE.kolomTugas.push(nama);
@@ -11096,6 +11099,7 @@ function faseDariKelas(namaKelas) {
     const romawiMatch = s.match(/\b(VIII|VII|XII|XI|IX|X)\b/);
     if (romawiMatch) angka = _ROMAWI_KE_ANGKA_KELAS[romawiMatch[1]];
   }
+  if (angka >= 1 && angka <= 6) return "ABC"[Math.ceil(angka / 2) - 1];
   if (angka >= 7 && angka <= 9) return "D";
   if (angka === 10) return "E";
   if (angka >= 11 && angka <= 12) return "F";
@@ -16425,10 +16429,10 @@ async function handleImportSiswa(evt) {
 <script src="src/modul-peta.js?v=1"></script>
 <script src="src/jurnal-ekspor.js?v=7"></script>
 <script src="src/rapor-wk.js?v=11"></script>
-<script src="src/pantau-nilai.js?v=3"></script>
-<script src="src/rapor-susunan.js?v=4"></script>
+<script src="src/pantau-nilai.js?v=4"></script>
+<script src="src/rapor-susunan.js?v=5"></script>
 <script src="src/ekskul-wk.js?v=4"></script>
-<script src="src/rapor-cetak.js?v=13"></script>
+<script src="src/rapor-cetak.js?v=14"></script>
 <script src="src/rapor-diniyyah-ar.js?v=6"></script>
 <script src="src/peringkat-kelas.js?v=2"></script>
 <script src="src/juara-umum.js?v=1"></script>
@@ -16450,7 +16454,7 @@ async function handleImportSiswa(evt) {
 <script src="src/koreksi-plus.js?v=1"></script>
 <script src="src/jurnal-otomatis.js?v=6"></script>
 <script src="src/hp.js?v=8"></script>
-<script src="src/leger-nilai.js?v=6"></script>
+<script src="src/leger-nilai.js?v=7"></script>
 <script src="src/stempel.js?v=3"></script>
 <script src="src/jadwal-ujian.js?v=32"></script>
 <script src="src/jadwal-ujian-plus.js?v=4"></script>
@@ -16467,7 +16471,7 @@ async function handleImportSiswa(evt) {
 <script src="src/absen-mengawas.js?v=11"></script>
 <script src="src/ilustrasi.js?v=4"></script>
 <script src="src/rapor-wkx.js?v=9"></script>
-<script src="src/nilai-tambahan.js?v=2"></script>
+<script src="src/nilai-tambahan.js?v=3"></script>
 <script src="src/katrol-nilai.js?v=4"></script>
 <script src="src/ikon-wa.js?v=1"></script>
 <script src="src/izin-mengawas.js?v=1"></script>
@@ -16480,10 +16484,10 @@ async function handleImportSiswa(evt) {
 <script src="src/paketa-keuangan.js?v=6"></script>
 <script src="src/paketa-tampilan.js?v=4"></script>
 <script src="src/mengawas-plus.js?v=4"></script>
-<script src="src/nilai-tempel.js?v=4"></script>
+<script src="src/nilai-tempel.js?v=5"></script>
 <script src="src/dapodik.js?v=2"></script>
 <script src="src/modul-urut.js?v=1"></script>
-<script src="src/ruang.js?v=24"></script>
+<script src="src/ruang.js?v=25"></script>
 <script src="src/akun.js?v=14"></script>
 <script src="src/keamanan-admin.js?v=12"></script>
 <script src="src/siswa-tampil.js?v=5"></script>
@@ -16572,12 +16576,13 @@ async function handleImportSiswa(evt) {
 <script src="src/bank-soal.js?v=11"></script>
 <script src="src/gerak.js?v=1"></script>
 </body>
-<link rel="stylesheet" href="src/ujian-tahfizh.css?v=2">
-<script src="src/ujian-tahfizh.js?v=2"></script>
-<script src="src/nilai-quran.js?v=1"></script>
+<link rel="stylesheet" href="src/ujian-tahfizh.css?v=3">
+<script src="src/ujian-tahfizh.js?v=3"></script>
+<script src="src/nilai-quran.js?v=2"></script>
+<script src="src/rapor-paket-a.js?v=1"></script>
 <link rel="stylesheet" href="src/dinas.css?v=1">
 <script src="src/pajak-makanan.js?v=1"></script>
 <script src="src/honda.js?v=1"></script>
 <link rel="stylesheet" href="src/susun-menu.css?v=4">
-<script src="src/susun-menu.js?v=8"></script>
+<script src="src/susun-menu.js?v=9"></script>
 </html>

@@ -116,7 +116,34 @@ function _rsFormatSekolah(paket, dipakai) {
     return { g, nama: label, src };
   });
 }
+// Susunan FORMAT RAPOR PAKET A (berkas "FORMAT RAPOR Terbaru"): urutan & nama baris sama; IPAS hanya untuk kelas yang memakainya.
+// Sumber = mapel tunggal di jadwal + bagian mapel gabungannya; Mulok, Pemberdayaan, Keterampilan diisi wali kelas.
+const RS_FORMAT_A = [
+  ["u", "Pendidikan Agama Islam dan Budi Pekerti", /^(pai|pendidikanagama|agamaislam)/],
+  ["u", "Pendidikan Pancasila", /^(ppkn|pkn|pancasila|pendidikanpancasila)/],
+  ["u", "Bahasa Indonesia", /^bahasaindonesia$/],
+  ["u", "Matematika", /^matematika$/],
+  ["u", "Ilmu Pengetahuan Alam dan Sosial", /^(ipas|ipa|ips)$/, "ipas"],
+  ["u", "Pendidikan Jasmani Olahraga dan Kesehatan", /^(pjok|penjas|pendidikanjasmani)/],
+  ["u", "Seni Budaya", /^(senibudaya|sbdp)/],
+  ["u", "Bahasa Inggris", /^bahasainggris$/],
+  ["u", "Muatan Lokal", /^(muatanlokal|mulok)/, "wali"],
+  ["p", "Pemberdayaan", /^pemberdayaan/, "wali"],
+  ["p", "Keterampilan", /^(keterampilan|prakarya)/, "wali"],
+];
+function _rsFormatA(dipakai) {
+  const kand = _rsKandidat("A", dipakai).filter((k) => k.sub || !k.m.nama_mapel.includes("/"));
+  return RS_FORMAT_A.map(([g, nama, re, jenis]) => {
+    const c = kand.filter((k) => re.test(_rsNorm(k.nama))), dp = c.filter((k) => k.dp);
+    let src = (dp.length ? dp : jenis === "ipas" ? [] : c.filter((k) => !k.sub)).map((k) => k.src);
+    if (jenis === "ipas" && !src.length) return null;
+    if (jenis === "wali" && !src.length) src = ["manual"];
+    else if (dipakai.size && !dp.length) src = [...src, "manual"]; // belum ada di jadwal kelas ini (mis. PJOK kelas 1) → wali kelas bisa mengisi
+    return { g, nama, src };
+  }).filter(Boolean);
+}
 function _rsBawaan(paket, dipakai) {
+  if (STATE.ruang === "A" && paket === "A") return _rsFormatA(dipakai);
   return STATE.ruang === "Pa" && (paket === "B" || paket === "C") ? _rsFormatSekolah(paket, dipakai) : _rsOtomatis(paket, dipakai);
 }
 
@@ -127,10 +154,11 @@ function _rsTambahSisa(baris, paket, dipakai, nilaiMapelIds) {
   const sisa = [];
   (LOOKUP.mapel || []).filter((m) => m.masuk_umum && _rsCocokPaket(m, paket) && (dipakai.has(m.id) || nilaiMapelIds.has(m.id))).forEach((m) => {
     if (tercakupUtuh.has(m.id)) return;
+    if (paket === "A" && m.kategori === "diniyyah") return; // Bahasa Arab tercetak di Rapor Qur'an, Abaca tidak ada di format rapor
     const subs = typeof subMapel === "function" ? subMapel(m.id) : [];
     const subTercakup = subs.filter((s) => tercakup.has(`${m.id}::${s}`));
     if (!subTercakup.length) { sisa.push({ g: m.kategori === "pemberdayaan" ? "p" : "u", nama: m.nama_mapel, src: [m.id], tambahan: true }); return; }
-    subs.filter((s) => !subTercakup.includes(s)).forEach((s) => sisa.push({ g: m.kategori === "pemberdayaan" ? "p" : "u", nama: s, src: [`${m.id}::${s}`], tambahan: true }));
+    subs.filter((s) => !subTercakup.includes(s) && !(paket === "A" && /^abaca$/i.test(s))).forEach((s) => sisa.push({ g: m.kategori === "pemberdayaan" ? "p" : "u", nama: s, src: [`${m.id}::${s}`], tambahan: true }));
   });
   return [...baris, ...sisa];
 }
@@ -143,7 +171,10 @@ async function rsSiapkan(kelas, nilaiKelas, opsi = {}) {
   const atur = (kelas?.id && RS.data?.["k:" + kelas.id]) || RS.data?.[paket]; // susunan khusus kelas didahulukan
   const baris = Array.isArray(atur) && atur.length ? atur : _rsBawaan(paket, dipakai);
   const nilaiIds = new Set((nilaiKelas || []).map((n) => n.mapel_id));
-  const semua = _rsTambahSisa(baris, paket, dipakai, nilaiIds);
+  let semua = _rsTambahSisa(baris, paket, dipakai, nilaiIds);
+  // susunan tersimpan berlaku untuk semua kelas Paket A; baris IPAS dilewati di kelas yang tidak memakainya (kelas 1–2)
+  if (paket === "A" && STATE.ruang === "A" && (dipakai.size || _rcAngkaKelas(kelas?.nama_kelas) <= 2)) semua =
+ semua.filter((b) => !/pengetahuan alam|ipas/i.test(b.nama) || !(b.src || []).length || b.src.some((s) => s === "manual" || dipakai.has(s.split("::")[0]) || nilaiIds.has(s.split("::")[0])));
   let manual = {};
   if (kelas?.id && opsi.semester && opsi.tahun && semua.some((b) => (b.src || []).includes("manual"))) manual = (await _kvAmbil(_rsKvManual(kelas.id, opsi.semester, opsi.tahun), {}).catch(() => ({}))) || {};
   // templat CP Otomatis (per kelas × mapel × bagian) — pengganti bila CP santri kosong / belum diisi sungguhan (mis. "Isi")
@@ -259,7 +290,8 @@ function _rseGambar() {
       ${RSE.target ? (RS.data?.["k:" + RSE.target] ? ` <button class="btn btn-sm btn-ghost" onclick="_rseHapusKhusus()">🗑️ Kembali Ikut Susunan Paket</button>` : ` <small>Belum ada susunan khusus, yang tampil susunan paket. Ubah lalu simpan untuk membuat susunan khusus kelas ini.</small>`) : ""}</div>
     <div class="rse-info">Kelas: <b>${e(kelasPaket || "-")}</b> · ${RSE.diatur ? "✓ Susunan tersimpan" : "Belum disimpan — yang tampil adalah usulan otomatis"}${belum ? ` · <b class="rse-kuning-teks">${belum} baris belum ada sumber nilainya</b>` : ""}</div>
     <div class="rse-legenda"><span class="rse-chip">📘 Dari Mapel</span><span class="rse-chip bagian">🔗 Bagian Mapel Gabungan</span><span class="rse-chip manual">✍️ Diisi Wali Kelas — nilai &amp; capaiannya diisi di <b>Rapor Wali Kelas › ✍️ Nilai Tambahan Rapor</b></span></div>
-    <div class="rse-alat"><button class="btn btn-sm btn-outline" onclick="RSE.baris=_rsTambahSisa(_rsFormatSekolah(RSE.paket,RSE.dipakai),RSE.paket,RSE.dipakai,new Set());_rseGambar()">📄 Pakai Format Rapor Sekolah</button>
+    <div class="rse-alat"><button class="btn btn-sm btn-outline" onclick="RSE.baris=_rsTambahSisa(RSE.paket==='A'?_rsFormatA(RSE.dipakai):_rsFormatSekolah(RSE.paket,RSE.dipakai)
+,RSE.paket,RSE.dipakai,new Set());_rseGambar()">📄 Pakai Format Rapor Sekolah</button>
       <button class="btn btn-sm btn-outline" onclick="RSE.baris=_rsOtomatis(RSE.paket,RSE.dipakai);_rseGambar()">🤖 Otomatis dari Daftar Mapel</button></div>
     ${grup("u", "Kelompok Mata Pelajaran Umum", "📚")}
     ${grup("p", "Muatan Pemberdayaan dan Keterampilan", "🛠️")}
