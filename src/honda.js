@@ -38,10 +38,10 @@ const _hdRiwayat = (nama, tipe, ket) => ({ ["m:" + _dnId()]: { tgl: _dnHariIni()
 async function hdBuka(tab) {
   if (!isAdmin()) { toast("Honda hanya bisa dibuka Admin utama", "warn"); return; }
   if (tab) HD.tab = tab;
-  _rgBukaHal("honda", "Honda (SIMANTIF)", `<div class="card"><div class="rg-memuat">Memuat data penerima Honda…</div></div>`);
-  await _dnMuatServer(true); hdGambar(); await _hdMuatGuru(); hdGambar();
+  _rgBukaHal("honda", "Honda (SIMANTIF)", `<div class="card">${loadingHTML("Memuat data Honda…")}</div>`);
+  await Promise.all([_dnMuatServer(true), _hdMuatGuru()]); hdGambar(); dnHidup(qs("page-rg"));
 }
-function hdTab(t) { HD.tab = t; hdGambar(); }
+function hdTab(t) { HD.tab = t; hdGambar(); dnHidup(document.querySelector("#page-rg .dn-isi")); }
 function hdGambar() {
   const sec = qs("page-rg"); if (!sec || STATE.currentPage !== "honda") return;
   const ada = !!DN_ISI.honda, P = ada ? _hdPenerima() : [], aktif = P.filter((x) => x.status !== "Nonaktif"), beda = P.filter((x) => (x.beda || []).length), konf = ada ? _hdSemua("b").filter((x) => !x.kirim) : [], antre = ada ? _hdSemua("c").filter((x) => x.verif !== "Tidak Layak") : [], kurang = aktif.filter((x) => _hdKurang(x).length).length;

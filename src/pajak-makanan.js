@@ -27,6 +27,12 @@ async function _dnServer(isi) {
   if (!d.ok) throw new Error(d.galat || "Gagal");
   return d;
 }
+// Gerak masuk (dipakai Pajak Makanan, Honda, Pantauan UMK): bagian halaman masuk bergantian, angka kartu bergulir
+function dnHidup(akar) {
+  const dn = akar && (akar.matches(".dn-isi") ? akar : akar.querySelector(".dn")); if (!dn || gkKurangi()) return;
+  [...dn.children].slice(0, 10).forEach((el, i) => { el.style.setProperty("--gk-i", i); el.classList.add("gk-stagger"); el.addEventListener("animationend", (e) => { if (e.target === el) el.classList.remove("gk-stagger"); }); });
+  dn.querySelectorAll(".dn-angka>div>b").forEach((b) => { const m = b.textContent.match(/^(\D*)(\d[\d.]*)(\D*)$/); if (!m) return; const s = document.createElement("span"); b.replaceChildren(m[1], s, m[3]); countUp(s, Number(m[2].replace(/\./g, ""))); });
+}
 const DN_ISI = { akun: null, honda: null, galat: "" };
 async function _dnMuatServer(paksa) {
   if (DN_ISI.akun && !paksa) return;
@@ -108,14 +114,13 @@ const _pmLapor = () => Object.entries((PM.kv || {}).lapor || {}).filter(([, x]) 
 const _pmBolehUbah = () => isAdmin() || (typeof bspBendahara === "function" && bspBendahara());
 
 async function pmBuka() {
-  const sec = _rgBukaHal("pajak-makan", "Pajak Makanan", `<div class="card"><div class="rg-memuat">Memuat anggaran makanan dan laporan pajak…</div></div>`);
+  const sec = _rgBukaHal("pajak-makan", "Pajak Makanan", `<div class="card">${loadingHTML("Memuat anggaran makanan…")}</div>`);
   try {
     const b = await supaSemua.from("kuliah_pengaturan").select("nilai").eq("kunci", "bosp:bendahara").eq("ruang_id", "*").maybeSingle();
     if (b.data && b.data.nilai) BSP.bend = b.data.nilai.ids || [];
-    await _pmMuat();
+    await Promise.all([_pmMuat(), isAdmin() ? _dnMuatServer() : null]);
   } catch (e) { if (STATE.currentPage === "pajak-makan") sec.innerHTML = `<div class="card">Data pajak gagal dimuat: ${_dnE(e.message || e)} <button class="dn-b" onclick="pmBuka()">Coba lagi</button></div>`; return; }
-  pmGambar();
-  if (isAdmin()) { await _dnMuatServer(); pmGambar(); }
+  pmGambar(); dnHidup(qs("page-rg"));
 }
 function pmGambar() {
   const sec = qs("page-rg"); if (!sec || STATE.currentPage !== "pajak-makan") return;

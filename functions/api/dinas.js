@@ -4,7 +4,7 @@
 //  Kuncinya diturunkan dari secret Cloudflare SUPABASE_KUNCI_SERVER, jadi isi database tidak terbaca tanpa server ini.
 //  PENTING: bila SUPABASE_KUNCI_SERVER diganti, isi lama tidak bisa dibuka lagi → akun diketik ulang, data diimpor ulang.
 //  Kunci kv (ruang Pa): portal:dinas-akun { sipanda|simantif: sandi }, portal:dinas-honda { "<jenis>:<id>": sandi }
-//    jenis: p = penerima, c = calon, m = mutasi/riwayat, b = konfirmasi BPJS. "" = dihapus.
+//    jenis: p = penerima, c = calon, m = mutasi/riwayat, b = konfirmasi BPJS, u = setelan Pantauan UMK (src/pantau-umk.js). "" = dihapus.
 //  POST { aksi:"muat" }                    → { akun:{id:{user,ada}}, honda:{kunci:isi}, rusak }
 //  POST { aksi:"lihatAkun", id }           → { user, sandi }
 //  POST { aksi:"simpanAkun", id, user, sandi }
@@ -65,7 +65,7 @@ export async function onRequestPost({ request, env }) {
       if (!e.length || e.length > 400) return json({ ok: false, galat: "Isi tidak sah" }, 400);
       const o = {};
       for (const [n, v] of e) {
-        if (!/^[pcmb]:[a-z0-9]{4,24}$/.test(n) || (v !== null && (typeof v !== "object" || JSON.stringify(v).length > 6000))) return json({ ok: false, galat: "Isi tidak sah" }, 400);
+        if (!/^[pcmbu]:[a-z0-9]{4,24}$/.test(n) || (v !== null && (typeof v !== "object" || JSON.stringify(v).length > 6000))) return json({ ok: false, galat: "Isi tidak sah" }, 400);
         o[n] = v === null ? "" : await kunciIsi(k, n, v);
       }
       await kvGabung(K_HONDA, o);
