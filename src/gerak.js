@@ -1,8 +1,8 @@
 // ============================================================
 //  GERAK HALUS — animasi aplikasi guru (lihat src/gerak.css). Diadaptasi dari "8 Motion Words":
 //  1. Loading logo berputar  2. Dropdown modern (menggantikan daftar bawaan, <select> asli tetap dipakai)
-//  3. Shared element: halaman tumbuh dari menu yang diketuk   4. Stagger: kartu masuk bergantian 40 ms
-//  5. Exit animation: modal keluar 150 ms   6. Morph: tombol Simpan → putaran → ✓
+//  3. Pindah halaman searah menu   4. Stagger: isi masuk bergantian 30 ms
+//  5. Jendela & pesan tumbuh dari titik ketuk dan kembali (masuk pelan, keluar cepat)   6. Morph: tombol Simpan → putaran → ✓
 //  7. Rolling numbers: angka dasbor bergulir   8. Reduced motion: dihormati (gerak besar dimatikan)
 //  Dimuat paling akhir; semua pembungkus aman bila fungsi aslinya tidak ada.
 // ============================================================
@@ -96,22 +96,26 @@ document.addEventListener("scroll", (e) => { if (GK_DD.el && !GK_DD.el.contains(
 const GK = { x: "50%", y: "30%", tombol: null, waktuMorph: 0, pantau: null };
 document.addEventListener("pointerdown", (e) => { GK.x = e.clientX + "px"; GK.y = e.clientY + "px"; }, true);
 
-// ── 3 & 4. Shared element + Stagger saat pindah halaman ──
-function gkStagger(akar, ms) {
-  if (gkKurangi() || !akar) return;
+// ── 3 & 4. Pindah halaman: isi masuk searah menu, bergantian 30 ms. Hanya transform & opacity (ringan di HP) ──
+const GK_HALUS = "cubic-bezier(.22,1,.36,1)", GK_PEGAS = (getComputedStyle(document.documentElement).getPropertyValue("--gk-pegas") || "").trim() || GK_HALUS;
+function gkGerak(el, kf, ms, ease, delay, fill) {
+  try { const a = el.animate(kf, { duration: ms, easing: ease || GK_HALUS, delay: delay || 0, fill: fill || "backwards" }); a.finished.catch(() => {}); return a; } catch (e) { return null; }
+}
+const gkHp = () => innerWidth <= 860;
+// kartu yang baru datang (data selesai dimuat) menyusul masuk; yang datang saat halaman masih bergerak ikut halamannya
+function gkSusul(akar, ms) {
   let n = 0; const mulai = performance.now();
-  const tandai = (el) => { if (n >= 14 || el.classList.contains("gk-stagger")) return; el.style.setProperty("--gk-i", n++); el.classList.add("gk-stagger"); el.addEventListener("animationend", () => el.classList.remove("gk-stagger"), { once: true }); };
-  akar.querySelectorAll(".card, .rg-kartu, .ak-alat-baris").forEach((el) => { if (el.offsetParent !== null && el.getBoundingClientRect().top < innerHeight) tandai(el); });
-  // isi halaman sering datang belakangan (memuat data) → kartu baru dalam 1,5 detik pertama ikut bergantian
+  const tandai = (el) => { if (n >= 10 || el.closest(".gk-stagger")) return; el.style.setProperty("--gk-i", n++); el.classList.add("gk-stagger"); el.addEventListener("animationend", (e) => { if (e.target === el) el.classList.remove("gk-stagger"); }); };
   if (GK.pantau) GK.pantau.disconnect();
-  GK.pantau = new MutationObserver((m) => {
-    if (performance.now() - mulai > (ms || 1500)) { GK.pantau.disconnect(); return; }
-    m.forEach((x) => x.addedNodes.forEach((el) => { if (el.nodeType !== 1) return; if (el.matches(".card, .ak-alat-baris")) tandai(el); el.querySelectorAll && el.querySelectorAll(".card").forEach(tandai); }));
+  const p = GK.pantau = new MutationObserver((m) => {
+    const t = performance.now() - mulai; if (t > ms) return p.disconnect();
+    if (t > 300) m.forEach((x) => x.addedNodes.forEach((el) => { if (el.nodeType !== 1) return; if (el.matches(".card, .ak-alat-baris")) tandai(el); else el.querySelectorAll(".card").forEach(tandai); }));
   });
-  GK.pantau.observe(akar, { childList: true, subtree: true });
+  p.observe(akar, { childList: true, subtree: true }); setTimeout(() => p.disconnect(), ms);
 }
 if (typeof showPage === "function") {
   const _gkShow = showPage;
+  const urut = (key) => [...document.querySelectorAll("#nav-list .nav-item")].findIndex((x) => x.dataset.key === key);
   showPage = function (key) { // eslint-disable-line no-global-assign
     const lama = typeof STATE !== "undefined" ? STATE.currentPage : null;
     const r = _gkShow.apply(this, arguments);
@@ -119,44 +123,130 @@ if (typeof showPage === "function") {
       gkLepasMorph();
       const p = document.querySelector(".page.show");
       if (p && !gkKurangi() && lama !== STATE.currentPage) {
-        p.style.setProperty("--gk-x", GK.x); p.style.setProperty("--gk-y", GK.y);
-        p.classList.remove("gk-halaman"); void p.offsetWidth; p.classList.add("gk-halaman");
-        p.addEventListener("animationend", (e) => { if (e.target === p) p.classList.remove("gk-halaman"); }, { once: true });
-        gkStagger(p);
+        const arah = urut(STATE.currentPage) < urut(lama) ? -1 : 1, s = gkHp() ? "X" : "Y", jauh = (gkHp() ? 24 : 16) * arah;
+        [...p.children].filter((x) => x.offsetParent !== null).slice(0, 6).forEach((el, i) => gkGerak(el, [{ opacity: 0, transform: `translate${s}(${jauh}px)` }, { opacity: 1, transform: "none" }], 360, GK_HALUS, i * 30));
+        gkSusul(p, 1800);
       }
     } catch (e) {}
     return r;
   };
 }
 
-// ── 5. Exit animation: modal keluar 150 ms (bayangan; modal asli langsung ditutup supaya alur lain tidak terganggu) ──
+// ── 5. Jendela tumbuh dari tombol yang ditekan, dan kembali ke sana saat ditutup ──
+//    (yang menutup hanya bayangannya; jendela asli langsung ditutup supaya alur lain tidak terganggu)
+function _gkAsal(o) { // jarak titik ketuk dari tengah layar
+  if (!o) return; const x = parseFloat(GK.x), y = parseFloat(GK.y), px = String(GK.x).endsWith("px");
+  o.style.setProperty("--gk-dx", (px ? (x - innerWidth / 2) * 0.7 : 0) + "px"); o.style.setProperty("--gk-dy", (px ? (y - innerHeight / 2) * 0.7 : 24) + "px");
+}
+function _gkBayang(o, pn, tarik) {
+  if (gkKurangi() || !o || !pn || !o.classList.contains("open") || !pn.innerHTML) return;
+  const r = pn.getBoundingClientRect(), h = pn.cloneNode(true), gulir = pn.scrollTop;
+  h.removeAttribute("id"); h.classList.add("gk-hantu"); h.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
+  const g = getComputedStyle(pn);
+  Object.assign(h.style, { left: r.left + "px", top: r.top - (tarik || 0) + "px", width: r.width + "px", height: r.height + "px", maxWidth: "none", maxHeight: "none", overflow: "hidden", background: g.background, borderRadius: g.borderRadius, padding: g.padding, boxShadow: g.boxShadow, transform: "" });
+  ["--gk-dx", "--gk-dy"].forEach((v) => h.style.setProperty(v, o.style.getPropertyValue(v))); h.style.setProperty("--gk-tarik", (tarik || 0) + "px");
+  h.inert = true; const t = document.createElement("div"); t.className = "gk-tirai-hantu";
+  document.body.append(t, h); h.scrollTop = gulir; setTimeout(() => { h.remove(); t.remove(); }, 210);
+}
 if (typeof closeModal === "function") {
   const _gkTutup = closeModal;
   closeModal = function () { // eslint-disable-line no-global-assign
-    try {
-      const ov = document.getElementById("modal-overlay"), pn = document.getElementById("modal-panel");
-      if (!gkKurangi() && ov && pn && ov.classList.contains("open") && pn.innerHTML) {
-        const r = pn.getBoundingClientRect(), h = pn.cloneNode(true);
-        h.removeAttribute("id"); h.classList.add("gk-modal-hantu"); h.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
-        Object.assign(h.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", maxHeight: "none" });
-        const t = document.createElement("div"); t.className = "gk-tirai-hantu";
-        document.body.append(t, h); setTimeout(() => { h.remove(); t.remove(); }, 170);
-      }
-    } catch (e) {}
+    try { _gkBayang(document.getElementById("modal-overlay"), document.getElementById("modal-panel")); } catch (e) {}
     gkLepasMorph();
     return _gkTutup.apply(this, arguments);
   };
 }
 if (typeof openModal === "function") {
   const _gkBuka = openModal;
-  openModal = function () { gkLepasMorph(); gkTutupDD(true); const r = _gkBuka.apply(this, arguments); try { gkStagger(document.getElementById("modal-panel"), 600); } catch (e) {} return r; }; // eslint-disable-line no-global-assign
+  openModal = function () { // eslint-disable-line no-global-assign
+    gkLepasMorph(); gkTutupDD(true);
+    const o = document.getElementById("modal-overlay"); if (o && !o.classList.contains("open")) _gkAsal(o);
+    return _gkBuka.apply(this, arguments);
+  };
 }
+if (typeof _dlgBuka === "function" && typeof _dlgTutup === "function") { // konfirmasi & isian (dialog-tema.js)
+  const buka = _dlgBuka, tutup = _dlgTutup; let tarik = 0;
+  _dlgBuka = function () { // eslint-disable-line no-global-assign
+    const o = buka.apply(this, arguments), p = o.querySelector(".dlg-panel"); _gkAsal(o); tarik = 0;
+    let y0 = null, t0 = 0, y = 0;
+    p.addEventListener("touchstart", (e) => { if (!gkHp() || p.scrollTop > 0 || e.target.closest("input,textarea,select")) return; y0 = e.touches[0].clientY; t0 = e.timeStamp; y = 0; }, { passive: true });
+    p.addEventListener("touchmove", (e) => { if (y0 === null) return; y = Math.max(0, e.touches[0].clientY - y0); if (y > 4) { p.style.setProperty("animation", "none", "important"); p.style.transform = `translateY(${y}px)`; } }, { passive: true });
+    p.addEventListener("touchend", (e) => {
+      if (y0 === null) return; y0 = null; if (y <= 4) return;
+      if (y > 90 || y / Math.max(1, e.timeStamp - t0) > 0.6) { tarik = y; if (o.onclick) o.onclick({ target: o }); else _dlgTutup(); } // sama dengan mengetuk di luar kotak = batal
+      else { p.style.transform = ""; gkGerak(p, [{ transform: `translateY(${y}px)` }, { transform: "none" }], 420, GK_PEGAS); }
+    });
+    return o;
+  };
+  _dlgTutup = function () { // eslint-disable-line no-global-assign
+    try { const o = document.getElementById("dlg-tema"); _gkBayang(o, o && o.querySelector(".dlg-panel"), tarik); } catch (e) {}
+    tarik = 0; return tutup.apply(this, arguments);
+  };
+}
+
+// ── Pesan ──
+const _GK_PS = {
+  ok: ["#17865a", "Alhamdulillah", "M5 12.500l4.500 4.500L19 7.500"], err: ["#c43636", "Astaghfirullah", "M6 6l12 12M18 6L6 18"],
+  warn: ["#b67710", "Subhanallah", "M12 6v7M12 17.500v.1"], info: ["#2559c9", "Bismillah", "M12 11v7M12 6.500v.1"],
+};
+const _gkJenis = (t) => ({ ok: "ok", success: "ok", err: "err", error: "err", warn: "warn", warning: "warn" })[t] || "info";
+// opsi: { ms, lafaz, batal(), habis() }. Penghitung waktu berhenti selama tetikus / jari di atas pesan.
+function gkPesan(isi, jenis, opsi = {}) {
+  const w = document.getElementById("toast-wrap"), j = _gkJenis(jenis), [warna, lafaz, gambar] = _GK_PS[j], tenang = gkKurangi();
+  const e = document.createElement("div"); e.className = "gk-ps"; e.setAttribute("role", j === "err" ? "alert" : "status"); e.style.setProperty("--w", warna);
+  e.innerHTML = `<div><span class="gk-ps-ik"><svg class="cincin" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="23.5" stroke-width="2.5" pathLength="100" stroke-dasharray="100"/></svg><svg class="gb" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="${gambar}"/></svg></span><span class="gk-ps-tx"><small>${opsi.lafaz || lafaz}</small><span>${isi}</span></span>${opsi.batal ? `<button type="button" class="gk-ps-batal">Batalkan</button>` : `<button type="button" class="gk-ps-x" aria-label="Tutup pesan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}</div>`;
+  const semua = () => [...w.querySelectorAll(".gk-ps")];
+  const geser = (els, ubah) => { const a = els.map((x) => x.getBoundingClientRect().top); ubah(); if (!tenang) els.forEach((x, i) => { const d = a[i] - x.getBoundingClientRect().top; if (Math.abs(d) > 0.5) gkGerak(x, [{ transform: `translateY(${d}px)` }, { transform: "none" }], 420); }); };
+  const lain = semua(); geser(lain, () => w.prepend(e));
+  lain.filter((x) => !x.dataset.tutup && !x.dataset.tahan).slice(2).forEach((x) => x._tutup());
+  if (opsi.batal) e.dataset.tahan = 1; // "Batalkan" tidak boleh tergusur pesan lain
+  const k = e.firstChild, W = k.offsetWidth, H = k.offsetHeight, x0 = W / 2 - 29, bulat = `inset(${(H - 58) / 2}px ${x0}px round 29px)`, utuh = "inset(0px 0px round 29px)", ik = e.querySelector(".gk-ps-ik"), teks = [...k.children].slice(1);
+  if (tenang) gkGerak(e, [{ opacity: 0 }, { opacity: 1 }], 120, "linear");
+  else {
+    gkGerak(e, [{ transform: "translateY(-70px) scale(.7)", opacity: 0 }, { opacity: 1, offset: 0.12 }, { transform: "none", opacity: 1 }], 620, GK_PEGAS);
+    gkGerak(k, [{ clipPath: bulat }, { clipPath: utuh }], 460, GK_HALUS, 170);
+    gkGerak(ik, [{ transform: `translateX(${x0}px)` }, { transform: "none" }], 460, GK_HALUS, 170);
+    teks.forEach((z) => gkGerak(z, [{ opacity: 0, transform: "translateX(-10px)" }, { opacity: 1, transform: "none" }], 260, GK_HALUS, 330));
+    gkGerak(e.querySelector(".gb path"), [{ strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDasharray: 1, strokeDashoffset: 0 }], 340, "ease-out", 250);
+  }
+  const ms = opsi.ms || Math.min(11000, (j === "err" ? 6500 : 4000) + Math.max(0, e.querySelector(".gk-ps-tx").textContent.length - 60) * 35);
+  const cincin = e.querySelector(".cincin circle").animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 100 }], { duration: ms, fill: "both" });
+  let sisa = ms, sejak = 0, jam = null;
+  const jalan = () => { if (jam || e.dataset.tutup) return; sejak = Date.now(); cincin.play(); jam = setTimeout(() => { e._tutup(); if (opsi.habis) opsi.habis(); }, sisa); };
+  const jeda = () => { if (!jam) return; clearTimeout(jam); jam = null; sisa = Math.max(700, sisa - (Date.now() - sejak)); cincin.pause(); };
+  e.addEventListener("pointerenter", jeda); e.addEventListener("pointerleave", jalan); e.addEventListener("pointercancel", jalan); jalan();
+  e._tutup = () => {
+    if (e.dataset.tutup) return; e.dataset.tutup = 1; clearTimeout(jam); jam = null; cincin.cancel(); e.style.pointerEvents = "none";
+    if (tenang) { e.remove(); return; }
+    const z = "cubic-bezier(.5,0,.2,1)";
+    teks.forEach((x) => gkGerak(x, [{ opacity: 1 }, { opacity: 0 }], 90, "linear", 0, "forwards"));
+    gkGerak(ik, [{ transform: "none" }, { transform: `translateX(${x0}px)` }], 210, z, 40, "both");
+    gkGerak(k, [{ clipPath: utuh }, { clipPath: bulat }], 210, z, 40, "both");
+    gkGerak(e, [{ transform: "none", opacity: 1 }, { transform: "translateY(-26px) scale(.6)", opacity: 0 }], 160, "cubic-bezier(.5,0,.8,.4)", 240, "forwards");
+    setTimeout(() => geser(semua().filter((x) => x !== e), () => e.remove()), 410);
+  };
+  k.querySelector("button").onclick = () => { e._tutup(); if (opsi.batal) opsi.batal(); };
+  return e;
+}
+if (typeof toast === "function") toast = function (msg, type = "") { try { playSound(type); } catch (e) {} gkPesan(msg, type); }; // eslint-disable-line no-global-assign
+// Hapus dengan "Batalkan": data baru dihapus setelah waktunya habis; menutup aplikasi langsung menjalankannya (lihat index.html)
+if (typeof hapusDenganBatal === "function") hapusDenganBatal = function ({ pesan, jalankan, setelah, detik = 5 }) { // eslint-disable-line no-global-assign
+  const id = "h" + Date.now() + Math.random().toString(36).slice(2, 6); let kotak = null;
+  const eksekusi = async () => {
+    if (!_HAPUS_TERTUNDA.has(id)) return;
+    _HAPUS_TERTUNDA.delete(id); kotak._tutup();
+    try { await jalankan(); toast("Data dihapus", "ok"); if (setelah) await setelah(); }
+    catch (e) { console.error(e); toast("Gagal menghapus: " + e.message, "err"); }
+  };
+  _HAPUS_TERTUNDA.set(id, { eksekusi });
+  kotak = gkPesan(pesan, "warn", { ms: detik * 1000, lafaz: "Akan dihapus", habis: eksekusi, batal: () => { _HAPUS_TERTUNDA.delete(id); toast("Penghapusan dibatalkan", "ok"); } });
+};
 
 // ── 6. Morph: tombol simpan/kirim → putaran → ✓ (atau bergetar bila gagal) ──
 const _GK_KATA_SIMPAN = /^(simpan|kirim|setujui|tautkan|unggah|upload|terapkan|perbarui|buat akun|daftar|ajukan|konfirmasi)/i;
 function gkLepasMorph() {
   const b = GK.tombol; GK.tombol = null; clearTimeout(GK.waktuMorph);
-  if (b) { b.classList.remove("gk-morph"); b.style.width = ""; }
+  if (b) b.classList.remove("gk-morph");
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("button.btn, button.bk2-btn, button.ak-tombol");
@@ -167,7 +257,7 @@ document.addEventListener("click", (e) => {
   // baru berubah bila proses lebih lama dari 0,3 detik (klik yang langsung selesai tidak berkedip)
   GK.waktuMorph = setTimeout(() => {
     if (GK.tombol !== b || !b.isConnected) return;
-    b.style.width = b.offsetWidth + "px"; b.classList.add("gk-morph");
+    b.classList.add("gk-morph");
     GK.waktuMorph = setTimeout(gkLepasMorph, 12000); // pengaman: jangan pernah macet
   }, 300);
 }, true);
@@ -179,7 +269,7 @@ if (typeof toast === "function") {
       if (b) {
         gkLepasMorph();
         if (b.isConnected && !gkKurangi()) {
-          if (type === "ok" || type === "success") { b.classList.add("gk-beres"); setTimeout(() => b.classList.remove("gk-beres"), 1100); }
+          if (type === "ok" || type === "success") { b.classList.add("gk-beres"); b.classList.toggle("lebar", b.offsetWidth > 130); setTimeout(() => b.classList.remove("gk-beres", "lebar"), 1300); }
           else if (type === "err" || type === "error") { b.classList.add("gk-gagal"); setTimeout(() => b.classList.remove("gk-gagal"), 450); }
         }
       }

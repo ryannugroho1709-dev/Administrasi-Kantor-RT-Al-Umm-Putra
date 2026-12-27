@@ -12,6 +12,8 @@ async function amIsiAbsensi() {
     if (!JU.daftar.length) { JU.daftar = (await _kvAmbil(_JU_KUNCI, []).catch(() => [])) || []; if (typeof ensureLookups === "function") await ensureLookups(); }
     const hariIni = tanggalISO(), tugas = _juTugasGuru(STATE.guruId, hariIni, hariIni);
     if (!tugas.length) {
+      const l = typeof _liburKbmHariIni === "function" ? _liburKbmHariIni() : null;
+      if (!(l && l.ujian) || /tahfi|hafal|qur/i.test(l.judul || "")) { wadah.remove(); return; } // bukan hari ujian, atau ujian tahfizh (tanpa pengawas): tidak perlu keterangan apa pun
       wadah.innerHTML = `<div class="card" style="margin-top:12px;font-size:12px;color:var(--text-secondary)">📋 Antum tidak terjadwal mengawas hari ini. Bila seharusnya mengawas, hubungi admin agar nama antum dimasukkan sebagai pengawas di <b>Jadwal Ujian</b>.</div>`;
       return;
     }
@@ -58,8 +60,8 @@ function _amJamMundur(hhmm, menit) { const m = Math.max(0, _juMenit(hhmm) - meni
     const asli = window.renderAbsensiGuru;
     window.renderAbsensiGuru = function () {
       const r = asli.apply(this, arguments);
-      const l = typeof _liburKbmHariIni === "function" ? _liburKbmHariIni() : null, wrap = qs("absensi-guru-list");
-      if (l && l.ujian && wrap && STATE.guruId && !qs("am-wadah")) { wrap.insertAdjacentHTML("beforeend", `<div id="am-wadah"></div>`); amIsiAbsensi(); }
+      const wrap = qs("absensi-guru-list"); // siapa pun yang terjadwal mengawas hari ini mendapat kartunya, walau Kaldik belum menulis ujian
+      if (wrap && STATE.guruId && !qs("am-wadah")) { wrap.insertAdjacentHTML("beforeend", `<div id="am-wadah"></div>`); amIsiAbsensi(); }
       return r;
     };
     window.renderAbsensiGuru._am = true;

@@ -39,11 +39,6 @@
 .sm-seketika *{transition:none!important}
 .sm-diam .nav-item.active > *{animation:none!important}
 
-/* ── Penanda menu aktif yang meluncur ── */
-.sm-penanda{position:absolute;z-index:0;pointer-events:none}
-#nav-list .nav-item{position:relative;z-index:1}
-html #nav-list .nav-item.sm-menunggu{background:transparent!important;box-shadow:none!important}
-
 /* ── Kaki: selalu terlihat ── */
 #sm-kaki{padding:0 10px}
 #sm-kaki:not(:empty){padding:8px 10px calc(10px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.1)}
@@ -94,10 +89,9 @@ html #nav-list .nav-item.sm-menunggu{background:transparent!important;box-shadow
    (kelas sm-mewah selalu dipasang susun-menu.js; hapus kelasnya untuk kembali ke gaya biasa)
    ============================================================ */
 html.sm-mewah{--sm-emas:#e6cd94;--sm-rgb:230,205,148}
-/* 1. menu aktif: kaca gelap, garis emas di kiri, tulisan emas */
-html.sm-mewah #nav-list .nav-item.active,html.sm-mewah #nav-list .sm-penanda{background:linear-gradient(var(--sm-emas),var(--sm-emas)) 0 50%/3px 56% no-repeat,linear-gradient(90deg,rgba(var(--sm-rgb),.2),rgba(var(--sm-rgb),.03))}
-html.sm-mewah #nav-list .nav-item.active{color:#f7e8c4;font-weight:700;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(var(--sm-rgb),.16)}
-html.sm-mewah #nav-list .nav-item.active > .ikon-garis{color:var(--sm-emas);opacity:1}
+/* 1. menu aktif: tombol emas timbul di laci HP; di komputer memakai bola cair (bagian paling bawah) */
+html.sm-mewah #nav-list .nav-item.active{background:linear-gradient(180deg,#efd08a,#cf9f48 55%,#b07f2d);color:#241803;font-weight:750;border-radius:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 3px 0 #7c5717,0 10px 18px -6px rgba(0,0,0,.55)}
+html.sm-mewah #nav-list .nav-item.active > .ikon-garis{color:#241803;opacity:1}
 /* 2. huruf lebih ringan, jarak lebih lega */
 html.sm-mewah #sidebar .nav-item{font-weight:500;letter-spacing:.012em;border-radius:10px;padding-top:9px;padding-bottom:9px;opacity:1;color:rgba(255,255,255,.82)}
 html.sm-mewah #sidebar .nav-item:not(.active):hover{color:#fff;background:rgba(255,255,255,.05);transform:none}
@@ -109,32 +103,64 @@ html.sm-mewah .sm-isi > div::before{content:"";position:absolute;left:14px;top:4
 html.sm-mewah .sm-isi .nav-item{margin-left:10px;padding:9px 6px 9px 10px;gap:8px}
 html.sm-mewah .sm-bagian{font-weight:600;letter-spacing:.22em;font-size:9.5px;padding-top:20px;color:rgba(var(--sm-rgb),.75)}
 html.sm-mewah .sm-bagian::after{background:linear-gradient(90deg,rgba(var(--sm-rgb),.3),transparent)}
-/* 3. kepala bersih, logo bercincin emas */
-html.sm-mewah.tema-elegan #sidebar .brand{background-image:none;padding:22px 18px 18px;border-bottom:0}
+/* 3. kepala bermotif bintang, logo bersudut bulat dengan cincin emas */
+html.sm-mewah.tema-elegan #sidebar .brand{background-image:var(--tl-pola);background-size:56px 56px;padding:22px 18px 18px;border-bottom:0}
 html.sm-mewah #sidebar .brand::after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--sm-rgb),.5),transparent)}
-html.sm-mewah.tema-elegan #sidebar .brand .logo{width:48px;height:48px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px var(--p-deep,#0a1a44),0 0 0 4.5px var(--sm-emas),0 8px 20px -6px rgba(0,0,0,.6)}
+html.sm-mewah.tema-elegan #sidebar .brand .logo{width:48px;height:48px;border-radius:15px;overflow:hidden;box-shadow:0 0 0 3px var(--p-deep,#0a1a44),0 0 0 4.5px var(--sm-emas),0 8px 20px -6px rgba(0,0,0,.6)}
 html.sm-mewah .brand-text span{color:rgba(var(--sm-rgb),.8);letter-spacing:.04em;font-weight:500}
 html.sm-mewah #sm-lipat{background:none;color:rgba(var(--sm-rgb),.8)}
 html.sm-mewah #sidebar{box-shadow:inset -1px 0 0 rgba(var(--sm-rgb),.14),6px 0 30px -14px rgba(0,0,0,.6)}
 /* 4. kartu profil di kaki */
 .mw-profil{display:none}
-html.sm-mewah #sm-kaki:has(.mw-profil) .rg-balik{display:none}
+html.sm-mewah #sm-kaki .nav-item.rg-balik{margin:0 0 8px;padding:10px 12px;border-radius:12px;opacity:1;color:#fff;font-weight:600;box-shadow:none}
+html.sm-mewah #sm-kaki .nav-item.rg-balik > span{flex:1}
+.sm-ruang{font-size:10.5px;font-weight:700;padding:3px 10px;border-radius:99px;color:var(--sm-emas);background:rgba(var(--sm-rgb),.12);max-width:110px;overflow:hidden;text-overflow:ellipsis}
 html.sm-mewah #sm-kaki{border-top:0;padding:10px 12px calc(14px + env(safe-area-inset-bottom))}
 html.sm-mewah .mw-profil{display:flex;align-items:center;gap:11px;padding:9px 9px 9px 10px;border-radius:14px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px rgba(var(--sm-rgb),.2)}
 .mw-foto{width:36px;height:36px;flex:0 0 36px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;letter-spacing:.04em;color:#f7e8c4;background:rgba(255,255,255,.07);box-shadow:0 0 0 1.5px var(--sm-emas)}
 .mw-nama{flex:1;min-width:0;white-space:nowrap}.mw-nama b,.mw-nama small{display:block;overflow:hidden;text-overflow:ellipsis}
 .mw-nama b{font-size:12.5px;font-weight:600;color:#fff}.mw-nama small{font-size:10.5px;color:rgba(var(--sm-rgb),.8);margin-top:1px}
-.mw-ruang{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:10px;display:grid;place-items:center;cursor:pointer;color:var(--sm-emas);background:none;transition:background-color .2s}
-.mw-ruang:hover{background:rgba(var(--sm-rgb),.14)}.mw-ruang:focus-visible{outline:2px solid var(--sm-emas)}
 /* 5. lencana emas; merah hanya yang mendesak */
 html.sm-mewah #sidebar .nav-badge-count{background:rgba(var(--sm-rgb),.16);color:var(--sm-emas);box-shadow:inset 0 0 0 1px rgba(var(--sm-rgb),.45);animation:none}
 html.sm-mewah #sidebar .nav-badge-count.genting{background:#b4232f;color:#fff;box-shadow:none}
 @media(min-width:861px){html.sm-mewah.sm-ciut #sidebar:is(.sm-tahan,:not(:hover):not(:has(:focus-visible))){
   & .brand{padding:18px 8px}& .brand::after{left:10px;right:10px}& .brand .logo{width:42px;height:42px}
-  & .mw-nama,& .mw-ruang{display:none}& #sm-kaki{padding:10px 8px 14px}& .mw-profil{padding:6px;justify-content:center;background:none;box-shadow:none}
+  & .mw-nama,& .sm-ruang{display:none}& .rg-balik > span{display:none}& #sm-kaki{padding:10px 8px 14px}& .mw-profil{padding:6px;justify-content:center;background:none;box-shadow:none}
   & .sm-isi > div{padding:0}& .sm-isi > div::before{display:none}& .sm-isi .nav-item{margin-left:0;padding-left:0}}}
 html.sm-mewah #sidebar #nav-list{scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 26px),transparent)}
 html.sm-mewah #nav-list::-webkit-scrollbar{display:none}
 .mw-akun{display:flex;align-items:center;gap:11px;flex:1;min-width:0;border:0;padding:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:10px}
 .mw-akun:focus-visible{outline:2px solid var(--sm-emas);outline-offset:3px}
 .mw-foto{overflow:hidden}.mw-foto img{width:100%;height:100%;object-fit:cover;object-position:center 15%}
+
+/* ============================================================
+   GERAK CAIR — bola emas menu aktif di lekukan tepi bilah (smCair di susun-menu.js)
+   ============================================================ */
+.sm-cair{position:absolute;left:0;top:0;width:34px;height:110px;z-index:21;pointer-events:none;transition:opacity .15s}
+.sm-cair.sembunyi{opacity:0}
+.sm-cair svg{display:block}
+.sm-cair > svg{position:absolute;inset:0;width:34px;height:110px;overflow:visible;transform-origin:100% 50%}
+.sm-cair .isi{fill:var(--bg);stroke:none}
+.sm-cair .tepi{fill:none;stroke:rgba(var(--sm-rgb,230,205,148),.75);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.sm-cair > b{position:absolute;left:13px;top:35px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#2b1d03;font-weight:400;font-size:17px;
+  background:radial-gradient(circle at 34% 24%,#fff3cf 0,#efd08a 28%,#cf9f48 66%,#a8772a);box-shadow:inset 0 1px 1px rgba(255,255,255,.8),inset 0 -3px 6px rgba(94,60,8,.4),0 7px 14px -5px rgba(60,38,4,.6)}
+.sm-cair > b svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;color:#2b1d03}
+@media(max-width:860px){#app > .sm-cair{display:none}}
+@media(min-width:861px){
+  html.sm-mewah #sidebar #nav-list .nav-item.active{background:linear-gradient(90deg,rgba(var(--sm-rgb),.05),rgba(var(--sm-rgb),.17) 75%,transparent);color:#f9ebc8;font-weight:700;box-shadow:none;padding-right:34px}
+  html.sm-mewah #sidebar #nav-list .nav-item.active > .ikon-garis{color:var(--sm-emas);opacity:.95}
+  html.sm-mewah #sidebar #nav-list .sm-judul.sm-di-bola{background:rgba(var(--sm-rgb),.1);padding-right:34px}
+  html.sm-mewah.sm-ciut #sidebar:is(.sm-tahan,:not(:hover):not(:has(:focus-visible))) #nav-list .sm-di-bola{background:none;& > .ikon-garis,& > i{opacity:0}}
+}
+/* HP: lekukan di tepi atas navigasi bawah */
+@media(max-width:860px){
+  html.sm-mewah #bottom-nav .bn-item.sm-di-bola{color:var(--accent);background:none}
+  #bottom-nav .bn-item > .ikon-garis{transition:none}
+  html.sm-mewah :is(.hp-fab,.kas-fab){bottom:calc(98px + env(safe-area-inset-bottom))}
+  #bottom-nav .bn-item.sm-di-bola > .ikon-garis{opacity:0}
+  #bottom-nav .bn-item.sm-di-bola .bn-badge{z-index:22;top:-12px;left:calc(50% + 10px)}
+}
+.sm-cair.bawah{width:0;height:0}
+.sm-cair.bawah > svg{inset:auto;left:-34px;top:-55px;rotate:-90deg}
+.sm-cair.bawah > b{left:-21px;top:-21px;width:42px;height:42px}
+@media print{.sm-cair{display:none}}

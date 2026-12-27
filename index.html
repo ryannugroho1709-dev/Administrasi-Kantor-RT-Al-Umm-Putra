@@ -35,7 +35,7 @@
 </script>
 <!-- Tema elegan + pilihan palet (menu ✨ di topbar). "klasik" = tampilan hijau lama. Dipasang
      sedini mungkin supaya tidak sempat "berkedip" tampilan lain dulu. Disimpan per perangkat. -->
-<link rel="stylesheet" href="src/tema-elegan.css?v=57">
+<link rel="stylesheet" href="src/tema-elegan.css?v=58">
 <link rel="stylesheet" href="src/bosp-rkas.css?v=6">
 <link rel="stylesheet" href="src/bosp-gabung.css?v=11">
 <link rel="stylesheet" href="src/rapor-pendidikan.css?v=2">
@@ -77,7 +77,7 @@ function _logoAwal(){try{return localStorage.getItem("logoSekolahUrl")||"assets/
 <!-- pdf.js — hanya dipakai fitur "Ambil sampul dari halaman pertama PDF" di Modul Ajar (render page 1 ke canvas) -->
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script>if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";</script>
-<script src="src/api.js?v=38"></script>
+<script src="src/api.js?v=39"></script>
 <script>
 // ── Override apiPerbaikanAbsenAdmin: pakai RPC SECURITY DEFINER (bypass RLS) ──
 // Blok ini di index.html mengoverride versi dari api.js agar pasti termuat,
@@ -270,7 +270,7 @@ table.simple-table.table-wrap th{overflow-wrap:anywhere;hyphens:auto;vertical-al
 .riwayat-filter-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;}
 #page-container{flex:1;overflow-y:auto;padding:20px;}
 .page{display:none;}
-.page.show{display:block;animation:fadeIn .18s ease;}
+.page.show{display:block;}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
 @keyframes gpsPulse{0%{transform:scale(1);opacity:.6;}60%{transform:scale(2.2);opacity:.15;}100%{transform:scale(2.8);opacity:0;}}
 @keyframes gpsSpin{to{transform:rotate(360deg);}}
@@ -1174,7 +1174,7 @@ table.bop-table tfoot td{font-weight:800;background:var(--surface2);}
 .bop-bulan-label{font-size:9.5px;color:var(--text-secondary);font-weight:700;text-transform:uppercase;}
 .bop-bulan-nilai{font-size:11px;font-weight:700;margin-top:2px;}
 </style>
-<link rel="stylesheet" href="src/gerak.css?v=1">
+<link rel="stylesheet" href="src/gerak.css?v=2">
 </head>
 <body>
 <!-- ── GLOBAL LOADING OVERLAY — muncul saat ada operasi async penting ── -->
@@ -1315,144 +1315,29 @@ table.bop-table tfoot td{font-weight:800;background:var(--surface2);}
       <!-- ══ DASHBOARD ══ -->
       <section class="page" id="page-dashboard">
         <div class="dash-hero">
-          <svg class="dash-hero-deco" width="150" height="140" viewBox="0 0 150 140" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="118" cy="26" r="14" fill="#fff"/>
-            <path d="M75 130 C75 95 100 78 100 50 C100 30 85 16 75 8 C65 16 50 30 50 50 C50 78 75 95 75 130 Z" fill="#fff"/>
-            <rect x="70" y="0" width="10" height="14" fill="#fff"/>
-            <circle cx="20" cy="100" r="3" fill="#fff"/>
-            <circle cx="40" cy="70" r="2" fill="#fff"/>
-            <circle cx="130" cy="80" r="2.4" fill="#fff"/>
-            <circle cx="105" cy="115" r="2" fill="#fff"/>
-          </svg>
           <div class="dash-hero-top">
             <div>
               <div class="dash-hero-greeting" id="dash-greeting">Selamat datang</div>
               <div class="dash-hero-sub" id="dash-date"></div>
             </div>
-            <div class="dash-hero-clockwrap">
-              <div style="opacity:.85;"><span data-i18n="jadwalMengajarSayaHariIni">Jadwal Mengajar Saya Hari Ini</span> · <span id="dash-nama-hari-ini">-</span></div>
-              <div class="dash-jam-live" id="dash-jam-live">--:--:--</div>
-            </div>
+            <div class="dash-hero-clockwrap"><div class="dash-jam-live" id="dash-jam-live">--:--:--</div></div>
           </div>
-          <div class="dash-hero-pill" style="margin-top:14px;">
-            <button id="dash-notif-btn" onclick="bukaModalNotifikasi()" title="Pengaturan Notifikasi" style="background:none;border:none;cursor:pointer;padding:0;font-size:22px;line-height:1;position:relative;flex-shrink:0;">🔔<span id="dash-notif-dot" style="display:none;position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid rgba(255,255,255,.6);"></span></button>
+          <div class="dash-hero-pill">
+            <button type="button" class="bd-lonceng" id="dash-notif-btn" onclick="bukaModalNotifikasi()" title="Pengaturan Notifikasi" aria-label="Pengaturan notifikasi"><img src="assets/beranda/lonceng.webp" width="66" height="66" alt=""><span id="dash-notif-dot" style="display:none;"></span></button>
             <div>
-              <span style="font-size:10.5px;opacity:.85;" data-i18n="kelasBerikutnyaLabel">Kelas Berikutnya</span>
+              <span class="bd-label" data-i18n="kelasBerikutnyaLabel">Kelas Berikutnya</span>
               <b id="dash-kelas-berikutnya">-</b>
             </div>
-            <button class="btn btn-outline" style="border-color:rgba(255,255,255,.5);color:#fff;" onclick="showPage('jadwal','page-jadwal','menuJadwal')" data-i18n="menuJadwal">Jadwal Pelajaran</button>
+            <button type="button" class="bd-t3 em" id="bd-absen" hidden></button>
+            <button type="button" class="bd-t3 pt" onclick="showPage('jadwal','page-jadwal','menuJadwal')" data-i18n="menuJadwal">Jadwal Pelajaran</button>
           </div>
         </div>
 
-        <!-- Ringkasan khusus peran (Admin / Kepala Sekolah / Bendahara) — kosong untuk guru biasa -->
+        <!-- Isi Beranda digambar src/beranda-baru.js: angka ringkas, lalu kartu-kartu. Kartu pengingat fitur lain menyelip di antaranya. -->
+        <div id="bd-atas" class="bd"></div>
+        <div id="bd" class="bd"></div>
+        <!-- Pintasan keuangan & catatan perbaikan admin — kosong untuk guru biasa -->
         <div id="dash-peran"></div>
-
-        <div class="quick-actions-grid">
-          <div class="quick-action-card qac-green" onclick="showPage('absensi-guru','page-absensi-guru','menuAbsensiGuru')">
-            <div class="quick-action-icon qa-green">🕒</div>
-            <div class="quick-action-label" data-i18n="menuAbsensiGuru">Absensi Guru</div>
-          </div>
-          <div class="quick-action-card qac-purple" onclick="showPage('jurnal-guru','page-jurnal-guru','menuJurnalGuru')">
-            <div class="quick-action-icon qa-purple">📓</div>
-            <div class="quick-action-label" data-i18n="menuJurnalGuru">Jurnal Guru</div>
-          </div>
-          <div class="quick-action-card qac-amber" onclick="showPage('jadwal','page-jadwal','menuJadwal')">
-            <div class="quick-action-icon qa-amber">🗓️</div>
-            <div class="quick-action-label" data-i18n="menuJadwal">Jadwal Pelajaran</div>
-          </div>
-          <div class="quick-action-card qac-blue" onclick="showPage('riwayat-absen','page-riwayat-absen','menuRiwayatAbsen')">
-            <div class="quick-action-icon qa-blue">📜</div>
-            <div class="quick-action-label" data-i18n="menuRiwayatAbsen">Riwayat Absen</div>
-          </div>
-        </div>
-
-        <div class="card dash-progress-card" style="margin-top:16px;">
-          <div class="dash-ring-wrap">
-            <svg width="104" height="104" viewBox="0 0 100 100">
-              <circle cx="50" cy="50" r="42" fill="none" stroke="var(--border-soft)" stroke-width="9"/>
-              <circle id="dash-ring-circle" cx="50" cy="50" r="42" fill="none" stroke="var(--ok)" stroke-width="9" stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="263.9"/>
-            </svg>
-            <div class="dash-ring-percent" id="dash-ring-percent">0%</div>
-          </div>
-          <div style="flex:1;min-width:180px;">
-            <div style="font-weight:800;font-size:13px;margin-bottom:8px;" data-i18n="kehadiranBulanIniLabel">📊 Kehadiran Bulan Ini</div>
-            <div class="dash-stat-mini-grid">
-              <div class="dash-stat-mini dsm-hadir"><b id="dash-bln-hadir">0</b><span data-i18n="statusHadir">Hadir</span></div>
-              <div class="dash-stat-mini dsm-izin"><b id="dash-bln-izin">0</b><span data-i18n="statusIzin">Izin</span></div>
-              <div class="dash-stat-mini dsm-sakit"><b id="dash-bln-sakit">0</b><span data-i18n="statusSakit">Sakit</span></div>
-              <div class="dash-stat-mini dsm-alpha"><b id="dash-bln-alpha">0</b><span data-i18n="statusAlpha">Alpha</span></div>
-            </div>
-          </div>
-        </div>
-
-        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--text-secondary);margin:16px 0 8px;">🏫 <span data-i18n="ringkasanSekolah">Ringkasan Sekolah</span></div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px;">
-          <div class="card stat-tile">
-            <div class="stat-tile-icon st-green">🎓</div>
-            <div>
-              <div class="stat-tile-label" data-i18n="totalSiswa">Total Siswa</div>
-              <div class="stat-tile-value stv-green" id="dash-total-siswa">-</div>
-            </div>
-          </div>
-          <div class="card stat-tile">
-            <div class="stat-tile-icon st-purple">🧑‍🏫</div>
-            <div>
-              <div class="stat-tile-label" data-i18n="totalGuru">Total Guru</div>
-              <div class="stat-tile-value stv-purple" id="dash-total-guru">-</div>
-            </div>
-          </div>
-          <div class="card stat-tile">
-            <div class="stat-tile-icon st-amber">🏷️</div>
-            <div>
-              <div class="stat-tile-label" data-i18n="totalKelas">Total Kelas</div>
-              <div class="stat-tile-value stv-amber" id="dash-total-kelas">-</div>
-            </div>
-          </div>
-          <div class="card stat-tile">
-            <div class="stat-tile-icon st-blue">🗒️</div>
-            <div>
-              <div class="stat-tile-label" data-i18n="totalSesiJadwal">Total Sesi Jadwal</div>
-              <div class="stat-tile-value stv-blue" id="dash-total-jadwal">-</div>
-            </div>
-          </div>
-        </div>
-
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
-          <div class="card stat-tile">
-            <div class="stat-tile-icon st-blue">🗓️</div>
-            <div>
-              <div class="stat-tile-label" data-i18n="jadwalHariIni">Jadwal Hari Ini</div>
-              <div class="stat-tile-value stv-blue" id="dash-jumlah-jadwal">0</div>
-            </div>
-          </div>
-          <div class="card stat-tile">
-            <div class="stat-tile-icon st-green">✅</div>
-            <div>
-              <div class="stat-tile-label" data-i18n="sesiSelesai">Sesi Selesai</div>
-              <div class="stat-tile-value stv-green" id="dash-selesai">0</div>
-            </div>
-          </div>
-          <div class="card stat-tile">
-            <div class="stat-tile-icon st-amber">⏳</div>
-            <div>
-              <div class="stat-tile-label" data-i18n="menungguJurnal">Menunggu Jurnal</div>
-              <div class="stat-tile-value stv-amber" id="dash-pending">0</div>
-            </div>
-          </div>
-        </div>
-        <div style="margin-top:16px;" class="card">
-          <div style="font-weight:800;font-size:13px;margin-bottom:10px;">🗓️ <span data-i18n="jadwalHariIni">Jadwal Hari Ini</span></div>
-          <div id="dash-jadwal-list"></div>
-        </div>
-        <div style="margin-top:16px;" class="card">
-          <div style="font-weight:800;font-size:13px;margin-bottom:10px;">📅 <span data-i18n="agendaBulanIni">Agenda Bulan Ini</span></div>
-          <div id="dash-agenda-list"></div>
-        </div>
-
-        <div class="card dash-quote-card" style="margin-top:16px;">
-          <div style="font-size:22px;margin-bottom:6px;">🌿</div>
-          <div style="font-size:12.5px;font-weight:700;line-height:1.5;" data-i18n="dashQuoteText">"Sebaik-baik manusia adalah yang paling bermanfaat bagi manusia lain." (HR. Ahmad, Thabrani, Daruqutni)</div>
-        </div>
       </section>
 
       <!-- ══ ABSENSI GURU ══ -->
@@ -3609,25 +3494,6 @@ async function boot() {
   try { if (typeof rgMuatAbsenWajib === "function") { await rgMuatAbsenWajib(); _absenWajibIni = absenWajib(); } } catch (e) {}
   if (_absenWajibIni) { try { await apiAutoAlphakanSesiKadaluarsa(); } catch (e) { console.warn("Gagal auto-alpha sesi kadaluarsa:", e); } }
 
-async function apiAutoAlphakanSesiKadaluarsa() {
-  try {
-    const hariIni = tanggalISO();
-    const kandidat = unwrap(
-      await supa.from("absensi_sesi")
-        .select("id,jam_masuk,jam_pulang,jurnal_id,status_kehadiran")
-        .lt("tanggal", hariIni)
-        .or("status_kehadiran.in.(belum_absen,hadir),status_kehadiran.is.null")
-    );
-    const idBelumLengkap = kandidat
-      .filter((s) => !(s.jam_masuk && s.jam_pulang && s.jurnal_id))
-      .map((s) => s.id);
-    if (!idBelumLengkap.length) return [];
-    return unwrap(
-      await supa.from("absensi_sesi").update({ status_kehadiran: "alpha" }).in("id", idBelumLengkap).select()
-    );
-  } catch (e) { throw new Error(e.message); }
-}
-
   try {
     STATE.daftarGuru = await apiGetDaftarGuru();
   } catch (e) {
@@ -3674,8 +3540,12 @@ async function apiAutoAlphakanSesiKadaluarsa() {
 async function _muatJadwalDanSesiHariIni(guruId, tgl, hari) {
   const jadwal = (await apiGetJadwalHari(hari, guruId)).filter((j) => _cocokTipeMinggu(j, tgl) && _cocokPekanBulan(j, tgl));
   const jadwalTerapan = await terapkanTukarJadwalHariIni(guruId, tgl, jadwal);
-  const sesi = await apiGetOrCreateSesiHariIni(guruId, tgl, jadwalTerapan);
-  return { jadwal: jadwalTerapan, sesi };
+  // Hari libur: baris sesi tidak dibuat (yang sudah ada tetap dibaca). Kelas yang sedang ujian: jam itu tidak diabsen.
+  let kal = null; try { kal = await haKalender(tgl, tgl); } catch (e) { console.warn("Kalender hari aktif:", e); }
+  const tutup = !!(kal && kal.libur(tgl)?.tutup), ujian = (j) => !!(kal && kal.kelasUjian(tgl, j.kelas_id));
+  const sesi = await apiGetOrCreateSesiHariIni(guruId, tgl, tutup ? [] : jadwalTerapan.filter((j) => !ujian(j)));
+  const diisi = new Set(sesi.filter((s) => s.jam_masuk || ["izin", "sakit"].includes(s.status_kehadiran)).map((s) => s.jadwal_id));
+  return { jadwal: jadwalTerapan.filter((j) => !ujian(j) || diisi.has(j.id)), sesi };
 }
 let _JADWAL_REFRESH_IV = null;
 function _mulaiAutoRefreshJadwalHariIni() {
@@ -4026,101 +3896,17 @@ function mulaiJamLive() {
 
 async function renderDashboard() {
   qs("dash-greeting").textContent = (STATE.lang === "ar" ? "أهلاً، " : STATE.lang === "en" ? "Welcome, " : "Selamat datang, ") + (STATE.guruNama || "-");
-  terapkanIkonDasbor();
   qs("dash-date").textContent = formatTanggalPanjang() + (tanggalHijriahHariIni() ? " · " + tanggalHijriahHariIni() : "");
   mulaiJamLive();
-  if (qs("dash-nama-hari-ini")) qs("dash-nama-hari-ini").textContent = hariIniIndo();
-  countUp(qs("dash-jumlah-jadwal"), STATE.jadwalHariIni.length, 600);
-  const selesai = STATE.sesiHariIni.filter((s) => s.jam_masuk && s.jam_pulang && s.jurnal_id).length;
-  const pending = STATE.sesiHariIni.filter((s) => s.jam_masuk && !(s.jam_pulang && s.jurnal_id)).length;
-  countUp(qs("dash-selesai"), selesai, 600);
-  countUp(qs("dash-pending"), pending, 600);
-
-  // Kelas Berikutnya — cari jadwal hari ini yang jam mulainya masih di depan jam sekarang (WITA).
-  if (qs("dash-kelas-berikutnya")) {
-    const jamSekarang = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit", hour12: false }).format(realNow()) + ":00";
-    const berikutnya = STATE.jadwalHariIni
-      .filter((j) => j.jam_mulai && j.jam_mulai > jamSekarang)
-      .sort((a, b) => a.jam_mulai.localeCompare(b.jam_mulai))[0];
-    qs("dash-kelas-berikutnya").textContent = _liburKbmHariIni() ? `KBM libur · ${String(_liburKbmHariIni().judul || "").split(" — ")[0]}` : berikutnya
-      ? `${berikutnya.mapel?.nama_mapel || "-"} · ${berikutnya.kelas?.nama_kelas || "-"} (${berikutnya.jam_mulai.slice(0, 5)})`
-      : t("tidakAdaKelasLagi");
-  }
-
-  // Kehadiran Bulan Ini — pakai hitungRingkasanKehadiran agar angka persis sama dengan Riwayat Absen.
-  if (qs("dash-ring-percent") && STATE.guruId) {
-    try {
-      const { dari, sampai } = rentangBulan(bulanIniISO());
-      let sesiBulan = await apiGetRiwayatAbsenGuru(STATE.guruId, dari, sampai);
-      if (typeof amGabungRiwayat === "function") sesiBulan = await amGabungRiwayat(sesiBulan, dari, sampai, STATE.guruId); // sesi mengawas ujian ikut dihitung
-      // Gunakan fungsi yang sama dengan Riwayat Absen supaya hadir/izin/sakit/alpha dan % konsisten
-      const { daftar } = await hitungRingkasanKehadiran(dari, sampai, STATE.guruId, sesiBulan);
-      const ringkas = daftar[0] || { hadir: 0, izin: 0, sakit: 0, alpha: 0, persen: 0 };
-      const _pct = ringkas.persen;
-      countUp(qs("dash-ring-percent"), _pct, 900);
-      // Update format setelah animasi selesai agar tampil dengan %
-      setTimeout(() => { const el = qs("dash-ring-percent"); if (el) el.textContent = `${_pct}%`; }, 920);
-      countUp(qs("dash-bln-hadir"), ringkas.hadir);
-      countUp(qs("dash-bln-izin"), ringkas.izin);
-      countUp(qs("dash-bln-sakit"), ringkas.sakit);
-      countUp(qs("dash-bln-alpha"), ringkas.alpha);
-      const circle = qs("dash-ring-circle");
-      if (circle) {
-        const keliling = 263.9;
-        circle.setAttribute("stroke-dashoffset", String(keliling - (keliling * _pct) / 100));
-      }
-    } catch (e) { console.warn("Gagal memuat kehadiran bulan ini:", e); }
-  }
-
-  // Ringkasan sekolah (total siswa/guru/kelas/jadwal) — supaya dasbor tetap informatif
-  // walau guru yang sedang login kebetulan tidak punya jadwal hari ini.
-  if (!supabaseBelumDikonfigurasi()) {
-    try {
-      const [rSiswa, rGuru, rKelas, rJadwal] = await Promise.all([
-        supa.from("siswa").select("id", { count: "exact", head: true }).eq("status_aktif", true),
-        supa.from("guru").select("id", { count: "exact", head: true }).eq("status_aktif", true),
-        supa.from("kelas").select("id", { count: "exact", head: true }),
-        supa.from("jadwal_pelajaran").select("id", { count: "exact", head: true }).eq("aktif", true),
-      ]);
-      countUp(qs("dash-total-siswa"), rSiswa.count ?? 0);
-      countUp(qs("dash-total-guru"), rGuru.count ?? 0);
-      countUp(qs("dash-total-kelas"), rKelas.count ?? 0);
-      countUp(qs("dash-total-jadwal"), rJadwal.count ?? 0);
-    } catch (e) { console.warn("Gagal memuat ringkasan sekolah:", e); }
-  }
-
+  // Isi Beranda (angka, grafik, jadwal, tugas, agenda) ada di src/beranda-baru.js; baris Kelas Berikutnya di src/beranda.js.
+  if (typeof brnMuat === "function") brnMuat();
   renderDashPeran();
-  await renderAgendaDashboard();
-
-  const list = qs("dash-jadwal-list");
-  if (!STATE.jadwalHariIni.length && _liburKbmHariIni()) { list.innerHTML = _htmlLiburKbm(); _updateNotifDot(); return; }
-  if (!STATE.jadwalHariIni.length) {
-    list.innerHTML = `<div class="empty-state">
-      <div>${t("tidakAdaJadwal")} (${hariIniIndo()})</div>
-      <div style="font-size:11px;margin-top:4px;">Kalau menurut Anda seharusnya ada jadwal hari ini, cek menu <b>Jadwal Pelajaran</b> — kemungkinan nama Anda di jadwal belum tercocok dengan Data Guru (tandanya ada ⚠️ di kolom Guru). Tambahkan nama Anda persis seperti di jadwal, lalu tekan tombol "Cocokkan Ulang Guru".</div>
-      <button class="btn btn-outline" style="margin-top:10px;" onclick="showPage('jadwal','page-jadwal','menuJadwal')">Buka Jadwal Pelajaran</button>
-    </div>`;
-    return;
-  }
-  list.innerHTML = htmlPengingatJurnal() + STATE.jadwalHariIni.map((j) => {
-    const sesi = sesiUntukJadwal(j.id);
-    const badge = badgeSesi(sesi);
-    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border-soft);">
-      <div>
-        <div style="font-weight:700;font-size:12.5px;">${escapeHtml(j.mapel?.nama_mapel || "-")} · ${badgeKelas(j.kelas?.nama_kelas)}</div>
-        <div style="font-size:11px;color:var(--text-secondary);">${j.jam_mulai?.slice(0,5)} - ${j.jam_selesai?.slice(0,5)}</div>
-      </div>
-      ${badge}
-    </div>`;
-  }).join("");
-
-  // Kirim notif ringkasan jadwal hari ini (1x per sesi login)
-  notifJadwalHariIni();
+  if (STATE.jadwalHariIni.length) notifJadwalHariIni(); // ringkasan jadwal hari ini (1x per sesi login)
   _updateNotifDot();
 }
 
-// ── Dasbor sesuai peran: tampilan tetap sama untuk semua, tapi Admin/Kepala Sekolah dapat kartu
-// "Perlu ditindaklanjuti" dan Bendahara dapat jalan pintas keuangan. Guru biasa tidak melihat apa-apa.
+// ── Beranda sesuai peran: jalan pintas keuangan untuk Bendahara dan catatan perbaikan untuk Admin.
+// Daftar "Perlu keputusan" Admin/Kepala Sekolah ada di src/beranda-baru.js.
 function _keLupaJurnalKepsek() {
   showPage("kepsek", "page-kepsek", "menuKepsek");
   setTimeout(() => qs("kepsek-lupa-jurnal")?.closest(".card")?.scrollIntoView({ behavior: "smooth", block: "start" }), 700);
@@ -4131,45 +3917,13 @@ async function renderDashPeran() {
   await ensureLookups();
   // Ruang PKBM: hanya fitur yang tersedia di ruang ini; Admin Pendamping ikut menyetujui izin/tukar jam
   const ada = (k) => typeof rgAdaFitur !== "function" || rgAdaFitur(k);
-  const pengelola = (isAdmin() || isKepsekOrTU() || adaAksesModul("kepsek")) && (ada("kepsek") || ada("monitor") || ada("jurnal-guru"));
   const bendahara = (isAdmin() || (typeof _jabatanGuru === "function" && _jabatanGuru(STATE.guruId).some((j) => j.kode === "bendahara"))) && ["kas", "insentif", "laporan-kinerja", "bop-data"].some(ada);
-  if (!pengelola && !bendahara) { wadah.innerHTML = ""; return; }
+  if (!bendahara && !isAdmin()) { wadah.innerHTML = ""; return; }
   const tile = (ikon, label, nilai, aksi, warna) => `<button type="button" class="peran-tile${typeof nilai === "number" && nilai > 0 ? " ada" : typeof nilai === "number" ? " nol" : ""}" onclick="${aksi}" style="--tile:${warna};">
       <span class="peran-ikon">${ikon}</span><span class="peran-nilai">${nilai}</span><span class="peran-label">${label}</span></button>`;
   let isi = "";
-  if (pengelola) {
-    let izin = "…", tukar = "…", belumJurnal = "…", ajuan = "…", lupa = "…", tertunda = "…", ubahProfil = "…";
-    try { if (isAdmin() && typeof jumlahPerubahanProfilBaru === "function") ubahProfil = await jumlahPerubahanProfilBaru(); } catch (e) {}
-    try {
-      const dari14 = tanggalISO(new Date(Date.now() - 14 * 86400000));
-      const [a, b, c, d, e2] = await Promise.all([
-        apiGetAntrianHariIni(),
-        apiGetTukarJadwalMenunggu(),
-        supa.from("absensi_sesi").select("id,jam_masuk,jurnal_id,jam_pulang").eq("tanggal", tanggalISO()).or("dihapus.is.null,dihapus.eq.false"),
-        apiGetPengajuanJurnalMenunggu().catch(() => []),
-        // 14 hari terakhir: sudah masuk tapi lupa pulang/jurnal (belum dibantu) + jurnal tertunda (sudah dibantu, guru belum isi)
-        supa.from("absensi_sesi").select("id,jam_masuk,jurnal_id,jam_pulang,hadir_bersyarat,status_kehadiran").gte("tanggal", dari14).lt("tanggal", tanggalISO())
-          .not("jam_masuk", "is", null).or("jurnal_id.is.null,jam_pulang.is.null").or("dihapus.is.null,dihapus.eq.false"),
-      ]);
-      izin = a.length; tukar = b.length; ajuan = (d || []).length;
-      belumJurnal = (c.data || []).filter((s) => s.jam_masuk && !s.jurnal_id && !s.jam_pulang).length;
-      const lalu = (e2.data || []).filter((s) => !["izin", "sakit"].includes(s.status_kehadiran));
-      lupa = lalu.filter((s) => !s.hadir_bersyarat).length;
-      tertunda = lalu.filter((s) => s.hadir_bersyarat && !s.jurnal_id).length;
-    } catch (e) { console.warn("Gagal memuat ringkasan peran:", e); }
-    const totalAksi = [izin, tukar, ajuan, lupa, ubahProfil].reduce((t, v) => t + (typeof v === "number" ? v : 0), 0);
-    isi += `<div class="peran-judul">Perlu Ditindaklanjuti${totalAksi ? ` <span class="peran-total">${totalAksi}</span>` : " · Semua Beres"}</div><div class="peran-grid">
-      ${ada("kepsek") ? tile("✉️", "Izin/Sakit menunggu", izin, "showPage('kepsek','page-kepsek','menuKepsek')", "var(--warn)") : ""}
-      ${ada("kepsek") ? tile("🔀", "Tukar/Pindah jam menunggu", tukar, "showPage('kepsek','page-kepsek','menuKepsek')", "var(--accent)") : ""}
-      ${ada("kepsek") ? tile("🙋", "Ajukan hadir / jurnal terlambat menunggu", ajuan, "showPage('kepsek','page-kepsek','menuKepsek')", "#7c3aed") : ""}
-      ${ada("kepsek") ? tile("🛠️", "Masuk tapi lupa pulang/jurnal (14 hari)", lupa, "_keLupaJurnalKepsek()", "#ea580c") : ""}
-      ${ada("monitor") ? tile("📝", "Sudah masuk, belum isi jurnal hari ini", belumJurnal, "showPage('monitor','page-monitor','menuMonitor')", "var(--bad)") : ""}
-      ${ada("jurnal-guru") ? tile("⏳", "Jurnal tertunda (menunggu guru)", tertunda, "bukaKedisiplinan('bulan')", "#64748b") : ""}
-      ${isAdmin() ? tile("✏️", "Perubahan data guru/siswa (belum dilihat)", ubahProfil, "bukaPerubahanProfil()", "#0891b2") : ""}
-    </div>`;
-  }
   if (bendahara) {
-    isi += `<div class="peran-judul" style="margin-top:16px;">Keuangan</div><div class="peran-grid pintas">
+    isi += `<div class="peran-judul">Keuangan</div><div class="peran-grid pintas">
       ${ada("kas") ? tile("💼", "Kas Bendahara", "→", "showPage('kas','page-kas','menuKas')", "var(--accent)") : ""}
       ${ada("insentif") ? tile("💵", "Insentif & JP", "→", "showPage('insentif','page-insentif','menuInsentif')", "var(--ok)") : ""}
       ${ada("laporan-kinerja") ? tile("🧾", "Slip Gaji & Rekap", "→", "showPage('laporan-kinerja','page-laporan-kinerja','menuLaporanKinerja')", "var(--accent)") : ""}
@@ -4177,7 +3931,7 @@ async function renderDashPeran() {
     </div>`;
   }
   if (isAdmin()) isi += await htmlCatatanPerbaikanAdmin();
-  wadah.innerHTML = `<div class="card peran-kartu">${isi}</div>`;
+  wadah.innerHTML = isi ? `<div class="card peran-kartu">${isi}</div>` : "";
 }
 
 // ── Cek & koreksi nomor WA semua guru aktif (khusus admin). Nomor yang formatnya bisa dibetulkan
@@ -4287,33 +4041,6 @@ function _hariSejakCadangan() {
     const t0 = localStorage.getItem("cadanganTerakhir");
     return t0 ? Math.floor((new Date(tanggalISO()) - new Date(t0)) / 86400000) : null;
   } catch (e) { return null; }
-}
-
-// Widget "Agenda Bulan Ini" di dasbor — ambil agenda kaldik (bukan hari libur) bulan berjalan,
-// tampilkan dengan hitung mundur "X hari lagi" supaya guru tahu kapan ujian/kegiatan berikutnya.
-async function renderAgendaDashboard() {
-  const target = qs("dash-agenda-list");
-  if (!target || supabaseBelumDikonfigurasi()) return;
-  target.innerHTML = loadingHTML();
-  try {
-    const now = new Date();
-    const dari = tanggalISO();
-    const sampai = tanggalISO(new Date(now.getFullYear(), now.getMonth() + 1, 0));
-    const rows = await apiGetAgendaMendatang(dari, sampai);
-    if (!rows.length) { target.innerHTML = `<div class="empty-state" style="padding:10px;">${t("belumAdaAgenda")}</div>`; return; }
-    const hariIniMs = new Date(tanggalISO()).getTime();
-    target.innerHTML = rows.map((r) => {
-      const selisihHari = Math.round((new Date(r.tanggal_mulai).getTime() - hariIniMs) / 86400000);
-      const label = selisihHari <= 0 ? t("hariIniLabel") : selisihHari === 1 ? t("besokLabel") : `${selisihHari} ${t("hariLagiSuffix")}`;
-      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-soft);">
-        <div>
-          <div style="font-weight:700;font-size:12.5px;">${r.judul}</div>
-          <div style="font-size:11px;color:var(--text-secondary);">${r.tanggal_mulai}${r.tanggal_selesai !== r.tanggal_mulai ? " s/d " + r.tanggal_selesai : ""}${r.keterangan ? " · " + r.keterangan : ""}</div>
-        </div>
-        <span class="badge badge-green">${label}</span>
-      </div>`;
-    }).join("");
-  } catch (e) { console.warn("Gagal memuat agenda:", e); target.innerHTML = `<div class="empty-state" style="padding:10px;">Gagal memuat agenda.</div>`; }
 }
 
 function badgeSesi(sesi) {
@@ -5086,7 +4813,7 @@ function _htmlLiburKbm() {
   const l = _liburKbmHariIni(); if (!l) return "";
   const judul = String(l.judul || "").split(" — ")[0];
   const n = (STATE.jadwalLiburKbm || []).length;
-  return `<div class="libur-kbm"><span>${l.ujian ? "📝" : "🏖️"}</span><div><b>KBM libur hari ini</b><small>${escapeHtml(judul)}${n ? ` · ${n} jadwal mengajar antum hari ini <b>tidak perlu diabsen</b>` : ""}.${l.ujian ? " Bila bertugas mengawas, gunakan <b>✋ Absen Mengawas</b> di menu Jadwal Ujian." : ""}</small></div>${l.ujian ? `<button class="btn btn-sm btn-accent" onclick="showPage('jadwal-ujian','page-jadwal-ujian','menuJadwalUjian')">Jadwal Ujian</button>` : ""}</div>`;
+  return `<div class="libur-kbm"><span>${l.ujian ? "📝" : "🏖️"}</span><div><b>KBM libur hari ini</b><small>${escapeHtml(judul)}${n ? ` · ${n} jadwal mengajar antum hari ini <b>tidak perlu diabsen</b>` : ""}.${l.ujian && !/tahfi|hafal|qur/i.test(judul) ? " Bila bertugas mengawas, isi <b>✋ Absen Mengawas</b> di bawah." : ""}</small></div>${l.ujian ? `<button class="btn btn-sm btn-accent" onclick="showPage('jadwal-ujian','page-jadwal-ujian','menuJadwalUjian')">Jadwal Ujian</button>` : ""}</div>`;
 }
 function absenDiblokirHariIni() {
   const p = STATE.pengaturan || {};
@@ -7291,8 +7018,8 @@ async function renderMonitorHarian() {
   catch (e) { wrap.innerHTML = `<div class="empty-state">Gagal memuat monitor harian.</div>`; console.error(e); return; }
 
   // KBM libur (libur kaldik / hari ujian tahfizh, UTS, UAS): jadwal mengajar tidak dipantau
-  let libur = _liburKbmHariIni();
-  if (!libur) { try { const l = await apiCekTanggalLiburKaldik(tanggalISO()); if (l && l.libur) { STATE.hariIniLiburKaldik = { ...l, tgl: tanggalISO() }; libur = _liburKbmHariIni(); } } catch (e) { console.warn(e); } }
+  let libur = null;
+  try { libur = await haLiburHariIni(); } catch (e) { console.warn(e); libur = _liburKbmHariIni(); }
   if (libur) {
     const snack = qs("monitor-snack-box"); if (snack) snack.style.display = "none";
     const judul = String(libur.judul || "").split(" — ")[0];
@@ -8207,80 +7934,44 @@ function _kaldikKbmLibur(items) {
   return daftar.map((k) => (k.tanggal_selesai ? k : { ...k, tanggal_selesai: k.tanggal_mulai }));
 }
 // Hari UJIAN dari Jadwal Ujian: kelas yang ujian di tanggal itu tidak punya KBM (jadwal pelajaran tidak dihitung /
-// tidak Alpha), diganti sesi MENGAWAS sesuai jadwal ujian. set = "tanggal|kelasId", awas = { guruId: jumlah sesi mengawas }
+// tidak Alpha); sesi MENGAWAS-nya ditambahkan amGabungRiwayat(). set = "tanggal|kelasId"
 async function _kbmLiburUjianKelas(dari, sampai) {
-  const set = new Set(), awas = {};
+  const set = new Set();
   try {
-    if (typeof JU === "undefined" || typeof _juLabelSlot !== "function") return { set, awas };
+    if (typeof JU === "undefined" || typeof _juLabelSlot !== "function") return { set };
     if (!JU.daftar.length) JU.daftar = (await _kvAmbil(_JU_KUNCI, []).catch(() => [])) || [];
-    // pengawas yang DIGANTIKAN (kv ujian:ganti:<id>) → kewajiban mengawasnya pindah ke ustadz pengganti
-    const ganti = {};
-    await Promise.all(JU.daftar.filter((j) => (j.hari || []).some((t) => t >= dari && t <= sampai)).map(async (j) => { ganti[j.id] = (await _kvAmbil("ujian:ganti:" + j.id, {}).catch(() => ({}))) || {}; }));
     JU.daftar.forEach((j) => Object.entries(j.slot || {}).forEach(([k, sl]) => {
       const [t, , kelasId] = k.split("|");
-      if (t < dari || t > sampai || !(j.hari || []).includes(t) || !_juLabelSlot(sl)) return;
-      set.add(`${t}|${kelasId}`);
-      (sl.p || []).forEach((g0) => { const gt = ganti[j.id]?.[`${k}|${g0}`], g = (gt && gt.pengganti) || g0; awas[g] = (awas[g] || 0) + 1; });
+      if (t >= dari && t <= sampai && (j.hari || []).includes(t) && _juLabelSlot(sl)) set.add(`${t}|${kelasId}`);
     }));
   } catch (e) { console.warn("Hari ujian:", e); }
-  return { set, awas };
+  return { set };
 }
-// Hitung Hari Aktif dalam rentang (dikurangi Minggu jika diblokir & hari libur Kaldik), lalu bandingkan
-// JP Seharusnya (dari jadwal_pelajaran x hari aktif yang cocok) dengan JP Hadir (dari riwayat yang sudah dimuat).
+// Ringkasan kehadiran per guru dari baris riwayat yang SUDAH digabung dengan jadwal (_gabungRiwayatDenganJadwal +
+// amGabungRiwayat). JP Seharusnya = sesi yang memang wajib dan jamnya sudah lewat; aturannya di src/hari-aktif.js.
 async function hitungRingkasanKehadiran(dari, sampai, guruIdFilter, rowsRiwayat) {
-  const [jadwalSemua, kaldikSemua, ujian] = await Promise.all([apiGetSemuaJadwal(), apiGetKaldikSemua(), _kbmLiburUjianKelas(dari, sampai)]);
-  const p = STATE.pengaturan || {};
-  const blokirMinggu = p.blokir_hari_minggu !== false;
-  const liburSet = new Set();
-  _kaldikKbmLibur(kaldikSemua).forEach((k) => {
-    let d = new Date(k.tanggal_mulai + "T00:00:00");
-    const akhir = new Date(k.tanggal_selesai + "T00:00:00");
-    while (d <= akhir) { liburSet.add(tanggalISO(d)); d.setDate(d.getDate() + 1); }
-  });
-  const semesterRanges = _batasSemesterKaldik(kaldikSemua);
-  const jadwalPerHari = {};
-  jadwalSemua.forEach((j) => { (jadwalPerHari[j.hari] ||= []).push(j); });
-  let hariAktif = 0;
-  const jpSeharusnyaPerGuru = {};
-  let d = new Date(dari + "T00:00:00");
-  const akhirRange = new Date(sampai + "T00:00:00");
-  while (d <= akhirRange) {
+  const kal = await haKalender(dari, sampai), hariIni = tanggalISO();
+  let hariAktif = 0, hariAktifTotal = 0; // yang sudah berjalan sampai hari ini, dan seluruh rentang
+  for (const d = new Date(dari + "T12:00:00"), akhir = new Date(sampai + "T12:00:00"); d <= akhir; d.setDate(d.getDate() + 1)) {
     const iso = tanggalISO(d);
-    // Nama hari HARUS dihitung pakai zona Jakarta (hariIniIndo), BUKAN d.getDay() lokal — kalau
-    // timezone perangkat beda dari WIB (mis. WITA di Kalimantan), d.getDay() bisa kasih hari yang
-    // beda dari tanggal (iso) di atas, sehingga JP Seharusnya dihitung dari jadwal hari yang salah.
-    const namaHari = hariIniIndo(d);
-    if (!(blokirMinggu && namaHari === "Minggu") && !liburSet.has(iso) && _dalamBatasSemester(iso, semesterRanges)) {
-      hariAktif++;
-      (jadwalPerHari[namaHari] || []).forEach((j) => {
-        // Lewati jadwal yang sedang TIDAK berlaku di tanggal ini (minggu ganjil/genap selang-seling,
-        // atau jadwal pekan-ke-berapa dalam bulan) — supaya JP Seharusnya hanya menghitung jadwal
-        // yang benar-benar berlaku hari itu.
-        if (!_cocokTipeMinggu(j, iso) || !_cocokPekanBulan(j, iso)) return;
-        if (ujian.set.has(`${iso}|${j.kelas_id}`)) return; // kelas sedang ujian: KBM libur
-        jpSeharusnyaPerGuru[j.guru_id] = (jpSeharusnyaPerGuru[j.guru_id] || 0) + 1;
-      });
-    }
-    d.setDate(d.getDate() + 1);
+    if (kal.aktif(iso)) { hariAktifTotal++; if (iso <= hariIni) hariAktif++; }
   }
-  // Sesi MENGAWAS sesuai jadwal ujian ikut jadi JP seharusnya (pengganti: dihitung untuk yang menggantikan)
-  Object.entries(ujian.awas).forEach(([g, n]) => { jpSeharusnyaPerGuru[g] = (jpSeharusnyaPerGuru[g] || 0) + n; });
-  rowsRiwayat.forEach((r) => { if (r._awas && r._pengganti) jpSeharusnyaPerGuru[r.guru_id] = (jpSeharusnyaPerGuru[r.guru_id] || 0) + 1; });
+  const jpSeharusnyaPerGuru = {};
   // Rincian per guru: hadir (termasuk hadir bersyarat), izin, sakit, alpha — dipakai untuk kolom
   // rincian berwarna di tabel ringkasan (warna sama seperti Monitor Harian: hijau/ungu/merah).
   const jpHadirPerGuru = {}, jpIzinPerGuru = {}, jpSakitPerGuru = {}, jpAlphaPerGuru = {};
   const jpHadirPaketB = {}, jpHadirPaketC = {}; // Paket B=kelas 7-9, Paket C=kelas 10-12
-  rowsRiwayat.forEach((r) => {
-    const hadir = r.status_kehadiran === "hadir" || r.hadir_bersyarat;
-    if (hadir) {
+  rowsRiwayat.filter(kal.dihitung).forEach((r) => {
+    const kat = haKategori(r); if (!kat) return; // belum waktunya dihitung
+    jpSeharusnyaPerGuru[r.guru_id] = (jpSeharusnyaPerGuru[r.guru_id] || 0) + 1;
+    if (kat === "hadir") {
       jpHadirPerGuru[r.guru_id] = (jpHadirPerGuru[r.guru_id] || 0) + 1;
       const noKelas = parseInt(String(r.kelas?.nama_kelas || "").match(/(\d+)/)?.[1] || "0", 10);
       if (STATE.ruang === "A" ? noKelas >= 1 && noKelas <= 6 : noKelas >= 7 && noKelas <= 9)  jpHadirPaketB[r.guru_id] = (jpHadirPaketB[r.guru_id] || 0) + 1;
       if (noKelas >= 10 && noKelas <= 12) jpHadirPaketC[r.guru_id] = (jpHadirPaketC[r.guru_id] || 0) + 1;
-    } else if (r.status_kehadiran === "izin") jpIzinPerGuru[r.guru_id] = (jpIzinPerGuru[r.guru_id] || 0) + 1;
-    else if (r.status_kehadiran === "sakit") jpSakitPerGuru[r.guru_id] = (jpSakitPerGuru[r.guru_id] || 0) + 1;
-    else if (r.status_kehadiran === "alpha") jpAlphaPerGuru[r.guru_id] = (jpAlphaPerGuru[r.guru_id] || 0) + 1;
-    else if (r._awas && !r._ganti && !r.jam_masuk && _sesiSudahLewat(r.tanggal, r.jadwal_pelajaran?.jam_selesai)) jpAlphaPerGuru[r.guru_id] = (jpAlphaPerGuru[r.guru_id] || 0) + 1; // tidak mengawas
+    } else if (kat === "izin") jpIzinPerGuru[r.guru_id] = (jpIzinPerGuru[r.guru_id] || 0) + 1;
+    else if (kat === "sakit") jpSakitPerGuru[r.guru_id] = (jpSakitPerGuru[r.guru_id] || 0) + 1;
+    else jpAlphaPerGuru[r.guru_id] = (jpAlphaPerGuru[r.guru_id] || 0) + 1;
   });
   // Semua guru aktif WAJIB muncul di ringkasan, walau tidak ada JP Seharusnya (mis. belum ada jadwal
   // tercatat) maupun catatan hadir sama sekali di rentang ini — sebelumnya guru seperti ini malah
@@ -8305,9 +7996,10 @@ async function hitungRingkasanKehadiran(dari, sampai, guruIdFilter, rowsRiwayat)
     const hadirC = jpHadirPaketC[gid] || 0;
     return { nama, seharusnya, hadir, hadirB, hadirC, izin, sakit, alpha, persen };
   }).sort((a, b) => a.nama.localeCompare(b.nama));
-  return { hariAktif, daftar };
+  return { hariAktif, hariAktifTotal, daftar };
 }
-function htmlRingkasanKehadiran({ hariAktif, daftar }) {
+function htmlRingkasanKehadiran({ hariAktif, hariAktifTotal, daftar }) {
+  const hariTeks = hariAktifTotal > hariAktif ? `${hariAktif} <small>dari ${hariAktifTotal}</small>` : hariAktif;
   if (!daftar.length) return "";
   const rows = daftar.map((x) => {
     const warna = x.persen >= 90 ? "badge-green" : x.persen >= 70 ? "badge-yellow" : "badge-red";
@@ -8325,7 +8017,7 @@ function htmlRingkasanKehadiran({ hariAktif, daftar }) {
   const rkColGroup = `<colgroup>${rkColsPx.map((w) => `<col style="width:${w}px;"/>`).join("")}</colgroup>`;
   // Versi HP: satu kartu per guru (persentase besar + rincian), tanpa tabel yang harus digeser
   const kartuHp = `<div class="mobile-only-cards card rk-kartu-wrap${daftar.length > 5 ? " ringkas" : ""}" style="margin-bottom:12px;">
-    <div class="rk-kartu-kepala"><b>📊 ${t("persentaseKehadiran")}</b><span>${t("hariAktifLabel")}: <b>${hariAktif}</b></span></div>
+    <div class="rk-kartu-kepala"><b>📊 ${t("persentaseKehadiran")}</b><span>${t("hariAktifLabel")}: <b>${hariTeks}</b></span></div>
     ${daftar.map((x) => {
       const warna = x.persen >= 90 ? "ok" : x.persen >= 70 ? "warn" : "bad";
       return `<div class="rk-kartu">
@@ -8347,8 +8039,8 @@ function htmlRingkasanKehadiran({ hariAktif, daftar }) {
   const av = (n) => { const h = [...String(n)].reduce((q, c) => q + c.charCodeAt(0), 0) % 360, i = String(n).trim().split(/\s+/).slice(0, 2).map((x) => x[0] || "").join("").toUpperCase(); return `<span class="rkx-av" style="--h:${h}">${escapeHtml(i)}</span>`; };
   const angka = (v, k) => `<td><span class="rkx-n ${k}${v ? "" : " nol"}">${v}</span></td>`;
   return kartuHp + `<div class="card desktop-only-table rkx">
-    <div class="rkx-kepala"><div><b>📊 ${t("persentaseKehadiran")}</b><small>JP Seharusnya = jadwal pelajaran di hari aktif. Saat ujian, kelas yang ujian tidak dihitung KBM-nya dan diganti sesi mengawas sesuai Jadwal Ujian.</small></div>
-      <div class="rkx-stat"><div style="--w:#2563EB"><b>${hariAktif}</b><span>${t("hariAktifLabel")}</span></div><div style="--w:${wPersen(rata)}"><b>${rata}%</b><span>Rata-Rata Hadir</span></div><div style="--w:#DC2626"><b>${totA}</b><span>Total Alpha</span></div><div style="--w:#D97706"><b>${rendah}</b><span>Guru &lt; 70%</span></div></div></div>
+    <div class="rkx-kepala"><div><b>📊 ${t("persentaseKehadiran")}</b><small>JP Seharusnya = jadwal di hari aktif yang jamnya sudah lewat. Libur dan hari yang belum terjadi tidak dihitung. Saat ujian, kelas yang ujian tidak dihitung KBM-nya dan diganti sesi mengawas sesuai Jadwal Ujian.</small></div>
+      <div class="rkx-stat"><div style="--w:#2563EB"><b>${hariTeks}</b><span>${t("hariAktifLabel")}</span></div><div style="--w:${wPersen(rata)}"><b>${rata}%</b><span>Rata-Rata Hadir</span></div><div style="--w:#DC2626"><b>${totA}</b><span>Total Alpha</span></div><div style="--w:#D97706"><b>${rendah}</b><span>Guru &lt; 70%</span></div></div></div>
     <div style="overflow-x:auto"><table class="rkx-tabel">
       <thead><tr><th class="kiri">${t("guru")}</th><th>${t("jpSeharusnyaLabel")}</th><th>Hadir</th><th class="b">🅱 ${labelPaket("B")}</th><th class="c">🅲 Paket C</th><th>Izin</th><th>Sakit</th><th>Alpha</th><th class="kiri">${t("persentaseKehadiran")}</th></tr></thead>
       <tbody>${daftar.map((x) => `<tr>
@@ -8370,16 +8062,7 @@ function htmlRingkasanKehadiran({ hariAktif, daftar }) {
 // bukan hilang begitu saja. Sengaja tidak menulis apa pun ke DB (belajar dari insiden backfill massal
 // sebelumnya) — ini murni perhitungan tampilan yang dihitung ulang tiap kali halaman dibuka.
 async function _gabungRiwayatDenganJadwal(rowsAsli, dari, sampai, guruIdFilter) {
-  const [jadwalSemua, kaldikSemua, ujian] = await Promise.all([apiGetSemuaJadwal(), apiGetKaldikSemua(), _kbmLiburUjianKelas(dari, sampai)]);
-  const p = STATE.pengaturan || {};
-  const blokirMinggu = p.blokir_hari_minggu !== false;
-  const liburSet = new Set();
-  _kaldikKbmLibur(kaldikSemua).forEach((k) => {
-    let d = new Date(k.tanggal_mulai + "T00:00:00");
-    const akhir = new Date(k.tanggal_selesai + "T00:00:00");
-    while (d <= akhir) { liburSet.add(tanggalISO(d)); d.setDate(d.getDate() + 1); }
-  });
-  const semesterRanges = _batasSemesterKaldik(kaldikSemua);
+  const [jadwalSemua, kal] = await Promise.all([apiGetSemuaJadwal(), haKalender(dari, sampai)]);
   const hariIni = tanggalISO();
   const jadwalTerpakai = guruIdFilter ? jadwalSemua.filter((j) => j.guru_id === guruIdFilter) : jadwalSemua;
   const jadwalPerHari = {};
@@ -8414,7 +8097,7 @@ async function _gabungRiwayatDenganJadwal(rowsAsli, dari, sampai, guruIdFilter) 
   });
   const virtual = [];
   const buatVirtual = (j, iso) => {
-    if (ujian.set.has(`${iso}|${j.kelas_id}`)) return; // kelas sedang ujian (Jadwal Ujian): bukan Alpha mengajar
+    if (!kal.wajib(iso, j.kelas_id)) return; // libur, atau kelas sedang ujian: bukan Alpha mengajar
     if (lewati.has(`${j.guru_id}|${iso}|${j.id}`) || existingKeys.has(`${j.guru_id}|${iso}|${j.id}`)) return;
     existingKeys.add(`${j.guru_id}|${iso}|${j.id}`);
     virtual.push({
@@ -8430,14 +8113,14 @@ async function _gabungRiwayatDenganJadwal(rowsAsli, dari, sampai, guruIdFilter) 
   const akhirRange = new Date(sampai + "T00:00:00");
   while (d <= akhirRange) {
     const iso = tanggalISO(d);
-    if (iso <= hariIni && !liburSet.has(iso)) (tambahan[iso] || []).forEach((j) => buatVirtual(j, iso)); // jam pengganti / pindahan
+    if (iso <= hariIni) (tambahan[iso] || []).forEach((j) => buatVirtual(j, iso)); // jam pengganti / pindahan
     if (iso <= hariIni) { // jangan buat baris untuk jadwal yang belum terjadi (tanggal di masa depan)
       // Nama hari HARUS dihitung pakai zona Jakarta (hariIniIndo), BUKAN d.getDay() lokal — kalau
       // timezone perangkat beda dari WIB (mis. WITA di Kalimantan), d.getDay() bisa kasih hari yang
       // beda dari tanggal (iso) di atas, sehingga baris virtual malah pakai jadwal hari yang salah
       // (nama_mapel/kelas jadi tidak sesuai dengan jadwal yang benar-benar berlaku di tanggal itu).
       const namaHari = hariIniIndo(d);
-      if (!(blokirMinggu && namaHari === "Minggu") && !liburSet.has(iso) && _dalamBatasSemester(iso, semesterRanges)) {
+      if (kal.aktif(iso)) {
         (jadwalPerHari[namaHari] || []).forEach((j) => {
           // Lewati jadwal yang sedang TIDAK berlaku di tanggal ini (minggu ganjil/genap selang-seling,
           // atau jadwal pekan-ke-berapa dalam bulan) — fokus hanya ke jadwal yang benar-benar berlaku
@@ -8451,9 +8134,7 @@ async function _gabungRiwayatDenganJadwal(rowsAsli, dari, sampai, guruIdFilter) 
   }
   // Hari LIBUR KBM (kaldik libur / masa ujian) & Minggu yang diblokir: baris tanpa absen (Alpha / Belum Absen) tidak ditampilkan —
   // hari itu memang tidak ada kewajiban mengajar. Baris yang benar-benar diisi (hadir, izin, sakit) tetap tampil.
-  const kosong = (r) => !r.jam_masuk && !r.jam_pulang && ["alpha", "belum_absen", "", null, undefined].includes(r.status_kehadiran);
-  const hariLibur = (iso) => liburSet.has(iso) || (blokirMinggu && hariIniIndo(new Date(iso + "T00:00:00")) === "Minggu");
-  return [...rowsAsli.filter((r) => !(hariLibur(r.tanggal) && kosong(r))), ...virtual];
+  return [...rowsAsli.filter(kal.dihitung), ...virtual];
 }
 // pakaiCache=true → dipanggil dari chip filter: pakai data yang sudah dimuat (tanpa unduh ulang)
 let _RA_PJ_SET = null;
@@ -8475,19 +8156,6 @@ async function renderRiwayatAbsen(pakaiCache) {
     rows = await _gabungRiwayatDenganJadwal(rows, dari, sampai, guruId);
     // sesi MENGAWAS ujian ikut tampil (src/absen-mengawas.js) — tidak di mode hapus massal
     if (typeof amGabungRiwayat === "function" && !_riwayatBulkMode) rows = await amGabungRiwayat(rows, dari, sampai, guruId);
-    // Filter: sembunyikan sesi alpha yang jatuh pada hari libur kaldik atau di luar batas semester
-    try {
-      const kaldikSemua = await apiGetKaldikSemua();
-      const liburItems = _kaldikKbmLibur(kaldikSemua);
-      const semesterRanges = _batasSemesterKaldik(kaldikSemua);
-      if (liburItems.length || semesterRanges.length) {
-        rows = rows.filter(r => {
-          if (r.status_kehadiran !== "alpha") return true;
-          const diHariLibur = liburItems.some(k => r.tanggal >= k.tanggal_mulai && r.tanggal <= k.tanggal_selesai);
-          return !diHariLibur && _dalamBatasSemester(r.tanggal, semesterRanges);
-        });
-      }
-    } catch(e) { console.warn("Gagal filter hari libur di riwayat absen:", e); }
     // Urutkan: tanggal desc (terbaru di atas). Dalam tanggal yang sama: jam jadwal DESC (jam
     // paling siang/malam di atas, jam paling pagi di bawah), lalu kalau jam sama diurut kelas
     // ASC (7..12). Urutan murni berdasar jadwal & kelas — TIDAK berubah walau status kehadiran
@@ -13238,26 +12906,8 @@ function _simpanCatatanKepsekSementara() {
 
 // Hitung ringkasan kehadiran (jumlah sesi hadir/izin/sakit/alpha + persentase) dari daftar
 // absensi_sesi milik satu guru dalam rentang tanggal — dipakai baik mode Semua Guru maupun Perorangan.
-function _ringkasKehadiranSesi(sesiList, tanpaKbm) {
-  // hari tanpa KBM (libur, ujian, setelah UAS sampai Awal KBM) tidak boleh ada Alpha: sesi yang tidak hadir/izin/sakit di tanggal itu tidak dihitung
-  tanpaKbm = tanpaKbm || window._lkTanpaKbm;
-  // sesi MENGAWAS ujian dihitung seperti sesi mengajar biasa (hadir = hadir, tidak mengawas = Alpha);
-  // pengawas yang sudah DIGANTIKAN tidak punya kewajiban lagi → sesinya tidak dihitung
-  sesiList = (sesiList || []).filter((s) => !(s._awas && s._ganti));
-  if (tanpaKbm && tanpaKbm.size) sesiList = sesiList.filter((s) => s._awas || !tanpaKbm.has(s.tanggal) || s.status_kehadiran === "hadir" || s.hadir_bersyarat || s.status_kehadiran === "izin" || s.status_kehadiran === "sakit");
-  // Gunakan status_kehadiran sebagai sumber utama supaya konsisten dengan Riwayat Absen.
-  // ✅ Hadir: Termasuk status "hadir" AND status "hadir_bersyarat" (field tambahan)
-  // Fallback ke jam_masuk+jam_pulang hanya jika status belum diset (sesi lama/migrasi).
-  const hadir = sesiList.filter((s) => s.status_kehadiran === "hadir" || s.hadir_bersyarat || (!s.status_kehadiran && s.jam_masuk && s.jam_pulang)).length;
-  const izin = sesiList.filter((s) => s.status_kehadiran === "izin").length;
-  const sakit = sesiList.filter((s) => s.status_kehadiran === "sakit").length;
-  const hariIni = tanggalISO();
-  const alpha = sesiList.filter((s) => s.status_kehadiran === "alpha"
-    || (!s.status_kehadiran && !s.jam_masuk && s.tanggal && s.tanggal < hariIni)).length;
-  // Total: sesi yang punya status + sesi masa lalu tanpa status (dianggap Alpha)
-  const total = hadir + izin + sakit + alpha;
-  const persenHadir = total ? Math.round((hadir / total) * 1000) / 10 : 0;
-  return { total, hadir, izin, sakit, alpha, persenHadir };
+function _ringkasKehadiranSesi(sesiList) {
+  return haHitung(sesiList); // satu aturan: src/hari-aktif.js
 }
 
 async function renderLaporanKinerja() {
@@ -13275,7 +12925,6 @@ async function renderLaporanKinerja() {
     // ditampilkan di sini selalu angka terbaru — persis sama dengan yang tampil kalau admin buka
     // halaman Insentif/Insentif Musyrif langsung, walau belum sempat mampir ke sana bulan ini.
     await _sinkronInsentifUntukLaporanKinerja(bulan, tahun);
-    window._lkTanpaKbm = typeof apiTanggalTanpaKbm === "function" ? await apiTanggalTanpaKbm(dari, sampai) : null;
     const slip = await apiGetSlipGajiBulan(bulan, tahun);
     const guruAktif = (LOOKUP.guruAll || []).filter((g) => g.status_aktif !== false);
 
@@ -13308,8 +12957,10 @@ async function renderLaporanKinerja() {
       try { (await apiGetRiwayatTukarJadwalSemua(dari, sampai)).filter((x) => x.status === "disetujui").forEach((x) => { tukarPerGuru[x.guru_pengaju_id] = (tukarPerGuru[x.guru_pengaju_id] || 0) + 1; }); } catch (e) { console.warn("Gagal hitung tukar jam:", e); }
       // sesi mengawas ujian semua guru (sekali muat), digabung ke kehadiran masing-masing guru
       const awasSemua = typeof amGabungRiwayat === "function" ? await amGabungRiwayat([], dari, sampai, null) : [];
+      // digabung dengan jadwal supaya sesi yang tidak pernah dibuka ikut dihitung, sama seperti Riwayat Absen
+      const sesiSemua = (await _gabungRiwayatDenganJadwal((await Promise.all(daftarGuruGabungan.map((g) => apiGetRiwayatAbsenGuru(g.id, dari, sampai)))).flat(), dari, sampai, null)).concat(awasSemua);
       const baris = await Promise.all(daftarGuruGabungan.map(async (g) => {
-        const sesi = (await apiGetRiwayatAbsenGuru(g.id, dari, sampai)).concat(awasSemua.filter((r) => r.guru_id === g.id));
+        const sesi = sesiSemua.filter((r) => r.guru_id === g.id);
         const ring = _ringkasKehadiranSesi(sesi);
         const s = slip.find((x) => x.guru_id === g.id);
         const honor = s?.total || 0;
@@ -13400,7 +13051,7 @@ async function renderLaporanKinerja() {
     // Asrama), ambil sekalian bulan yang sama supaya bisa digabung jadi 1 laporan — tapi tetap
     // dirinci per jenis insentif (mengajar vs musyrif), bukan dicampur jadi satu angka buta.
     const [sesi, jurnal, musyrifRows] = await Promise.all([
-      apiGetRiwayatAbsenGuru(guruId, dari, sampai).then(async (r) => (typeof amGabungRiwayat === "function" ? amGabungRiwayat(r, dari, sampai, guruId) : r)),
+      apiGetRiwayatAbsenGuru(guruId, dari, sampai).then((r) => _gabungRiwayatDenganJadwal(r, dari, sampai, guruId)).then((r) => (typeof amGabungRiwayat === "function" ? amGabungRiwayat(r, dari, sampai, guruId) : r)),
       apiGetJurnalBulanan(guruId, bulanYM),
       apiGetInsentifMusyrifGuru(guruId, bulan, tahun).catch(() => []),
     ]);
@@ -13413,15 +13064,13 @@ async function renderLaporanKinerja() {
     // Rangkuman per mapel yang diajarkan bulan ini: berapa kali hadir/izin/sakit/alpha di tiap mapel.
     const perMapel = {};
     sesi.forEach((r) => {
+      const kat = haKategori(r); if (!kat) return;
       const nama = r.mapel?.nama_mapel || "-";
       if (!perMapel[nama]) perMapel[nama] = { nama, total: 0, hadir: 0, izin: 0, sakit: 0, alpha: 0 };
       const m = perMapel[nama];
       m.total++;
       // ✅ Hadir: Termasuk status "hadir" AND status "hadir_bersyarat" (field tambahan)
-      if (r.status_kehadiran === "hadir" || r.hadir_bersyarat) m.hadir++;
-      else if (r.status_kehadiran === "izin") m.izin++;
-      else if (r.status_kehadiran === "sakit") m.sakit++;
-      else if (r.status_kehadiran === "alpha") m.alpha++;
+      m[kat]++;
     });
     const daftarMapel = Object.values(perMapel).sort((a, b) => b.total - a.total);
 
@@ -16441,10 +16090,10 @@ async function handleImportSiswa(evt) {
 <script src="src/nama-arab.js?v=2"></script>
 <script src="src/rekap-hadir-cetak.js?v=1"></script>
 <script src="src/kelengkapan-nilai.js?v=5"></script>
-<script src="src/pengumuman.js?v=5"></script>
+<script src="src/pengumuman.js?v=7"></script>
 <script src="src/pengumuman-isi.js?v=1"></script>
 <script src="src/kesimpulan.js?v=6"></script>
-<script src="src/profil.js?v=10"></script>
+<script src="src/profil.js?v=11"></script>
 <script src="src/kaldik-desain.js?v=22"></script>
 <link rel="stylesheet" href="src/rumus.css?v=1">
 <script src="src/rumus.js?v=1"></script>
@@ -16453,10 +16102,12 @@ async function handleImportSiswa(evt) {
 <script src="src/ujian-editor.js?v=21"></script>
 <script src="src/koreksi-plus.js?v=1"></script>
 <script src="src/jurnal-otomatis.js?v=6"></script>
-<script src="src/hp.js?v=8"></script>
+<script src="src/hp.js?v=9"></script>
 <script src="src/leger-nilai.js?v=7"></script>
 <script src="src/stempel.js?v=3"></script>
 <script src="src/jadwal-ujian.js?v=32"></script>
+<script src="src/hari-aktif.js?v=1"></script>
+<script src="src/sistem-absen.js?v=1"></script>
 <script src="src/jadwal-ujian-plus.js?v=4"></script>
 <script src="src/jadwal-ujian-cek.js?v=1"></script>
 <script src="src/jadwal-merata.js?v=3"></script>
@@ -16468,7 +16119,7 @@ async function handleImportSiswa(evt) {
 <script src="src/rapi-soal.js?v=1"></script>
 <script src="src/soal-word.js?v=20"></script>
 <script src="src/jurnal-mengawas.js?v=7"></script>
-<script src="src/absen-mengawas.js?v=11"></script>
+<script src="src/absen-mengawas.js?v=12"></script>
 <script src="src/ilustrasi.js?v=4"></script>
 <script src="src/rapor-wkx.js?v=9"></script>
 <script src="src/nilai-tambahan.js?v=3"></script>
@@ -16511,7 +16162,7 @@ async function handleImportSiswa(evt) {
 <script src="src/rapor-pendidikan.js?v=2"></script>
 <script src="src/kantor.js?v=12"></script>
 <script src="src/kantor-3d.js?v=26"></script>
-<script src="src/kantor-bicara.js?v=7"></script>
+<script src="src/kantor-bicara.js?v=8"></script>
 <script src="src/kantor-fitur.js?v=3"></script>
 <script src="src/kantor-rapat.js?v=7"></script>
 <script src="src/kantor-rapi.js?v=1"></script>
@@ -16519,8 +16170,8 @@ async function handleImportSiswa(evt) {
 <link rel="stylesheet" href="src/survei-wali.css?v=2">
 <script src="src/survei-wali.js?v=4"></script>
 <script src="src/portal-wali.js?v=8"></script>
-<link rel="stylesheet" href="src/lapisan-3d.css?v=2">
-<script src="src/lapisan-3d.js?v=2"></script>
+<link rel="stylesheet" href="src/lapisan-3d.css?v=3">
+<script src="src/lapisan-3d.js?v=3"></script>
 <script src="src/bayar-wali.js?v=3"></script>
 <script src="src/portal-santri-admin.js?v=19"></script>
 <script src="src/portal-oba-coba.js?v=1"></script>
@@ -16537,7 +16188,7 @@ async function handleImportSiswa(evt) {
 <script src="src/kantor-suasana.js?v=5"></script>
 <script src="src/kantor-jabatan.js?v=3"></script>
 <script src="src/kantor-hidup.js?v=7"></script>
-<script src="src/kantor-harian.js?v=1"></script>
+<script src="src/kantor-harian.js?v=2"></script>
 <script src="src/kantor-jalan.js?v=3"></script>
 <script src="src/kantor-siaran.js?v=1"></script>
 <script src="src/kantor-rinci.js?v=1"></script>
@@ -16576,15 +16227,17 @@ async function handleImportSiswa(evt) {
 <script src="src/rapor-siap.js?v=3"></script>
 <script src="src/rapor-identitas.js?v=16"></script>
 <script src="src/bank-soal.js?v=11"></script>
-<script src="src/gerak.js?v=1"></script>
-</body>
+<script src="src/gerak.js?v=2"></script>
 <link rel="stylesheet" href="src/ujian-tahfizh.css?v=3">
 <script src="src/ujian-tahfizh.js?v=3"></script>
 <script src="src/nilai-quran.js?v=2"></script>
 <script src="src/rapor-paket-a.js?v=2"></script>
+<link rel="stylesheet" href="src/beranda-baru.css?v=1">
+<script src="src/beranda-baru.js?v=1"></script>
 <link rel="stylesheet" href="src/dinas.css?v=1">
 <script src="src/pajak-makanan.js?v=1"></script>
 <script src="src/honda.js?v=1"></script>
-<link rel="stylesheet" href="src/susun-menu.css?v=4">
-<script src="src/susun-menu.js?v=9"></script>
+<link rel="stylesheet" href="src/susun-menu.css?v=6">
+<script src="src/susun-menu.js?v=11"></script>
+</body>
 </html>

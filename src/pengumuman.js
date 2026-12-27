@@ -52,9 +52,11 @@ function _pgKategori(k) {
   if (/rapat|musyawarah|koordinasi guru/.test(judul)) return "rapat";
   if (/rapor|raport|rapot/.test(judul)) return "rapor";
   if (/rihlah|wisata|piknik|outbound|out bound|study tour|studi tour|kunjungan|lomba|perlombaan|kemah|perkemahan|jalan sehat|tasyakuran|syukuran|santunan|bakti sosial|baksos|upacara|peringatan|maulid|isra|halal ?bi ?halal|silaturahmi|pentas|gebyar|festival|apresiasi|berprestasi|wisuda/.test(judul)
-    && !/\b(ujian|imtihan|munaqasy|tasmi'?|uas|uts|pas|pts|pat|asesmen)\b/.test(judul)) return "agenda";
+    && !/\b(ujian|imtihan|muna[qk][ao]s\w*|tasmi'?|uas|uts|pas|pts|pat|asesmen)\b/.test(judul)) return "agenda";
   if (k.jenis === "libur") return "libur";
-  const ujian = /\b(ujian|imtihan|munaqasy\w*|tasmi'?\w*|asesmen|evaluasi akhir|penilaian (akhir|tengah)|sumatif)\b/.test(t);
+  // baru persiapannya (mis. "Pengumpulan Soal UAS"): pelajaran tetap berjalan, kecuali admin memang menandainya Ujian
+  if (k.jenis !== "ujian" && /persiapan|pengumpulan|pembuatan|penyusunan|penulisan|sosialisasi|batas akhir|tenggat|deadline|kisi-?kisi/.test(judul)) return "agenda";
+  const ujian = /\b(ujian|imtihan|muna[qk][ao]s\w*|tasmi'?\w*|asesmen|evaluasi akhir|penilaian (akhir|tengah)|sumatif)\b/.test(t);
   if (/tahfi[zd]h?|hafalan|qur'?an/.test(judul) && ujian) return "tahfizh";
   if (/\b(uts|pts|sts)\b|tengah semester/.test(t) && !/libur/.test(judul)) return "uts";
   if (/\b(uas|pas|pat|sas)\b|ujian akhir|asesmen akhir|penilaian akhir|sumatif akhir|ujian semester/.test(t) && !/libur/.test(judul)) return "uas";
@@ -283,7 +285,7 @@ const _pgSenin = (iso) => { const d = _pgTgl(iso), g = (d.getDay() + 6) % 7; d.s
 const _pgKelas = (k) => (k && k.nama_kelas ? "Kelas " + _pgAngkaKelas(k.nama_kelas) : "-");
 async function _pgTeksJurnalPekan() {
   const hariIni = _pgHariIni(), dari = _pgSenin(hariIni);
-  const rows = unwrap(await supa.from("absensi_sesi").select("tanggal,guru_id,jurnal_id,jam_masuk,jam_pulang,status_kehadiran,kelas(nama_kelas),mapel(nama_mapel)").gte("tanggal", dari).lte("tanggal", hariIni));
+  const rows = await _gabungRiwayatDenganJadwal(unwrap(await supa.from("absensi_sesi").select("tanggal,guru_id,jadwal_id,kelas_id,jurnal_id,jam_masuk,jam_pulang,status_kehadiran,hadir_bersyarat,kelas(nama_kelas),mapel(nama_mapel)").gte("tanggal", dari).lte("tanggal", hariIni).or("dihapus.is.null,dihapus.eq.false")), dari, hariIni, null);
   const belum = {}, alpha = {};
   rows.forEach((r) => {
     if (["izin", "sakit"].includes(r.status_kehadiran) || r.jurnal_id) return;

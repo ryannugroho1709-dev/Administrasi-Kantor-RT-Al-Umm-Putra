@@ -58,33 +58,40 @@ select.gk-buka { border-color: rgba(var(--accent-rgb), .6) !important; box-shado
 
 /* ── 3–8. gerak hanya bila pemakai tidak meminta "kurangi gerakan" (Reduced motion) ── */
 @media (prefers-reduced-motion: no-preference) {
-  /* Shared element: halaman baru tumbuh dari kartu/menu yang diketuk */
-  .page.show.gk-halaman { animation: gk-halaman .36s var(--gk-masuk) backwards; transform-origin: var(--gk-x, 50%) var(--gk-y, 30%); }
-  @keyframes gk-halaman { from { opacity: 0; transform: scale(.9); clip-path: circle(14% at var(--gk-x, 50%) var(--gk-y, 30%)); } to { opacity: 1; transform: none; clip-path: circle(160% at var(--gk-x, 50%) var(--gk-y, 30%)); } }
-
-  /* Spring: tombol, chip & saklar memantul halus */
+  /* Tombol ditekan cepat, kembali memantul halus */
   .btn, .bk2-btn, .bk2-chip button, .rg-saklar, .neu-press, .ak2-alat { transition: transform .35s var(--gk-pegas), background-color .2s, box-shadow .2s, color .2s; }
-  .btn:active, .bk2-btn:active, .bk2-chip button:active, .neu-press:active, .ak2-alat:active { transform: scale(.95); }
+  .btn:active, .bk2-btn:active, .bk2-chip button:active, .neu-press:active, .ak2-alat:active { transform: scale(.955); transition-duration: .09s; }
   .rg-saklar::after, .rg-saklar::before { transition: transform .45s var(--gk-pegas), left .45s var(--gk-pegas), background-color .2s !important; }
 
   /* Stagger: kartu masuk bergantian (jeda 40 ms) */
-  .gk-stagger { animation: gk-naik .42s var(--gk-masuk) both; animation-delay: calc(var(--gk-i, 0) * 40ms); }
+  .gk-stagger { animation: gk-naik .42s var(--gk-masuk) both; animation-delay: calc(var(--gk-i, 0) * 35ms); }
   @keyframes gk-naik { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
-  /* Exit animation: modal masuk 250 ms (pegas), keluar 150 ms */
-  #modal-overlay.open #modal-panel { animation: gk-modal-masuk .25s var(--gk-pegas) both !important; }
-  .gk-modal-hantu { position: fixed; z-index: 10000; pointer-events: none; margin: 0 !important; animation: gk-modal-keluar .15s var(--gk-keluar) forwards; }
-  .gk-tirai-hantu { position: fixed; inset: 0; z-index: 9998; pointer-events: none; background: rgba(20, 4, 6, .45); animation: gk-pudar .15s linear forwards; }
-  @keyframes gk-modal-masuk { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
-  @keyframes gk-modal-keluar { to { opacity: 0; transform: translateY(22px) scale(.98); } }
+  /* Jendela tumbuh dari tombol yang ditekan (--gk-dx/dy diisi gerak.js) dan kembali ke sana; di HP naik dari bawah */
+  #modal-overlay.open #modal-panel, #dlg-tema.open .dlg-panel { animation: gk-jendela .56s var(--gk-pegas) both !important; }
+  #modal-overlay.open, #dlg-tema.open { animation: gk-tirai .22s ease-out !important; }
+  .gk-hantu { position: fixed !important; z-index: 10060; pointer-events: none; margin: 0 !important; animation: gk-jendela-tutup .19s cubic-bezier(.4, 0, .7, .2) forwards !important; }
+  .gk-tirai-hantu { position: fixed; inset: 0; z-index: 9998; pointer-events: none; background: rgba(12, 18, 40, .5); animation: gk-pudar .19s ease-in forwards; }
+  @keyframes gk-tirai { from { opacity: 0; } }
+  @keyframes gk-jendela { from { opacity: 0; transform: translate(var(--gk-dx, 0), var(--gk-dy, 24px)) scale(.55); } 25% { opacity: 1; } to { opacity: 1; transform: none; } }
+  @keyframes gk-jendela-tutup { to { opacity: 0; transform: translate(var(--gk-dx, 0), var(--gk-dy, 24px)) scale(.5); } }
   @keyframes gk-pudar { to { opacity: 0; } }
+  @media (max-width: 860px) {
+    #modal-overlay.open #modal-panel, #dlg-tema.open .dlg-panel { animation: gk-lembar .42s cubic-bezier(.22, 1, .36, 1) both !important; }
+    .gk-hantu { animation: gk-lembar-tutup .2s ease-in forwards !important; }
+    @keyframes gk-lembar { from { transform: translateY(100%); } }
+    @keyframes gk-lembar-tutup { from { transform: translateY(var(--gk-tarik, 0)); } to { transform: translateY(100%); } }
+  }
 
   /* Morph: tombol simpan → putaran → centang */
-  .gk-morph { position: relative; color: transparent !important; pointer-events: none; transition: width .3s var(--gk-pegas), border-radius .3s var(--gk-pegas); }
+  .gk-morph { position: relative; color: transparent !important; pointer-events: none; overflow: hidden; clip-path: inset(0 calc(50% - 21px) round 21px); animation: gk-kuncup .3s cubic-bezier(.22, 1, .36, 1); }
+  @keyframes gk-kuncup { from { clip-path: inset(0 0 round 21px); } }
   .gk-morph > * { visibility: hidden; }
   .gk-morph::after { content: ""; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2.5px solid currentColor; border-color: #fff #fff rgba(255, 255, 255, .3) rgba(255, 255, 255, .3); animation: gk-putar .7s linear infinite; }
   .btn-outline.gk-morph::after, .btn-ghost.gk-morph::after, .bk2-btn.gk-morph::after { border-color: var(--accent) var(--accent) rgba(var(--accent-rgb), .25) rgba(var(--accent-rgb), .25); }
-  .gk-beres { background: #16a34a !important; border-color: #16a34a !important; color: transparent !important; }
+  .gk-beres { position: relative; animation: gk-mekar .5s var(--gk-pegas); background: linear-gradient(135deg, #25a26f, #137049) !important; border-color: #16a34a !important; color: transparent !important; }
+  @keyframes gk-mekar { from { clip-path: inset(0 calc(50% - 21px) round 21px); } to { clip-path: inset(0 0 round 21px); } }
+  .gk-beres.lebar::after { content: "✓ Tersimpan" !important; font-size: 14px !important; }
   .gk-beres::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 18px; animation: gk-centang .45s var(--gk-pegas); border: 0; margin: 0; width: auto; height: auto; }
   .gk-gagal { animation: gk-geleng .4s ease; }
   @keyframes gk-centang { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -102,4 +109,29 @@ select.gk-buka { border-color: rgba(var(--accent-rgb), .6) !important; box-shado
   .gk-logo { animation: none; }
   .gk-dd, .gk-dd.tutup { animation: gk-pudar-masuk .12s linear; }
   @keyframes gk-pudar-masuk { from { opacity: 0; } }
+}
+
+/* ── Pesan: turun sebagai bulatan, melebar, lalu menguncup kembali saat hilang (gkPesan di gerak.js) ── */
+.gk-ps { pointer-events: auto; width: 100%; filter: drop-shadow(0 12px 20px rgba(12, 28, 70, .24)); }
+.gk-ps > div { display: flex; align-items: center; gap: 13px; min-height: 58px; padding: 8px 10px 8px 8px; border-radius: 29px; background: var(--surface, #fff); color: var(--text-primary); }
+.gk-ps-ik { position: relative; width: 42px; height: 42px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--w); }
+.gk-ps svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.gk-ps-ik > .gb { width: 21px; height: 21px; stroke-width: 2.6; }
+.gk-ps-ik > .cincin { position: absolute; inset: -4px; width: 50px; height: 50px; color: var(--w); transform: rotate(-90deg); }
+.gk-ps-tx { flex: 1; min-width: 0; }
+.gk-ps-tx small { display: block; font-size: 11.5px; font-weight: 800; color: var(--w); }
+.dark .gk-ps-tx small { filter: brightness(1.6); }
+.gk-ps-tx > span { display: block; font-size: 13px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.gk-ps button { flex: none; border: 0; cursor: pointer; font: inherit; }
+.gk-ps-x { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--text-secondary); background: none; }
+.gk-ps-x:hover { background: rgba(128, 140, 165, .16); }
+.gk-ps-x svg { width: 16px; height: 16px; stroke-width: 2; }
+.gk-ps .gk-ps-batal { height: 38px; padding: 0 15px; border-radius: 99px; background: #fdf2dc; color: #7d4c04; font-weight: 800; font-size: 12.5px; }
+.gk-ps button:focus-visible { outline: 2px solid var(--w); outline-offset: 2px; }
+#toast-wrap { top: calc(16px + env(safe-area-inset-top)); }
+/* konfirmasi di HP: lembar dari bawah, bisa ditarik turun */
+@media (max-width: 860px) {
+  #dlg-tema { align-items: flex-end; padding: 0; }
+  #dlg-tema .dlg-panel { max-width: none; border-radius: 26px 26px 0 0; padding: 32px 20px calc(22px + env(safe-area-inset-bottom)); }
+  #dlg-tema .dlg-panel::before { content: ""; position: absolute; top: 11px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 9px; background: rgba(128, 140, 165, .4); }
 }

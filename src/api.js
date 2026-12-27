@@ -671,6 +671,10 @@ async function apiGetMonitorHarian(tanggal, hari) {
     const sesi = unwrap(await supa.from("absensi_sesi").select("*,pengajuan:pengajuan_id(status_verifikasi)").eq("tanggal", tanggal));
     const sesiByJadwal = Object.fromEntries(sesi.map((s) => [s.jadwal_id, s]));
 
+    // kelas yang sedang ujian (Jadwal Ujian) tidak punya KBM → tidak dipantau, kecuali memang diabsen
+    const kelasUjian = (await _kbmLiburUjianKelas(tanggal, tanggal)).set;
+    if (kelasUjian.size) jadwal = jadwal.filter((j) => !kelasUjian.has(`${tanggal}|${j.kelas_id}`) || sesiByJadwal[j.id]?.jam_masuk);
+
     return jadwal.map((j) => {
       const s = sesiByJadwal[j.id];
       let warna = "merah";
@@ -1576,33 +1580,23 @@ async function apiAutoTutupPengajuanKadaluarsa() {
 //    absen sama sekali) dianggap Tidak Hadir (alpha) begitu hari sudah berganti — mensimulasikan
 //    "reset jam 00:00" tanpa server yang selalu menyala. Sesi yang sudah lengkap (hadir+jurnal)
 //    atau sudah izin/sakit/alpha tidak disentuh.
-// Tanggal tanpa KBM (libur Kaldik + hari UJIAN: UAS/UTS/Ujian Tahfizh) dalam rentang → Set "YYYY-MM-DD".
-// Pada tanggal ini tidak ada kewajiban absen mengajar maupun jurnal, jadi tidak boleh ada Alpha.
-async function apiTanggalTanpaKbm(dari, sampai) {
-  const hasil = new Set(); if (!dari || !sampai) return hasil;
-  try {
-    // semua item (bukan hanya yang beririsan) — masa setelah UAS dihitung dari tanggal UAS & awal KBM berikutnya
-    const rows = unwrap(await supa.from("kaldik_item").select("judul,jenis,keterangan,tanggal_mulai,tanggal_selesai"));
-    const daftar = typeof _kaldikTanpaKbm === "function" ? _kaldikTanpaKbm(rows) : rows.filter((k) => k.jenis === "libur");
-    daftar.forEach((k) => { const d = new Date(k.tanggal_mulai + "T00:00:00"), akhir = new Date((k.tanggal_selesai || k.tanggal_mulai) + "T00:00:00"); for (; d <= akhir; d.setDate(d.getDate() + 1)) hasil.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`); });
-  } catch (e) { console.warn("Kaldik tanpa KBM:", e); }
-  return hasil;
-}
 async function apiAutoAlphakanSesiKadaluarsa() {
   try {
     const hariIni = tanggalISOFallback();
     const kandidat = unwrap(
       await supa
         .from("absensi_sesi")
-        .select("id,tanggal,jam_masuk,jam_pulang,jurnal_id,status_kehadiran")
+        .select("id,tanggal,kelas_id,jam_masuk,jam_pulang,jurnal_id,status_kehadiran")
         .lt("tanggal", hariIni)
+        .gte("tanggal", tanggalISO(new Date(Date.now() - 120 * 864e5)))
         .or("status_kehadiran.in.(belum_absen,hadir),status_kehadiran.is.null")
     );
-    // hari libur & hari UJIAN (termasuk Ujian Tahfizh) tidak pernah di-Alpha-kan
+    // Hanya sesi di hari aktif (src/hari-aktif.js). Kalender gagal dibaca → galat dilempar, tidak ada yang di-Alpha-kan.
     const tgl = kandidat.map((s) => s.tanggal).filter(Boolean).sort();
-    const tanpaKbm = tgl.length ? await apiTanggalTanpaKbm(tgl[0], tgl[tgl.length - 1]) : new Set();
+    if (!tgl.length) return [];
+    const kal = await haKalender(tgl[0], tgl[tgl.length - 1]);
     const idBelumLengkap = kandidat
-      .filter((s) => !tanpaKbm.has(s.tanggal))
+      .filter((s) => kal.wajib(s.tanggal, s.kelas_id))
       .filter((s) => !(s.jam_masuk && s.jam_pulang && s.jurnal_id))
       .map((s) => s.id);
     if (!idBelumLengkap.length) return [];
@@ -1816,8 +1810,8 @@ async function apiGetAlphaPerluKlarifikasi(guruId, dariTanggal) {
     if (!sesi.length) return [];
     const aju = unwrap(await supa.from("pengajuan_jurnal_terlambat").select("sesi_id").eq("guru_id", guruId).eq("status_verifikasi", "menunggu"));
     const sudah = new Set(aju.map((a) => a.sesi_id));
-    const tgl = sesi.map((s) => s.tanggal).sort(), tanpaKbm = await apiTanggalTanpaKbm(tgl[0], tgl[tgl.length - 1]);
-    return sesi.filter((s) => !s.hadir_bersyarat && !sudah.has(s.id) && !tanpaKbm.has(s.tanggal)); // hari ujian/libur: tidak perlu klarifikasi
+    const tgl = sesi.map((s) => s.tanggal).sort(), kal = await haKalender(tgl[0], tgl[tgl.length - 1]);
+    return sesi.filter((s) => !s.hadir_bersyarat && !sudah.has(s.id) && kal.wajib(s.tanggal, s.kelas_id)); // hari ujian/libur: tidak perlu klarifikasi
   } catch (e) {
     throw new Error(_pesanErrorRamah(e) || e.message);
   }
@@ -1835,10 +1829,11 @@ async function apiGetJurnalTerakhir(guruId, kelasId, mapelId, sebelumTanggal) {
 // Rekap kedisiplinan (absen + jurnal) per guru dalam rentang tanggal — kolom ringkas saja (hemat kuota)
 async function apiGetRekapKedisiplinan(dari, sampai, guruId) {
   try {
-    let q = supa.from("absensi_sesi").select("guru_id,tanggal,status_kehadiran,hadir_bersyarat,jurnal_id,jam_masuk,jam_pulang,catatan_admin,guru(nama)")
-      .gte("tanggal", dari).lte("tanggal", sampai);
+    let q = supa.from("absensi_sesi").select("guru_id,jadwal_id,kelas_id,tanggal,status_kehadiran,hadir_bersyarat,jurnal_id,jam_masuk,jam_pulang,catatan_admin,guru(nama)")
+      .gte("tanggal", dari).lte("tanggal", sampai).or("dihapus.is.null,dihapus.eq.false");
     if (guruId) q = q.eq("guru_id", guruId);
-    return unwrap(await q);
+    // hari libur dibuang, jadwal yang tidak pernah dibuka ikut dihitung: sama dengan Riwayat Absen
+    return await _gabungRiwayatDenganJadwal(unwrap(await q), dari, sampai, guruId || null);
   } catch (e) {
     throw new Error(_pesanErrorRamah(e) || e.message);
   }

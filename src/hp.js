@@ -117,8 +117,8 @@
       if (!paksa && Date.now() - _badgeWaktu < 3 * 60 * 1000) { pasangBadge(); return; }
       _badgeWaktu = Date.now();
       const data = await apiGetMonitorHarian(tanggalISO(), hariIniIndo());
-      const admin = isAdmin();
-      _badgeAngka = (data || []).filter((r) => {
+      const admin = isAdmin(), libur = await haLiburHariIni(); // hari libur: tidak ada yang perlu ditindaklanjuti
+      _badgeAngka = (libur ? [] : data || []).filter((r) => {
         if (!admin && r.jadwal?.guru_id !== STATE.guruId) return false;
         if (r.labelKhusus || !_sesiSudahLewat(tanggalISO(), r.jadwal?.jam_selesai)) return false;
         return (r.warna === "merah" && !r.sesi?.jam_masuk) || r.warna === "kuning";

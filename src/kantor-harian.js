@@ -28,8 +28,9 @@ async function _khrKumpulkan() {
   const hari = tanggalISO(), db = typeof supaSemua !== "undefined" ? supaSemua : supa, h = { per: {}, belum: [], ujian: [], tiket: { baru: 0, proses: 0, selesaiHariIni: 0 }, masuk: 0, total: 0, hadir: 0, jurnal: 0 };
   const guru = KT.guru || [], ruangOf = (id) => { const g = guru.find((x) => x.id === id); return (g && (g.ruang_utama || (g.ruang || [])[0])) || "Pg"; }, namaOf = (id) => { const g = guru.find((x) => x.id === id); return g ? g.nama : "?"; };
   try {
-    const r = await db.from("absensi_sesi").select("id,guru_id,jam_masuk,status_kehadiran,dihapus").eq("tanggal", hari);
-    const sesi = (r.data || []).filter((x) => !x.dihapus), ids = sesi.map((x) => x.id), adaJurnal = new Set();
+    const r = await db.from("absensi_sesi").select("id,guru_id,kelas_id,ruang_id,tanggal,hadir_bersyarat,jam_masuk,status_kehadiran,dihapus").eq("tanggal", hari);
+    const kal = {}; for (const rg of new Set((r.data || []).map((x) => x.ruang_id))) kal[rg] = await haKalenderRuang(rg); // hari libur tiap jenjang
+    const sesi = (r.data || []).filter((x) => !x.dihapus && kal[x.ruang_id].dihitung(x)), ids = sesi.map((x) => x.id), adaJurnal = new Set();
     for (let i = 0; i < ids.length; i += 80) { const j = await db.from("jurnal_kelas").select("sesi_id").in("sesi_id", ids.slice(i, i + 80)); (j.data || []).forEach((x) => adaJurnal.add(x.sesi_id)); }
     const belumPer = {};
     sesi.forEach((s) => {

@@ -5,14 +5,7 @@
    Bisa dimatikan dengan menghapus <link> file ini.
    ============================================================ */
 
-/* ── Halaman masuk: isi muncul berurutan dari bawah ── */
-.page.show > *{animation:l3Naik .42s cubic-bezier(.2,.8,.2,1) both}
-.page.show > *:nth-child(2){animation-delay:.05s}
-.page.show > *:nth-child(3){animation-delay:.10s}
-.page.show > *:nth-child(4){animation-delay:.15s}
-.page.show > *:nth-child(5){animation-delay:.20s}
-.page.show > *:nth-child(n+6){animation-delay:.24s}
-@keyframes l3Naik{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* gerak halaman & jendela: src/gerak.js dan src/gerak.css (satu tempat saja, supaya tidak saling bertabrakan) */
 
 /* ── Kartu: tepi atas berkilau + bayangan berlapis (tetap gaya timbul yang sekarang) ── */
 .card{box-shadow:inset 0 1px 0 rgba(255,255,255,.75),6px 6px 14px var(--neu-dark),-6px -6px 14px var(--neu-light)}
@@ -56,8 +49,8 @@ html .btn.btn-accent:active{transform:translateY(1px) scale(.98);box-shadow:inse
 .btn.btn-outline,.btn.btn-ghost{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 0 -1px rgba(0,0,0,.06)}
 .btn.btn-outline:active,.btn.btn-ghost:active{transform:translateY(1px) scale(.98)}
 /* riak sentuh (dibuat oleh lapisan-3d.js) */
-.l3-riak{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.45);transform:scale(0);animation:l3Riak .55s ease-out forwards}
-.btn-outline .l3-riak,.btn-ghost .l3-riak{background:rgba(var(--accent-rgb),.22)}
+.l3-riak{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.34),transparent 70%);transform:scale(.1);animation:l3Riak .62s ease-out forwards}
+.btn-outline .l3-riak,.btn-ghost .l3-riak{background:radial-gradient(circle,rgba(var(--accent-rgb),.22),transparent 70%)}
 @keyframes l3Riak{to{transform:scale(2.6);opacity:0}}
 
 /* ── Menu samping: ikon timbul, menu aktif seperti tombol 3D ── */
@@ -72,10 +65,6 @@ html.tema-elegan .nav-item.active{box-shadow:inset 0 1px 0 rgba(255,255,255,.45)
 @keyframes l3Pantul{0%{transform:scale(.7)}100%{transform:none}}
 .nav-badge-count{animation:l3Denyut 2.4s ease-in-out infinite}
 @keyframes l3Denyut{0%,100%{box-shadow:0 0 0 2px rgba(255,255,255,.15)}50%{box-shadow:0 0 0 5px rgba(224,71,60,.25)}}
-
-/* ── Jendela dialog: muncul memantul lembut ── */
-#modal-overlay.open #modal-panel{animation:l3Dialog .32s cubic-bezier(.2,.9,.3,1.15) both}
-@keyframes l3Dialog{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
 
 /* ── Lencana & chip: sedikit timbul ── */
 .badge{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1px 2px rgba(0,0,0,.06)}

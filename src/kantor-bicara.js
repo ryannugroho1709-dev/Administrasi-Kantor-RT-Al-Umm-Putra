@@ -51,7 +51,7 @@ async function _ktDataJenjang(r, hari = 30) {
   const sejak = new Date(Date.now() - hari * 864e5), sTgl = sejak.toISOString().slice(0, 10), sIso = sejak.toISOString();
   const hitung = (q) => q.then((x) => x.count || 0, () => 0);
   const [abs, jur, izin, izinTunggu, tukar, nilai, ujian, siswa, tanpaKelas] = await Promise.all([
-    supaSemua.from("absensi_sesi").select("guru_id,jurnal_id,status_kehadiran").eq("ruang_id", r).gte("tanggal", sTgl).lte("tanggal", new Date().toISOString().slice(0, 10)).not("status_kehadiran", "is", null).not("dihapus", "is", true),
+    supaSemua.from("absensi_sesi").select("guru_id,kelas_id,tanggal,hadir_bersyarat,jurnal_id,status_kehadiran").eq("ruang_id", r).gte("tanggal", sTgl).lte("tanggal", new Date().toISOString().slice(0, 10)).not("status_kehadiran", "is", null).not("dihapus", "is", true),
     hitung(supaSemua.from("jurnal_kelas").select("id", { count: "exact", head: true }).eq("ruang_id", r).gte("tanggal", sTgl)),
     hitung(supaSemua.from("pengajuan_izin_sakit").select("id", { count: "exact", head: true }).eq("ruang_id", r).gte("tanggal", sTgl).not("dihapus", "is", true)),
     hitung(supaSemua.from("pengajuan_izin_sakit").select("id", { count: "exact", head: true }).eq("ruang_id", r).is("diproses_at", null).not("dihapus", "is", true)),
@@ -61,7 +61,7 @@ async function _ktDataJenjang(r, hari = 30) {
     hitung(supaSemua.from("siswa").select("id", { count: "exact", head: true }).eq("ruang_id", r).eq("status_aktif", true)),
     hitung(supaSemua.from("siswa").select("id", { count: "exact", head: true }).eq("ruang_id", r).eq("status_aktif", true).is("kelas_id", null)),
   ]);
-  const a = abs.data || [];
+  const kal = await haKalenderRuang(r), a = (abs.data || []).filter(kal.dihitung); // Alpha di hari libur tidak dihitung
   const hadir = a.filter((x) => x.status_kehadiran === "hadir");
   return { hari, sesi: hadir.length, guru: new Set(hadir.map((x) => x.guru_id)).size, berjurnal: hadir.filter((x) => x.jurnal_id).length, alpha: a.filter((x) => /alpha|alpa/i.test(x.status_kehadiran || "")).length, izinSesi: a.filter((x) => /izin|sakit/.test(x.status_kehadiran)).length, jurnal: jur, izin, izinTunggu, tukar, nilai, ujian, siswa, tanpaKelas };
 }
@@ -74,7 +74,7 @@ async function _ktKabarBaru(sejak) {
   const kabar = {};
   await Promise.all(KT_RG.map(async (r) => {
     const [abs, jur, izin, tukar, nilai, sBaru, sUbah, ujian, real] = await Promise.all([
-      supaSemua.from("absensi_sesi").select("guru_id,status_kehadiran").eq("ruang_id", r).gte("tanggal", sTgl).lte("tanggal", hariIni).not("status_kehadiran", "is", null).not("dihapus", "is", true),
+      supaSemua.from("absensi_sesi").select("guru_id,kelas_id,tanggal,hadir_bersyarat,status_kehadiran").eq("ruang_id", r).gte("tanggal", sTgl).lte("tanggal", hariIni).not("status_kehadiran", "is", null).not("dihapus", "is", true),
       hitung(supaSemua.from("jurnal_kelas").select("id", { count: "exact", head: true }).eq("ruang_id", r).gte("tanggal", sTgl).lte("tanggal", hariIni)),
       supaSemua.from("pengajuan_izin_sakit").select("jenis,diproses_at").eq("ruang_id", r).or(`created_at.gte.${sIso},and(created_at.is.null,tanggal.gte.${sTgl})`).not("dihapus", "is", true),
       hitung(supaSemua.from("tukar_jadwal").select("id", { count: "exact", head: true }).eq("ruang_id", r).or(`created_at.gte.${sIso},and(created_at.is.null,tanggal_asal.gte.${sTgl})`)),
@@ -84,7 +84,7 @@ async function _ktKabarBaru(sejak) {
       hitung(supaSemua.from("ujian_sesi").select("id", { count: "exact", head: true }).eq("ruang_id", r).gte("created_at", sIso)),
       supaSemua.from("kuliah_pengaturan").select("nilai").eq("kunci", "bosp:rkas-real:" + th).eq("ruang_id", r).maybeSingle(),
     ]);
-    const k = [], a = abs.data || [], iz = izin.data || [], nl = nilai.data || [];
+    const kal = await haKalenderRuang(r), k = [], a = (abs.data || []).filter(kal.dihitung), iz = izin.data || [], nl = nilai.data || [];
     const hd = a.filter((x) => x.status_kehadiran === "hadir"), al = a.filter((x) => /alpha|alpa/.test(x.status_kehadiran)), iz2 = a.filter((x) => /izin|sakit/.test(x.status_kehadiran));
     const bagA = [hd.length ? `${hd.length} sesi mengajar hadir (${new Set(hd.map((x) => x.guru_id)).size} tutor)` : "", iz2.length ? `${iz2.length} sesi izin/sakit` : "", al.length ? `<b>${al.length} sesi alpha (tidak absen)</b>` : ""].filter(Boolean);
     if (bagA.length) k.push("🕌 Absensi tutor: " + bagA.join(", "));

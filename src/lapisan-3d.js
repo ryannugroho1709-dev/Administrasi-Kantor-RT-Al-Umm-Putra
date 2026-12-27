@@ -22,7 +22,7 @@
   }, { passive: true });
 
   // Kartu angka & tombol cepat miring sedikit mengikuti kursor (hanya tetikus, bukan HP)
-  const MIRING = ".card.stat-tile, .quick-action-card, .dash-hero";
+  const MIRING = ".card.stat-tile, .quick-action-card, .dash-hero, .bd-an";
   let aktif = null;
   document.addEventListener("pointermove", (ev) => {
     if (ev.pointerType !== "mouse" || kurangiGerak()) return;

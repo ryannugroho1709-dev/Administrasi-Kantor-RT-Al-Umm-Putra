@@ -147,7 +147,6 @@ html.tema-elegan #tema-toggle{background:linear-gradient(135deg,#e2bb66,#a87a2a)
 html.tema-elegan #mobile-topbar{box-shadow:var(--tl-shadow-sm);}
 
 /* ── Halaman & animasi masuk ── */
-html.tema-elegan .page.show{animation:tlMasuk .45s var(--tl-ease);}
 @keyframes tlMasuk{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
 
 /* ── Kartu ── */
@@ -156,8 +155,8 @@ html.tema-elegan .card:hover{box-shadow:var(--tl-shadow);}
 html.tema-elegan .card:has(table){background-color:var(--surface);}
 
 /* ── Tombol ── */
-html.tema-elegan .btn{border-radius:999px;transition:background .2s var(--tl-ease),box-shadow .2s var(--tl-ease),transform .15s var(--tl-ease);}
-html.tema-elegan .btn:active{transform:scale(.98);}
+html.tema-elegan .btn{border-radius:999px;transition:background .2s var(--tl-ease),box-shadow .2s var(--tl-ease),transform .45s var(--gk-pegas);}
+html.tema-elegan .btn:active{transform:scale(.955);transition-duration:.09s;}
 html.tema-elegan .btn-accent{background:linear-gradient(135deg,var(--accent2),var(--accent));box-shadow:0 8px 18px -8px rgba(var(--accent-rgb),.7);}
 html.tema-elegan .btn-accent:hover{background:linear-gradient(135deg,var(--accent),var(--p-deep));box-shadow:0 10px 22px -8px rgba(var(--accent-rgb),.8);}
 html.tema-elegan.dark .btn-accent{color:var(--p-deeper);}
