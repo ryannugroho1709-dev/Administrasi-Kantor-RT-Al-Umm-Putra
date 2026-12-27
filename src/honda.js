@@ -44,16 +44,18 @@ async function hdBuka(tab) {
 function hdTab(t) { HD.tab = t; hdGambar(); }
 function hdGambar() {
   const sec = qs("page-rg"); if (!sec || STATE.currentPage !== "honda") return;
-  const ada = !!DN_ISI.honda, P = ada ? _hdPenerima() : [], aktif = P.filter((x) => x.status !== "Nonaktif"), beda = P.filter((x) => (x.beda || []).length), konf = ada ? _hdSemua("b").filter((x) => !x.kirim) : [];
-  const tab = [["p", "Data Penerima", 0], ["c", "Antrean Calon", 0], ["m", "Mutasi Penerima", 0], ["b", "BPJS & Surat", konf.length]];
+  const ada = !!DN_ISI.honda, P = ada ? _hdPenerima() : [], aktif = P.filter((x) => x.status !== "Nonaktif"), beda = P.filter((x) => (x.beda || []).length), konf = ada ? _hdSemua("b").filter((x) => !x.kirim) : [], antre = ada ? _hdSemua("c").filter((x) => x.verif !== "Tidak Layak") : [], kurang = aktif.filter((x) => _hdKurang(x).length).length;
+  const tab = [["p", "Data Penerima", 0], ["c", "Antrean Calon", antre.length], ["m", "Mutasi Penerima", 0], ["b", "BPJS & Surat", konf.length]];
   sec.innerHTML = `<div class="dn">
     <header class="dn-hero">${_dnSvg(DN_IKON.honda)}<div><h2>Honda</h2><p>Data penerima insentif Dinas Pendidikan, disusun sama seperti SIMANTIF.</p></div>
       <div class="dn-aksi"><a class="dn-b emas" href="${DN_ALAMAT.simantif}" target="_blank" rel="noopener">Buka SIMANTIF</a></div></header>
     ${!ada ? `<div class="dn-pesan bahaya">Data Honda belum bisa dibuka: ${_dnE(DN_ISI.galat)} <button class="dn-b kecil" onclick="hdBuka()">Coba lagi</button></div>` : `
     ${DN_ISI.galat ? `<div class="dn-pesan bahaya">${_dnE(DN_ISI.galat)}</div>` : ""}
-    <div class="dn-angka"><div class="inti"><span>Penerima aktif</span><b>${aktif.length} orang</b><small>${P.length - aktif.length} nonaktif</small></div>
-      <div><span>Insentif per bulan</span><b>${_dnRp(aktif.reduce((a, x) => a + (Number(x.besaran) || 0), 0))}</b><small>Jumlah untuk semua penerima aktif</small></div>
-      <div><span>Belum lengkap</span><b>${aktif.filter((x) => _hdKurang(x).length).length} orang</b><small>Ada isian yang masih kosong</small></div></div>
+    <div class="dn-angka"><div class="inti"><span>Penerima aktif</span><b>${aktif.length} orang</b><small>${kurang ? kurang + " orang datanya belum lengkap" : "Semua data lengkap"}</small></div>
+      <div><span>Nonaktif</span><b>${P.length - aktif.length} orang</b><small>Sudah tidak menerima</small></div>
+      <div><span>Total tercatat</span><b>${P.length} orang</b><small>Aktif dan nonaktif</small></div>
+      <div><span>Menunggu antrean</span><b>${antre.length} orang</b><small>${antre.length ? "Calon yang sedang diajukan" : "Tidak ada calon yang diajukan"}</small></div>
+      <div><span>Insentif per bulan</span><b>${_dnRp(aktif.reduce((a, x) => a + (Number(x.besaran) || 0), 0))}</b><small>Untuk ${aktif.length} penerima aktif</small></div></div>
     ${beda.length ? `<div class="dn-pesan"><b>${beda.length} data perlu diperbarui di SIMANTIF:</b> ${beda.slice(0, 6).map((x) => _dnE(x.nama)).join(", ")}${beda.length > 6 ? ", dan lainnya" : ""}.</div>` : ""}
     ${_hdKartuLabel()}
     <nav class="dn-tab" role="tablist">${tab.map(([k, n, j]) => `<button role="tab" aria-selected="${HD.tab === k}" onclick="hdTab('${k}')">${n}${j ? `<em>${j}</em>` : ""}</button>`).join("")}</nav>
@@ -362,7 +364,7 @@ function hdFormB(id) {
   const x = id ? DN_ISI.honda[id] : { tipe: "takDikenal" };
   openModal(`<h3>Konfirmasi BPJS</h3><div class="dn-f"><label>Nama<input id="hb-nama" value="${_dnE(x.nama || "")}"></label><label>NIK<input id="hb-nik" maxlength="16" inputmode="numeric" value="${_dnE(x.nik || "")}"></label>
     <label class="penuh">Masalah<select id="hb-tipe" onchange="qs('hb-tanya').textContent=HD_KONF[this.value][1]">${_hdOpsi(Object.entries(HD_KONF).map(([k, v]) => [k, v[0]]), x.tipe)}</select></label></div><p class="dn-ket" id="hb-tanya">${HD_KONF[x.tipe][1]}</p>
-    <div class="dn-f"><label class="penuh">Jawaban<input id="hb-jawab" list="hb-l" value="${_dnE(x.jawab || "")}"><datalist id="hb-l"><option>Masih mengajar di wilayah kami</option><option>Sudah berhenti mengajar</option></datalist></label><label class="penuh">Nama lembaga tempat mengajar atau keterangan<input id="hb-ket" maxlength="200" value="${_dnE(x.ket || "")}"></label></div>
+    <div class="dn-f"><label class="penuh">Jawaban<input id="hb-jawab" list="hb-l" value="${_dnE(x.jawab || "")}"><datalist id="hb-l"><option>Masih mengajar di wilayah kami</option><option>Sudah berhenti mengajar</option><option>Tidak dikenal, bukan dari lembaga kami</option></datalist></label><label class="penuh">Nama lembaga tempat mengajar atau keterangan<input id="hb-ket" maxlength="200" value="${_dnE(x.ket || "")}"></label></div>
     <div class="dn-aksi"><button class="dn-b utama" onclick="hdSimpanB('${id || ""}',this)">Simpan</button><button class="dn-b" onclick="closeModal()">Batal</button>${id ? `<button class="dn-b merah" onclick="hdHapusLain('${id}','catatan BPJS ini')">Hapus</button>` : ""}</div>`);
 }
 async function hdSimpanB(id, btn) {
