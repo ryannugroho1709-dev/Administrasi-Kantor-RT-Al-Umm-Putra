@@ -14,7 +14,7 @@ const SM_JENJANG = [
   ["", "", "", "", ["dashboard", "absensi-guru", "jurnal-guru", "jadwal", "sop", "kantor"]],
   ["ajar", "Pembelajaran", "#86efac", '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>', ["kosp", "kurikulum", "silabus", "modul-ajar", "kaldik"], "Akademik"],
   ["ujian", "Asesmen & Ujian", "#fdba74", '<path d="M9 3h6v3H9z"/><path d="M9 4.5H6V21h12V4.5h-3"/><path d="m9 13 2 2 4-4"/>', ["bank-soal", "kop-soal", "jadwal-ujian", "ujian", "ujian-tahfizh", "rg-santri"], "Akademik"],
-  ["nilai", "Penilaian & Rapor", "#fde047", '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/>', ["input-nilai", "rapor-umum", "rapor-diniyyah", "rapor", "rapor-pend"], "Akademik"],
+  ["nilai", "Penilaian & Rapor", "#fde047", '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/>', ["input-nilai", "rapor-umum", "rapor-diniyyah", "rapor", "nilai-quran", "rapor-pend"], "Akademik"],
   ["santri", "Kesiswaan", "#c4b5fd", '<circle cx="8.5" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M2.5 20c.5-3.6 3-5.6 6-5.6s5.5 2 6 5.6"/><path d="M16.5 14.6c2.7 0 4.5 1.6 5 4.4"/>', ["data-siswa", "rekap-siswa", "rangkuman-santri", "champions"], "Siswa"],
   ["portal", "Portal Layanan", "#7dd3fc", '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>', ["ppdb", "portal-santri", "survei-wali"], "Siswa"],
   ["guru", "Kepegawaian", "#5eead4", '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2"/><path d="M14.5 10h4M14.5 13.5h4"/>', ["data-guru", "monitor", "riwayat-absen", "kepsek", "laporan-kinerja", "murojaah-guru"], "Manajemen"],

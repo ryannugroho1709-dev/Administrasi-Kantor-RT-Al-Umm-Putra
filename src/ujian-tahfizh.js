@@ -42,7 +42,8 @@ const UT = (() => {
   function semGeser([th, s], n) { const y = +th.slice(0, 4), k = y * 2 + (s === "genap" ? 1 : 0) + n, a = Math.floor(k / 2); return [`${a}/${a + 1}`, k % 2 ? "genap" : "ganjil"]; }
   const semNm = (th, s) => `Semester ${s === "genap" ? "Genap" : "Ganjil"} ${th}`;
   async function muatSurah() { if (!SQ) { const r = await fetch("assets/quran/surah.json"); if (!r.ok) throw new Error("daftar surah gagal dimuat"); SQ = await r.json(); } }
-  async function muat(segar) {
+  async function muat(segar) { if (await ambil(segar)) gambar(); }
+  async function ambil(segar) { // juga dipakai Nilai & Rapor Qur'an (src/nilai-quran.js)
     const ini = ++urut; if (segar && typeof hematBacaBersihkan === "function") hematBacaBersihkan();
     if (!D.th) [D.th, D.sem] = semKini();
     try {
@@ -53,14 +54,14 @@ const UT = (() => {
         supa.from("siswa").select("id,nama,kelas_id").eq("status_aktif", true).order("nama"),
         supaSemua.from("guru").select("id,nama,ruang").eq("status_aktif", true).order("nama"),
       ]).then((a) => a.map(unwrap));
-      if (ini !== urut) return;
+      if (ini !== urut) return false;
       D.ujian = Object.fromEntries(u.filter((x) => x.nilai).map((x) => [x.kunci.split(":").pop(), x.nilai]));
       const at = p.find((x) => x.kunci === "tahfizh:atur"); if (at && at.nilai) Object.assign(D.atur, at.nilai);
       D.pakai = (p.find((x) => x.kunci === kPakai()) || {}).nilai || {};
       D.siswa = s; D.kelas = LOOKUP.kelas; D.guru = g.filter((x) => (x.ruang || []).includes(RUANG));
       D.siap = true; D.galat = "";
-    } catch (x) { console.error(x); if (ini !== urut) return; D.galat = x.message || String(x); }
-    gambar();
+    } catch (x) { console.error(x); if (ini !== urut) return false; D.galat = x.message || String(x); }
+    return true;
   }
   async function tulis(id, x) { const r = await supa.from("kuliah_pengaturan").upsert({ kunci: kUjian(id), nilai: x }); if (r.error) throw new Error(r.error.message); D.ujian[id] = x; }
   async function segarkan(id) { if (typeof hematBacaBersihkan === "function") hematBacaBersihkan(); const r = unwrap(await supa.from("kuliah_pengaturan").select("nilai").eq("kunci", kUjian(id)).limit(1)); if (r[0] && r[0].nilai) D.ujian[id] = r[0].nilai; else delete D.ujian[id]; return D.ujian[id]; }
@@ -388,5 +389,6 @@ const UT = (() => {
   addEventListener("pagehide", simpanLokal); document.addEventListener("visibilitychange", () => { if (document.hidden) simpanLokal(); });
   if (typeof renderSidebar === "function" && typeof RG !== "undefined") pasangMenu();
 
-  return { buka, muat, tab: (k) => { D.tab = k; gambar(); }, saring: (v) => { D.fKelas = v; gambar(); }, punya: (v) => { D.saya = v; gambar(); }, gantiSem: (v) => { [D.th, D.sem] = v.split("|"); muat(); }, simpanAtur, aturSuara: (k, i) => { bunyi("tegur1", i); simpanAtur({ [k]: i }); }, koor, pakai, rinci, hapus, ekspor, isiEkspor, pdf, excel, wa, salinTeks, _htmlPdf: () => htmlPdf(barisEkspor()), _teksWa: teksWa, form, isi, pil, pilSemua, simpanForm, tutup, ya, bunyi: (k, m) => bunyi(k, m), mulai, latihan, keluarLat, ulangLat, surah, ayat, tegur, catat, batalTegur, lanjut, urung, jeda, gantiSuara, minta, jamAkhir, buangCatatan, kembali, tulisCat, centang, cepat, kirim, _uji: () => E, _d: D };
+  return { buka, muat, tab: (k) => { D.tab = k; gambar(); }, saring: (v) => { D.fKelas = v; gambar(); }, punya: (v) => { D.saya = v; gambar(); }, gantiSem: (v) => { [D.th, D.sem] = v.split("|"); muat(); }, simpanAtur, aturSuara: (k, i) => { bunyi("tegur1", i); simpanAtur({ [k]: i }); }, koor, pakai, rinci, hapus, ekspor, isiEkspor, pdf, excel, wa, salinTeks, _htmlPdf: () => htmlPdf(barisEkspor()), _teksWa: teksWa, form, isi, pil, pilSemua, simpanForm, tutup, ya, bunyi: (k, m) => bunyi(k, m), mulai, latihan, keluarLat, ulangLat, surah, ayat, tegur, catat, batalTegur, lanjut, urung, jeda, gantiSuara, minta, jamAkhir, buangCatatan, kembali, tulisCat, centang, cepat, kirim, _uji: () => E, _d: D,
+    alat: { D, ambil, e, $, f, rt, nh, pred, su, ar, daftar, tingkat, kls, pendek, tg, lihat, kepala, kelola, semKini, semGeser, semNm, semua, selesai, g, av, cin, hd, ang, opsi, opsiSurah, kosong, dialog, tanya, tutup, lembaga, RUANG } };
 })();
