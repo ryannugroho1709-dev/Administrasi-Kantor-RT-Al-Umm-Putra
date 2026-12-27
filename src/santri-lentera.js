@@ -80,6 +80,7 @@ const menara=x=>g(x,1,'<circle cy="-150" r="58" fill="#ffe9a8" opacity=".55"/><p
       <g class="ln-jauh"><rect y="-90" width="400" height="330" fill="url(#lnSiang)"/><g class="ln-surya"><circle cx="250" cy="116" r="38" fill="#fff2c4" opacity=".5"/><circle cx="250" cy="116" r="22" fill="#fff7dc"/></g><g class="ln-malam"><rect x="-2" y="-92" width="404" height="334" fill="url(#lnMalam)"/>${PASIR}</g>${Object.keys(LATAR).map((w) => `<g class="wl" data-w="${w}">${LATAR[w]}</g>`).join("")}</g>
       <g class="ln-dunia"></g><rect class="ln-redup" x="-600" y="-100" width="1700" height="350" fill="#052a36"/><g class="ln-tempat"></g><g class="ln-efek"></g></svg>
       <div class="ln-atas"><button type="button" class="ln-peti-btn" hidden onclick="lenteraPeti()">🎁 Buka peti</button><button type="button" class="ln-polos-btn" onclick="lenteraPolos(true)">Tampilan biasa</button></div>`;
+    if (window.tandaGame) tandaGame(el);
     return el;
   }
   const q = (sel) => L.el.querySelector(sel);

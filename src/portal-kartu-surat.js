@@ -161,7 +161,7 @@ function ksMulai(l) {
   el.className = "ks-main"; el.innerHTML = `<div class="ks-dalam"><div class="ks-atas"><button class="ikon-kaca pegas" aria-label="Berhenti" onclick="ksTanyaKeluar()">${svgP(D.kiri, 20)}</button><div><b>Level ${angkaP(l)}</b><small id="ks-ket">Ingat letak kartunya…</small></div><span class="ks-waktu" id="ks-waktu" role="timer">${at.detik}</span></div>
     <div class="ks-garis"><i id="ks-garis"></i></div>
     <div class="ks-papan" id="ks-papan" style="grid-template-columns:repeat(${kol},minmax(0,1fr));grid-template-rows:repeat(${bar},minmax(0,1fr))">${g.kartu.map((k, n) => `<button class="ks-k buka" data-n="${n}" aria-label="Kartu ${n + 1}" onclick="ksBuka(${n})"><span><i class="ks-blk">${KS_BINTANG}</i><i class="ks-dpn ${k.k}">${k.h}</i></span></button>`).join("")}</div></div>`;
-  document.body.appendChild(el); document.documentElement.style.overflow = "hidden"; ksUkur(kol, bar);
+  document.body.appendChild(el); document.documentElement.style.overflow = "hidden"; if (window.tandaGame) el.querySelector(".ks-garis").after(tandaGame(el)); ksUkur(kol, bar);
   try { history.pushState({ kartu: 1 }, ""); } catch (e) {}
   const nanti = (f, ms) => g.tunda.push(setTimeout(() => { if (KS.g === g) f(); }, ms));
   g.nanti = nanti; let sisa = ksIntip(l); const ket = () => ($p("ks-ket").textContent = `Ingat letaknya… ${sisa}`); ket();

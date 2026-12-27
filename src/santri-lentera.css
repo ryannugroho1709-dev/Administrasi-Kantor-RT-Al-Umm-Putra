@@ -82,3 +82,4 @@ body.kb-terbuka .ln-adegan{display:none}
 .naik{animation:lnNaik 5s ease-in var(--d) both}@keyframes lnNaik{0%{transform:translate(var(--x),260px);opacity:0}12%,85%{opacity:1}100%{transform:translate(calc(var(--x) + 24px),20px);opacity:0}}
 .ln-lencana{display:flex;align-items:center;gap:10px;margin:12px auto 0;width:fit-content;max-width:100%;padding:8px 14px 8px 8px;border-radius:16px;background:#ffd977;color:#422006}.ln-lencana>span{font-size:28px}.ln-lencana b{display:block;font-size:14px}.ln-lencana small{font-size:11.5px}
 @media (prefers-reduced-motion:reduce){.ln-adegan *,.ln-hasil *,.ln-intro *,.ln-atas .ln-peti-btn{animation:none!important;transition:none!important}.ln-efek,.ln-papan,.naik{display:none}}
+.ln-adegan .tanda-alumm{position:absolute;left:10px;bottom:8px;font-size:12px}.ln-adegan .tanda-alumm img{width:22px;height:22px}

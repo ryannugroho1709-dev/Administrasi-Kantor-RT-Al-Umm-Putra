@@ -2,7 +2,7 @@
 //  PORTAL SANTRI — TANTANG TEMAN: adu cepat menjawab, langsung (menu Tahfizh)
 //  Alur: ruang tunggu → tantang → gunting batu kertas → pemenang pilih peran → 5 giliran, tukar peran, 5 giliran.
 //  Penyerang mencetak angka bila benar DAN (penjaga salah atau lebih lambat). Waktu dihitung di HP masing-masing sejak soal tampil.
-//  Panggung: putra = Pinalti 3D (pinalti3d.html, mode adu). Putri, dan HP tanpa 3D = Taman Lentera (gambar ringan tanpa tokoh).
+//  Pilihan game (ttGame): Voli 3D (voli3d.html, putra & putri), atau yang lama: putra Pinalti 3D (pinalti3d.html), putri Taman Lentera. HP tanpa 3D = Taman Lentera.
 //  Hemat Supabase: Realtime Broadcast tanpa database. Tersambung HANYA selama di ruang tunggu (maks 5 menit diam) atau bertanding.
 //  Tiap giliran hanya 1 pesan per pemain. Hasil dikirim ke server 1 kali (functions/_tantang.js). Bot tidak memakai Supabase sama sekali.
 //  Soal dibuat di HP dari benih yang sama (PEMBUAT di portal-murojaah.js), jadi soalnya tidak perlu dikirim.
@@ -15,7 +15,9 @@ const TT_TENANG = matchMedia("(prefers-reduced-motion:reduce)").matches, TT_SERI
 const TT_IKON = "M13 2 4 14h6l-1 8 9-12h-6z";
 const TT_TANGAN = { b: ["✊", "Batu"], g: ["✌️", "Gunting"], k: ["✋", "Kertas"] }, TT_KALAHKAN = { b: "g", g: "k", k: "b" };
 const ttPutri = () => P.r === "Pi" || (P.r === "A" && /^p/i.test(String((P.data && P.data.santri && P.data.santri.jk) || "")));
-const ttKata = () => (TT.main && TT.main.taman ? { serang: "Penyala", jaga: "Penjaga Angin", masuk: "Menyala!", gagal: "Padam!", s: "Nyalakan lentera", j: "Tahan lenteranya" } : { serang: "Penendang", jaga: "Kiper", masuk: "GOL!", gagal: "Ditangkap!", s: "Cetak gol", j: "Jaga gawang" });
+const ttGame = () => (lsP.get("ps:tt:g", "voli") === "lama" ? "" : "voli"), ttLama = () => (ttPutri() ? "Taman Lentera" : "Pinalti"), ttNamaGame = (g) => (g === "voli" ? "Voli" : ttLama());
+const TT_BOLA = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 12c-1.5-3.5-.8-6.5 1.5-8.800M12 12c3.800-.4 6.700.8 8.600 3.300M12 12c-2.300 3-5.200 4-8.300 3.200M8.200 4c-2 3-2.300 6-.9 9.300M20.900 10.5c-3-1.800-6-2-9.200-.8M14.300 20.700c2.100-2.700 2.700-5.600 1.800-8.600";
+const ttKata = () => (TT.main && TT.main.g === "voli" && !TT.main.taman ? { serang: "Pemukul", jaga: "Penahan", masuk: "Smash masuk!", gagal: "Diblok!", s: "Smash bolanya", j: "Blok smashnya" } : TT.main && TT.main.taman ? { serang: "Penyala", jaga: "Penjaga Angin", masuk: "Menyala!", gagal: "Padam!", s: "Nyalakan lentera", j: "Tahan lenteranya" } : { serang: "Penendang", jaga: "Kiper", masuk: "GOL!", gagal: "Ditangkap!", s: "Cetak gol", j: "Jaga gawang" });
 // riwayat pertemuan (dari data milik sendiri): m main, w menang, s seri, k kalah, r lima hasil terakhir [skor saya, skor lawan, juz, tanggal]
 const ttTemu = (id) => { const t = (TT.info && TT.info.temu) || {}, [m, w, s] = (t.l || {})[id] || [0, 0, 0]; return { m, w, s, k: m - w - s, r: (t.r || []).filter((x) => x[0] === id).slice(0, 5).map((x) => x.slice(1)) }; };
 const ttCatatTemu = (id, s, l, juz) => { const t = TT.info && TT.info.temu; if (!t) return; const o = (t.l = t.l || {})[id] || [0, 0, 0]; t.l[id] = [o[0] + 1, o[1] + (s > l ? 1 : 0), o[2] + (s === l ? 1 : 0)]; t.r = [[id, s, l, juz, ""], ...(t.r || [])]; };
@@ -62,11 +64,21 @@ async function bukaTantang() {
   kerangkaGame(...TT_JUD, `
     <div class="kartu tt-hero masuk${ttPutri() ? " taman" : ""}"><div style="display:flex;gap:12px;align-items:center"><span class="tt-lambang">${svgP(TT_IKON, 30, 1.8)}</span><div style="flex:1;min-width:0"><b style="display:block;font-size:20px;line-height:1.2">Siapa lebih cepat?</b><small style="font-size:13px">Soal hafalan sama, jawab bersamaan</small></div></div>
       <div class="tt-angka">${[[s.w, "menang"], [s.s, "seri"], [i.hanyaBot ? "∞" : Math.max(0, i.batas - s.n), "sisa lawan teman"]].map(([v, t]) => `<div><b>${v}</b><small>${t}</small></div>`).join("")}</div>
-      <label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700">Juz yang diadu<select class="isian" id="tt-juz" style="flex:1;color:#173b45" onchange="lsP.set('ps:tt:juz',+this.value)">${[...Array(30)].map((_, n) => `<option value="${30 - n}" ${30 - n === ttJuz() ? "selected" : ""}>Juz ${30 - n}</option>`).join("")}</select></label></div>
+      <label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700">Juz yang diadu<select class="isian" id="tt-juz" style="flex:1;color:#173b45" onchange="lsP.set('ps:tt:juz',+this.value)">${[...Array(30)].map((_, n) => `<option value="${30 - n}" ${30 - n === ttJuz() ? "selected" : ""}>Juz ${30 - n}</option>`).join("")}</select></label>
+      <div class="tt-game" role="group" aria-label="Pilih game">${[["voli", TT_BOLA, "Voli", "Smash dan blok"], ["lama", ttPutri() ? D.lampu : D.piala, ttLama(), ttPutri() ? "Nyalakan lentera" : "Tendang dan tangkap"]].map(([k, ik, n, t]) => `<button aria-pressed="${(ttGame() ? "voli" : "lama") === k}" onclick="ttPilihGame('${k}')">${svgP(ik, 24, 1.8)}<span><b>${n}</b><small>${t}</small></span></button>`).join("")}</div></div>
     <div class="kartu kaca masuk"><p class="judul-bag" style="margin:0 0 8px">Teman yang Siap</p><div id="tt-lobi" aria-live="polite">${bisa ? "" : `<p class="tt-ket">${escP(i.galat || "Akun ini hanya bisa mencoba melawan COM.")}</p>`}</div>${bisa ? `<button class="tombol garis lebar" style="margin-top:10px;color:#166534" onclick="ttAjakWa()">Ajak Teman Lewat WhatsApp</button>` : ""}</div>
-    <div class="grid2 urut">${[["Lawan COM", "7 level, tanpa batas", D.putar, 1, "ttPilihLevel()"], ["Peringkat", "Menang terbanyak", D.piala, 3, "ttPeringkat()"], ...(isGuru() ? [] : [["Riwayat", "Menang & kalah lawan siapa", D.ceklis, 2, "ttRiwayat()"], ["Duel Bergantian", "Teman tidak perlu online", D.jam, 4, "ttKeluar();bukaDuel()"]])].map(([n, k, ik, w, f]) => `<button class="kaca pegas" onclick="${f}" style="border-radius:22px;padding:14px;text-align:left;display:flex;gap:10px;flex-direction:column">${icP(ik, w, 44, 15, 21)}<span><b style="display:block;font-size:14px;color:var(--tx)">${n}</b><small style="font-size:12.5px;color:#5a5474">${k}</small></span></button>`).join("")}</div>
-    <div class="kartu kaca masuk"><p class="judul-bag" style="margin:0 0 6px">Cara Main</p>${["Kamu dan temanmu membuka halaman ini, lalu salah satu menantang.", `Gunting batu kertas. Yang menang memilih jadi ${ttPutri() ? "penyala lentera atau penjaga angin" : "penendang atau kiper"}.`, "Soal muncul di kedua HP. Yang benar dan lebih cepat memenangkan giliran itu.", "Setelah 5 giliran, tukar peran. Angka terbanyak menang."].concat(i.hanyaBot ? [] : [`Main bersama teman dibatasi ${i.batas} kali sehari. Lawan COM tanpa batas.`]).map((t, n) => `<div class="tt-cara"><i>${n + 1}</i><span>${t}</span></div>`).join("")}<p class="tt-ket" style="margin-top:8px">Tidak menambah poin murojaah. Aturan jujur tetap berlaku: tanpa melihat mushaf.</p></div>`, "ttKeluar()");
+    <div class="grid2 urut">${[["Lawan COM", "7 level, tanpa batas", D.putar, 1, "ttCom()"], ["Peringkat", "Menang terbanyak", D.piala, 3, "ttPeringkat()"], ...(isGuru() ? [] : [["Riwayat", "Menang & kalah lawan siapa", D.ceklis, 2, "ttRiwayat()"], ["Duel Bergantian", "Teman tidak perlu online", D.jam, 4, "ttKeluar();bukaDuel()"]])].map(([n, k, ik, w, f]) => `<button class="kaca pegas" onclick="${f}" style="border-radius:22px;padding:14px;text-align:left;display:flex;gap:10px;flex-direction:column">${icP(ik, w, 44, 15, 21)}<span><b style="display:block;font-size:14px;color:var(--tx)">${n}</b><small style="font-size:12.5px;color:#5a5474">${k}</small></span></button>`).join("")}</div>
+    <div class="kartu kaca masuk"><p class="judul-bag" style="margin:0 0 6px">Cara Main</p>${["Kamu dan temanmu membuka halaman ini, lalu salah satu menantang.", `Gunting batu kertas. Yang menang memilih ${ttGame() ? "smash atau blok dulu" : "jadi " + (ttPutri() ? "penyala lentera atau penjaga angin" : "penendang atau kiper")}.`, "Soal muncul di kedua HP. Yang benar dan lebih cepat memenangkan giliran itu.", "Setelah 5 giliran, tukar peran. Angka terbanyak menang."].concat(i.hanyaBot ? [] : [`Main bersama teman dibatasi ${i.batas} kali sehari. Lawan COM tanpa batas.`]).map((t, n) => `<div class="tt-cara"><i>${n + 1}</i><span>${t}</span></div>`).join("")}<p class="tt-ket" style="margin-top:8px">Tidak menambah poin murojaah. Aturan jujur tetap berlaku: tanpa melihat mushaf.</p></div>`, "ttKeluar()");
   if (bisa) ttSambung();
+}
+function ttPilihGame(k) { lsP.set("ps:tt:g", k); const y = scrollY; document.querySelectorAll(".tt-game button").forEach((b, i) => b.setAttribute("aria-pressed", (i ? "lama" : "voli") === k)); getar(10); scrollTo(0, y); }
+const ttCom = () => (ttGame() ? ttVoli() : ttPilihLevel());
+// Voli lawan COM: game penuh di layar sendiri, tanpa batas dan tanpa server
+function ttVoli() {
+  if ($p("tt-voli")) return; ttPutus(); const e = document.createElement("div"); e.id = "tt-voli"; e.style.cssText = "position:fixed;inset:0;z-index:45;background:#071d22";
+  const tutup = () => { clearTimeout(t); window.VOLI_DATA = null; e.remove(); document.documentElement.style.overflow = ""; }, ganti = () => { if (!e.isConnected) return; tutup(); lsP.set("ps:tt:g", "lama"); toastP("Voli belum bisa dibuka di HP ini. Coba game yang satunya."); bukaTantang(); }, t = setTimeout(ganti, 25000);
+  window.VOLI_DATA = { jenis: ttPutri() ? "putri" : "putra", juz: ttJuz(), juzBaru: (j) => lsP.set("ps:tt:juz", j), siap: () => clearTimeout(t), biasa: ganti, keluar() { tutup(); bukaTantang(); } };
+  e.innerHTML = `<iframe src="voli3d.html" title="Voli Sambung Ayat" allow="autoplay" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>`; document.body.appendChild(e); document.documentElement.style.overflow = "hidden";
 }
 async function ttJk(k) { try { await kirim("jk", { jk: k }); P.data.santri.jk = k; } catch (e) { return toastP(e.message); } bukaTantang(); }
 function ttKeluar() { ttPutus(); keluarGame(); }
@@ -98,12 +110,12 @@ const ttNama = (id) => (TT.info.teman.find((x) => x.id === id) || {}).nama;
 
 // ── menantang & ditantang ──
 async function ttTantang(id) {
-  if (TT.ajak || TT.masuk || TT.main || !TT.lobi) return; TT.diam = Date.now(); const juz = ttJuz(); TT.ajak = { b: id };
-  lembar("Menantang", `<div class="tt-tunggu"><b>${escP(ttNama(id))}</b><p>Juz ${juz}. Menunggu jawaban…</p><button class="tombol garis lebar" onclick="ttBatalAjak()">Batalkan</button></div>`);
+  if (TT.ajak || TT.masuk || TT.main || !TT.lobi) return; TT.diam = Date.now(); const juz = ttJuz(), g = ttGame(); TT.ajak = { b: id };
+  lembar("Menantang", `<div class="tt-tunggu"><b>${escP(ttNama(id))}</b><p>${ttNamaGame(g)}, Juz ${juz}. Menunggu jawaban…</p><button class="tombol garis lebar" onclick="ttBatalAjak()">Batalkan</button></div>`);
   try {
-    const [r] = await Promise.all([kirim("tantangMulai", { lawan: id, juz }), muatJuz(juz)]); if (!TT.ajak || !TT.soket) return; TT.ajak = r;
+    const [r] = await Promise.all([kirim("tantangMulai", { lawan: id, juz }), muatJuz(juz)]); if (!TT.ajak || !TT.soket) return; r.g = g; TT.ajak = r;
     const k = ttRuang(r, "a"); await Promise.race([k.kanal.pasti(), ttTidur(8000).then(() => { throw new Error("Sambungan lambat. Coba lagi."); })]); if (TT.ajak !== r) return;
-    TT.lobi.kirim({ e: "aj", ke: id, dari: r.a, id: r.id, t: r.t, juz, tanda: r.tanda });
+    TT.lobi.kirim({ e: "aj", ke: id, dari: r.a, id: r.id, t: r.t, juz, g, tanda: r.tanda });
     TT.tAjak = setTimeout(() => { if (TT.ajak === r) { ttBatalAjak(); toastP("Temanmu belum menjawab. Coba lagi nanti."); } }, 30000);
   } catch (e) { ttBatalAjak(); toastP(e.message); }
 }
@@ -113,7 +125,7 @@ function ttLobiPesan(m) {
   if (m.e === "aj") {
     if (TT.ajak || TT.masuk || !ttNama(m.dari)) return TT.lobi.kirim({ e: "tk", ke: m.dari, id: m.id, s: 1 });
     const juz = Math.round(+m.juz); if (!(juz >= 1 && juz <= 30)) return; TT.masuk = m; TT.diam = Date.now(); getar(80); bunyi(true);
-    lembar("Kamu Ditantang!", `<div class="tt-tunggu"><b>${escP(ttNama(m.dari))}</b><p>Adu cepat hafalan Juz ${juz}</p><div class="grid2"><button class="tombol" style="background:linear-gradient(150deg,#22a35a,#15703c)" onclick="ttTerima()">Terima</button><button class="tombol garis" style="color:#b91c1c" onclick="ttTolak()">Nanti Dulu</button></div></div>`);
+    lembar("Kamu Ditantang!", `<div class="tt-tunggu"><b>${escP(ttNama(m.dari))}</b><p>${ttNamaGame(m.g)}: adu cepat hafalan Juz ${juz}</p><div class="grid2"><button class="tombol" style="background:linear-gradient(150deg,#22a35a,#15703c)" onclick="ttTerima()">Terima</button><button class="tombol garis" style="color:#b91c1c" onclick="ttTolak()">Nanti Dulu</button></div></div>`);
     setTimeout(() => { if (TT.masuk === m && !m.jalan) { TT.masuk = null; tutupLembar(); } }, 30000);
   } else if (m.e === "bt" && TT.masuk && TT.masuk.id === m.id && !TT.masuk.jalan) { TT.masuk = null; tutupLembar(); toastP("Tantangan dibatalkan"); }
   else if (m.e === "tk" && TT.ajak && TT.ajak.id === m.id) { const r = TT.ajak; TT.ajak = null; clearTimeout(TT.tAjak); if (r.ruang) r.ruang.kanal.keluar(); tutupLembar(); toastP(m.s ? "Temanmu sedang sibuk" : "Temanmu belum bisa sekarang"); }
@@ -122,7 +134,7 @@ function ttTolak() { const m = TT.masuk; TT.masuk = null; tutupLembar(); if (m &
 async function ttTerima() {
   const m = TT.masuk; if (!m || m.jalan) return; m.jalan = true; lembar("Menyiapkan", `<div class="tt-tunggu"><p>Masuk ke pertandingan…</p></div>`);
   try {
-    const isi = { id: m.id, a: m.dari, b: P.akun.id, t: m.t, juz: Math.round(+m.juz), tanda: m.tanda }, [r] = await Promise.all([kirim("tantangMasuk", isi), muatJuz(isi.juz)]);
+    const isi = { id: m.id, a: m.dari, b: P.akun.id, t: m.t, juz: Math.round(+m.juz), g: m.g === "voli" ? "voli" : "", tanda: m.tanda }, [r] = await Promise.all([kirim("tantangMasuk", isi), muatJuz(isi.juz)]);
     if (!TT.soket) throw new Error("Sambungan terputus. Coba lagi."); const o = Object.assign(isi, r), k = ttRuang(o, "b"); await k.kanal.pasti(); k.kirim({ e: "ha" });
     if (!(await k.tunggu("ok0", 12000, 3000))) { k.kanal.keluar(); throw new Error("Temanmu tidak menjawab. Coba lagi."); }
     TT.masuk = null; ttMulai(k);
@@ -164,14 +176,14 @@ function ttSoal(juz, id, lv = 2) { // lv hanya untuk lawan COM; antar-teman sela
 function ttPanggung(M) { // hasil: { diam(), tembak(n, k, gol) → promise }
   const el = $p("tt-latar");
   const taman = () => { M.taman = true; const lentera = (h) => el.querySelectorAll(".tt-l").forEach((l, i) => { l.setAttribute("class", "tt-l"); if (h > 0 || (h === 0 && i % 2 === 0) || (h < 0 && i === 7)) setTimeout(() => l.classList.add("nyala"), TT_TENANG ? 0 : 160 + i * 130); else l.classList.add("padam"); }); el.innerHTML = ttTaman(); ttSkor(M); return { sisi() {}, akhir(h) { const q = $p("tt-seru"); if (q) q.hidden = true; lentera(h); }, diam() { const q = $p("tt-seru"); if (q) q.hidden = true; }, async tembak(n, k, gol, r, milik) { const l = $p("tt-l" + r); if (l) l.classList.add(gol ? "nyala" : "padam", milik); bunyi(gol); ttSeru(gol ? "Menyala!" : "Padam!"); await ttTidur(2300); } }; };
-  if (ttPutri()) return Promise.resolve(taman());
+  const V = M.g === "voli", DT = V ? "VOLI_DATA" : "PINALTI_DATA", W3 = V ? "VOLI" : "PINALTI"; if (ttPutri() && !V) return Promise.resolve(taman());
   return new Promise((beres) => {
-    let usai = null, siap = false; const gagal = () => { if (siap === "x") return; const u = usai; siap = "x"; clearTimeout(t); window.PINALTI_DATA = null; const g = taman(); if (M.panggung) M.panggung = g; beres(g); if (u) u(); }, t = setTimeout(gagal, 15000);
-    window.PINALTI_DATA = { adu: true, soal: [{ t: "", o: ["", "", "", ""], b: 0 }], usai() { const u = usai; usai = null; if (u) u(); }, biasa: gagal, siap() {
+    let usai = null, siap = false; const gagal = () => { if (siap === "x") return; const u = usai; siap = "x"; clearTimeout(t); window[DT] = null; const g = taman(); if (M.panggung) M.panggung = g; beres(g); if (u) u(); }, t = setTimeout(gagal, 15000);
+    window[DT] = { adu: true, jenis: ttPutri() ? "putri" : "putra", soal: [{ t: "", o: ["", "", "", ""], b: 0 }], usai() { const u = usai; usai = null; if (u) u(); }, biasa: gagal, siap() {
       if (siap) return; siap = true; clearTimeout(t); const W = el.querySelector("iframe").contentWindow;
-      beres({ sisi: (jaga) => W.PINALTI.adu.sisi(jaga), akhir: (h) => W.PINALTI.adu.akhir(h), diam() { const a = $p("tt-soal").getBoundingClientRect(), b = $p("tt-bawah").getBoundingClientRect(); W.PINALTI.adu.diam(innerHeight / 2 - (a.bottom + b.top) / 2); }, tembak: (n, k, gol) => new Promise((r) => { const j = setTimeout(() => { usai = null; r(); }, 9000); usai = () => { clearTimeout(j); r(); }; W.PINALTI.adu.tembak(n, k, gol); }) });
+      beres({ sisi: (jaga) => W[W3].adu.sisi(jaga), akhir: (h) => W[W3].adu.akhir(h), diam() { const a = $p("tt-soal").getBoundingClientRect(), b = $p("tt-bawah").getBoundingClientRect(); W[W3].adu.diam(innerHeight / 2 - (a.bottom + b.top) / 2); }, tembak: (n, k, gol) => new Promise((r) => { const j = setTimeout(() => { usai = null; r(); }, 9000); usai = () => { clearTimeout(j); r(); }; W[W3].adu.tembak(n, k, gol); }) });
     } };
-    el.innerHTML = `<iframe src="pinalti3d.html" title="Lapangan" tabindex="-1" allow="autoplay"></iframe>`;
+    el.innerHTML = `<iframe src="${V ? "voli3d.html" : "pinalti3d.html"}" title="Lapangan" tabindex="-1" allow="autoplay"></iframe>`;
   });
 }
 function ttTaman() { // sepuluh lentera di dahan, tanpa tokoh
@@ -199,12 +211,12 @@ function ttBot(lv) {
   muatJuz(juz).then(() => ttMulai(M)).catch(() => toastP("Data juz belum bisa dimuat. Periksa internet."));
 }
 async function ttMulai(M) {
-  if (M.jalan || TT.main) return; M.jalan = true; TT.main = M; tutupLembar(); clearTimeout(TT.tAjak);
+  if (M.jalan || TT.main) return; M.jalan = true; M.g = M.o.g; TT.main = M; tutupLembar(); clearTimeout(TT.tAjak);
   if (TT.lobi) { TT.lobi.keluar(); TT.lobi = null; } // tidak lagi menerima kabar ruang tunggu
   if (!M.bot) M.namaLawan = ttNama(M.o[M.lain]) || "Lawan"; ttGaya();
   const el = document.createElement("div"); el.id = "tt-main"; if (ttPutri()) el.className = "taman";
   el.innerHTML = `<div id="tt-latar"></div><div class="tt-hud"><div class="tt-atas"><div class="tt-skor"><span id="tt-ns">Kamu</span><b id="tt-s">0 : 0</b><span id="tt-nl">${escP(M.bot ? TT_LV[M.lv][0] : M.namaLawan)}</span></div><button class="tt-x" aria-label="Berhenti" onclick="ttTanyaHenti()">${svgP("M6 6l12 12M18 6 6 18", 20, 2.4)}</button></div><div id="tt-soal"></div><div id="tt-tengah"></div><div id="tt-bawah"></div></div><div id="tt-seru" role="status" hidden></div>`;
-  document.body.appendChild(el); document.documentElement.style.overflow = "hidden";
+  document.body.appendChild(el); document.documentElement.style.overflow = "hidden"; if (window.tandaGame) el.querySelector("#tt-latar").after(tandaGame(el, "#tt-main .tt-skor,#tt-soal .tt-kartu,#tt-main .tt-tamat"));
   const putus = () => { throw { putus: true }; }, cek = (v) => (TT.main !== M ? putus() : v || putus());
   try {
     M.soal = ttSoal(M.juz, M.o.id, M.lv); if (M.soal.length < TT_RONDE) throw { galat: "Soal juz ini belum cukup. Pilih juz lain." };
@@ -237,7 +249,7 @@ async function ttMulai(M) {
     kerangkaGame("Pertandingan Berhenti", "TANTANG TEMAN", `<div class="kartu kaca masuk" style="text-align:center;padding:24px 14px">${icP(D.jam, 4, 62, 20, 28)}<h3 style="margin:14px 0 4px;color:var(--tx)">${e && e.galat ? "Tidak bisa dilanjutkan" : pergi ? "Temanmu keluar" : "Sambungan terputus"}</h3><p style="margin:0;color:#5a5474;font-size:14px">${escP((e && e.galat) || "Pertandingan ini tidak dicatat dan tidak mengurangi jatahmu.")}</p></div><button class="tombol lebar" onclick="bukaTantang()">Kembali ke Tantang Teman</button>`, "bukaTantang()");
   }
 }
-function ttTutup(M) { TT.main = null; clearTimeout(M.tBot); clearInterval(M.tSoal); ttPutus(); const e = $p("tt-main"); if (e) e.remove(); window.PINALTI_DATA = null; document.documentElement.style.overflow = ""; }
+function ttTutup(M) { TT.main = null; clearTimeout(M.tBot); clearInterval(M.tSoal); ttPutus(); const e = $p("tt-main"); if (e) e.remove(); window.PINALTI_DATA = window.VOLI_DATA = null; document.documentElement.style.overflow = ""; }
 function ttTanyaHenti() { if (TT.main && TT.main.lanjut) return TT.main.lanjut(); lembar("Berhenti Bertanding?", `<p style="margin:0 0 12px;color:var(--tx);font-size:14px">Pertandingan ini tidak akan dicatat untuk kalian berdua.</p><div class="grid2"><button class="tombol" onclick="tutupLembar()">Lanjut Main</button><button class="tombol garis" style="color:#b91c1c" onclick="ttHenti()">Berhenti</button></div>`); }
 async function ttHenti() { const M = TT.main; tutupLembar(); if (!M) return; if (!M.bot) { M.kirim({ e: "pg" }); await ttTidur(200); } Object.values(M.dengar).forEach((f) => f(null)); ttTutup(M); bukaTantang(); }
 
@@ -314,6 +326,8 @@ async function ttPeringkat() {
     : `<div class="kartu kaca" style="padding:6px 12px">${d.atas.map(baris).join("")}</div>${d.saya && d.saya.no > d.atas.length ? `<div class="kartu kaca" style="padding:6px 12px">${baris(d.saya)}</div>` : ""}<p class="tt-ket" style="text-align:center">Diperbarui tiap 5 menit. Lawan COM tidak dihitung.</p>`;
 }
 
+// pemberitahuan game baru di Beranda; hilang setelah ditutup atau dibuka
+function htmlKabarVoli() { return _duelLihat().includes("voli1") || (P.data && P.data.tutup) ? "" : `<div class="duel-kabar menang" id="dk-voli1"><span class="dk-pedang">${svgP(TT_BOLA, 28, 1.8)}</span><div class="dk-teks"><small>GAME BARU</small><b>Voli Sambung Ayat</b><em>Mabar dengan teman 2 kali sehari, lawan COM tanpa batas</em></div><button class="dk-tombol pegas" onclick="duelTandaiLihat('voli1');bukaTantang()">Main</button><button class="dk-x" aria-label="Tutup" onclick="duelTandaiLihat('voli1')">✕</button></div>`; }
 function ttGaya() {
   if ($p("tt-gaya")) return; const s = document.createElement("style"); s.id = "tt-gaya";
   s.textContent = `
@@ -332,6 +346,7 @@ function ttGaya() {
 .tt-level{display:grid;gap:7px}.tt-level button{display:flex;align-items:center;gap:11px;min-height:54px;padding:6px 12px 6px 8px;border:0;border-radius:16px;font-family:inherit;text-align:left;color:var(--tx);background:rgba(255,255,255,.85);box-shadow:0 1px 4px rgba(20,30,70,.14)}.tt-level button:active{transform:scale(.98)}.tt-level button:focus-visible{outline:3px solid #2f6fe0}.tt-level i{width:40px;height:40px;flex:none;border-radius:13px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:17px;color:#fff}.tt-level span{flex:1;min-width:0}.tt-level b{display:block;font-size:15px}.tt-level small{font-size:12.5px;color:#5a5474}.tt-level em{font-style:normal;font-size:12.5px;font-weight:700;color:#5a5474;white-space:nowrap}.tt-level em.ya{color:#12744a}
 .tt-lambang{width:56px;height:56px;flex:0 0 56px;border-radius:18px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
 .tt-angka{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.tt-angka div{padding:9px 4px;border-radius:14px;background:rgba(255,255,255,.16)}.tt-angka b{display:block;font-size:22px;line-height:1.1}.tt-angka small{font-size:12.5px}
+.tt-game{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tt-game button{display:flex;align-items:center;gap:9px;min-height:58px;padding:8px 10px;border:0;border-radius:16px;font-family:inherit;text-align:left;color:#fff;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}.tt-game button span{min-width:0}.tt-game b{display:block;font-size:15px;line-height:1.2}.tt-game small{font-size:12.5px;line-height:1.25;display:block}.tt-game [aria-pressed=true]{background:#fff;color:#173b45;box-shadow:none}.tt-game button:focus-visible{outline:3px solid #ffd23f}.tt-game svg{flex:none}
 .tt-akhir{font-size:62px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
 .tt-ket{margin:0 0 10px;font-size:13.5px;line-height:1.5;color:#5a5474}
 .tt-teman{display:flex;align-items:center;gap:10px;padding:9px 2px}.tt-teman+.tt-teman{border-top:1px solid rgba(0,0,0,.07)}.tt-teman b{display:block;font-size:14px;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tt-teman small{font-size:12.5px;color:#5a5474}.tt-teman .tombol{padding:9px 14px;min-height:42px;font-size:13.5px}.tt-teman.saya{background:rgba(240,162,74,.2);border-radius:12px;padding-inline:8px}.tt-m{white-space:nowrap}
