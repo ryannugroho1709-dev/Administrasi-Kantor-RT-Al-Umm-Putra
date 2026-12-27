@@ -77,7 +77,7 @@ function _logoAwal(){try{return localStorage.getItem("logoSekolahUrl")||"assets/
 <!-- pdf.js — hanya dipakai fitur "Ambil sampul dari halaman pertama PDF" di Modul Ajar (render page 1 ke canvas) -->
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script>if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";</script>
-<script src="src/api.js?v=36"></script>
+<script src="src/api.js?v=38"></script>
 <script>
 // ── Override apiPerbaikanAbsenAdmin: pakai RPC SECURITY DEFINER (bypass RLS) ──
 // Blok ini di index.html mengoverride versi dari api.js agar pasti termuat,
@@ -16492,8 +16492,8 @@ async function handleImportSiswa(evt) {
 <script src="src/keamanan-admin.js?v=12"></script>
 <script src="src/siswa-tampil.js?v=5"></script>
 <script src="src/pengelola.js?v=4"></script>
-<script src="src/bosp-data.js?v=6"></script>
-<script src="src/bosp.js?v=18"></script>
+<script src="src/bosp-data.js?v=7"></script>
+<script src="src/bosp.js?v=19"></script>
 <script src="src/bosp-plus.js?v=5"></script>
 <script src="src/rapi-tampil.js?v=4"></script>
 <script src="src/wajib-profil.js?v=2"></script>
@@ -16506,7 +16506,7 @@ async function handleImportSiswa(evt) {
 <script src="src/bosp-arkas.js?v=5"></script>
 <script src="src/bosp-rkas.js?v=13"></script>
 <script src="src/bosp-gabung.js?v=14"></script>
-<script src="src/bosp-bersama.js?v=11"></script>
+<script src="src/bosp-bersama.js?v=12"></script>
 <script src="src/bosp-rkas-cetak.js?v=1"></script>
 <script src="src/rapor-pendidikan.js?v=2"></script>
 <script src="src/kantor.js?v=12"></script>
@@ -16562,12 +16562,14 @@ async function handleImportSiswa(evt) {
 <script src="src/buku-induk.js?v=12"></script>
 <script src="src/bosp-rkas-real.js?v=4"></script>
 <script src="src/bosp-ssh-arkas.js?v=2"></script>
+<script src="src/bosp-cek-arah.js?v=2"></script>
+<script src="src/bosp-revisi.js?v=2"></script>
 <script src="src/bosp-cek-ssh.js?v=5"></script>
 <script src="src/bosp-status-arkas.js?v=8"></script>
 <script src="src/bosp-cek-barang.js?v=1"></script>
 <script src="src/bosp-katalog-buku-data.js?v=1"></script>
 <script src="src/bosp-katalog-buku.js?v=5"></script>
-<script src="src/bosp-realisasi.js?v=2"></script>
+<script src="src/bosp-realisasi.js?v=3"></script>
 <script src="src/akun-data.js?v=2"></script>
 <script src="src/mapel-gabungan.js?v=1"></script>
 <script src="src/kurikulum-tingkat.js?v=4"></script>

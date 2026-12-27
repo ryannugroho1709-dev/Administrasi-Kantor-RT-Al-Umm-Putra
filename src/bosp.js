@@ -181,14 +181,23 @@ function _bspBarisPengelolaRuang(r) {
 const _bspBarisRuang = (kk, r) => (_bspPengelola().length ? _bspBarisPengelolaRuang(r) : []).concat(typeof kbBarisRuang === "function" ? kbBarisRuang(r) : [], _bspBaris(kk));
 
 // ── Kelompok angka juknis ──
+// Kategori Juknis satu baris (pasti, dari kode kegiatan ARKAS; Honor juga wajib rekening 5.1.02.02.01.0013)
+function bspKodeRekDari(b) { return (b && (b.kodeRek || ((typeof BSP_REK !== "undefined" && BSP_REK.find((r) => r.nama === b.rek)) || {}).kode)) || ""; }
+function bspKatJuknis(b) {
+  const k = (b && b.kode) || "";
+  if (BSP_ATURAN.honor.kode.includes(k)) return bspKodeRekDari(b) === BSP_ATURAN.honor.rek ? "honor" : "";
+  if (BSP_ATURAN.buku.kode.includes(k)) return "buku";
+  if (BSP_ATURAN.sarpras.kode.includes(k)) return "sarpras";
+  return "";
+}
 function bspHitung(baris, pagu) {
   const tot = baris.reduce((a, b) => a + bspTotalBaris(b), 0);
-  const kel = (kode) => baris.filter((b) => kode.includes(b.kode)).reduce((a, b) => a + bspTotalBaris(b), 0);
+  const kel = (kat) => baris.filter((b) => bspKatJuknis(b) === kat).reduce((a, b) => a + bspTotalBaris(b), 0);
   const jenis = { pegawai: 0, barang: 0, modal: 0 };
   baris.forEach((b) => { jenis[b.jenis || "barang"] = (jenis[b.jenis || "barang"] || 0) + bspTotalBaris(b); });
   const tahap1 = baris.reduce((a, b) => a + [1, 2, 3, 4, 5, 6].reduce((s, m) => s + bspTotalBulan(b, m), 0), 0);
   const pct = (x) => (pagu ? (x / pagu) * 100 : 0);
-  return { tot, honor: kel(BSP_ATURAN.honor.kode), buku: kel(BSP_ATURAN.buku.kode), sarpras: kel(BSP_ATURAN.sarpras.kode), jenis, tahap1, tahap2: tot - tahap1, pct };
+  return { tot, honor: kel("honor"), buku: kel("buku"), sarpras: kel("sarpras"), jenis, tahap1, tahap2: tot - tahap1, pct };
 }
 
 // ============================================================

@@ -150,13 +150,15 @@ async function kbHapus(id) {
 // ───────────── 2. PEMERIKSAAN JUKNIS RINCI ─────────────
 const KB_KODE_EKSKUL = ["03.03.06", "03.03.07"];
 const _kbHonorish = (s) => /\b(jasa tenaga|upah|honor|honorarium|pelatih|pembina|narasumber|instruktur|insentif)\b/i.test(s || "");
-const kbEkskulIkut = () => !!((BSP.umum || {}).juknis || {}).ekskul;
-// kategori satu baris Kertas Kerja (pasti, dari kode kegiatan ARKAS)
+// Sesuai juknis: hanya kode kegiatan & rekening resmi yang dihitung (bspKatJuknis). Honor ekskul / honor rekening lain
+// TIDAK masuk batas Honor — hanya ditampilkan sebagai keterangan.
+const kbEkskulIkut = () => false;
+// kategori satu baris Kertas Kerja (pasti, dari kode kegiatan + rekening ARKAS)
 function kbKatKK(b) {
-  if (BSP_ATURAN.honor.kode.includes(b.kode)) return "honor";
+  const k = typeof bspKatJuknis === "function" ? bspKatJuknis(b) : "";
+  if (k) return k;
+  if (BSP_ATURAN.honor.kode.includes(b.kode)) return "honorlain";
   if (KB_KODE_EKSKUL.includes(b.kode) && _kbHonorish(b.rek + " " + b.uraian)) return "ekskul";
-  if (BSP_ATURAN.buku.kode.includes(b.kode)) return "buku";
-  if (BSP_ATURAN.sarpras.kode.includes(b.kode) || /^05\.08\./.test(b.kode || "")) return "sarpras";
   if (/^05\.09\./.test(b.kode || "")) return "multimedia";
   return "";
 }
@@ -183,55 +185,69 @@ function kbCariArsip(uraian) {
   A.forEach((r) => { const u = new Set(_kbToken(String(r[2]).split("-")[0])); if (!u.size) return; const sama = [...t].filter((w) => u.has(w)).length, sk = sama / Math.max(t.size, u.size); if (sama && sk > skor) { skor = sk; best = r; } });
   return skor >= 0.5 ? { kode: best[1], kodeRek: best[0], uraianArsip: best[2] } : null;
 }
-// kategori butir Draft RKAS (perkiraan — Draft belum memakai kode ARKAS)
+// kategori butir Draft RKAS — dari catatan ARKAS (ark) tiap rincian: kode kegiatan + rekening barang SSH-nya
 function kbKatDraft(x) {
-  const u = _gbNorm(x.uraian + " " + (x.kelNama || ""));
-  if (x.otomatis) { if (/honor pengelola/.test(u)) return "honor"; if (x.kbKode) return kbKatKK({ kode: x.kbKode, rek: "", uraian: "" }) || ""; }
-  if (/\b(ekskul|ekstrakurikuler|pramuka|kepramukaan|pelatih)\b/.test(u) && _kbHonorish(u)) return "ekskul";
-  if (gbKategori(x.uraian, "", x.kelNama) === "honor") return "honor";
-  const t = kbTebakDraft(x), k = t ? kbKatKK({ kode: t.kode, rek: t.rek, uraian: x.uraian }) : "";
-  if (k) return k;
-  if (gbKategori(x.uraian, "", x.kelNama) === "buku") return "buku";
+  if (x.otomatis) return x.kbKode ? kbKatKK({ kode: x.kbKode, rek: x.kbRek || "", uraian: "" }) || "" : "";
+  const t = kbTebakDraft(x);
+  if (t) return kbKatKK({ kode: t.kode, rek: t.rek, kodeRek: t.kodeRek, uraian: x.uraian });
+  if (/\b(ekskul|ekstrakurikuler|pramuka|kepramukaan|pelatih)\b/.test(_gbNorm(x.uraian + " " + (x.kelNama || ""))) && _kbHonorish(x.uraian)) return "ekskul";
   return "";
 }
-// isi: [{ruang, kat, nilai, uraian}] → panel
+// bagian Honor Pengelola di Draft (otomatis): dipecah menurut rekening tiap pengelola — hanya rekening 5.1.02.02.01.0013 yang Honor
+function _kbPecahPengelola(x) {
+  const P = Object.values((BSP.umum || {}).pengelola || {}).filter((p) => p && !p.dihapus && p.honor);
+  const tot = P.reduce((a, p) => a + (Number(p.honor) || 0) * ((p.bulan || []).length || 1), 0);
+  const hon = P.filter((p) => kbKatKK({ kode: p.kode, rek: p.rek, uraian: "" }) === "honor").reduce((a, p) => a + (Number(p.honor) || 0) * ((p.bulan || []).length || 1), 0);
+  const f = tot ? hon / tot : 0, v = Number(x.jumlah) || 0;
+  return [{ ruang: x.ruang, kat: "honor", nilai: v * f, uraian: x.uraian }, { ruang: x.ruang, kat: "honorlain", nilai: v * (1 - f), uraian: x.uraian + " (rekening Tenaga Administrasi)" }].filter((o) => o.nilai > 0);
+}
+// isi: [{ruang, kat, nilai, real?, uraian}] → panel. opsi.real = tampilkan "sudah dibelanjakan" (dari Realisasi BOSP)
 function kbHtmlJuknis(isi, pagu, opsi = {}) {
-  const ikut = kbEkskulIkut(), bend = typeof bspBendahara === "function" && bspBendahara();
-  const jumlah = (kat, r) => isi.filter((x) => (kat === "honor" ? x.kat === "honor" || (ikut && x.kat === "ekskul") : x.kat === kat) && (!r || x.ruang === r)).reduce((a, x) => a + x.nilai, 0);
-  const ekskul = isi.filter((x) => x.kat === "ekskul").reduce((a, x) => a + x.nilai, 0);
-  const RG = ["A", "Pa", "Pi", ...(isi.some((x) => x.ruang === "Pg") ? ["Pg"] : [])];
-  const kartu = (kat, nama, batas, jenis, ket) => {
+  const pilih = (kat, r) => isi.filter((x) => x.kat === kat && (!r || x.ruang === r));
+  const jumlah = (kat, r, f = "nilai") => pilih(kat, r).reduce((a, x) => a + (Number(x[f]) || 0), 0);
+  const RG = ["A", "Pa", "Pi", ...(isi.some((x) => x.ruang === "Pg" || x.ruang === "Bs") ? ["Pg"] : [])];
+  const diRuang = (x, r) => (r === "Pg" ? x.ruang === "Pg" || x.ruang === "Bs" : x.ruang === r);
+  const jmlR = (kat, r, f = "nilai") => isi.filter((x) => x.kat === kat && diRuang(x, r)).reduce((a, x) => a + (Number(x[f]) || 0), 0);
+  const daftar = (L, real) => L.sort((a, b) => b.nilai - a.nilai).map((x) => `<li><span>${_kbE(x.uraian)}</span><b>${_kbRp(x.nilai)}${real && x.real ? ` <small class="kbj-real-k">✓ ${_kbRp(x.real)}</small>` : ""}</b></li>`).join("");
+  const kartu = (kat, nama, batas, jenis, kode, ket) => {
     const v = jumlah(kat), lim = Math.round((pagu * batas) / 100), p = pagu ? (v / pagu) * 100 : 0, ok = jenis === "maks" ? v <= lim : v >= lim, selisih = Math.abs(lim - v);
-    const lebar = Math.min(100, jenis === "maks" ? (lim ? (v / lim) * 100 : 0) : (lim ? (v / lim) * 100 : 0));
+    const lebar = Math.min(100, lim ? (v / lim) * 100 : 0), re = jumlah(kat, null, "real"), pr = pagu ? (re / pagu) * 100 : 0, okR = jenis === "maks" ? re <= lim : re >= lim;
     return `<div class="kbj-kartu ${pagu ? (ok ? "ok" : "gagal") : ""}">
       <div class="kbj-atas"><b>${nama}</b><em>${jenis === "maks" ? "maks" : "min"} ${batas}%</em></div>
       <div class="kbj-batas">Batas: <b>${_kbRp(lim)}</b> <small>(${batas}% × ${_kbRp(pagu)})</small></div>
+      <div class="kbj-kode">${kode}</div>
       <div class="kbj-bar"><i style="width:${lebar}%"></i></div>
       <div class="kbj-angka"><span>Dianggarkan <b>${_kbRp(v)}</b></span><span class="kbj-p">${p.toFixed(1)}%</span></div>
       <div class="kbj-status">${!pagu ? "Pagu belum diisi" : jenis === "maks" ? (ok ? `✓ Masih bisa ditambah ${_kbRp(selisih)}` : `✗ Lebih ${_kbRp(selisih)} dari batas`) : ok ? `✓ Sudah memenuhi (lebih ${_kbRp(selisih)})` : `✗ Kurang ${_kbRp(selisih)} lagi`}</div>
-      ${RG.length > 1 ? `<div class="kbj-ruang">${RG.map((r) => `<span><i style="background:${_kbWarna(r)}"></i>${_kbE(r === "Pg" ? "Pengelola & Bersama" : _kbNm(r))}<b>${_kbRp(jumlah(kat, r))}</b></span>`).join("")}</div>` : ""}
+      ${opsi.real ? `<div class="kbj-real ${pagu && jenis === "min" && !okR ? "kurang" : ""}"><div class="kbj-angka"><span>🧾 Sudah dibelanjakan <b>${_kbRp(re)}</b></span><span class="kbj-p">${pr.toFixed(1)}%</span></div>
+        <div class="kbj-bar kbj-bar-real"><i style="width:${Math.min(100, lim ? (re / lim) * 100 : 0)}%"></i></div>
+        <small>${v ? Math.round((re / v) * 100) : 0}% dari yang dianggarkan · ${jenis === "maks" ? (okR ? `sisa batas ${_kbRp(lim - re)}` : `✗ lebih ${_kbRp(re - lim)} dari batas`) : okR ? "✓ batas minimal sudah terpenuhi" : `perlu dibelanjakan ${_kbRp(lim - re)} lagi`}</small></div>` : ""}
+      ${RG.length > 1 ? `<div class="kbj-ruang">${RG.map((r) => `<span><i style="background:${_kbWarna(r)}"></i>${_kbE(r === "Pg" ? "Pengelola & Bersama" : _kbNm(r))}<b>${_kbRp(jmlR(kat, r))}${opsi.real ? ` <small class="kbj-real-k">✓ ${_kbRp(jmlR(kat, r, "real"))}</small>` : ""}</b></span>`).join("")}</div>` : ""}
       ${ket || ""}
-      <details class="kbj-rinci"><summary>Lihat uraian (${isi.filter((x) => (kat === "honor" ? x.kat === "honor" || (ikut && x.kat === "ekskul") : x.kat === kat)).length})</summary><ul>${isi.filter((x) => (kat === "honor" ? x.kat === "honor" || (ikut && x.kat === "ekskul") : x.kat === kat)).sort((a, b) => b.nilai - a.nilai).map((x) => `<li><span>${_kbE(x.uraian)}${x.kat === "ekskul" ? " <small>(ekskul)</small>" : ""}</span><b>${_kbRp(x.nilai)}</b></li>`).join("") || "<li>Belum ada.</li>"}</ul></details></div>`;
+      <details class="kbj-rinci"><summary>Lihat uraian (${pilih(kat).length})</summary><ul>${daftar(pilih(kat), opsi.real) || "<li>Belum ada.</li>"}</ul></details></div>`;
   };
-  const togel = `<label class="kbj-togel"><input type="checkbox" ${ikut ? "checked" : ""} ${bend ? "" : "disabled"} onchange="kbUbahEkskul(this.checked)"> Honor ekskul ikut dihitung <small>(${_kbRp(ekskul)})</small></label>`;
-  return `<div class="card kbj"><div class="kbj-kepala"><h4>Pemeriksaan Juknis ${opsi.judul || "(dari Total Pagu PKBM)"}</h4><span>Sudah dianggarkan <b>${_kbRp(opsi.tot || 0)}</b> dari ${_kbRp(pagu)}</span></div>
+  const lain = isi.filter((x) => x.kat === "honorlain" || x.kat === "ekskul");
+  const ketHonor = lain.length ? `<details class="kbj-rinci kbj-mm"><summary>Tidak dihitung (rekening lain): <b>${_kbRp(lain.reduce((a, x) => a + x.nilai, 0))}</b></summary><ul>${daftar(lain.map((x) => ({ ...x, uraian: x.uraian + (x.kat === "ekskul" ? " (ekskul)" : "") })))}</ul></details>` : "";
+  const mm = isi.filter((x) => x.kat === "multimedia");
+  const ketMm = mm.length ? `<details class="kbj-rinci kbj-mm"><summary>Alat multimedia (05.09) di luar batas 20%: <b>${_kbRp(mm.reduce((a, x) => a + x.nilai, 0))}</b></summary><ul>${daftar(mm)}</ul></details>` : "";
+  const A = BSP_ATURAN, kd = (L) => L.join(", ");
+  return `<div class="card kbj"><div class="kbj-kepala"><h4>Pemeriksaan Juknis ${opsi.judul || "(dari Total Pagu PKBM)"}</h4><span>Sudah dianggarkan <b>${_kbRp(opsi.tot || 0)}</b> dari ${_kbRp(pagu)}${opsi.real ? ` · dibelanjakan <b>${_kbRp(opsi.totReal || 0)}</b>` : ""}</span></div>
     ${opsi.catatan ? `<p class="kbj-cat">${opsi.catatan}</p>` : ""}
-    <div class="kbj-grid">${kartu("honor", "Honor", 40, "maks", togel)}${kartu("buku", "Buku", 10, "min")}${kartu("sarpras", "Sarpras", 20, "maks", (() => { const mm = isi.filter((x) => x.kat === "multimedia"); return mm.length ? `<details class="kbj-rinci kbj-mm"><summary>Alat multimedia (05.09) di luar batas 20%: <b>${_kbRp(mm.reduce((a, x) => a + x.nilai, 0))}</b></summary><ul>${mm.sort((a, b) => b.nilai - a.nilai).map((x) => `<li><span>${_kbE(x.uraian)}</span><b>${_kbRp(x.nilai)}</b></li>`).join("")}</ul></details>` : ""; })())}</div></div>`;
+    <div class="kbj-grid">${kartu("honor", "Honor", A.honor.maks, "maks", `Kegiatan ${A.honor.kode[0]} s.d. ${A.honor.kode[A.honor.kode.length - 1]} dengan rekening <b>${A.honor.rek}</b>`, ketHonor)}${kartu("buku", "Buku", A.buku.min, "min", `Kegiatan ${kd(A.buku.kode)}`)}${kartu("sarpras", "Pemeliharaan Sarpras", A.sarpras.maks, "maks", `Kegiatan ${kd(A.sarpras.kode)}`, ketMm)}</div></div>`;
 }
-async function kbUbahEkskul(v) {
-  try { BSP.umum = await _bspGabungUmum(_bspKunciUmum(BSP.th || RK.th), { juknis: { ...((BSP.umum || {}).juknis || {}), ekskul: !!v } }); toast(v ? "Honor ekskul ikut dihitung dalam batas 40%" : "Honor ekskul tidak dihitung", "ok"); }
-  catch (e) { toast("Gagal: " + e.message, "err"); return; }
-  if (STATE.currentPage === "pg-bosp") _bspGambarGab(); else if (typeof _rkGambarGabungan === "function") _rkGambarGabungan();
-}
-// panel untuk Kertas Kerja gabungan
+async function kbUbahEkskul() { toast("Sesuai juknis, honor ekskul (rekening Jasa Tenaga Ahli) tidak masuk batas Honor", "info"); }
+// panel untuk Kertas Kerja gabungan (Rancangan BOSP). Realisasi (sudah dibelanjakan) ikut bila datanya sudah dimuat.
 function kbJuknisKK(semua, pagu) {
+  const R = typeof brlJuknisReal === "function" ? brlJuknisReal(BSP.th) : null;
   const isi = semua.map((b) => ({ ruang: b.ruang, kat: kbKatKK(b), nilai: bspTotalBaris(b), uraian: b.uraian })).filter((x) => x.kat);
-  return kbHtmlJuknis(isi, pagu, { tot: semua.reduce((a, b) => a + bspTotalBaris(b), 0), catatan: "Dihitung pasti dari kode kegiatan ARKAS pada usulan yang sudah masuk Kertas Kerja (termasuk Honor Pengelola & Kegiatan Bersama)." });
+  if (R) { const sisa = { ...R.kat }; isi.forEach((x) => { x.real = 0; }); ["honor", "buku", "sarpras"].forEach((k) => { const L = isi.filter((x) => x.kat === k); const per = R.ruang[k] || {}; L.forEach((x) => { const rr = x.ruang === "Bs" ? "Pg" : x.ruang; const tot = L.filter((y) => (y.ruang === "Bs" ? "Pg" : y.ruang) === rr).reduce((a, y) => a + y.nilai, 0); x.real = tot ? ((per[rr] || 0) * x.nilai) / tot : 0; }); }); }
+  return kbHtmlJuknis(isi, pagu, { tot: semua.reduce((a, b) => a + bspTotalBaris(b), 0), real: !!R, totReal: R ? R.total : 0,
+    catatan: `Dihitung pasti dari kode kegiatan ARKAS (Honor juga wajib rekening ${BSP_ATURAN.honor.rek}), termasuk Honor Pengelola & Kegiatan Bersama.${R ? " 🧾 Sudah dibelanjakan = laporan Realisasi BOSP (jenjang & Bendahara)." : ""}` });
 }
 // panel untuk Draft RKAS gabungan
 function kbJuknisDraft(semua, pagu) {
-  const isi = semua.map((x) => ({ ruang: x.ruang, kat: kbKatDraft(x), nilai: x.jumlah, uraian: x.uraian })).filter((x) => x.kat);
-  return kbHtmlJuknis(isi, pagu, { judul: "— Termasuk Draft", tot: semua.reduce((a, x) => a + x.jumlah, 0), catatan: "Perkiraan dari nama uraian Draft RKAS ketiga jenjang (Draft belum memakai kode ARKAS). Angka pasti ada di Kertas Kerja setelah usulan diajukan." });
+  const isi = semua.flatMap((x) => (x.otomatis && String(x.id || "").startsWith("__pg") ? _kbPecahPengelola(x) : [{ ruang: x.ruang, kat: kbKatDraft(x), nilai: x.jumlah, uraian: x.uraian }])).filter((x) => x.kat);
+  return kbHtmlJuknis(isi, pagu, { judul: "— Termasuk Draft", tot: semua.reduce((a, x) => a + x.jumlah, 0), catatan: `Dihitung dari kode kegiatan & rekening ARKAS yang tercatat di tiap rincian Draft (Honor hanya rekening ${BSP_ATURAN.honor.rek}).` });
 }
 
 // ───────────── 3. URAIAN MIRIP ANTARJENJANG + KABARI WA ─────────────
@@ -514,6 +530,9 @@ async function kbSimpanTema() {
 .kbj-atas{display:flex;justify-content:space-between;align-items:center}.kbj-atas b{font-size:15px}.kbj-atas em{font-style:normal;font-size:11px;font-weight:800;background:#1e293b;color:#fff;border-radius:99px;padding:2px 8px}
 .kbj-batas{font-size:12.5px;margin:6px 0}.kbj-batas small{color:#64748b}
 .kbj-bar{height:8px;border-radius:9px;background:#e2e8f0;overflow:hidden}.kbj-bar i{display:block;height:100%;background:#16a34a;border-radius:9px}.kbj-kartu.gagal .kbj-bar i{background:#dc2626}
+.kbj-kode{font-size:11px;color:#475569;background:#f1f5f9;border-radius:8px;padding:4px 8px;margin:0 0 8px;line-height:1.45}.kbj-kode b{color:#0f172a}
+.kbj-real{margin-top:10px;padding:8px 10px;border-radius:12px;background:linear-gradient(135deg,rgba(37,99,235,.09),rgba(37,99,235,.03));border:1px solid rgba(37,99,235,.18)}.kbj-real small{display:block;font-size:11.5px;color:#1e40af;margin-top:4px}.kbj-real .kbj-angka{margin-top:0}.kbj-real.kurang small{color:#b45309}
+.kbj-bar-real i{background:#2563eb!important}.kbj-real-k{color:#2563eb;font-weight:600;margin-left:4px;font-size:11px}
 .kbj-angka{display:flex;justify-content:space-between;margin-top:6px;font-size:12.5px}.kbj-p{font-weight:900;font-size:16px}
 .kbj-status{font-size:12.5px;font-weight:700;margin-top:2px}.kbj-kartu.ok .kbj-status{color:#15803d}.kbj-kartu.gagal .kbj-status{color:#b91c1c}
 .kbj-ruang{display:grid;gap:2px;margin-top:8px;font-size:12px}.kbj-ruang span{display:flex;align-items:center;gap:6px}.kbj-ruang b{margin-left:auto}

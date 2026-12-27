@@ -20,24 +20,56 @@ async function bspBukaRealisasi(th) {
   if (BRL.th !== BSP.th) { BRL.th = BSP.th; const b = _rkrBulanIni(BSP.th); BSP_REAL.bulan = b < 1 ? 1 : b > 12 ? 12 : b; } // tahun berganti → bulan berjalan (atau Januari untuk tahun depan)
   const sec = _rgBukaHal("pg-real", "Realisasi BOSP", `<div class="card"><div class="rg-memuat">Memuat rencana (Draft = ARKAS) dan laporan realisasi tiap jenjang…</div></div>`);
   _brlGaya();
-  try {
-    await _bspMuatUmum(BSP.th);
-    const ambil = (kunci, ruang) => supaSemua.from("kuliah_pengaturan").select("ruang_id,nilai").eq("kunci", kunci).in("ruang_id", ruang);
-    const [dr, rr, ck, rl] = await Promise.all([ambil("bosp:rkas:" + BSP.th, BRL_R), ambil(_rkrKunci(BSP.th), BRL_R), ambil(_rkrKunciCek(BSP.th), ["*"]), ambil(_bspKunciReal(BSP.th), ["*"])]);
-    for (const x of [dr, rr, ck, rl]) if (x.error) throw x.error;
-    const draft = Object.fromEntries(BRL_R.map((r) => [r, ((dr.data || []).find((d) => d.ruang_id === r) || {}).nilai || {}]));
-    BRL.real = Object.fromEntries(BRL_R.map((r) => [r, ((rr.data || []).find((d) => d.ruang_id === r) || {}).nilai || {}]));
-    BRL.cek = ((ck.data || [])[0] || {}).nilai || {};
-    BSP_REAL.d = (((rl.data || [])[0] || {}).nilai || {}).d || {};
-    // rincian Draft per jenjang (memakai hitungan Draft RKAS yang sama) + honor pengelola & Kegiatan Bersama
-    const simpan = { gab: RK.gab, th: RK.th };
-    RK.gab = draft; RK.th = BSP.th;
-    try { BRL.items = BRL_R.flatMap((r) => _rkItemJenjang(r)).filter((x) => !x.otomatis && Math.round(x.jumlah) > 0).concat(typeof _csItemUmum === "function" ? _csItemUmum() : []); }
-    finally { RK.gab = simpan.gab; RK.th = simpan.th; }
-    BRL.kunci = Object.fromEntries(BRL_R.map((r) => [r, typeof rkKunciInfo === "function" ? rkKunciInfo(r) : null]));
-    BRL.sama = Object.fromEntries(BRL_R.map((r) => [r, !!draft[r].disamakanArkas]));
-  } catch (e) { sec.innerHTML = `<div class="card">Gagal memuat: ${_bspE(e.message || e)}</div>`; return; }
+  try { await _brlMuat(BSP.th); }
+  catch (e) { sec.innerHTML = `<div class="card">Gagal memuat: ${_bspE(e.message || e)}</div>`; return; }
   _bspGambarReal();
+}
+// muat rencana (Draft = ARKAS) + laporan realisasi semua jenjang untuk tahun th (dipakai Realisasi BOSP & Pemeriksaan Juknis)
+async function _brlMuat(th) {
+  await _bspMuatUmum(th);
+  const ambil = (kunci, ruang) => supaSemua.from("kuliah_pengaturan").select("ruang_id,nilai").eq("kunci", kunci).in("ruang_id", ruang);
+  const [dr, rr, ck, rl] = await Promise.all([ambil("bosp:rkas:" + th, BRL_R), ambil(_rkrKunci(th), BRL_R), ambil(_rkrKunciCek(th), ["*"]), ambil(_bspKunciReal(th), ["*"])]);
+  for (const x of [dr, rr, ck, rl]) if (x.error) throw x.error;
+  const draft = Object.fromEntries(BRL_R.map((r) => [r, ((dr.data || []).find((d) => d.ruang_id === r) || {}).nilai || {}]));
+  BRL.real = Object.fromEntries(BRL_R.map((r) => [r, ((rr.data || []).find((d) => d.ruang_id === r) || {}).nilai || {}]));
+  BRL.cek = ((ck.data || [])[0] || {}).nilai || {};
+  BSP_REAL.d = (((rl.data || [])[0] || {}).nilai || {}).d || {};
+  // rincian Draft per jenjang (memakai hitungan Draft RKAS yang sama) + honor pengelola & Kegiatan Bersama
+  const simpan = { gab: RK.gab, th: RK.th };
+  RK.gab = draft; RK.th = th;
+  try { BRL.items = BRL_R.flatMap((r) => _rkItemJenjang(r)).filter((x) => !x.otomatis && Math.round(x.jumlah) > 0).concat(typeof _csItemUmum === "function" ? _csItemUmum() : []); }
+  finally { RK.gab = simpan.gab; RK.th = simpan.th; }
+  BRL.kunci = Object.fromEntries(BRL_R.map((r) => [r, typeof rkKunciInfo === "function" ? rkKunciInfo(r) : null]));
+  BRL.sama = Object.fromEntries(BRL_R.map((r) => [r, !!draft[r].disamakanArkas]));
+  BRL.dimuat = th; BRL.dimuatT = Date.now();
+}
+// ── Juknis: berapa persen pagu yang SUDAH DIBELANJAKAN untuk Buku / Honor / Pemeliharaan Sarpras ──
+// Kategori memakai aturan yang sama dengan anggaran (kode kegiatan ARKAS; Honor wajib rekening 5.1.02.02.01.0013).
+function _brlKat(x) {
+  const u = (BSP.umum || {});
+  if (x.ruang === "Pg") { const p = (u.pengelola || {})[String(x.id).replace(/^pg-/, "")] || {}; return kbKatKK({ kode: p.kode, rek: p.rek, uraian: "" }); }
+  if (x.ruang === "Bs") { const m = String(x.id).match(/^kb-(.+)-(\d+)$/), k = m ? (u.bersama || {})[m[1]] || {} : {}; return kbKatKK({ kode: k.kode, rek: ((k.rincian || [])[m ? +m[2] : 0] || {}).rek || "", uraian: "" }); }
+  return typeof kbKatDraft === "function" ? kbKatDraft(x) : "";
+}
+function brlIsiJuknis(items) {
+  return (items || []).map((x) => {
+    let real = 0; for (let m = 1; m <= 12; m++) real += _brlBaris(x, m).real;
+    return { ruang: x.ruang, kat: _brlKat(x), nilai: Number(x.jumlah) || 0, real, uraian: x.uraian };
+  }).filter((x) => x.kat);
+}
+// ringkasan realisasi per kategori & ruang untuk panel Juknis di Rancangan BOSP; dimuat sekali di latar belakang
+function brlJuknisReal(th) {
+  if (BRL.dimuat === th && BRL.items) {
+    const isi = brlIsiJuknis(BRL.items), o = { kat: {}, ruang: {}, total: 0 };
+    BRL.items.forEach((x) => { for (let m = 1; m <= 12; m++) o.total += _brlBaris(x, m).real; });
+    isi.forEach((x) => { const r = x.ruang === "Bs" ? "Pg" : x.ruang; o.kat[x.kat] = (o.kat[x.kat] || 0) + x.real; (o.ruang[x.kat] = o.ruang[x.kat] || {})[r] = (o.ruang[x.kat][r] || 0) + x.real; });
+    return o;
+  }
+  if (BRL.memuatJk !== th) {
+    BRL.memuatJk = th;
+    _brlMuat(th).then(() => { if (STATE.currentPage === "pg-bosp" && typeof _bspGambarGab === "function") _bspGambarGab(); }).catch(() => {});
+  }
+  return null;
 }
 // satu rincian pada bulan m → { rencana, real, st, bukti, tgl, ket, oleh, cek, kunci }
 function _brlBaris(x, m) {
@@ -99,6 +131,7 @@ function _bspGambarReal() {
       <div class="brl-k" style="--kw:#2563eb"><span>🛒 SIPLah · 🧾 Non-SIPLah</span><b>${rp(sipT.rea)} <small>· ${rp(nonT.rea)}</small></b><small>rencana SIPLah ${rp(sipT.ren)} · non ${rp(nonT.ren)}</small><i class="brl-bar"><u style="width:${pct(sipT.ren, renTot)}%;background:#2563eb"></u></i></div>
       <div class="brl-k ${telatTot || notaTot ? "awas" : "ok"}" style="--kw:${telatTot ? "#dc2626" : notaTot ? "#d97706" : "#16a34a"}"><span>⏰ Perlu Ditindaklanjuti</span><b>${telatTot} <small>belum lapor</small></b><small>${notaTot} kegiatan belum ada nota</small></div>
     </div>
+    ${typeof kbHtmlJuknis === "function" ? kbHtmlJuknis(brlIsiJuknis(semua), pagu, { judul: "— Anggaran &amp; Sudah Dibelanjakan", tot: renTot, real: true, totReal: reaTot, catatan: `Persen dihitung dari Total Pagu PKBM. Hanya kode kegiatan &amp; rekening sesuai juknis yang dihitung (Honor: 07.12.01–07.12.04 rekening ${BSP_ATURAN.honor.rek}). 🧾 Sudah dibelanjakan = rincian yang dilaporkan “sudah” di Realisasi.` }) : ""}
     <div class="brl-jenjang">${perR.map((r) => { const it = semua.filter((x) => x.ruang === r), t = _brlSetahun(it), ren = jml(t, "rencana"), rea = jml(t, "real"), tl = jml(t, "telat"), nt = jml(t, "tanpaNota"); return `<button class="brl-j ${BRL.saring === r ? "aktif" : ""}" style="--rw:${_brlWarna(r)}" onclick="BRL.saring=BRL.saring==='${r}'?'':'${r}';_bspGambarReal()">
         <div class="brl-j-atas"><b>${_bspE(_brlNama(r))}</b>${BRL.kunci[r] ? `<em title="Draft dikunci">🔒</em>` : ""}</div>
         <div class="brl-j-angka"><span>${rp(rea)}</span><small>dari ${rp(ren)}</small></div>

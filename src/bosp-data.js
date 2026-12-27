@@ -335,9 +335,9 @@ const bspProgram = (kode) => BSP_PROGRAM[String(kode || "").slice(0, 2)] || ["Pr
 
 // Aturan Juknis BOSP 2026 untuk BOP Kesetaraan Reguler (Permendikdasmen 8/2026 Pasal 48 + panduan ARKAS 4)
 const BSP_ATURAN = {
-  honor: { maks: 40, kode: ["07.12.01", "07.12.02", "07.12.03", "07.12.04"], label: "Belanja Honor", ket: "Paling banyak 40% dari total pagu (Pasal 48 ayat 4). Dihitung dari kegiatan Pembayaran Honor (07.12.xx) dengan rekening Belanja Jasa Tenaga Pendidikan." },
-  buku: { min: 10, kode: ["05.02.03", "05.02.04", "05.02.05", "05.02.06"], label: "Buku (Pengembangan Perpustakaan)", ket: "Paling sedikit 10% dari total pagu untuk penyediaan buku (Pasal 48 ayat 2). Kode Kesetaraan: 05.02.03, 05.02.04, 05.02.05, 05.02.06." },
-  sarpras: { maks: 20, kode: ["05.08.01", "05.08.02", "05.08.03", "05.08.04", "05.08.05", "05.08.06", "05.08.07", "05.08.08", "05.08.09", "05.08.10", "05.08.11", "05.08.12"], label: "Pemeliharaan Sarana & Prasarana", ket: "Paling banyak 20% dari total pagu (Pasal 48 ayat 3)." },
+  honor: { maks: 40, kode: ["07.12.01", "07.12.02", "07.12.03", "07.12.04"], rek: "5.1.02.02.01.0013", label: "Belanja Honor", ket: "Paling banyak 40% dari total pagu (sekolah swasta). Dihitung HANYA dari kegiatan 07.12.01 s.d. 07.12.04 dengan rekening 5.1.02.02.01.0013 (Belanja Jasa Tenaga Pendidikan). Honor dengan rekening lain (mis. Tenaga Administrasi, Upah Tutor ekskul) tidak masuk batas ini." },
+  buku: { min: 10, kode: ["03.02.02", "05.02.02", "05.02.03", "05.02.04", "05.02.05"], label: "Buku", ket: "Paling sedikit 10% dari total pagu untuk penyediaan buku. Kode kegiatan: 03.02.02, 05.02.02, 05.02.03, 05.02.04, 05.02.05." },
+  sarpras: { maks: 20, kode: ["05.08.01", "05.08.03", "05.08.05", "05.08.06", "05.08.08", "05.08.09", "05.08.10", "05.08.12"], label: "Pemeliharaan Sarana & Prasarana", ket: "Paling banyak 20% dari total pagu (kerusakan ringan, nonstruktural). Kode kegiatan: 05.08.01, 05.08.03, 05.08.05, 05.08.06, 05.08.08, 05.08.09, 05.08.10, 05.08.12." },
 };
 
 // Rekening belanja — 3 kategori resmi ARKAS. Nama rekening di bawah adalah yang umum dipakai di ARKAS;

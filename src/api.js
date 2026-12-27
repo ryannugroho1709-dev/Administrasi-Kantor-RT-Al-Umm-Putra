@@ -52,7 +52,11 @@ function _pesanErrorRamah(error) {
 async function _invokeFn(name, body) {
   // ruang PKBM aktif ikut dikirim supaya server menghitung & menyimpan di ruang yang benar
   if (body && typeof STATE !== "undefined" && STATE.ruang && !body.ruang) body = { ...body, ruang: STATE.ruang };
-  const { data, error } = await supa.functions.invoke(name, { body });
+  // 27 Des 2026: di sebagian perangkat supa.functions tidak tersedia ("reading 'invoke'") → PIN admin gagal diperiksa.
+  // Cadangan: panggil Edge Function langsung lewat fetch dengan token sesi yang sama.
+  let fn = null; try { fn = supa && supa.functions; } catch (e) { fn = null; }
+  if (!fn || typeof fn.invoke !== "function") return _invokeFnLangsung(name, body);
+  const { data, error } = await fn.invoke(name, { body });
   if (error) {
     let msg = error.message || "Gagal memanggil server";
     try {
@@ -63,6 +67,18 @@ async function _invokeFn(name, body) {
     } catch (e) { /* biarkan pesan default di atas */ }
     throw new Error(msg);
   }
+  if (data && data.error) throw new Error(data.error);
+  return data;
+}
+async function _invokeFnLangsung(name, body) {
+  let tok = "";
+  try { const s = supa && supa.auth ? await supa.auth.getSession() : null; tok = (s && s.data && s.data.session && s.data.session.access_token) || ""; } catch (e) {}
+  let r;
+  try {
+    r = await fetch(`${window.SUPABASE_URL}/functions/v1/${name}`, { method: "POST", headers: { "Content-Type": "application/json", apikey: window.SUPABASE_ANON_KEY, Authorization: "Bearer " + (tok || window.SUPABASE_ANON_KEY) }, body: JSON.stringify(body || {}) });
+  } catch (e) { throw new Error("Tidak bisa menghubungi server — periksa internet"); }
+  const data = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((data && (data.error || data.message)) || "Gagal memanggil server (" + r.status + ")");
   if (data && data.error) throw new Error(data.error);
   return data;
 }
