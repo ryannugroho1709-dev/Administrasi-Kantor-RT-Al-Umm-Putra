@@ -17,16 +17,16 @@ const SM_JENJANG = [
   ["nilai", "Penilaian & Rapor", "#fde047", '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/>', ["input-nilai", "rapor-umum", "rapor-diniyyah", "rapor", "nilai-quran", "rapor-pend"], "Akademik"],
   ["santri", "Kesiswaan", "#c4b5fd", '<circle cx="8.5" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M2.5 20c.5-3.6 3-5.6 6-5.6s5.5 2 6 5.6"/><path d="M16.5 14.6c2.7 0 4.5 1.6 5 4.4"/>', ["data-siswa", "rekap-siswa", "rangkuman-santri", "champions"], "Siswa"],
   ["portal", "Portal Layanan", "#7dd3fc", '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>', ["ppdb", "portal-santri", "survei-wali"], "Siswa"],
-  ["guru", "Kepegawaian", "#5eead4", '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2"/><path d="M14.5 10h4M14.5 13.5h4"/>', ["data-guru", "monitor", "riwayat-absen", "kepsek", "laporan-kinerja", "murojaah-guru"], "Manajemen"],
+  ["guru", "Kepegawaian", "#5eead4", '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2"/><path d="M14.5 10h4M14.5 13.5h4"/>', ["data-guru", "honda", "monitor", "riwayat-absen", "kepsek", "laporan-kinerja", "murojaah-guru"], "Manajemen"],
   ["uang", "Keuangan", "#fcd34d", '<path d="M4 7a2 2 0 0 1 2-2h11v3"/><path d="M4 7v10a2 2 0 0 0 2 2h14V8H5"/><path d="M16 13.5h.01"/>', ["kas", "bayar-wali", "insentif", "insentif-musyrif"], "Manajemen"],
-  ["bosp", "Anggaran BOSP", "#fca5a5", '<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M16 3.6A9 9 0 0 1 20.4 8H16z"/>', ["bsp-rkas", "bsp-kk", "bop-data", "bop-laporan", "rg-cekbarang"], "Manajemen"],
+  ["bosp", "Anggaran BOSP", "#fca5a5", '<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M16 3.6A9 9 0 0 1 20.4 8H16z"/>', ["bsp-rkas", "bsp-kk", "bop-data", "bop-laporan", "pajak-makan", "rg-cekbarang"], "Manajemen"],
   ["lembaga", "Tata Kelola", "#cbd5e1", '<path d="M3 21h18M4.5 10h15M12 3l8 5v2H4V8z"/><path d="M7 10v8M12 10v8M17 10v8M4.5 18h15"/>', ["rg-profil", "bel-sekolah", "pengaturan", "rg-atur", "riwayat-terhapus"], "Manajemen"],
   ["pribadi", "Pribadi", "#f9a8d4", '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>', ["kuliah"], "Pribadi"],
 ];
 const SM_PENGELOLA = [
   ["", "", "", "", ["pg-beranda", "kantor"]],
-  ["data", "Data Induk", "#7dd3fc", '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>', ["pg-induk", "pg-klaper", "pg-induk-guru", "pg-alumni"]],
-  ["uang", "Anggaran BOSP", "#fcd34d", '<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M6.5 15h4"/>', ["pg-bosp", "pg-rkas", "pg-real", "pg-rkas-real", "pg-ssh", "rg-cekbarang", "pg-rek", "pg-juknis"]],
+  ["data", "Data Induk", "#7dd3fc", '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>', ["pg-induk", "pg-klaper", "pg-induk-guru", "pg-alumni", "honda"]],
+  ["uang", "Anggaran BOSP", "#fcd34d", '<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M6.5 15h4"/>', ["pg-bosp", "pg-rkas", "pg-real", "pg-rkas-real", "pg-ssh", "pajak-makan", "rg-cekbarang", "pg-rek", "pg-juknis"]],
   ["kelola", "Mutu Lembaga", "#86efac", '<path d="M12 3 4.5 6v5.5c0 4.5 3 7.8 7.5 9.5 4.5-1.7 7.5-5 7.5-9.5V6z"/><path d="m9 11.8 2.2 2.2 4-4.3"/>', ["pg-sop", "pg-kosp", "pg-cp", "pg-rapor-pend"]],
   ["atur", "Tata Kelola", "#cbd5e1", '<path d="M3 21h18M4.5 10h15M12 3l8 5v2H4V8z"/><path d="M7 10v8M12 10v8M17 10v8M4.5 18h15"/>', ["rg-atur"]],
 ];

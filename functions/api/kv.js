@@ -15,7 +15,7 @@ export const KV_SENSITIF = /^(portal:|muroj:|mutabaah:|musyrif:halaqah$)/;
 export const KV_TERTUTUP = /^(ttd:(kepala_sekolah|stempel)$|ujian:soal:)/;
 const dilayani = (k) => KV_SENSITIF.test(k) || KV_TERTUTUP.test(k);
 
-async function guruDariToken(request) {
+export async function guruDariToken(request) {
   const tok = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (tok.length < 20) return null;
   const u = await fetch(SB + "/auth/v1/user", { headers: { apikey: ANON, Authorization: "Bearer " + tok } }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
