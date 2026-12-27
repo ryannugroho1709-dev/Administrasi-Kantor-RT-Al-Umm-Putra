@@ -29,8 +29,9 @@ async function _ncJadwalGuru(guruId) {
   catch (e) { return []; }
 }
 async function _ncHak(mapelId, kelasId) {
-  if (isAdmin()) return "ubah";
-  const saya = await _ncJadwalGuru(STATE.guruId);
+  if (isAdmin() || (STATE.ruang === "A" && typeof rgPendamping === "function" && rgPendamping())) return "ubah"; // Paket A: Admin Pendamping ikut mengisi
+  const saya
+ = await _ncJadwalGuru(STATE.guruId);
   if (saya.some((j) => j.mapel_id === mapelId && j.kelas_id === kelasId)) return "ubah";
   const m = (LOOKUP.mapel || []).find((x) => x.id === mapelId);
   if (m?.tanpa_guru && _ncWaliKelas() === kelasId) return "ubah";

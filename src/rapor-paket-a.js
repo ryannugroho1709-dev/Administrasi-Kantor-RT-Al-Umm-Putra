@@ -9,7 +9,8 @@ const RPA = (() => {
   const A = UT.alat, { e, $, f, rt, kls, pendek, tg, tingkat, semKini, semGeser, semNm, g, av, cin, hd, ang, opsi, kosong } = A, HAL = "rapor-paket-a";
   const N = { th: "", sem: "", tab: "siap", kel: "", id: "", K: {}, galat: {}, urut: 0, muat: false };
   const Sem = () => (N.sem === "genap" ? "Genap" : "Ganjil"), boleh = () => !(typeof rgKhususPengisi === "function" && rgKhususPengisi(HAL));
-  const kelas = () => (LOOKUP.kelas || []).slice().sort((a, b) => tingkat(a.nama_kelas) - tingkat(b.nama_kelas) || a.nama_kelas.localeCompare(b.nama_kelas));
+  const semuaKelas = () => isAdmin() || rgPendamping() || isKepsek(); // selain itu: wali kelas, hanya kelasnya sendiri
+  const kelas = () => (LOOKUP.kelas || []).filter((k) => semuaKelas() || (guruWaliKelasDari(k.id) || {}).id === STATE.guruId).sort((a, b) => tingkat(a.nama_kelas) - tingkat(b.nama_kelas) || a.nama_kelas.localeCompare(b.nama_kelas));
 
   // ── data ──
   async function muatKelas(id) {
@@ -35,7 +36,8 @@ const RPA = (() => {
 
   // ── layar ──
   function buka() {
-    if (!boleh()) return toast("Hanya Admin dan Admin Pendamping yang mengisi ini.", "warn");
+    if (!boleh()) return toast(rgPesanPengisi(HAL), "warn")
+;
     if (typeof _jurnalTertundaMengunci === "function" && _jurnalTertundaMengunci()) { tampilkanJurnalTertunda(); return; }
     _rgBukaHal(HAL, "Rapor PKBM", `<div class="ut" id="rp-hal"></div>`); muat(true);
   }
@@ -62,7 +64,7 @@ const RPA = (() => {
   const PD = [[/agama/i, "PAI"], [/pancasila/i, "PPKn"], [/bahasa indonesia/i, "B. Indo"], [/matematika/i, "MTK"], [/pengetahuan alam/i, "IPAS"], [/jasmani/i, "PJOK"], [/seni/i, "SBdP"], [/inggris/i, "B. Ing"], [/lokal/i, "Mulok"], [/pemberdayaan/i, "Daya"], [/keterampilan/i, "Terampil"]], sk = (n) => (PD.find(([r]) => r.test(n)) || [0, n])[1];
   function gLeger() {
     const x = gagal(); if (x) return x; const k = N.K[N.kel], M = (k.S[0] || { L: [] }).L;
-    return `<section class="k">${hd("nota", `Leger ${e(kls(k.kelas.nama_kelas).replace(/^Kelas/, "kelas"))}`, "Peringkat memakai nilai murni dan tidak tercetak di rapor")}<div class="bs">${pilKel()}<button class="t k" onclick="RPA.excel()">Excel</button><button class="t k" onclick="RPA.katrol()">Penyesuaian nilai</button></div>
+    return `<section class="k">${hd("nota", `Leger ${e(kls(k.kelas.nama_kelas).replace(/^Kelas/, "kelas"))}`, "Peringkat memakai nilai murni dan tidak tercetak di rapor")}<div class="bs">${pilKel()}<button class="t k" onclick="RPA.excel()">Excel</button>${_knlBoleh(N.kel) ? `<button class="t k" onclick="RPA.katrol()">Penyesuaian nilai</button>` : ""}</div>
       ${k.S.length ? `<div class="gl"><table class="lg2"><tr><th>Siswa</th>${M.map((m) => `<th class="c" title="${e(m.mapel)}">${e(sk(m.mapel))}</th>`).join("")}<th class="c">Rata-rata</th><th class="c">Peringkat</th></tr>${k.S.map((s) => `<tr><td><b>${e(s.s.nama)}</b></td>${s.L.map((v) => `<td class="c num">${typeof v.nilai === "number" ? v.nilai : "-"}</td>`).join("")}<td class="c"><span class="nb">${f(s.rata)}</span></td><td class="c num">${s.rank || "-"}</td></tr>`).join("")}</table></div>` : kosong("nota", "Belum ada siswa", "Pilih kelas lain.")}</section>`;
   }
   async function excel(kembalikan) {

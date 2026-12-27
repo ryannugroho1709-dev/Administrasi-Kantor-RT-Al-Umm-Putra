@@ -359,7 +359,7 @@ renderSidebar = function () {
       if (g.kuliahOnly && !(typeof kulBolehAkses === "function" && kulBolehAkses())) return;
       const isi = g.items.map((item) => {
         if (fitur && !fitur.has(item.key) && !item.kuliahOnly) return null;
-        if (rgKhususPengisi(item.key)) return { item, kunci: true, pesan: "Hanya Admin dan Admin Pendamping yang mengisi ini." };
+        if (rgKhususPengisi(item.key)) return { item, kunci: true, pesan: rgPesanPengisi(item.key) };
         const boleh = !item.adminOnly || adaAksesModul(item.key) || (item.kepsekAllowed && isKepsekOrTU()) || (item.bendaharaAllowed && typeof isBendahara === "function" && isBendahara()) || (item.kepalaAllowed && typeof isKepsek === "function" && isKepsek());
         if (boleh) return { item, kunci: false };
         return g.group === "Kepegawaian" ? { item, kunci: true } : null; // Kepegawaian tetap tampil, bergembok
@@ -409,12 +409,19 @@ function rgAdaFitur(key) {
   const f = rgRuang().fitur;
   return !f || f.includes(key);
 }
-// Di Paket A & Putri, Nilai & Rapor diisi Admin utama dan Admin Pendamping saja
+// Di Putri, Nilai & Rapor diisi Admin utama dan Admin Pendamping saja.
+// Di Paket A (keputusan 27 Des 2026): guru mengisi nilai mapel di jadwalnya (dijaga nilai-cp.js), wali kelas mengisi & mencetak rapor kelasnya.
 const RG_NILAI_RAPOR = ["input-nilai", "rapor-umum", "rapor-diniyyah", "rapor", "rapor-paket-a"];
 
+const rgPesanPengisi = (key) => (STATE.ruang === "A" && key.startsWith("rapor") ? "Rapor Paket A diisi wali kelas, Admin, dan Admin Pendamping." : "Hanya Admin dan Admin Pendamping yang mengisi ini.");
 function rgKhususPengisi(key) {
   if (!RG.siap || STATE.ruang === "Pa" || !RG_NILAI_RAPOR.includes(key)) return false;
-  return !(isAdmin() || rgPendamping());
+  if (isAdmin() || rgPendamping()) return false;
+  if (STATE.ruang === "A" && !STATE.modeLihat && STATE.guruId) {
+    if (key === "input-nilai") return false;
+    if (key === "rapor" || key === "rapor-paket-a") return !(isKepsek() || (LOOKUP.kelas || []).some((k) => (guruWaliKelasDari(k.id) || {}).id === STATE.guruId));
+  }
+  return true;
 }
 
 // ── 8. Ruang Pengelola (Tahap 1: rangkuman; modul lain menyusul) ──
@@ -601,7 +608,8 @@ const _rgShowAsli = showPage;
 showPage = function (key, ...sisa) {
   if (RG.siap && STATE.ruang !== "Pg") {
     const item = MENU.flatMap((g) => g.items).find((x) => x.key === key);
-    if (item && rgKhususPengisi(key)) return rgHalTerkunci(item, "Hanya Admin dan Admin Pendamping yang mengisi ini.");
+    if (item && rgKhususPengisi(key)) return rgHalTerkunci(item, rgPesanPengisi(key));
+
     if (item && key !== "dashboard" && !item.kuliahOnly && !rgAdaFitur(key)) { toast(`Fitur ini tidak tersedia di ${rgRuang().nama}`, "warn"); return; }
   }
   return _rgShowAsli(key, ...sisa);
