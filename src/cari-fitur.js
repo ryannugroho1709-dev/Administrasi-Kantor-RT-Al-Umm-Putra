@@ -295,11 +295,10 @@ async function _cuBukaOrang(kode) {
     if (aksi === "guru") { if (!hal("data-guru")) return; await ensureLookups(); const g = (LOOKUP.guruAll || []).find((x) => x.id === id); return g ? openFormGuru(g) : hilang(); }
     const r = await supa.from("siswa").select("*,kelas(nama_kelas)").eq("id", id).maybeSingle(); if (r.error) throw r.error; if (!r.data) return hilang();
     if (aksi === "data") { if (!hal("data-siswa")) return; await ensureLookups(); return openFormSiswa(r.data); }
-    if (aksi === "rekap") { if (!hal("rekap-siswa")) return; await _cuDiam("rekap-siswa-table"); if (STATE.currentPage !== "rekap-siswa") return; qs("rk-kelas").value = r.data.kelas_id; await renderRekapSiswa(); return _cuSorot("#rekap-siswa-table tr", r.data.nama); }
+    if (aksi === "rekap") { if (!hal("rekap-siswa")) return; await _cuDiam("rekap-siswa-table"); if (STATE.currentPage !== "rekap-siswa") return; return hrKeSiswa(r.data.kelas_id, id); }
     if (aksi === "rapor") { if (!hal("rapor-umum")) return; await _cuDiam("rapor-umum-content"); if (STATE.currentPage !== "rapor-umum") return; qs("ru-kelas").value = r.data.kelas_id; await onGantiKelasRapor("ru"); await _cuDiam("rapor-umum-content"); qs("ru-siswa").value = id; return renderRaporUmum(); }
   } catch (x) { console.warn("Pencarian:", x); toast("Belum bisa dibuka. Coba lagi sebentar.", "err"); }
 }
-function _cuSorot(sel, nama) { const b = [...document.querySelectorAll(sel)].find((x) => [...x.children].some((c) => c.textContent.trim() === nama)); if (b) { b.scrollIntoView({ block: "center" }); b.classList.add("cu-sorot"); setTimeout(() => b.classList.remove("cu-sorot"), 2600); } }
 
 // Layar masuk, pilihan ruang, kunci PIN admin, dan masuk harian: pencarian tidak boleh terbuka di atas/di baliknya
 const _cuTerkunci = () => !!document.querySelector("#ak-masuk,#rg-pilih,#kh-kunci,.ka-lapis") || (typeof KA !== "undefined" && KA.terkunci);

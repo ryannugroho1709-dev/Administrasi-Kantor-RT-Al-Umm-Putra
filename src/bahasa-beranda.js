@@ -40,7 +40,7 @@
   ["smBnMenu", "Menu", "Menu", "القائمة"],
   ["smBnSemua", "Semua menu", "All menus", "جميع القوائم"],
   // ── Nama ruang ──
-  ["smRuang_A", "Paket A", "Paket A", "الباقة أ"],
+  ["smRuang_A", "Paket A", "Paket A", "الحزمة أ"],
   ["smRuang_Pa", "Putra", "Boys", "البنين"],
   ["smRuang_Pi", "Putri", "Girls", "البنات"],
   ["smRuang_Pg", "Pengelola", "Management", "الإدارة"],
@@ -48,7 +48,7 @@
   ["smSetara_Pa", "Setara SMP & SMA · Kelas 7–12", "Junior & senior high equivalent · Grades 7–12", "معادل المتوسطة والثانوية · الصفوف 7–12"],
   ["smSetara_Pi", "Setara SMP & SMA · Kelas 7–12", "Junior & senior high equivalent · Grades 7–12", "معادل المتوسطة والثانوية · الصفوف 7–12"],
   ["smSetara_Pg", "Pengelola · Seluruh Jenjang", "Management · All levels", "الإدارة · جميع المراحل"],
-  ["smWarga_A", "Guru Kelas Paket A", "Paket A Teachers", "معلمو الباقة أ"],
+  ["smWarga_A", "Guru Kelas Paket A", "Paket A Teachers", "معلمو الحزمة أ"],
   ["smWarga_Pa", "Guru Kelas Rumah Tahfizh Putra", "Boys' Tahfizh House Teachers", "معلمو بيت التحفيظ للبنين"],
   ["smWarga_Pi", "Guru Kelas Rumah Tahfizh Putri", "Girls' Tahfizh House Teachers", "معلمات بيت التحفيظ للبنات"],
   ["smWarga_Pg", "Kantor Pengelola PKBM", "PKBM Management Office", "مكتب إدارة PKBM"],

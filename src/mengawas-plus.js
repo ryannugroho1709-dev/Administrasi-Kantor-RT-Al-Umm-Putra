@@ -100,7 +100,7 @@ async function mpPutuskan(jadwalId, kunciLengkap, setuju) {
     }
     await _kvGabung(_mpKv(jadwalId), { [kunciLengkap]: aju[kunciLengkap] });
     (JU._aju = JU._aju || {})[jadwalId] = aju;
-    toast(setuju ? "✅ Disetujui — tercatat Hadir Bersyarat" : "Pengajuan ditolak", setuju ? "ok" : "info");
+    toast(brT(setuju ? "hrAccOk" : "hrTolakOk"), setuju ? "ok" : "info");
     _mpSegarkan();
     document.querySelector(`[data-aju="${CSS.escape(kunciLengkap)}"]`)?.remove();
   } catch (e) { toast("Gagal: " + (e.message || e), "err"); }

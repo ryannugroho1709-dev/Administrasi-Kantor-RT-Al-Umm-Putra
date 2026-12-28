@@ -1,5 +1,5 @@
 /* 🔍 Pencarian: satu kotak untuk menu, siswa, guru, dan alumni (cari-fitur.js) */
-.cu,.cu-pemicu,.cu-sorot{--cu-emas:var(--emas,#c9a24a);--cu-gerak:cubic-bezier(.22,.8,.26,1)}
+.cu,.cu-pemicu{--cu-emas:var(--emas,#c9a24a);--cu-gerak:cubic-bezier(.22,.8,.26,1)}
 .cu-pemicu{display:flex;align-items:center;gap:10px;width:min(340px,42vw);height:40px;padding:0 8px 0 14px;border:1px solid var(--border-soft);border-radius:12px;background:var(--surface);color:var(--text-secondary);font:inherit;font-size:12.5px;cursor:pointer;text-align:left;transition:border-color .2s,box-shadow .2s}
 .cu-pemicu:hover{border-color:color-mix(in srgb,var(--cu-emas) 70%,transparent);box-shadow:0 6px 18px rgba(10,26,68,.08)}
 .cu-pemicu span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -70,6 +70,5 @@ html .cu .cu-atas input#cu-input,html .cu .cu-atas input#cu-input:focus{outline:
 .cu-kosong .cu-coba{justify-content:center;margin-top:12px}
 .cu-pemicu{width:clamp(150px,22vw,300px)}
 #mobile-cari-btn .cu-svg{width:21px;height:21px}
-.cu-sorot>td{background:color-mix(in srgb,var(--cu-emas) 24%,transparent)!important;transition:background .4s}
 @media(max-width:1080px){.cu-pemicu{width:auto}.cu-pemicu kbd{display:none}}
 @media(max-width:860px){#cf-tombol{display:none}}
