@@ -132,12 +132,12 @@ async function _jusKartuDasbor() {
     if (!(hariIni > batas || j.jenis === "tahfizh" && hariIni >= j.mulai)) return; // masih masa pengumpulan soal
     const e = _juEsc, hariTampil = j.hari.includes(hariIni) ? hariIni : j.hari.find((t) => t >= hariIni) || j.hari[0];
     const sisa = Math.round((_juTgl(j.mulai) - _juTgl(hariIni)) / 86400000);
-    const ket = sisa > 0 ? `Dimulai ${sisa === 1 ? "besok" : sisa + " hari lagi"}` : `Hari ke-${j.hari.indexOf(hariIni) + 1} dari ${j.hari.length}`;
+    const ket = sisa > 0 ? brT("brUjMulai", sisa === 1 ? t("brBesok") : brHariLagi(sisa)) : brT("brUjKe", j.hari.indexOf(hariIni) + 1, j.hari.length);
     const div = document.createElement("div"); div.id = "jus-dasbor"; div.className = "card jus-dasbor";
-    div.innerHTML = `<div class="jus-d-h"><span>🗓️</span><div><b>${e(j.judul)}</b><small>${e(ket)} · ${hariTampil === hariIni ? "Jadwal hari ini" : "Hari ujian berikutnya"}: ${_juHariPanjang(hariTampil)}</small></div></div>
-      <div class="jus-d-tabel"><table><tr><th></th>${j.kelas.map((k) => `<th style="--kw:${_juWarnaKelas(k)}">Kls ${e(_juAngkaKelas(k))}</th>`).join("")}</tr>
-      ${j.sesi.map((s, i) => `<tr><th>S${i + 1}<small>${_juJamTeks(j, hariTampil, s)}</small></th>${j.kelas.map((k) => { const x = j.slot?.[_juKunci(hariTampil, s.id, k)], l = _juLabelSlot(x), aku = (x?.p || []).includes(STATE.guruId); return `<td class="${aku ? "aku" : ""}" style="--kw:${_juWarnaKelas(k)}">${l ? `<b>${e(l)}</b>${(x.p || []).length ? `<small class="jus-d-pw">${(x.p || []).map(_juNamaGelar).map(e).join(", ")}</small>` : ""}${aku ? "<small>📋 Saya mengawas</small>" : ""}` : "—"}</td>`; }).join("")}</tr>`).join("")}</table></div>
-      <div class="jus-d-aksi"><button class="btn btn-accent btn-sm" onclick="juLayarPenuh('${j.id}')">⛶ Layar Penuh</button><button class="btn btn-outline btn-sm" onclick="showPage('jadwal-ujian','page-jadwal-ujian','menuJadwalUjian')">Jadwal Lengkap →</button></div>`;
+    div.innerHTML = `<div class="jus-d-h"><span>🗓️</span><div><b>${e(j.judul)}</b><small>${e(ket)} · ${hariTampil === hariIni ? t("brUjHariIni") : t("brUjBerikut")}: ${_juTgl(hariTampil).toLocaleDateString(brLokal(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</small></div></div>
+      <div class="jus-d-tabel"><table><tr><th></th>${j.kelas.map((k) => `<th style="--kw:${_juWarnaKelas(k)}">${brLokal() === "id-ID" ? "Kls" : t("brKelas")} ${e(_juAngkaKelas(k))}</th>`).join("")}</tr>
+      ${j.sesi.map((s, i) => `<tr><th>S${i + 1}<small>${_juJamTeks(j, hariTampil, s)}</small></th>${j.kelas.map((k) => { const x = j.slot?.[_juKunci(hariTampil, s.id, k)], l = _juLabelSlot(x), aku = (x?.p || []).includes(STATE.guruId); return `<td class="${aku ? "aku" : ""}" style="--kw:${_juWarnaKelas(k)}">${l ? `<b>${e(l)}</b>${(x.p || []).length ? `<small class="jus-d-pw">${(x.p || []).map(_juNamaGelar).map(e).join(", ")}</small>` : ""}${aku ? `<small>📋 ${t("brUjSaya")}</small>` : ""}` : "—"}</td>`; }).join("")}</tr>`).join("")}</table></div>
+      <div class="jus-d-aksi"><button class="btn btn-accent btn-sm" onclick="juLayarPenuh('${j.id}')">⛶ ${t("brUjPenuh")}</button><button class="btn btn-outline btn-sm" onclick="showPage('jadwal-ujian','page-jadwal-ujian','menuJadwalUjian')">${t("brUjLengkap")} ›</button></div>`;
     const hero = page.querySelector(".dash-hero");
     if (hero) hero.after(div); else page.prepend(div);
   } catch (err) { console.warn("Kartu jadwal ujian gagal:", err); }

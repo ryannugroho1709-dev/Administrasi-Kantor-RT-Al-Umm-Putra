@@ -684,14 +684,14 @@ async function _swKartuDasbor() {
       const persen = milik.length ? Math.round(((milik.length - belum.length) / milik.length) * 100) : 0;
       const chip = (x) => `<button class="sw-d-chip ${x.sudah ? "ok" : ""}" style="--kw:${_juWarnaKelas(x.kelasId)}" onclick="${x.sudah ? `uaKumpulkan('${j.id}','${x.mapelId}','${x.kelasId}')` : `uaBuatWord('${j.id}','${x.mapelId}','${x.kelasId}')`}">${x.sudah ? "✅" : "⏳"} ${e(_juNamaMapel(x.mapelId))} <small>${e(_juAngkaKelas(x.kelasId))}</small></button>`;
       return `<div class="sw-d-blok">
-        <div class="sw-d-h"><span class="sw-d-ikon">📝</span><div><b>Kumpulkan Soal: ${e(j.judul)}</b>
-          <small>Batas ${e(_juHariPanjang(batas))} · <em class="${sisa <= 2 ? "mepet" : ""}">${e(_uaLabelH(batas))}</em>${atur ? ` · terkumpul ${totSudah}/${semua.length} (semua guru)` : ""}</small></div></div>
+        <div class="sw-d-h"><span class="sw-d-ikon">📝</span><div><b>${brT("brSoalJudul", e(j.judul))}</b>
+          <small>${brT("brSoalBatas", _juTgl(batas).toLocaleDateString(brLokal(), { weekday: "long", day: "numeric", month: "long", year: "numeric" }))} · <em class="${sisa <= 2 ? "mepet" : ""}">${sisa === 0 ? t("brHariIni") : sisa < 0 ? brT("brSoalLewat", -sisa) : brLokal() === "id-ID" ? "H-" + sisa : brHariLagi(sisa)}</em>${atur ? ` · ${brT("brSoalTotal", totSudah, semua.length)}` : ""}</small></div></div>
         ${milik.length ? `<div class="sw-d-bar"><i style="width:${persen}%"></i></div>
-        <div class="sw-d-ket">${belum.length ? `Soal antum: <b>${milik.length - belum.length}/${milik.length}</b> terkumpul — ketuk mapel yang ⏳ untuk langsung membuat soal.` : `<b>Alhamdulillah, semua soal antum sudah terkumpul ✓</b>`}</div>
-        <div class="sw-d-chips">${belum.concat(milik.filter((x) => x.sudah)).map(chip).join("")}</div>` : `<div class="sw-d-ket">Antum tidak punya mapel yang diujikan; pantau pengumpulan semua guru lewat tombol di bawah.</div>`}
-        <div class="sw-d-aksi">${milik.length ? `<button class="btn btn-accent btn-sm" data-tur="sw-buat" onclick="uaBuatWord('${j.id}')">📝 Buat Soal Word</button>` : ""}
-          <button class="btn btn-outline btn-sm" onclick="swBukaPengumpulan('${j.id}')">📥 Lihat Pengumpulan</button>
-          <button class="tur-tanya" onclick="swTurDasbor(true)">❓ Caranya</button></div>
+        <div class="sw-d-ket">${belum.length ? brT("brSoalSaya", milik.length - belum.length, milik.length) : `<b>${t("brSoalBeres")}</b>`}</div>
+        <div class="sw-d-chips">${belum.concat(milik.filter((x) => x.sudah)).map(chip).join("")}</div>` : `<div class="sw-d-ket">${t("brSoalTiada")}</div>`}
+        <div class="sw-d-aksi">${milik.length ? `<button class="btn btn-accent btn-sm" data-tur="sw-buat" onclick="uaBuatWord('${j.id}')">📝 ${t("brSoalBuat")}</button>` : ""}
+          <button class="btn btn-outline btn-sm" onclick="swBukaPengumpulan('${j.id}')">📥 ${t("brSoalLihat")}</button>
+          <button class="tur-tanya" onclick="swTurDasbor(true)">❓ ${t("brSoalCara")}</button></div>
       </div>`;
     }).filter(Boolean);
     if (!kartu.length) return;

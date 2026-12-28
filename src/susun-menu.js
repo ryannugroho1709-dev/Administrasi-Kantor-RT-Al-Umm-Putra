@@ -9,28 +9,29 @@
 //    jadi tidak pernah hilang.
 //  Dimuat paling akhir, setelah semua fitur yang menambah menu.
 // ============================================================
-// [id, nama, warna ikon, ikon garis, daftar menu, bagian besar]; id "" = selalu tampil tanpa judul
+// Nama kelompok, bagian, dan menu ada di kamus 3 bahasa: src/bahasa-beranda.js (awalan sm; nama menu: smM_ + kode menu).
+// [id, kunci nama, warna ikon, ikon garis, daftar menu, bagian besar]; id "" = selalu tampil tanpa judul
 const SM_JENJANG = [
   ["", "", "", "", ["dashboard", "absensi-guru", "jurnal-guru", "jadwal", "sop", "kantor"]],
-  ["ajar", "Pembelajaran", "#86efac", '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>', ["kosp", "kurikulum", "silabus", "modul-ajar", "kaldik"], "Akademik"],
-  ["ujian", "Asesmen & Ujian", "#fdba74", '<path d="M9 3h6v3H9z"/><path d="M9 4.5H6V21h12V4.5h-3"/><path d="m9 13 2 2 4-4"/>', ["bank-soal", "kop-soal", "jadwal-ujian", "ujian", "ujian-tahfizh", "rg-santri"], "Akademik"],
-  ["nilai", "Penilaian & Rapor", "#fde047", '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/>', ["input-nilai", "rapor-umum", "rapor-diniyyah", "rapor", "rapor-paket-a", "nilai-quran", "rapor-pend"], "Akademik"],
-  ["santri", "Kesiswaan", "#c4b5fd", '<circle cx="8.5" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M2.5 20c.5-3.6 3-5.6 6-5.6s5.5 2 6 5.6"/><path d="M16.5 14.6c2.7 0 4.5 1.6 5 4.4"/>', ["data-siswa", "rekap-siswa", "rangkuman-santri", "champions"], "Siswa"],
-  ["portal", "Portal Layanan", "#7dd3fc", '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>', ["ppdb", "portal-santri", "survei-wali"], "Siswa"],
-  ["guru", "Kepegawaian", "#5eead4", '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2"/><path d="M14.5 10h4M14.5 13.5h4"/>', ["data-guru", "honda", "monitor", "riwayat-absen", "kepsek", "laporan-kinerja", "murojaah-guru"], "Manajemen"],
-  ["uang", "Keuangan", "#fcd34d", '<path d="M4 7a2 2 0 0 1 2-2h11v3"/><path d="M4 7v10a2 2 0 0 0 2 2h14V8H5"/><path d="M16 13.5h.01"/>', ["kas", "bayar-wali", "insentif", "insentif-musyrif", "umk"], "Manajemen"],
-  ["bosp", "Anggaran BOSP", "#fca5a5", '<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M16 3.6A9 9 0 0 1 20.4 8H16z"/>', ["bsp-rkas", "bsp-kk", "bop-data", "bop-laporan", "pajak-makan", "rg-cekbarang"], "Manajemen"],
-  ["lembaga", "Tata Kelola", "#cbd5e1", '<path d="M3 21h18M4.5 10h15M12 3l8 5v2H4V8z"/><path d="M7 10v8M12 10v8M17 10v8M4.5 18h15"/>', ["rg-profil", "bel-sekolah", "pengaturan", "rg-atur", "riwayat-terhapus"], "Manajemen"],
-  ["pribadi", "Pribadi", "#f9a8d4", '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>', ["kuliah"], "Pribadi"],
+  ["ajar", "smAjar", "#86efac", '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>', ["kosp", "kurikulum", "silabus", "modul-ajar", "kaldik"], "smBgAkademik"],
+  ["ujian", "smUjian", "#fdba74", '<path d="M9 3h6v3H9z"/><path d="M9 4.5H6V21h12V4.5h-3"/><path d="m9 13 2 2 4-4"/>', ["bank-soal", "kop-soal", "jadwal-ujian", "ujian", "ujian-tahfizh", "rg-santri"], "smBgAkademik"],
+  ["nilai", "smNilai", "#fde047", '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/>', ["input-nilai", "rapor-umum", "rapor-diniyyah", "rapor", "rapor-paket-a", "nilai-quran", "rapor-pend"], "smBgAkademik"],
+  ["santri", "smSiswa", "#c4b5fd", '<circle cx="8.5" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M2.5 20c.5-3.6 3-5.6 6-5.6s5.5 2 6 5.6"/><path d="M16.5 14.6c2.7 0 4.5 1.6 5 4.4"/>', ["data-siswa", "rekap-siswa", "rangkuman-santri", "champions"], "smBgSiswa"],
+  ["portal", "smPortal", "#7dd3fc", '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>', ["ppdb", "portal-santri", "survei-wali"], "smBgSiswa"],
+  ["guru", "smGuru", "#5eead4", '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2"/><path d="M14.5 10h4M14.5 13.5h4"/>', ["data-guru", "honda", "monitor", "riwayat-absen", "kepsek", "laporan-kinerja", "murojaah-guru"], "smBgManajemen"],
+  ["uang", "smUang", "#fcd34d", '<path d="M4 7a2 2 0 0 1 2-2h11v3"/><path d="M4 7v10a2 2 0 0 0 2 2h14V8H5"/><path d="M16 13.5h.01"/>', ["kas", "bayar-wali", "insentif", "insentif-musyrif", "umk"], "smBgManajemen"],
+  ["bosp", "smBosp", "#fca5a5", '<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M16 3.6A9 9 0 0 1 20.4 8H16z"/>', ["bsp-rkas", "bsp-kk", "bop-data", "bop-laporan", "pajak-makan", "rg-cekbarang"], "smBgManajemen"],
+  ["lembaga", "smLembaga", "#cbd5e1", '<path d="M3 21h18M4.5 10h15M12 3l8 5v2H4V8z"/><path d="M7 10v8M12 10v8M17 10v8M4.5 18h15"/>', ["rg-profil", "bel-sekolah", "pengaturan", "rg-atur", "riwayat-terhapus"], "smBgManajemen"],
+  ["pribadi", "smPribadi", "#f9a8d4", '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>', ["kuliah"], "smPribadi"],
 ];
 const SM_PENGELOLA = [
   ["", "", "", "", ["pg-beranda", "kantor"]],
-  ["data", "Data Induk", "#7dd3fc", '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>', ["pg-induk", "pg-klaper", "pg-induk-guru", "pg-alumni", "honda", "umk"]],
-  ["uang", "Anggaran BOSP", "#fcd34d", '<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M6.5 15h4"/>', ["pg-bosp", "pg-rkas", "pg-real", "pg-rkas-real", "pg-ssh", "pajak-makan", "rg-cekbarang", "pg-rek", "pg-juknis"]],
-  ["kelola", "Mutu Lembaga", "#86efac", '<path d="M12 3 4.5 6v5.5c0 4.5 3 7.8 7.5 9.5 4.5-1.7 7.5-5 7.5-9.5V6z"/><path d="m9 11.8 2.2 2.2 4-4.3"/>', ["pg-sop", "pg-kosp", "pg-cp", "pg-rapor-pend"]],
-  ["atur", "Tata Kelola", "#cbd5e1", '<path d="M3 21h18M4.5 10h15M12 3l8 5v2H4V8z"/><path d="M7 10v8M12 10v8M17 10v8M4.5 18h15"/>', ["pg-struktur", "pg-surat", "rg-atur"]],
+  ["data", "smData", "#7dd3fc", '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>', ["pg-induk", "pg-klaper", "pg-induk-guru", "pg-alumni", "honda", "umk"]],
+  ["uang", "smBosp", "#fcd34d", '<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M6.5 15h4"/>', ["pg-bosp", "pg-rkas", "pg-real", "pg-rkas-real", "pg-ssh", "pajak-makan", "rg-cekbarang", "pg-rek", "pg-juknis"]],
+  ["kelola", "smMutu", "#86efac", '<path d="M12 3 4.5 6v5.5c0 4.5 3 7.8 7.5 9.5 4.5-1.7 7.5-5 7.5-9.5V6z"/><path d="m9 11.8 2.2 2.2 4-4.3"/>', ["pg-sop", "pg-kosp", "pg-cp", "pg-rapor-pend"]],
+  ["atur", "smLembaga", "#cbd5e1", '<path d="M3 21h18M4.5 10h15M12 3l8 5v2H4V8z"/><path d="M7 10v8M12 10v8M17 10v8M4.5 18h15"/>', ["pg-struktur", "pg-surat", "rg-atur"]],
 ];
-const SM_SEGERA = ["segera", "Dalam Pengembangan", "#94a3b8", '<path d="M6 3h12M6 21h12M7 3v3a5 5 0 0 0 10 0V3M7 21v-3a5 5 0 0 1 10 0v3"/>', []];
+const SM_SEGERA = ["segera", "smSegera", "#94a3b8", '<path d="M6 3h12M6 21h12M7 3v3a5 5 0 0 0 10 0V3M7 21v-3a5 5 0 0 1 10 0v3"/>', []];
 // Menu yang disisipkan fitur lain tanpa data-key → dikenali dari penandanya
 const SM_TANDA = { sop: "sop", kosp: "kosp", kantor: "kantor", raporPend: "rapor-pend", rkas: "bsp-rkas", bsp: "bsp-kk", cekbarang: "rg-cekbarang" };
 const SM = { buka: null, aktif: null, siap: false };
@@ -39,7 +40,9 @@ const _smKunci = (el) => el.dataset.key || SM_TANDA[Object.keys(SM_TANDA).find((
 const _smLebar = () => matchMedia("(min-width:861px)").matches;
 const _smSvg = (isi, kelas) => `<svg class="${kelas}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${isi}</svg>`;
 // Nama kelompok sebuah menu (dipakai pencarian supaya petunjuk letaknya sama dengan yang terlihat)
-function smGrup(key) { const g = SM_JENJANG.find((x) => x[4].includes(key)); return g ? g[1] || "Menu Utama" : ""; }
+function smGrup(key) { const g = SM_JENJANG.find((x) => x[4].includes(key)); return g ? t(g[1] || "smUtama") : ""; }
+// Nama menu sesuai bahasa; menu yang belum ada di kamus memakai nama dari fiturnya
+const _smNama = (k, asli) => { const n = STATE.lang && STATE.lang !== "id" && (window.I18N[STATE.lang] || {})["smM_" + k]; return n || asli; };
 
 // ── Ikon: yang masih emoji diberi ikon garis, yang kembar dibedakan ──
 Object.assign(IKON_GARIS, {
@@ -84,6 +87,7 @@ function _smSusun() {
     el.setAttribute("role", "button"); el.tabIndex = 0;
     const nama = el.querySelector("span:not(.nav-icon):not(.nav-badge):not(.nav-badge-count):not(.nav-kunci)");
     if (k === "kantor" && document.documentElement.classList.contains("tema-elegan")) el.firstElementChild.outerHTML = svgIkon("kantor");
+    if (nama) { const asli = nama.textContent.trim(), n = _smNama(k, asli); if (n !== asli) { nama.textContent = n; el.title = n; } }
     if (el.classList.contains("active")) el.setAttribute("aria-current", "page");
     if (!el.title && nama) el.title = nama.textContent.trim();
     if (el.classList.contains("rg-balik")) { balik = el; return; }
@@ -95,13 +99,14 @@ function _smSusun() {
     g[4] = g[4].sort((a, b) => a[1].classList.contains("rg-terkunci") - b[1].classList.contains("rg-terkunci") || a[0] - b[0]).map((x) => x[1]);
   });
   if (segera[4].length) peta.push(segera);
-  if (sisa.length) { const l = peta.find((g) => g[0] === "atur"); if (l) l[4].push(...sisa); else peta.push(["sisa", "Lainnya", "#cbd5e1", SM_PENGELOLA[4][3], sisa, "Lainnya"]); }
+  if (sisa.length) { const l = peta.find((g) => g[0] === "atur"); if (l) l[4].push(...sisa); else peta.push(["sisa", "smLainnya", "#cbd5e1", SM_PENGELOLA[4][3], sisa, "smLainnya"]); }
 
   nav.innerHTML = "";
   let grupAktif = null, n = 0, bagianKini = "";
-  peta.forEach(([id, nama, warna, ikon, isi, bagian]) => {
-    if (!isi.length) return;
-    if (bagian && bagian !== bagianKini) { const l = document.createElement("div"); l.className = "sm-bagian"; l.textContent = bagian; l.style.setProperty("--i", n); nav.appendChild(l); bagianKini = bagian; }
+  peta.forEach(([id, kunci, warna, ikon, isi, bagian]) => {
+    if (!isi.length) return; const nama = kunci && t(kunci);
+    isi.forEach((el) => { const s = el.querySelector(".nav-badge"); if (s) s.textContent = t("smSegeraTanda"); });
+    if (bagian && bagian !== bagianKini) { const l = document.createElement("div"); l.className = "sm-bagian"; l.textContent = t(bagian); l.style.setProperty("--i", n); nav.appendChild(l); bagianKini = bagian; }
     if (!id || isi.length === 1) { // menu harian, atau kelompok berisi satu menu: tidak perlu dilipat
       const d = document.createElement("div"); d.className = id ? "sm-tunggal" : "sm-harian"; d.style.setProperty("--i", n++); d.append(...isi); nav.appendChild(d); return;
     }
@@ -116,9 +121,9 @@ function _smSusun() {
   let kaki = qs("sm-kaki");
   if (!kaki) { kaki = document.createElement("div"); kaki.id = "sm-kaki"; nav.after(kaki); }
   if (balik) { // Pindah Ruang: baris sendiri di bawah, di luar semua kelompok
-    let ruang = ""; try { ruang = rgNamaPendek(STATE.ruang); } catch (e) {}
-    const aksi = balik.onclick; balik.title = "Pindah ke ruang lain"; balik.onclick = () => { toggleSidebar(false); aksi.call(balik); };
-    balik.innerHTML = `${_smSvg('<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>', "ikon-garis")}<span>Pindah Ruang</span>${ruang ? `<small class="sm-ruang">${escapeHtml(ruang)}</small>` : ""}`;
+    let ruang = ""; try { ruang = brRuang("Ruang", STATE.ruang, rgNamaPendek(STATE.ruang)); } catch (e) {}
+    const aksi = balik.onclick; balik.title = t("smPindahKet"); balik.onclick = () => { toggleSidebar(false); aksi.call(balik); };
+    balik.innerHTML = `${_smSvg('<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>', "ikon-garis")}<span>${t("smPindah")}</span>${ruang ? `<small class="sm-ruang">${escapeHtml(ruang)}</small>` : ""}`;
   }
   kaki.replaceChildren(...(balik ? [balik] : []));
   smProfil();
@@ -129,12 +134,12 @@ function _smSusun() {
 // ── Kartu profil di kaki menu: foto & nama (→ menu akun) ──
 function _smJabatan() {
   try {
-    if (isAdmin()) return "Admin Utama";
+    if (isAdmin()) return t("smAdmin");
     const j = _jabatanGuru(STATE.guruId).map((x) => x.nama).filter(Boolean);
     if (j.length) return j.join(" · ");
     const g = (LOOKUP.guruAll || []).find((x) => x.id === STATE.guruId) || (STATE.daftarGuru || []).find((x) => x.id === STATE.guruId);
-    return (g && g.jabatan) || "Guru";
-  } catch (e) { return "Guru"; }
+    return (g && g.jabatan) || t("smJabGuru");
+  } catch (e) { return t("smJabGuru"); }
 }
 function smProfil() {
   const kaki = qs("sm-kaki"); if (!kaki) return;
@@ -143,7 +148,7 @@ function smProfil() {
   const nama = _namaSingkatTopbar(STATE.guruNama), foto = (qs("guru-pill-foto") || document.createElement("i")).getAttribute("src");
   const inisial = nama.replace(/^(ust(adz|adzah)?\.?|h\.|hj\.)\s+/i, "").split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
   const d = document.createElement("div"); d.className = "mw-profil";
-  d.innerHTML = `<button type="button" class="mw-akun" title="${escapeHtml(STATE.guruNama)} — buka menu akun"><span class="mw-foto">${escapeHtml(inisial)}</span><span class="mw-nama"><b>${escapeHtml(nama)}</b><small>${escapeHtml(_smJabatan())}</small></span></button>`;
+  d.innerHTML = `<button type="button" class="mw-akun" title="${escapeHtml(STATE.guruNama)} — ${t("smAkun")}"><span class="mw-foto">${escapeHtml(inisial)}</span><span class="mw-nama"><b>${escapeHtml(nama)}</b><small>${escapeHtml(_smJabatan())}</small></span></button>`;
   if (foto) { const img = new Image(); img.alt = ""; img.onload = () => d.querySelector(".mw-foto").replaceChildren(img); img.src = foto; } // alamat sama dengan foto di bilah atas → tidak diunduh dua kali
   d.querySelector(".mw-akun").onclick = () => { toggleSidebar(false); bukaMenuAkun(); };
   kaki.appendChild(d);
@@ -151,6 +156,7 @@ function smProfil() {
 
 // ── Gerak cair ("liquid notch"): bola menu aktif tenggelam ke dalam bilah, lalu muncul di menu baru dan
 //    tepi bilah melekuk mengikutinya. Komputer: di tepi kanan menu samping · HP: di atas navigasi bawah. ──
+const _smArab = () => document.documentElement.dir === "rtl"; // Arab: menu di kanan layar, bola di tepi kirinya
 const SM_CAIR = { samping: null, bawah: null, y: null, kunci: "", hp: "", raf: 0 };
 const _SM_LEKUK = "M34 0C34 17 31 23 23 30C15 37 6 42 6 55C6 68 15 73 23 80C31 87 34 93 34 110";
 function _smBola(ikon, bawah) {
@@ -161,13 +167,13 @@ function _smBola(ikon, bawah) {
 }
 function _smCairMasuk(d, bawah, tunda) {
   if (gkKurangi()) return;
-  const s = bawah ? "Y" : "X", dalam = bawah ? 32 : -32;
+  const s = bawah ? "Y" : "X", dalam = bawah || _smArab() ? 32 : -32;
   gkGerak(d.firstChild, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], 620, GK_PEGAS, tunda);
   gkGerak(d.lastChild, [{ transform: `translate${s}(${dalam}px) scale(.55)`, opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: "none", opacity: 1 }], 680, GK_PEGAS, tunda + 50);
 }
 function _smCairKeluar(d, bawah) {
   if (gkKurangi()) return d.remove();
-  const s = bawah ? "Y" : "X", dalam = bawah ? 32 : -32, z = "cubic-bezier(.5,0,.75,.3)";
+  const s = bawah ? "Y" : "X", dalam = bawah || _smArab() ? 32 : -32, z = "cubic-bezier(.5,0,.75,.3)";
   gkGerak(d.lastChild, [{ transform: "none", opacity: 1 }, { opacity: 1, offset: 0.55 }, { transform: `translate${s}(${dalam}px) scale(.55)`, opacity: 0 }], 210, z, 0, "forwards");
   gkGerak(d.firstChild, [{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], 230, z, 40, "forwards");
   setTimeout(() => d.remove(), 290);
@@ -180,7 +186,7 @@ function _smSasaran() {
 function _smCairLetak() { // ikut gulir, lipatan, dan lebar menu
   const d = SM_CAIR.samping, el = d && _smSasaran(); if (!el) return;
   const r = el.getBoundingClientRect(), n = qs("nav-list").getBoundingClientRect(), s = qs("sidebar").getBoundingClientRect(), y = r.top + r.height / 2;
-  d.style.transform = `translate(${s.right - 34}px,${y - 55}px)`;
+  d.style.transform = `translate(${_smArab() ? s.left : s.right - 34}px,${y - 55}px)`;
   d.classList.toggle("sembunyi", y < n.top + 18 || y > n.bottom - 18);
 }
 function smCair(pindah) {
@@ -205,7 +211,7 @@ if (typeof renderBottomNav === "function") {
       const it = nav ? [...nav.querySelectorAll(".bn-item")] : []; if (!it.length || !STATE.currentPage) return h;
       const a = it.find((x) => x.classList.contains("active")) || it[it.length - 1], i = it.indexOf(a), kunci = String(i); // halaman lain → tombol Menu
       a.classList.add("sm-di-bola"); a.setAttribute("aria-current", "page");
-      const d = _smBola(a.querySelector("svg"), true); d.style.left = ((i + 0.5) / it.length) * 100 + "%"; nav.appendChild(d);
+      const d = _smBola(a.querySelector("svg"), true); const letak = ((i + 0.5) / it.length) * 100; d.style.left = (_smArab() ? 100 - letak : letak) + "%"; nav.appendChild(d);
       if (SM_CAIR.hp !== kunci) { if (lama && SM_CAIR.hp !== "") { nav.appendChild(lama); _smCairKeluar(lama, true); } _smCairMasuk(d, true, SM_CAIR.hp === "" ? 0 : 130); SM_CAIR.hp = kunci; }
     } catch (e) { console.warn("Navigasi bawah:", e); }
     return h;
@@ -232,7 +238,7 @@ if (typeof renderBottomNav === "function") {
   const sb = qs("sidebar"), akar = document.documentElement;
   const tombol = document.createElement("button");
   tombol.type = "button"; tombol.id = "sm-lipat"; tombol.innerHTML = _smSvg('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="sm-lipat-panah" d="m16 9.5-2.5 2.5 2.5 2.5"/>', "ikon-garis");
-  const terap = (ciut) => { akar.classList.toggle("sm-ciut", ciut); tombol.title = ciut ? "Lebarkan menu" : "Ciutkan menu"; tombol.setAttribute("aria-label", tombol.title); };
+  const terap = (ciut) => { akar.classList.toggle("sm-ciut", ciut); tombol.title = t(ciut ? "smLebar" : "smCiut"); tombol.setAttribute("aria-label", tombol.title); };
   let ciut = false; try { ciut = localStorage.getItem("menuCiut") === "1"; } catch (e) {}
   terap(ciut);
   akar.classList.add("sm-mewah");
@@ -250,7 +256,17 @@ if (typeof renderBottomNav === "function") {
   // HP: geser ke kiri untuk menutup laci
   let t0 = null;
   sb.addEventListener("touchstart", (e) => { t0 = e.touches[0] ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
-  sb.addEventListener("touchend", (e) => { const t = e.changedTouches[0]; if (t0 && t && !_smLebar() && t.clientX - t0.x < -60 && Math.abs(t.clientY - t0.y) < 50) toggleSidebar(false); t0 = null; }, { passive: true });
+  sb.addEventListener("touchend", (e) => { const s = e.changedTouches[0]; if (t0 && s && !_smLebar() && (s.clientX - t0.x) * (_smArab() ? -1 : 1) < -60 && Math.abs(s.clientY - t0.y) < 50) toggleSidebar(false); t0 = null; }, { passive: true });
+  // bahasa diganti → judul halaman di bilah atas dan tombol lipat ikut (menunya sendiri digambar ulang renderSidebar)
+  const label = () => { const a = document.querySelector("#nav-list .nav-item.active > span:not([class])"); return a ? a.textContent.trim() : ""; };
+  const bhs = applyLanguage;
+  applyLanguage = function () { // eslint-disable-line no-global-assign
+    const j = qs("topbar-title"), lama = label(), sama = j && lama && j.textContent.trim() === lama, h = bhs.apply(this, arguments);
+    if (sama && label()) j.textContent = label();
+    terap(ciut); SM_CAIR.samping && _smCairLetak();
+    if (qs("tur-baru") && typeof _turKartuBaru === "function") _turKartuBaru(); // kartu Fitur baru di Beranda
+    return h;
+  };
   // foto/nama di bilah atas berganti → kartu profil ikut
   if (typeof _perbaruiFotoGuruPill === "function") { const f = _perbaruiFotoGuruPill; _perbaruiFotoGuruPill = function () { const r = f.apply(this, arguments); smProfil(); return r; }; } // eslint-disable-line no-global-assign
   renderSidebar();

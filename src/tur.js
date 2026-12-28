@@ -163,13 +163,14 @@ const _turKunciTutup = () => "tur:baru" + (typeof STATE !== "undefined" && STATE
 function turTutupBaru() { try { localStorage.setItem(_turKunciTutup(), TUR_BARU.versi); } catch (e) {} document.getElementById("tur-baru")?.remove(); }
 function _turKartuBaru() {
   try { if (localStorage.getItem(_turKunciTutup()) === TUR_BARU.versi) return; } catch (e) { return; }
-  const page = document.getElementById("page-dashboard"); if (!page || document.getElementById("tur-baru")) return;
+  const page = document.getElementById("page-dashboard"), lama = document.getElementById("tur-baru"); if (!page || (lama && lama.dataset.bhs === brLokal())) return;
+  lama?.remove(); // bahasa diganti → ditulis ulang
   if (typeof RG !== "undefined" && !RG.siap && (STATE._turTunggu || 0) < 3) { STATE._turTunggu = (STATE._turTunggu || 0) + 1; setTimeout(_turKartuBaru, 2000); return; }
   const tampil = TUR_BARU.fitur.map((f, i) => [f, i]).filter(([f]) => _turFiturTampil(f));
   if (!tampil.length) return;
-  const d = document.createElement("div"); d.id = "tur-baru"; d.className = "card tur-baru";
-  d.innerHTML = `<div class="tur-baru-h"><span class="tur-baru-ikon">🆕</span><div><b>Fitur baru di aplikasi</b><small>Ketuk "Lihat caranya" — aplikasi akan menunjukkan langkahnya satu per satu.</small></div><button class="tur-baru-x" onclick="turTutupBaru()" title="Sembunyikan">✕</button></div>
-    <div class="tur-baru-daftar">${tampil.map(([f, i]) => `<div class="tur-baru-item"><span>${f.ikon}</span><div><b>${f.judul}</b><small>${f.teks}</small></div><button class="btn btn-sm btn-accent" onclick="turBuka(${i})">Lihat caranya ›</button></div>`).join("")}</div>`;
+  const d = document.createElement("div"); d.id = "tur-baru"; d.className = "card tur-baru"; d.dataset.bhs = brLokal(); // tulisannya di src/bahasa-beranda.js (brTb + urutan)
+  d.innerHTML = `<div class="tur-baru-h"><span class="tur-baru-ikon">🆕</span><div><b>${t("brTb")}</b><small>${t("brTbKet")}</small></div><button class="tur-baru-x" onclick="turTutupBaru()" title="${t("brTbSembunyi")}" aria-label="${t("brTbSembunyi")}">✕</button></div>
+    <div class="tur-baru-daftar">${tampil.map(([f, i]) => `<div class="tur-baru-item"><span>${f.ikon}</span><div><b>${t("brTb" + i)}</b><small>${t("brTb" + i + "k")}</small></div><button class="btn btn-sm btn-accent" onclick="turBuka(${i})">${t("brTbCara")} ›</button></div>`).join("")}</div>`;
   const hero = page.querySelector(".dash-hero");
   hero ? hero.insertAdjacentElement("afterend", d) : page.prepend(d);
 }

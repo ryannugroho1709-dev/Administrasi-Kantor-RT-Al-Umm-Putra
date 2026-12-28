@@ -20,7 +20,7 @@
 /* ── Kelompok (akordeon) ── */
 .sm-blok{margin-bottom:2px;border-radius:14px;transition:background-color .25s}
 .sm-blok.buka{background:rgba(255,255,255,.05)}
-.sm-judul{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px 7px 6px;border:0;background:none;border-radius:14px;font:inherit;font-size:12.5px;font-weight:700;color:var(--sidebar-text);text-align:left;cursor:pointer;white-space:nowrap;transition:background-color .2s}
+.sm-judul{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px 7px 6px;border:0;background:none;border-radius:14px;font:inherit;font-size:12.5px;font-weight:700;color:var(--sidebar-text);text-align:start;cursor:pointer;white-space:nowrap;transition:background-color .2s}
 .sm-judul:hover{background:rgba(255,255,255,.07)}
 .sm-judul > i{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;color:var(--sm-emas);transition:transform .25s var(--sm-gerak)}
 .sm-judul > span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -47,13 +47,13 @@
 
 /* ── Komputer: bisa diciutkan jadi rel ikon; melebar DI ATAS halaman, jadi isi halaman tidak ikut bergeser ── */
 @media(min-width:861px){
-  #sidebar{width:268px;position:relative;z-index:20;transition:width .26s var(--sm-gerak),margin-right .26s var(--sm-gerak)}
-  #sm-lipat{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;margin-left:auto;border:0;border-radius:9px;background:rgba(255,255,255,.08);color:var(--sidebar-text);cursor:pointer;transition:background-color .2s}
+  #sidebar{width:268px;position:relative;z-index:20;transition:width .26s var(--sm-gerak),margin-inline-end .26s var(--sm-gerak)}
+  #sm-lipat{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;margin-inline-start:auto;border:0;border-radius:9px;background:rgba(255,255,255,.08);color:var(--sidebar-text);cursor:pointer;transition:background-color .2s}
   #sm-lipat:hover{background:rgba(255,255,255,.18)}
   .sm-lipat-panah{transform-origin:14.75px 12px;transition:transform .26s var(--sm-gerak)}
   html.sm-ciut .sm-lipat-panah{transform:scaleX(-1)}
   html.sm-ciut #sidebar{width:64px}
-  html.sm-ciut #sidebar:is(:hover,:has(:focus-visible)):not(.sm-tahan){width:268px;margin-right:-204px;box-shadow:12px 0 32px -10px rgba(0,0,0,.5)}
+  html.sm-ciut #sidebar:is(:hover,:has(:focus-visible)):not(.sm-tahan){width:268px;margin-inline-end:-204px;box-shadow:12px 0 32px -10px rgba(0,0,0,.5)}
   html.sm-ciut #sidebar:is(.sm-tahan,:not(:hover):not(:has(:focus-visible))){
     & .brand{padding:18px 10px}
     & .brand .logo{width:44px;height:44px}
@@ -98,9 +98,9 @@ html.sm-mewah #sidebar .nav-item:not(.active):hover{color:#fff;background:rgba(2
 html.sm-mewah .sm-judul{font-weight:600;letter-spacing:.012em;border-radius:10px;padding-top:8px;padding-bottom:8px}
 html.sm-mewah .sm-blok.buka{background:none}
 html.sm-mewah .sm-blok.buka .sm-judul{color:#f7e8c4}
-html.sm-mewah .sm-isi > div{padding:0 0 0 10px;position:relative}
-html.sm-mewah .sm-isi > div::before{content:"";position:absolute;left:14px;top:4px;bottom:10px;width:1px;background:linear-gradient(rgba(var(--sm-rgb),.45),rgba(var(--sm-rgb),.05))}
-html.sm-mewah .sm-isi .nav-item{margin-left:10px;padding:9px 6px 9px 10px;gap:8px}
+html.sm-mewah .sm-isi > div{padding:0;padding-inline-start:10px;position:relative}
+html.sm-mewah .sm-isi > div::before{content:"";position:absolute;inset-inline-start:14px;top:4px;bottom:10px;width:1px;background:linear-gradient(rgba(var(--sm-rgb),.45),rgba(var(--sm-rgb),.05))}
+html.sm-mewah .sm-isi .nav-item{margin-inline-start:10px;padding:9px 6px;padding-inline-start:10px;gap:8px}
 html.sm-mewah .sm-bagian{font-weight:600;letter-spacing:.22em;font-size:9.5px;padding-top:20px;color:rgba(var(--sm-rgb),.75)}
 html.sm-mewah .sm-bagian::after{background:linear-gradient(90deg,rgba(var(--sm-rgb),.3),transparent)}
 /* 3. kepala bermotif bintang, logo bersudut bulat dengan cincin emas */
@@ -126,10 +126,10 @@ html.sm-mewah #sidebar .nav-badge-count.genting{background:#b4232f;color:#fff;bo
 @media(min-width:861px){html.sm-mewah.sm-ciut #sidebar:is(.sm-tahan,:not(:hover):not(:has(:focus-visible))){
   & .brand{padding:18px 8px}& .brand::after{left:10px;right:10px}& .brand .logo{width:42px;height:42px}
   & .mw-nama,& .sm-ruang{display:none}& .rg-balik > span{display:none}& #sm-kaki{padding:10px 8px 14px}& .mw-profil{padding:6px;justify-content:center;background:none;box-shadow:none}
-  & .sm-isi > div{padding:0}& .sm-isi > div::before{display:none}& .sm-isi .nav-item{margin-left:0;padding-left:0}}}
+  & .sm-isi > div{padding:0}& .sm-isi > div::before{display:none}& .sm-isi .nav-item{margin-inline-start:0;padding-inline:0}}}
 html.sm-mewah #sidebar #nav-list{scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 26px),transparent)}
 html.sm-mewah #nav-list::-webkit-scrollbar{display:none}
-.mw-akun{display:flex;align-items:center;gap:11px;flex:1;min-width:0;border:0;padding:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:10px}
+.mw-akun{display:flex;align-items:center;gap:11px;flex:1;min-width:0;border:0;padding:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer;border-radius:10px}
 .mw-akun:focus-visible{outline:2px solid var(--sm-emas);outline-offset:3px}
 .mw-foto{overflow:hidden}.mw-foto img{width:100%;height:100%;object-fit:cover;object-position:center 15%}
 
@@ -147,9 +147,9 @@ html.sm-mewah #nav-list::-webkit-scrollbar{display:none}
 .sm-cair > b svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;color:#2b1d03}
 @media(max-width:860px){#app > .sm-cair{display:none}}
 @media(min-width:861px){
-  html.sm-mewah #sidebar #nav-list .nav-item.active{background:linear-gradient(90deg,rgba(var(--sm-rgb),.05),rgba(var(--sm-rgb),.17) 75%,transparent);color:#f9ebc8;font-weight:700;box-shadow:none;padding-right:34px}
+  html.sm-mewah #sidebar #nav-list .nav-item.active{background:linear-gradient(90deg,rgba(var(--sm-rgb),.05),rgba(var(--sm-rgb),.17) 75%,transparent);color:#f9ebc8;font-weight:700;box-shadow:none;padding-inline-end:34px}
   html.sm-mewah #sidebar #nav-list .nav-item.active > .ikon-garis{color:var(--sm-emas);opacity:.95}
-  html.sm-mewah #sidebar #nav-list .sm-judul.sm-di-bola{background:rgba(var(--sm-rgb),.1);padding-right:34px}
+  html.sm-mewah #sidebar #nav-list .sm-judul.sm-di-bola{background:rgba(var(--sm-rgb),.1);padding-inline-end:34px}
   html.sm-mewah.sm-ciut #sidebar:is(.sm-tahan,:not(:hover):not(:has(:focus-visible))) #nav-list .sm-di-bola{background:none;& > .ikon-garis,& > i{opacity:0}}
 }
 /* HP: lekukan di tepi atas navigasi bawah */
@@ -164,3 +164,14 @@ html.sm-mewah #nav-list::-webkit-scrollbar{display:none}
 .sm-cair.bawah > svg{inset:auto;left:-34px;top:-55px;rotate:-90deg}
 .sm-cair.bawah > b{left:-21px;top:-21px;width:42px;height:42px}
 @media print{.sm-cair{display:none}}
+/* Arab: bilah menu di kanan layar, semua arah dibalik; huruf Arab tidak boleh direnggangkan */
+html[dir=rtl]{
+  & .sm-panah{rotate:180deg}& .sm-blok.buka .sm-panah{transform:rotate(-90deg)}& #sm-lipat svg{scale:-1 1}
+  & #sidebar *{letter-spacing:0!important}
+  & #sidebar .nav-item,& .sm-judul{font-size:15px;line-height:1.35}& .sm-bagian{font-size:12.5px!important}& .mw-nama b{font-size:14.5px}& .mw-nama small,& .sm-ruang{font-size:12.5px}
+  & #bottom-nav .bn-item span{font-size:12.5px}
+  &.sm-mewah .sm-bagian::after{background:linear-gradient(-90deg,rgba(var(--sm-rgb),.3),transparent)}
+  & .sm-cair:not(.bawah) > svg{inset:0 auto 0 -34px;scale:-1 1}& .sm-cair:not(.bawah) > b{left:-19px}
+}
+@media(min-width:861px){html[dir=rtl].sm-mewah #sidebar #nav-list .nav-item.active{background:linear-gradient(-90deg,rgba(var(--sm-rgb),.05),rgba(var(--sm-rgb),.17) 75%,transparent)}html[dir=rtl].sm-ciut #sidebar .sm-bagian{font-size:0!important}html[dir=rtl].sm-ciut #sidebar:is(:hover,:has(:focus-visible)):not(.sm-tahan) .sm-bagian{font-size:12.5px!important}}
+@media(max-width:860px){html[dir=rtl] #sidebar{left:auto;right:0;transform:translateX(100%)}html[dir=rtl] #sidebar.open{transform:none}html[dir=rtl] :is(.hp-fab,.kas-fab){right:auto;left:16px}}

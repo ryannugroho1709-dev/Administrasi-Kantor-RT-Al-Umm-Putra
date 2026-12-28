@@ -458,7 +458,7 @@ async function brlBannerBeranda() {
     for (let b = 1; b <= m; b++) { const o = rkrRingkasBulan(data, real, b, th); telat += o.telat; nota += o.tanpaNota; if (b === m) { ini = o.n; iniSelesai = o.selesai; } }
     if (!telat && !nota && !(ini - iniSelesai)) return;
     const pesan = [telat ? `<b>${telat}</b> kegiatan belum dilaporkan` : "", nota ? `<b>${nota}</b> belum ada nota` : "", ini - iniSelesai ? `bulan ${BSP_BULAN[m - 1]}: <b>${iniSelesai}/${ini}</b> selesai` : ""].filter(Boolean).join(" · ");
-    hero.insertAdjacentHTML("afterend", `<div class="brl-banner ${telat ? "merah" : nota ? "oranye" : ""}" onclick="brlBukaLaporSaya(${th},${m})"><span>${telat ? "⏰" : nota ? "🧾" : "📋"}</span><div><b>Laporan Realisasi BOSP ${th}</b><small>${pesan}</small></div><button class="btn btn-sm">Laporkan ›</button></div>`);
+    hero.insertAdjacentHTML("afterend", `<div class="brl-banner ${telat ? "merah" : nota ? "oranye" : ""}" data-angka="${telat}|${nota}|${iniSelesai}|${ini}|${m}" onclick="brlBukaLaporSaya(${th},${m})"><span>${telat ? "⏰" : nota ? "🧾" : "📋"}</span><div><b>Laporan Realisasi BOSP ${th}</b><small>${pesan}</small></div><button class="btn btn-sm">Laporkan ›</button></div>`);
     _brlGaya();
   } catch (e) { console.warn("Pengingat BOSP:", e); }
 }

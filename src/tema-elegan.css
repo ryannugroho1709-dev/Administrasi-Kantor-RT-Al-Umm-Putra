@@ -841,12 +841,12 @@ html .dash-hero.br-hero.br-ada-foto .dash-hero-deco{display:none}
 .br-lembaga img{width:34px;height:34px;object-fit:contain;border-radius:10px;background:#fff;padding:3px;flex:none;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 .br-lembaga b{display:block;font-size:12.5px;letter-spacing:.4px}
 .br-lembaga span{opacity:.82}
-.br-ganti{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;cursor:pointer;font-size:10.5px;font-weight:700;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(4px)}
+.br-ganti{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;cursor:pointer;font-size:10.5px;font-weight:700;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(4px)}
 .br-ganti:hover{background:rgba(255,255,255,.24)}
 .br-ganti span{opacity:1}
 .br-salam{display:block;font-size:11.5px;font-weight:600;opacity:.85;letter-spacing:.3px;margin-bottom:2px}
 .br-hero .dash-hero-greeting{font-size:22px;line-height:1.2}
-.br-hikmah{position:relative;display:flex;gap:9px;align-items:flex-start;margin-top:14px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.2);border-left:3px solid var(--emas,#d4a64a);font-size:12px;line-height:1.55}
+.br-hikmah{position:relative;display:flex;gap:9px;align-items:flex-start;margin-top:14px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.2);border-inline-start:3px solid var(--emas,#d4a64a);font-size:12px;line-height:1.55}
 .br-hikmah svg{flex:none;margin-top:2px;color:var(--emas,#f3d28a)}
 .br-hikmah p{margin:0;font-style:italic;opacity:.95}
 .br-hikmah cite{font-style:normal;font-weight:700;opacity:.85;white-space:nowrap}

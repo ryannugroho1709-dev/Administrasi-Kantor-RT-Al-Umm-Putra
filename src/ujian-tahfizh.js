@@ -424,7 +424,7 @@ const UT = (() => {
     }
     const d = ING.d.filter((x) => x.st === "Berjalan" || x.tgl >= tanggalISO()).sort((a, b) => (b.st === "Berjalan") - (a.st === "Berjalan") || (a.tgl + a.jam).localeCompare(b.tgl + b.jam)); $("ut-ingat")?.remove(); if (!d.length) return;
     await muatSurah(); const x = d[0], el = document.createElement("div"); el.id = "ut-ingat"; el.className = "ut ut-ingat"; $("ut-ingat")?.remove();
-    el.innerHTML = `<div class="nx">${g("mushaf")}<div><small>${x.st === "Berjalan" ? "Ujian belum selesai" : `Ujian tahfizh · ${x.tgl === tanggalISO() ? "Hari ini" : tg(x.tgl, { weekday: "long", day: "numeric", month: "long" })}, ${e(x.jam)}`}</small><strong>${e(x.nama)}</strong><span>${rentang(x)}${d.length > 1 ? ` · ${d.length - 1} jadwal lagi` : ""}</span></div><button class="t em" onclick="UT.buka()">Buka</button></div>`;
+    el.innerHTML = `<div class="nx">${g("mushaf")}<div><small>${x.st === "Berjalan" ? t("brThBelum") : `${t("brThUjian")} · ${x.tgl === tanggalISO() ? t("brHariIniC") : new Date(x.tgl + "T12:00:00").toLocaleDateString(brLokal(), { weekday: "long", day: "numeric", month: "long" })}, ${e(x.jam)}`}</small><strong>${e(x.nama)}</strong><span>${rentang(x)}${d.length > 1 ? ` · ${brT("brThLagi", d.length - 1)}` : ""}</span></div><button class="t em" onclick="UT.buka()">${t("brBuka")}</button></div>`;
     const awal = hal.querySelector(".dash-hero"); if (awal) awal.after(el); else hal.prepend(el);
   }
   addEventListener("pagehide", simpanLokal); document.addEventListener("visibilitychange", () => { if (document.hidden) simpanLokal(); });

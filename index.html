@@ -35,7 +35,7 @@
 </script>
 <!-- Tema elegan + pilihan palet (menu ✨ di topbar). "klasik" = tampilan hijau lama. Dipasang
      sedini mungkin supaya tidak sempat "berkedip" tampilan lain dulu. Disimpan per perangkat. -->
-<link rel="stylesheet" href="src/tema-elegan.css?v=58">
+<link rel="stylesheet" href="src/tema-elegan.css?v=59">
 <link rel="stylesheet" href="src/bosp-rkas.css?v=6">
 <link rel="stylesheet" href="src/bosp-gabung.css?v=11">
 <link rel="stylesheet" href="src/rapor-pendidikan.css?v=2">
@@ -64,6 +64,7 @@ function _logoAwal(){try{return localStorage.getItem("logoSekolahUrl")||"assets/
 <script>try{var _rg=localStorage.getItem("ruangAktif")||"Pa";var _pw=localStorage.getItem(_rg==="Pa"?"paletWarna":"paletWarna:"+_rg)||{A:"hijau",Pa:"biru",Pi:"pink",Pg:"kuning"}[_rg]||"biru";if(_pw!=="klasik"){document.documentElement.classList.add("tema-elegan");document.documentElement.setAttribute("data-palet",_pw);}var _tc=document.querySelector('meta[name="theme-color"]');if(_tc)_tc.setAttribute("content",{klasik:"#1F8A5F",hijau:"#0b4a3c",biru:"#0b2a6b",maroon:"#5c1222",ungu:"#3b2566",pink:"#8f1f55",kuning:"#8a4b06"}[_pw]||"#0b2a6b");}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.106.2"></script>
 <script src="src/config.js?v=17"></script>
+<script src="src/bahasa-beranda.js?v=1"></script>
 <script src="src/hemat-baca.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <!-- ExcelJS — khusus Ekspor Excel Data BOP yang perlu tampilan (warna header, border, logo): xlsx.js (di atas)
@@ -2789,11 +2790,11 @@ function renderBottomNav() {
   if (!wrap) return;
   const semua = MENU.flatMap((g) => g.items);
   const item = BOTTOM_NAV_KEYS.map((k) => semua.find((m) => m.key === k)).filter(Boolean);
-  const labelPendek = { dashboard: "Beranda", "absensi-guru": "Absen", "jurnal-guru": "Jurnal", "riwayat-absen": "Riwayat" };
+  const labelPendek = { dashboard: t("smBnBeranda"), "absensi-guru": t("smBnAbsen"), "jurnal-guru": t("smBnJurnal"), "riwayat-absen": t("smBnRiwayat") };
   wrap.innerHTML = item.map((m) => `<button type="button" class="bn-item${m.key === STATE.currentPage ? " active" : ""}" onclick="showPage('${m.key}','${m.page}','${m.i18n}')" aria-label="${escapeHtml(t(m.i18n))}">
       ${svgIkon(m.key)}<span>${labelPendek[m.key] || t(m.i18n)}</span>
     </button>`).join("")
-    + `<button type="button" class="bn-item" onclick="toggleSidebar(true)" aria-label="Semua menu">${svgIkon("menu")}<span>Menu</span></button>`;
+    + `<button type="button" class="bn-item" onclick="toggleSidebar(true)" aria-label="${t("smBnSemua")}">${svgIkon("menu")}<span>${t("smBnMenu")}</span></button>`;
 }
 
 // ── Pencarian (Ctrl+K atau "/") — satu kotak untuk menu, siswa, guru, dan alumni, lihat src/cari-fitur.js ──
@@ -3895,8 +3896,7 @@ function mulaiJamLive() {
 }
 
 async function renderDashboard() {
-  qs("dash-greeting").textContent = (STATE.lang === "ar" ? "أهلاً، " : STATE.lang === "en" ? "Welcome, " : "Selamat datang, ") + (STATE.guruNama || "-");
-  qs("dash-date").textContent = formatTanggalPanjang() + (tanggalHijriahHariIni() ? " · " + tanggalHijriahHariIni() : "");
+  qs("dash-date").textContent = brTanggalPanjang();
   mulaiJamLive();
   // Isi Beranda (angka, grafik, jadwal, tugas, agenda) ada di src/beranda-baru.js; baris Kelas Berikutnya di src/beranda.js.
   if (typeof brnMuat === "function") brnMuat();
@@ -3923,11 +3923,11 @@ async function renderDashPeran() {
       <span class="peran-ikon">${ikon}</span><span class="peran-nilai">${nilai}</span><span class="peran-label">${label}</span></button>`;
   let isi = "";
   if (bendahara) {
-    isi += `<div class="peran-judul">Keuangan</div><div class="peran-grid pintas">
-      ${ada("kas") ? tile("💼", "Kas Bendahara", "→", "showPage('kas','page-kas','menuKas')", "var(--accent)") : ""}
-      ${ada("insentif") ? tile("💵", "Insentif & JP", "→", "showPage('insentif','page-insentif','menuInsentif')", "var(--ok)") : ""}
-      ${ada("laporan-kinerja") ? tile("🧾", "Slip Gaji & Rekap", "→", "showPage('laporan-kinerja','page-laporan-kinerja','menuLaporanKinerja')", "var(--accent)") : ""}
-      ${adaAksesModul("bop-data") && ada("bop-data") ? tile("📊", "Data BOP", "→", "showPage('bop-data','page-bop-data','menuBopData')", "var(--warn)") : ""}
+    isi += `<div class="peran-judul">${t("brKeuangan")}</div><div class="peran-grid pintas">
+      ${ada("kas") ? tile("💼", t("brKas"), "→", "showPage('kas','page-kas','menuKas')", "var(--accent)") : ""}
+      ${ada("insentif") ? tile("💵", t("brInsentif"), "→", "showPage('insentif','page-insentif','menuInsentif')", "var(--ok)") : ""}
+      ${ada("laporan-kinerja") ? tile("🧾", t("brSlip"), "→", "showPage('laporan-kinerja','page-laporan-kinerja','menuLaporanKinerja')", "var(--accent)") : ""}
+      ${adaAksesModul("bop-data") && ada("bop-data") ? tile("📊", t("brBop"), "→", "showPage('bop-data','page-bop-data','menuBopData')", "var(--warn)") : ""}
     </div>`;
   }
   if (isAdmin()) isi += await htmlCatatanPerbaikanAdmin();
@@ -3962,24 +3962,24 @@ async function htmlCatatanPerbaikanAdmin() {
   const butir = [];
   const sembunyiData = ["A", "Pi"].includes(STATE.ruang); // sementara: data WA & rekening guru Paket A / Putri belum lengkap
   const waMasalah = sembunyiData ? [] : _masalahNomorWa().filter((x) => x.rusak);
-  if (waMasalah.length) butir.push({ ikon: "📱", judul: `${waMasalah.length} No. WA perlu dibetulkan`, ket: "Kosong, tidak wajar, atau sama dengan guru lain — pesan WA bisa nyasar/tidak terkirim.", isi: waMasalah.map((x) => chip(x.g, x.kembar ? "kembar" : x.n.alasan)).join("") });
+  if (waMasalah.length) butir.push({ ikon: "📱", judul: brT("brWaN", waMasalah.length), ket: t("brWaKet"), isi: waMasalah.map((x) => chip(x.g, x.kembar ? t("brKembar") : x.n.alasan)).join("") });
   const tanpaRek = sembunyiData ? [] : (LOOKUP.guruAll || []).filter((g) => g.status_aktif !== false && g.jenis_guru !== "ekskul" && !String(g.no_rekening || "").trim());
-  if (tanpaRek.length) butir.push({ ikon: "🏦", judul: `${tanpaRek.length} guru belum ada No. Rekening`, ket: "Dibutuhkan di Slip Gaji.", isi: tanpaRek.map((g) => chip(g, "rekening")).join("") });
+  if (tanpaRek.length) butir.push({ ikon: "🏦", judul: brT("brRekN", tanpaRek.length), ket: t("brRekKet"), isi: tanpaRek.map((g) => chip(g, t("brRek"))).join("") });
   try {
     const { data: jd } = await supa.from("jadwal_pelajaran").select("id,hari,jam_mulai,jam_selesai,guru(nama),mapel(nama_mapel),kelas(nama_kelas)").eq("aktif", true);
     const janggal = (jd || []).filter((j) => j.jam_selesai && j.jam_mulai && j.jam_selesai <= j.jam_mulai);
-    if (janggal.length) butir.push({ ikon: "⏰", judul: `${janggal.length} jadwal jamnya janggal`, ket: "Jam selesai tidak setelah jam mulai (mis. 00:00) — guru bisa gagal absen pulang.", isi: janggal.map((j) => `<span class="nomor-wa-chip" onclick="showPage('jadwal','page-jadwal','menuJadwal')">${escapeHtml(j.hari)} ${j.jam_mulai.slice(0, 5)}–${j.jam_selesai.slice(0, 5)} · ${escapeHtml(j.mapel?.nama_mapel || "")}</span>`).join("") });
+    if (janggal.length) butir.push({ ikon: "⏰", judul: brT("brJamN", janggal.length), ket: t("brJamKet"), isi: janggal.map((j) => `<span class="nomor-wa-chip" onclick="showPage('jadwal','page-jadwal','menuJadwal')">${escapeHtml(j.hari)} ${j.jam_mulai.slice(0, 5)}–${j.jam_selesai.slice(0, 5)} · ${escapeHtml(j.mapel?.nama_mapel || "")}</span>`).join("") });
   } catch (e) {}
   if (!(LOOKUP.jabatanMaster || []).length) butir.push({ ikon: "🏷️", judul: "Fitur Jabatan & Admin Kedua belum aktif", ket: "SQL migrasi jabatan (migration_jabatan_admin_kedua.sql) belum dijalankan di Supabase — dropdown jabatan, auto-isi nama Bendahara/Kepsek, dan akses Admin Kedua belum bisa dipakai.", isi: "" });
   const hari = _hariSejakCadangan();
-  if (hari === null || hari >= 30) butir.push({ ikon: "💾", judul: hari === null ? "Belum ada cadangan data dari perangkat ini" : `Cadangan terakhir ${hari} hari lalu`, ket: "Unduh cadangan bulanan lalu simpan di Google Drive.", isi: `<button class="btn btn-accent" style="padding:6px 14px;font-size:11.5px;" onclick="buatCadanganData()">⬇️ Unduh Cadangan</button>` });
-  const rapiInfo = bisaRapi.length ? `<div class="catatan-rapi">✨ ${bisaRapi.length} No. WA baru saja dirapikan otomatis.</div>` : "";
-  if (!butir.length) return `<div class="peran-judul" style="margin-top:16px;">Catatan Perbaikan Admin</div>${rapiInfo}${htmlKosong("✅", "Tidak ada yang perlu dibetulkan", "Data guru, jadwal, dan cadangan dalam kondisi baik.")}`;
-  return `<div class="peran-judul" style="margin-top:16px;">Catatan Perbaikan Admin <span class="catatan-jumlah">${butir.length}</span></div>
+  if (hari === null || hari >= 30) butir.push({ ikon: "💾", judul: hari === null ? t("brCadTiada") : brT("brCadN", hari), ket: t("brCadKet"), isi: `<button class="btn btn-accent" style="padding:6px 14px;font-size:11.5px;" onclick="buatCadanganData()">⬇️ ${t("brCadUnduh")}</button>` });
+  const rapiInfo = bisaRapi.length ? `<div class="catatan-rapi">✨ ${brT("brRapiN", bisaRapi.length)}</div>` : "";
+  if (!butir.length) return `<div class="peran-judul" style="margin-top:16px;">${t("brCatat")}</div>${rapiInfo}${htmlKosong("✅", t("brBeresAdmin"), t("brBeresAdminKet"))}`;
+  return `<div class="peran-judul" style="margin-top:16px;">${t("brCatat")} <span class="catatan-jumlah">${butir.length}</span></div>
     ${rapiInfo}
     <div class="catatan-list">${butir.map((b) => `<div class="catatan-butir">
       <span class="catatan-ikon">${b.ikon}</span>
-      <div style="min-width:0;flex:1;"><b>${b.judul}</b><div class="catatan-ket">${b.ket}</div>${b.isi ? (b.isi.split("nomor-wa-chip").length > 7 ? `<details><summary>Lihat ${b.isi.split("nomor-wa-chip").length - 1} Nama</summary>${b.isi}</details>` : `<div style="margin-top:6px;">${b.isi}</div>`) : ""}</div>
+      <div style="min-width:0;flex:1;"><b>${b.judul}</b><div class="catatan-ket">${b.ket}</div>${b.isi ? (b.isi.split("nomor-wa-chip").length > 7 ? `<details><summary>${brT("brLihatNama", b.isi.split("nomor-wa-chip").length - 1)}</summary>${b.isi}</details>` : `<div style="margin-top:6px;">${b.isi}</div>`) : ""}</div>
     </div>`).join("")}</div>`;
 }
 
@@ -16098,26 +16098,26 @@ async function handleImportSiswa(evt) {
 <link rel="stylesheet" href="src/rumus.css?v=1">
 <script src="src/rumus.js?v=1"></script>
 <script src="src/nilai-uraian.js?v=2"></script>
-<script src="src/ujian.js?v=41"></script>
+<script src="src/ujian.js?v=42"></script>
 <script src="src/ujian-editor.js?v=21"></script>
 <script src="src/koreksi-plus.js?v=1"></script>
 <script src="src/jurnal-otomatis.js?v=6"></script>
 <script src="src/hp.js?v=9"></script>
 <script src="src/leger-nilai.js?v=7"></script>
 <script src="src/stempel.js?v=3"></script>
-<script src="src/jadwal-ujian.js?v=32"></script>
+<script src="src/jadwal-ujian.js?v=33"></script>
 <script src="src/hari-aktif.js?v=1"></script>
 <script src="src/sistem-absen.js?v=1"></script>
-<script src="src/jadwal-ujian-plus.js?v=4"></script>
+<script src="src/jadwal-ujian-plus.js?v=5"></script>
 <script src="src/jadwal-ujian-cek.js?v=1"></script>
 <script src="src/jadwal-merata.js?v=3"></script>
 <script src="src/ujian-arsip.js?v=18"></script>
 <script src="src/ujian-salin.js?v=3"></script>
 <script src="src/ujian-tata.js?v=2"></script>
 <script src="src/lipat-kartu.js?v=1"></script>
-<script src="src/tur.js?v=5"></script>
+<script src="src/tur.js?v=6"></script>
 <script src="src/rapi-soal.js?v=1"></script>
-<script src="src/soal-word.js?v=20"></script>
+<script src="src/soal-word.js?v=21"></script>
 <script src="src/jurnal-mengawas.js?v=7"></script>
 <script src="src/absen-mengawas.js?v=12"></script>
 <script src="src/ilustrasi.js?v=4"></script>
@@ -16138,7 +16138,7 @@ async function handleImportSiswa(evt) {
 <script src="src/nilai-tempel.js?v=5"></script>
 <script src="src/dapodik.js?v=2"></script>
 <script src="src/modul-urut.js?v=1"></script>
-<script src="src/ruang.js?v=26"></script>
+<script src="src/ruang.js?v=27"></script>
 <script src="src/akun.js?v=14"></script>
 <script src="src/keamanan-admin.js?v=12"></script>
 <script src="src/siswa-tampil.js?v=5"></script>
@@ -16148,7 +16148,7 @@ async function handleImportSiswa(evt) {
 <script src="src/bosp-plus.js?v=5"></script>
 <script src="src/rapi-tampil.js?v=4"></script>
 <script src="src/wajib-profil.js?v=2"></script>
-<script src="src/beranda.js?v=4"></script>
+<script src="src/beranda.js?v=5"></script>
 <script src="src/arsip-drive.js?v=4"></script>
 <script src="src/rapikan-storage.js?v=3"></script>
 <script src="src/modul-lengkap.js?v=1"></script>
@@ -16175,7 +16175,7 @@ async function handleImportSiswa(evt) {
 <script src="src/bayar-wali.js?v=3"></script>
 <script src="src/portal-santri-admin.js?v=19"></script>
 <script src="src/portal-oba-coba.js?v=1"></script>
-<script src="src/monitor-online.js?v=3"></script>
+<script src="src/monitor-online.js?v=4"></script>
 <script src="src/champions-admin.js?v=15"></script>
 <script src="src/aoc-tahfizh.js?v=1"></script>
 <script src="src/rangkuman-santri.js?v=7"></script>
@@ -16206,7 +16206,7 @@ async function handleImportSiswa(evt) {
 <script src="src/jadwal-susun.js?v=1"></script>
 <script src="src/impor-data.js?v=3"></script>
 <script src="src/nilai-cp.js?v=8"></script>
-<script src="src/cari-fitur.js?v=8"></script>
+<script src="src/cari-fitur.js?v=9"></script>
 <script src="src/sop-data.js?v=1"></script>
 <script src="src/sop.js?v=3"></script>
 <script src="src/kosp.js?v=4"></script>
@@ -16222,7 +16222,7 @@ async function handleImportSiswa(evt) {
 <script src="src/bosp-cek-barang.js?v=1"></script>
 <script src="src/bosp-katalog-buku-data.js?v=1"></script>
 <script src="src/bosp-katalog-buku.js?v=5"></script>
-<script src="src/bosp-realisasi.js?v=3"></script>
+<script src="src/bosp-realisasi.js?v=4"></script>
 <script src="src/akun-data.js?v=2"></script>
 <script src="src/mapel-gabungan.js?v=1"></script>
 <script src="src/kurikulum-tingkat.js?v=4"></script>
@@ -16231,16 +16231,16 @@ async function handleImportSiswa(evt) {
 <script src="src/bank-soal.js?v=11"></script>
 <script src="src/gerak.js?v=2"></script>
 <link rel="stylesheet" href="src/ujian-tahfizh.css?v=3">
-<script src="src/ujian-tahfizh.js?v=4"></script>
+<script src="src/ujian-tahfizh.js?v=5"></script>
 <script src="src/nilai-quran.js?v=3"></script>
 <script src="src/rapor-paket-a.js?v=2"></script>
-<link rel="stylesheet" href="src/beranda-baru.css?v=1">
-<script src="src/beranda-baru.js?v=1"></script>
+<link rel="stylesheet" href="src/beranda-baru.css?v=2">
+<script src="src/beranda-baru.js?v=2"></script>
 <link rel="stylesheet" href="src/dinas.css?v=2">
 <script src="src/pajak-makanan.js?v=3"></script>
 <script src="src/honda.js?v=4"></script>
 <script src="src/pantau-umk.js?v=1"></script>
-<link rel="stylesheet" href="src/susun-menu.css?v=6">
-<script src="src/susun-menu.js?v=13"></script>
+<link rel="stylesheet" href="src/susun-menu.css?v=7">
+<script src="src/susun-menu.js?v=14"></script>
 </body>
 </html>

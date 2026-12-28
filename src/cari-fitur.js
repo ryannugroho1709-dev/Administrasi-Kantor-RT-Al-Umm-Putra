@@ -369,7 +369,7 @@ setTimeout(async () => {
 (function cfPasang() {
   const pasang = () => {
     const atas = qs("topbar-controls"), hp = qs("mobile-cari-btn");
-    if (atas && !qs("cf-tombol")) atas.insertAdjacentHTML("afterbegin", `<button type="button" class="cu-pemicu" id="cf-tombol" onclick="cfBuka()" aria-label="Cari">${CU_KACA}<span>Cari…</span><kbd>Ctrl K</kbd></button>`);
+    if (atas && !qs("cf-tombol")) atas.insertAdjacentHTML("afterbegin", `<button type="button" class="cu-pemicu" id="cf-tombol" onclick="cfBuka()" aria-label="Cari">${CU_KACA}<span data-i18n="brCari">${t("brCari")}</span><kbd>Ctrl K</kbd></button>`);
     if (hp && !hp.querySelector("svg")) { hp.innerHTML = CU_KACA; hp.setAttribute("aria-label", "Cari"); }
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pasang); else pasang();

@@ -897,15 +897,15 @@ async function _ujSisipkanKartuDasbor() {
     await Promise.all(sesi.map((s) => supa.rpc("ujian_status_kelas", { p_sesi: s.id }).then(({ data }) => { st[s.id] = data || {}; }).catch(() => {})));
     const div = document.createElement("div");
     div.id = "uj-dasbor"; div.className = "card uj-dasbor";
-    div.innerHTML = `<div class="uj-dasbor-h"><span class="uj-dasbor-ikon">💻</span><div><b>Ujian Online ${admin ? "" : "saya"}</b><small>${sesi.length ? `${sesi.length} sesi sedang dibuka` : "Tidak ada sesi yang dibuka"} · ${bank} bank soal ${admin ? "buatan Antum" : ""}</small></div>
-        <button class="btn btn-sm uj-b-ungu" onclick="showPage('ujian','page-ujian','menuUjian')">Buka →</button></div>
+    div.innerHTML = `<div class="uj-dasbor-h"><span class="uj-dasbor-ikon">💻</span><div><b>${admin ? t("brOl") : t("brOlSaya")}</b><small>${sesi.length ? brT("brOlSesi", sesi.length) : t("brOlTiada")} · ${brT(admin ? "brOlBankSaya" : "brOlBank", bank)}</small></div>
+        <button class="btn btn-sm uj-b-ungu" onclick="showPage('ujian','page-ujian','menuUjian')">${t("brBuka")} ›</button></div>
       ${sesi.map((s) => {
         const v = Object.values(st[s.id] || {}), kerja = v.filter((x) => x === "mengerjakan").length, kirim = v.length - kerja;
         return `<div class="uj-dasbor-baris" onclick="ujBukaDariDasbor('${s.id}')">
           <span class="uj-dasbor-mode ${s.mode}">${s.mode === "ujian" ? "📝" : "🎯"}<i class="uj-denyut"></i></span>
-          <div><b>${escapeHtml(s.bank?.judul || "Soal")}</b><small>${escapeHtml(_ujNamaKelas(s.kelas_id))} · ${s.mode === "ujian" ? "UJIAN" : "LATIHAN"}${s.token ? ` · token <b>${escapeHtml(s.token)}</b>` : ""}</small></div>
+          <div><b>${escapeHtml(s.bank?.judul || t("brOlSoal"))}</b><small>${escapeHtml(_ujNamaKelas(s.kelas_id))} · ${s.mode === "ujian" ? t("brOlUjian") : t("brOlLatihan")}${s.token ? ` · ${t("brOlToken")} <b>${escapeHtml(s.token)}</b>` : ""}</small></div>
           <span class="uj-langsung"><span class="kerja">⏳ ${kerja}</span><span class="kirim">✅ ${kirim}</span></span></div>`;
-      }).join("") || `<div class="uj-sub" style="padding:4px 2px">Soal sudah siap. Buka sesi di menu Ujian Online saat santri akan mengerjakan.</div>`}`;
+      }).join("") || `<div class="uj-sub" style="padding:4px 2px">${t("brOlSiap")}</div>`}`;
     const ju = page.querySelector("#ju-dasbor");
     // selalu DI BAWAH kartu "Selamat datang"
     page.querySelectorAll("#uj-dasbor").forEach((x) => x.remove()); // cegah kartu dobel bila terpanggil dua kali bersamaan

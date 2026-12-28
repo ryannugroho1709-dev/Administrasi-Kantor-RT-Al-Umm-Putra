@@ -15,15 +15,42 @@ const BR_HIKMAH = [
   ["Sesungguhnya Allah menyukai apabila salah seorang di antara kalian mengerjakan suatu pekerjaan, ia mengerjakannya dengan itqan (sungguh-sungguh).", "HR. Thabrani"],
   ["Maka apabila engkau telah selesai (dari suatu urusan), tetaplah bekerja keras (untuk urusan yang lain).", "QS. Al-Insyirah: 7"],
 ];
+// urutannya harus sama dengan BR_HIKMAH
+const BR_HIKMAH_LAIN = {
+  en: [
+    ["The best of you are those who learn the Qur'an and teach it.", "Bukhari"],
+    ["Whoever follows a path seeking knowledge, Allah will make easy for him a path to Paradise.", "Muslim"],
+    ["Allah will raise in rank those of you who believe and those who have been given knowledge.", "Al-Mujadilah 58:11"],
+    ["Read in the name of your Lord who created.", "Al-'Alaq 96:1"],
+    ["And say: My Lord, increase me in knowledge.", "Ta-Ha 20:114"],
+    ["When a person dies, his deeds end except three: ongoing charity, beneficial knowledge, and a righteous child who prays for him.", "Muslim"],
+    ["Surely with hardship comes ease.", "Ash-Sharh 94:6"],
+    ["Whoever guides someone to goodness will have a reward like the one who does it.", "Muslim"],
+    ["Allah loves that when one of you does a task, he does it with excellence.", "At-Tabarani"],
+    ["So when you have finished, strive on.", "Ash-Sharh 94:7"],
+  ],
+  ar: [
+    ["خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ", "رواه البخاري"],
+    ["مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ", "رواه مسلم"],
+    ["يَرْفَعِ اللَّهُ الَّذِينَ آمَنُوا مِنكُمْ وَالَّذِينَ أُوتُوا الْعِلْمَ دَرَجَاتٍ", "المجادلة: 11"],
+    ["اقْرَأْ بِاسْمِ رَبِّكَ الَّذِي خَلَقَ", "العلق: 1"],
+    ["وَقُل رَّبِّ زِدْنِي عِلْمًا", "طه: 114"],
+    ["إِذَا مَاتَ الْإِنْسَانُ انْقَطَعَ عَنْهُ عَمَلُهُ إِلَّا مِنْ ثَلَاثَةٍ: إِلَّا مِنْ صَدَقَةٍ جَارِيَةٍ، أَوْ عِلْمٍ يُنْتَفَعُ بِهِ، أَوْ وَلَدٍ صَالِحٍ يَدْعُو لَهُ", "رواه مسلم"],
+    ["إِنَّ مَعَ الْعُسْرِ يُسْرًا", "الشرح: 6"],
+    ["مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ", "رواه مسلم"],
+    ["إِنَّ اللَّهَ يُحِبُّ إِذَا عَمِلَ أَحَدُكُمْ عَمَلًا أَنْ يُتْقِنَهُ", "رواه الطبراني"],
+    ["فَإِذَا فَرَغْتَ فَانصَبْ", "الشرح: 7"],
+  ],
+};
 const BR = { data: null };
 
 function _brSalamWaktu() {
   const j = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Makassar", hour: "2-digit", hour12: false }).format(typeof realNow === "function" ? realNow() : new Date()));
-  if (j < 4) return "Selamat malam"; if (j < 11) return "Selamat pagi"; if (j < 15) return "Selamat siang"; if (j < 18) return "Selamat sore"; return "Selamat malam";
+  return t(j < 4 ? "brMalam" : j < 11 ? "brPagi" : j < 15 ? "brSiang" : j < 18 ? "brSore" : "brMalam");
 }
 function _brHikmahHariIni() {
   const d = new Date(), n = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000));
-  return BR_HIKMAH[n % BR_HIKMAH.length];
+  const i = n % BR_HIKMAH.length; return (BR_HIKMAH_LAIN[STATE.lang] || BR_HIKMAH)[i];
 }
 
 async function _brHias() {
@@ -32,18 +59,19 @@ async function _brHias() {
   const foto = BR.data && BR.data.foto;
   hero.querySelector(".dash-hero-deco")?.remove(); // hiasan buram di pojok
   const lbl = qs("dash-nama-hari-ini")?.parentElement; if (lbl) lbl.style.display = "none"; // "Jadwal Mengajar Saya Hari Ini · hari"
-  const lc = qs("dash-notif-btn"); if (lc && !lc.dataset.br) { lc.dataset.br = "1"; lc.setAttribute("onclick", "brLonceng()"); lc.title = "Notifikasi di HP"; }
+  const lc = qs("dash-notif-btn"); if (lc && !lc.dataset.br) { lc.dataset.br = "1"; lc.setAttribute("onclick", "brLonceng()"); } if (lc) { lc.title = t("brLonceng"); lc.setAttribute("aria-label", lc.title); }
   _brKelasBerikutnya();
   hero.classList.add("br-hero"); hero.classList.toggle("br-ada-foto", !!foto);
   hero.style.setProperty("--br-foto", foto ? `url("${String(foto).replace(/"/g, "%22")}")` : "none");
   // baris lembaga (logo + nama + jenjang) di paling atas
+  if (hero.dataset.brBhs !== brLokal()) { hero.querySelector(".br-lembaga")?.remove(); hero.dataset.brBhs = brLokal(); } // bahasa diganti → ditulis ulang
   if (!hero.querySelector(".br-lembaga")) {
     const p = STATE.pengaturan || {}, logo = window.LOGO_PKBM_DEFAULT || (typeof urlLogoSekolah === "function" ? urlLogoSekolah() : ""); // logo PKBM (bukan logo Rumah Tahfizh)
-    const ruang = typeof rgNamaPendek === "function" ? rgNamaPendek(STATE.ruang) : "";
-    const ket = (typeof RG_INFO !== "undefined" && RG_INFO[STATE.ruang] && RG_INFO[STATE.ruang].setara) || "";
+    const ruang = typeof rgNamaPendek === "function" ? brRuang("Ruang", STATE.ruang, rgNamaPendek(STATE.ruang)) : "";
+    const ket = (typeof RG_INFO !== "undefined" && RG_INFO[STATE.ruang] && brRuang("Setara", STATE.ruang, RG_INFO[STATE.ruang].setara)) || "";
     const el = document.createElement("div"); el.className = "br-lembaga";
     el.innerHTML = `${logo ? `<img src="${escapeHtml(logo)}" alt="">` : ""}<div><b>PKBM Al-Umm Barabai</b><span>${escapeHtml([ruang, ket].filter(Boolean).join(" · "))}</span></div>
-      ${typeof isAdmin === "function" && isAdmin() ? `<label class="br-ganti" title="Ganti foto lembaga di Beranda"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Foto Lembaga</span><input type="file" accept="image/*" hidden onchange="brGantiFoto(this)"></label>` : ""}`;
+      ${typeof isAdmin === "function" && isAdmin() ? `<label class="br-ganti" title="${t("brFotoKet")}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>${t("brFoto")}</span><input type="file" accept="image/*" hidden onchange="brGantiFoto(this)"></label>` : ""}`;
     hero.insertBefore(el, hero.querySelector(".dash-hero-top"));
   }
   // salam
@@ -51,7 +79,7 @@ async function _brHias() {
   const gData = [...(LOOKUP.guruAll || []), ...(STATE.daftarGuru || [])].find((x) => x && x.id === STATE.guruId);
   const nama = String((gData && gData.nama) || STATE.guruNama || "").trim();
   const g = qs("dash-greeting");
-  if (g && (!STATE.lang || STATE.lang === "id")) g.innerHTML = `<small class="br-salam">Assalamu'alaikum · ${_brSalamWaktu()}</small>${escapeHtml(nama || "Bapak/Ibu Guru")}`;
+  if (g) g.innerHTML = `<small class="br-salam">${t("brSalam")} · ${_brSalamWaktu()}</small>${nama ? `<bdi>${escapeHtml(nama)}</bdi>` : t("brBapakIbu")}`;
   // mutiara hikmah
   let h = hero.querySelector(".br-hikmah");
   if (!h) { h = document.createElement("div"); h.className = "br-hikmah"; hero.appendChild(h); }
@@ -107,25 +135,26 @@ function _brKelasBerikutnya() {
   const el = qs("dash-kelas-berikutnya"); if (!el) return;
   if (!_brIvKelas) _brIvKelas = setInterval(() => { if (STATE.currentPage === "dashboard") _brKelasBerikutnya(); }, 60000);
   const lbl = el.previousElementSibling, pill = el.closest(".dash-hero-pill");
-  const setLabel = (t) => { if (lbl) lbl.textContent = t; };
-  if (typeof _liburKbmHariIni === "function" && _liburKbmHariIni()) { setLabel("Kelas Berikutnya"); el.textContent = "KBM libur · " + String(_liburKbmHariIni().judul || "").split(" — ")[0]; return; }
+  const setLabel = (x) => { if (lbl) lbl.textContent = x; };
+  if (typeof _liburKbmHariIni === "function" && _liburKbmHariIni()) { setLabel(t("brKelasNanti")); el.textContent = t("brKbmLibur") + " · " + String(_liburKbmHariIni().judul || "").split(" — ")[0]; return; }
   const jadwal = (STATE.jadwalHariIni || []).filter((j) => j.jam_mulai).slice().sort((a, b) => String(a.jam_mulai).localeCompare(String(b.jam_mulai)));
-  if (!STATE.guruId) { setLabel("Kelas Berikutnya"); el.textContent = "Masuk akun untuk melihat jadwal"; return; }
-  if (!jadwal.length) { setLabel("Kelas Berikutnya"); el.textContent = "Tidak ada jadwal mengajar hari ini"; return; }
+  if (!STATE.guruId) { setLabel(t("brKelasNanti")); el.textContent = t("brMasukDulu"); return; }
+  if (!jadwal.length) { setLabel(t("brKelasNanti")); el.textContent = t("brTakAdaJadwal"); return; }
   const jam = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit", hour12: false }).format(typeof realNow === "function" ? realNow() : new Date());
-  const now = _brMenit(jam), nama = (j) => `${j.mapel?.nama_mapel || "-"} · ${typeof formatKelasLabel === "function" ? formatKelasLabel(j.kelas?.nama_kelas) : j.kelas?.nama_kelas || "-"}`;
+  const now = _brMenit(jam), nama = (j) => `${j.mapel?.nama_mapel || "-"} · ${brKelasNama(j.kelas?.nama_kelas)}`;
   const jalan = jadwal.find((j) => _brMenit(j.jam_mulai) <= now && now < _brMenit(j.jam_selesai || j.jam_mulai) );
   const nanti = jadwal.find((j) => _brMenit(j.jam_mulai) > now);
   if (jalan) {
     const sesi = (STATE.sesiHariIni || []).find((s) => s.jadwal_id === jalan.id);
-    setLabel(sesi && sesi.jam_masuk ? "Sedang Mengajar" : "Sedang Berlangsung · Belum Absen");
+    setLabel(sesi && sesi.jam_masuk ? t("brKelasIni") : t("brKelasBelum"));
     el.textContent = `${nama(jalan)} (${String(jalan.jam_mulai).slice(0, 5)}–${String(jalan.jam_selesai || "").slice(0, 5)})`;
   } else if (nanti) {
     const sisa = _brMenit(nanti.jam_mulai) - now;
-    setLabel(sisa <= 60 ? `Kelas Berikutnya · ${sisa} menit lagi` : "Kelas Berikutnya");
+    setLabel(sisa <= 60 ? t("brKelasNanti") + " · " + brMenitLagi(sisa) : t("brKelasNanti"));
     el.textContent = `${nama(nanti)} (${String(nanti.jam_mulai).slice(0, 5)})`;
-  } else { setLabel("Kelas Berikutnya"); el.textContent = "Semua kelas hari ini sudah selesai"; }
-  if (pill && !pill.dataset.br) { pill.dataset.br = "1"; pill.style.cursor = "pointer"; pill.title = "Buka Absensi Guru";
+  } else { setLabel(t("brKelasNanti")); el.textContent = t("brKelasHabis"); }
+  if (pill) pill.title = t("brBukaAbsen");
+  if (pill && !pill.dataset.br) { pill.dataset.br = "1"; pill.style.cursor = "pointer";
     pill.addEventListener("click", (e) => { if (e.target.closest("button")) return; if (typeof showPage === "function") showPage("absensi-guru", "page-absensi-guru", "menuAbsensiGuru"); }); }
 }
 

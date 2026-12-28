@@ -113,7 +113,7 @@ Object.assign(I18N.ar, { ftJudul: "استعارة الكتب", ftSimpan: "حفظ
 - Termasuk: nama menu, judul, tombol, keterangan, pesan `toast`, konfirmasi, data kosong, dan label untuk pembaca layar.
 - Halaman yang digambar JavaScript harus digambar ulang saat bahasa diganti (`applyLanguage` memanggil `renderSidebar()` dan `refreshCurrentPage()`; pastikan halaman baru ikut).
 - Arab dibaca dari kanan. Pakai `margin-inline-start`, `padding-inline-end`, `text-align:start`, `inset-inline-start`, bukan `left` atau `right`.
-- Tanggal memakai bahasa yang aktif: `id-ID`, `en-GB`, `ar`.
+- Tanggal memakai bahasa yang aktif: `brLokal()`. Tulisan berisi angka: `brT("kunci", 3)` dengan `{0}` di kamus. Keduanya di `src/bahasa-beranda.js`, yang juga berisi kamus menu dan Beranda.
 - Istilah Arab yang meragukan ditandai dan dilaporkan supaya diperiksa guru.
 - Dokumen resmi (rapor, surat, BOSP) mengikuti bahasa dokumennya, bukan bahasa layar.
 
@@ -128,7 +128,7 @@ Object.assign(I18N.ar, { ftJudul: "استعارة الكتب", ftSimpan: "حفظ
 
 1. Buat berkas sendiri di `src/`, dengan awalan nama fungsi dan kelas yang **belum dipakai**. Cari dulu; dua `const` bernama sama membuat salah satu berkas mati.
 2. Daftarkan di `index.html` dengan `?v=1`. Setiap mengubah berkas `src/`, naikkan angka `?v=`-nya.
-3. Masukkan menunya ke kelompok yang tepat di `SM_JENJANG` atau `SM_PENGELOLA` (`src/susun-menu.js`). Kalau tidak, menunya jatuh ke "Lainnya".
+3. Masukkan menunya ke kelompok yang tepat di `SM_JENJANG` atau `SM_PENGELOLA` (`src/susun-menu.js`). Kalau tidak, menunya jatuh ke "Lainnya". Nama menunya dalam tiga bahasa ditulis di `src/bahasa-beranda.js` (kunci `smM_` + kode menu).
 4. Daftarkan di pencarian: `CF_FITUR` (`src/cari-fitur.js`).
 5. Pastikan hak akses (`isAdmin()`, `adaAksesModul()`) dan ruang (`STATE.ruang`) benar.
 

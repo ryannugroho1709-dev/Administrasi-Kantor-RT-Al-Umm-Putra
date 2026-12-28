@@ -745,11 +745,11 @@ function _juHtmlTugas(tugas, denganTombol) {
   return `<div class="ju-tugas">${tugas.map((x) => {
     const hadir = JU._hadir?.[x.j.id]?.[`${x.kunci}|${STATE.guruId}`];
     const bisa = x.t === hariIni && jam >= _juMenit(x.sesi.mulai) - 30 && jam <= _juMenit(x.sesi.selesai);
-    const status = hadir ? `<span class="badge badge-green">✓ Hadir ${new Date(hadir.t).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</span>`
-      : x.t < hariIni || (x.t === hariIni && jam > _juMenit(x.sesi.selesai)) ? `<span class="badge badge-red">Tidak Tercatat</span>`
-      : denganTombol && bisa ? `<button class="btn btn-accent btn-sm" onclick="juAbsenMengawas('${x.j.id}','${x.kunci}')">✋ Absen Mengawas</button>`
-      : `<span class="badge badge-gray">${x.t === hariIni ? "Buka 30 Menit Sebelum Mulai" : "Akan Datang"}</span>`;
-    return `<div class="ju-tugas-baris" style="--kw:${_juWarnaKelas(x.kelasId)}"><span class="ju-kls">${_juEsc(_juAngkaKelas(x.kelasId))}</span><div><b>${_juEsc(_juLabelSlot(x.s))} · Kelas ${_juEsc(_juAngkaKelas(x.kelasId))}</b><small>${_juHariPendek(x.t)} · Sesi ${x.ke} (${x.sesi.mulai}–${x.sesi.selesai})${x.s.ruang ? " · Ruang " + _juEsc(x.s.ruang) : ""} · ${_juEsc(x.j.judul)}</small></div>${status}</div>`;
+    const status = hadir ? `<span class="badge badge-green">✓ ${brT("brAwasHadir", new Date(hadir.t).toLocaleTimeString(brLokal() === "id-ID" ? "id-ID" : "en-GB", { hour: "2-digit", minute: "2-digit" }))}</span>`
+      : x.t < hariIni || (x.t === hariIni && jam > _juMenit(x.sesi.selesai)) ? `<span class="badge badge-red">${t("brAwasLuput")}</span>`
+      : denganTombol && bisa ? `<button class="btn btn-accent btn-sm" onclick="juAbsenMengawas('${x.j.id}','${x.kunci}')">✋ ${t("brAwasAbsen")}</button>`
+      : `<span class="badge badge-gray">${x.t === hariIni ? t("brAwasBuka") : t("brAwasNanti")}</span>`;
+    return `<div class="ju-tugas-baris" style="--kw:${_juWarnaKelas(x.kelasId)}"><span class="ju-kls">${_juEsc(_juAngkaKelas(x.kelasId))}</span><div><b>${_juEsc(_juLabelSlot(x.s))} · ${t("brKelas")} ${_juEsc(_juAngkaKelas(x.kelasId))}</b><small>${_juTgl(x.t).toLocaleDateString(brLokal(), { weekday: "short", day: "numeric", month: "short" })} · ${brT("brAwasSesi", x.ke)} (${x.sesi.mulai}–${x.sesi.selesai})${x.s.ruang ? " · " + brT("brAwasRuang", _juEsc(x.s.ruang)) : ""} · ${_juEsc(x.j.judul)}</small></div>${status}</div>`;
   }).join("")}</div>`;
 }
 async function _juMuatHadir(ids) {
@@ -786,7 +786,7 @@ async function _juSisipkanKartuDasbor() {
     const div = document.createElement("div");
     div.id = "ju-dasbor"; div.className = "card ju-dasbor";
     const adaHariIni = tugas.some((x) => x.t === hariIni);
-    div.innerHTML = `<div class="ju-sub">📋 ${adaHariIni ? "Jadwal mengawas hari ini" : "Jadwal mengawas pekan ini"}</div>${_juHtmlTugas(tugas.slice(0, 6), true)}<a class="ju-link" href="#" onclick="event.preventDefault();showPage('jadwal-ujian','page-jadwal-ujian','menuJadwalUjian')">Lihat Jadwal Ujian Lengkap →</a>`;
+    div.innerHTML = `<div class="ju-sub">📋 ${adaHariIni ? t("brAwasHari") : t("brAwasPekan")}</div>${_juHtmlTugas(tugas.slice(0, 6), true)}<a class="ju-link" href="#" onclick="event.preventDefault();showPage('jadwal-ujian','page-jadwal-ujian','menuJadwalUjian')">${t("brAwasLihat")} ›</a>`;
     const sesudah = page.querySelector("#pg-ingat") || page.querySelector(".dash-hero");
     if (sesudah) sesudah.after(div); else page.appendChild(div);
   } catch (e) { console.warn("Kartu mengawas gagal:", e); }

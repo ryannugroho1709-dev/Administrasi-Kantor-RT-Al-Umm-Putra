@@ -37,9 +37,9 @@ async function _monKartuDasbor() {
     const on = [...d.tutor.filter((x) => x.aktif).map((x) => ({ ...x, j: "t" })), ...d.santri.filter((x) => x.aktif).map((x) => ({ ...x, j: "s" }))];
     const inisial = (n) => String(n || "?").replace(/^(ust(adz|adzah)?\.?|h\.)\s+/i, "").split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
     div.innerHTML = `<button class="mon-tombol" onclick="bukaMonitorOnline()">
-      <span class="mon-kiri"><span class="mon-label"><i class="mon-denyut"></i>Sedang Online</span>
-        <span class="mon-wajah">${on.slice(0, 6).map((x) => `<i class="${x.j}" title="${_monE(x.n)}">${_monE(inisial(x.n))}</i>`).join("")}${on.length > 6 ? `<i class="lagi">+${on.length - 6}</i>` : ""}${on.length ? "" : '<small>Belum ada yang membuka aplikasi</small>'}</span></span>
-      <span class="mon-angka"><b>${nt}</b><small>Tutor</small></span><span class="mon-garis"></span><span class="mon-angka"><b>${ns}</b><small>Santri</small></span>
+      <span class="mon-kiri"><span class="mon-label"><i class="mon-denyut"></i>${t("brOnline")}</span>
+        <span class="mon-wajah">${on.slice(0, 6).map((x) => `<i class="${x.j}" title="${_monE(x.n)}">${_monE(inisial(x.n))}</i>`).join("")}${on.length > 6 ? `<i class="lagi">+${on.length - 6}</i>` : ""}${on.length ? "" : '<small>' + t("brOnlineKosong") + "</small>"}</span></span>
+      <span class="mon-angka"><b>${nt}</b><small>${t("brTutor")}</small></span><span class="mon-garis"></span><span class="mon-angka"><b>${ns}</b><small>${t("brSiswa")}</small></span>
       <span class="mon-panah"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></span></button>`;
   } catch (e) { const d = qs("mon-dasbor"); if (d) d.remove(); }
 }
@@ -85,13 +85,13 @@ function _monGaya() {
   const st = document.createElement("style"); st.id = "mon-gaya";
   st.textContent = `.mon-kartu{padding:0!important;overflow:hidden;border:0!important;border-radius:20px!important;background:linear-gradient(120deg,#0b1d4a 0%,#13306e 60%,#1a3d82 100%)!important;box-shadow:0 14px 30px -18px rgba(11,29,74,.8)!important;position:relative}
 .mon-kartu::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 120% at 100% 0%,rgba(212,175,55,.18),transparent 60%);border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(212,175,55,.35)}
-.mon-tombol{display:flex;gap:18px;align-items:center;width:100%;border:0;background:none;padding:16px 20px;font:inherit;color:#fff;cursor:pointer;text-align:left}
+.mon-tombol{display:flex;gap:18px;align-items:center;width:100%;border:0;background:none;padding:16px 20px;font:inherit;color:#fff;cursor:pointer;text-align:start}[dir=rtl] .mon-panah{scale:-1 1}
 .mon-kiri{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
 .mon-label{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#f3d98b}
 .mon-denyut{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgba(52,211,153,.7);animation:monDenyut 1.8s ease-out infinite}
 @keyframes monDenyut{70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
 .mon-wajah{display:flex;align-items:center;min-height:32px}.mon-wajah small{font-size:12.5px;color:rgba(255,255,255,.6)}
-.mon-wajah i{font-style:normal;width:32px;height:32px;margin-right:-8px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;box-shadow:0 0 0 2px #13306e;background:linear-gradient(135deg,#3b82f6,#1d4ed8)}
+.mon-wajah i{font-style:normal;width:32px;height:32px;margin-inline-end:-8px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;box-shadow:0 0 0 2px #13306e;background:linear-gradient(135deg,#3b82f6,#1d4ed8)}
 .mon-wajah i.s{background:linear-gradient(135deg,#34d399,#059669)}.mon-wajah i.lagi{background:rgba(255,255,255,.16);font-size:10.5px}
 .mon-angka{text-align:center;min-width:52px}.mon-angka b{display:block;font-size:28px;font-weight:800;line-height:1;color:#fff;font-variant-numeric:tabular-nums}.mon-angka small{display:block;margin-top:5px;font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.6)}
 .mon-garis{width:1px;align-self:stretch;margin:4px 0;background:rgba(255,255,255,.14)}

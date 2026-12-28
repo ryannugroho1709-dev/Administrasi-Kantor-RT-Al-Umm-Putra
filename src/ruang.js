@@ -301,7 +301,7 @@ function _rgTerapkanTampilan() {
 function _rgNamaRuang() {
   if (!RG.siap) return;
   const r = rgRuang();
-  const teks = (RG_INFO[r.id] || {}).guru || r.nama;
+  const teks = brRuang("Warga", r.id, (RG_INFO[r.id] || {}).guru || r.nama);
   qsa('[data-i18n="appNameLine2"]').forEach((el) => { el.textContent = teks; });
   document.title = "PKBM Al-Umm Barabai - " + teks;
 }
@@ -392,7 +392,8 @@ function _rgBukaHal(key, judul, html) {
   sec.classList.add("show");
   sec.innerHTML = html;
   STATE.currentPage = key;
-  qs("topbar-title").textContent = judul;
+  const asliMenu = I18N.id["smM_" + key]; // judul yang sama dengan nama menunya ikut bahasa
+  qs("topbar-title").textContent = asliMenu && judul === asliMenu ? t("smM_" + key) : judul;
   toggleSidebar(false);
   renderSidebar();
   window.scrollTo(0, 0);
