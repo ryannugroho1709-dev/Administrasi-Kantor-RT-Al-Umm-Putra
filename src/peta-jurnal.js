@@ -7,7 +7,7 @@
 //  • Mapel tanpa peta: tetap memakai pilihan Bab yang lama (jurnal-silabus.js).
 // ============================================================
 const PJ = { aktif: false };
-const PJ_JENIS = [["", "📖 Materi"], ["Mengulang ", "🔁 Mengulang"], ["Penugasan ", "📝 Penugasan"], ["Ulangan Harian ", "✅ Ulangan"], ["lain", "✏️ Lainnya"]];
+const PJ_JENIS = [["", "ijJmateri"], ["Mengulang ", "ijJulang"], ["Penugasan ", "ijJtugas"], ["Ulangan Harian ", "ijJuh"], ["lain", "ijJlain"]]; // awalan yang disimpan (tetap Indonesia), kunci kamus
 const _pjSem = (t) => { const [y, m] = t.split("-").map(Number); return { th: m >= 7 ? `${y}/${y + 1}` : `${y - 1}/${y}`, sem: m >= 7 ? "ganjil" : "genap" }; };
 const _pjDipilih = () => PJ.p.tp.filter((x) => PJ.pilih.includes(x.id));
 const _pjHadir = () => (JURNAL_CTX.siswa || []).filter((s) => { const r = document.querySelector(`input[name="st-${s.id}"]:checked`); return !r || r.value === "hadir"; });
@@ -24,16 +24,16 @@ async function _pjPasang(opts) {
   if (no.length) { PJ.pilih = p.tp.filter((x) => no.includes(String(x.no))).map((x) => x.id); PJ.jenis = (PJ_JENIS.find(([k]) => k && k !== "lain" && lama.startsWith(k)) || [""])[0]; }
   else if (lama) PJ.jenis = "lain"; else if (hariIni[0] === "uh") PJ.jenis = "Ulangan Harian ";
   const kotakLama = document.querySelector(".js-kotak"); if (kotakLama) kotakLama.remove(); // pilihan Bab diganti pilihan TP
-  ta.closest(".field").insertAdjacentHTML("beforebegin", `<div class="field pj-kotak"><label class="form-label">🗺️ Materi dari Peta Mengajar</label><div id="pj-panel"></div></div>`);
+  ta.closest(".field").insertAdjacentHTML("beforebegin", `<div class="field pj-kotak"><label class="form-label">${t("ijPeta")}</label><div id="pj-panel"></div></div>`);
   ta.closest(".field").insertAdjacentHTML("afterend", `<div class="field" id="pj-cek"></div>`);
   _pjGambar(!lama);
 }
 function _pjGambar(tulis = true) {
   const w = qs("pj-panel"); if (!w) return; const d = _pjDipilih(), sisa = PJ.p.tp.filter((x) => x.pr !== "lewati" && !PJ.pilih.includes(x.id));
-  w.innerHTML = `<div class="js-jenis">${PJ_JENIS.map(([k, l]) => `<button type="button" class="${k === PJ.jenis ? "on" : ""}" onclick="pjJenis('${k}')">${l}</button>`).join("")}</div>
-    ${PJ.jenis === "lain" ? `<small class="js-catat">Tulis materinya di bawah. Peta tidak berubah; rapikan nanti di Peta Mengajar.</small>` : `${!PJ.pilih.length ? `<small class="js-catat">${PJ.rencana[0] === "cad" ? "Hari ini pertemuan cadangan: pilih materi yang perlu diulang." : "Belum ada materi terpilih untuk tanggal ini."}</small>` : ""}
-      ${d.map((x) => `<div class="pj-tp"><div><b>TP ${_paE(x.no)} · ${_paE(x.j)}</b><small>${_paE(x.t)}</small></div><button type="button" onclick="pjTogel('${_paE(x.id)}')" aria-label="Hapus">✕</button></div>`).join("")}
-      <select class="input" onchange="if(this.value)pjTogel(this.value)"><option value="">+ Pilih materi${d.length ? " lain" : ""}</option>${sisa.map((x) => `<option value="${_paE(x.id)}">TP ${_paE(x.no)} · ${_paE(x.j)}</option>`).join("")}</select>`}`;
+  w.innerHTML = `<div class="js-jenis">${PJ_JENIS.map(([k, l]) => `<button type="button" class="${k === PJ.jenis ? "on" : ""}" aria-pressed="${k === PJ.jenis}" onclick="pjJenis('${k}')">${t(l)}</button>`).join("")}</div>
+    ${PJ.jenis === "lain" ? `<small class="js-catat">${t("ijPLain")}</small>` : `${!PJ.pilih.length ? `<small class="js-catat">${t(PJ.rencana[0] === "cad" ? "ijPCad" : "ijPKosong")}</small>` : ""}
+      ${d.map((x) => `<div class="pj-tp"><div><b>TP ${_paE(x.no)} · ${_paE(x.j)}</b><small>${_paE(x.t)}</small></div><button type="button" onclick="pjTogel('${_paE(x.id)}')" aria-label="${t("ijHapus")}: ${_paE(x.j)}">✕</button></div>`).join("")}
+      <select class="input" onchange="if(this.value)pjTogel(this.value)"><option value="">+ ${t("ijPilih")}</option>${sisa.map((x) => `<option value="${_paE(x.id)}">TP ${_paE(x.no)} · ${_paE(x.j)}</option>`).join("")}</select>`}`;
   const ta = qs("jurnal-materi"); if (tulis && ta && PJ.jenis !== "lain") ta.value = d.length ? PJ.jenis + d.map((x) => `TP ${x.no} ${x.j}`).join("; ") : "";
   // mapel gabungan: bagian yang diajar ikut terpilih dari TP-nya (mapel-gabungan.js)
   const bg = [...new Set(d.map((x) => x.bg).filter(Boolean))], b = bg.length === 1 && PA_BAGIAN.find((x) => x[1] === bg[0]), subs = typeof subMapel === "function" ? subMapel(PJ.m) : [], s = b && subs.find((x) => b[3].test(x));
@@ -44,14 +44,14 @@ function pjJenis(k) { const dari = PJ.jenis; PJ.jenis = k; if (k === "lain" && d
 function pjTogel(id) { PJ.pilih = PJ.pilih.includes(id) ? PJ.pilih.filter((x) => x !== id) : [...PJ.pilih, id]; _pjGambar(); }
 function _pjGambarCek() {
   const w = qs("pj-cek"); if (!w) return; const d = _pjDipilih(); if (!d.length || PJ.jenis === "lain") { w.innerHTML = ""; PJ.cek = false; return; }
-  const R = PA_RUANG[STATE.ruang] || PA_RUANG.Pa, hadir = _pjHadir(), pct = _pjPct();
-  w.innerHTML = `<div class="pj-cek"><div class="pj-tanya"><b>Apakah materi ini selesai hari ini?</b><span><button type="button" class="${PJ.cek ? "" : "on"}" onclick="pjCek(false)">Belum</button><button type="button" class="${PJ.cek ? "on" : ""}" onclick="pjCek(true)">Selesai, cek paham</button></span></div>
-    ${!PJ.cek ? "" : `${d.map((x) => `<div class="pj-soal"><p>📖 <b>Literasi:</b> minta santri menjelaskan “${_paE(x.j)}” dengan kata sendiri.</p>${x.n ? `<p>🔢 <b>Numerasi:</b> ${_paE(x.n)}</p>` : ""}</div>`).join("")}
-      <small>Ketuk nama yang <b>${_paE(R.belum.toLowerCase())}</b>. Yang tidak hadir tidak dihitung.</small>
-      <div class="pj-santri">${hadir.map((s) => `<button type="button" class="${PJ.belum.has(s.id) ? "belum" : ""}" onclick="pjBelum('${_paE(s.id)}')">${_paE(s.nama)}</button>`).join("") || "Tidak ada santri hadir."}</div>
-      ${pct == null ? "" : `<div class="pj-hasil ${pct < PA_BATAS ? "kurang" : "baik"}"><b>${pct}% paham</b> ${pct < PA_BATAS ? `Di bawah ${PA_BATAS}%. Sebaiknya diulang sebelum pindah materi.` : "Siap pindah ke materi berikutnya."}</div>`}
-      ${pct != null && pct < PA_BATAS ? `<label class="pj-aksi"><input type="radio" name="pj-aksi" ${PJ.aksi === "ulang" ? "checked" : ""} onchange="PJ.aksi='ulang';_pjGambarCek()"> Ulangi di pertemuan berikutnya (peta digeser otomatis)</label>
-        <label class="pj-aksi"><input type="radio" name="pj-aksi" ${PJ.aksi === "lanjut" ? "checked" : ""} onchange="PJ.aksi='lanjut';_pjGambarCek()"> Tetap lanjut, dengan alasan</label>${PJ.aksi === "lanjut" ? `<input class="input" placeholder="Alasan singkat" value="${_paE(PJ.alasan)}" oninput="PJ.alasan=this.value">` : ""}` : ""}`}</div>`;
+  const hadir = _pjHadir(), pct = _pjPct();
+  w.innerHTML = `<div class="pj-cek"><div class="pj-tanya"><b>${t("ijTanya")}</b><span><button type="button" class="${PJ.cek ? "" : "on"}" onclick="pjCek(false)">${t("abBelum")}</button><button type="button" class="${PJ.cek ? "on" : ""}" onclick="pjCek(true)">${t("ijSelesaiCek")}</button></span></div>
+    ${!PJ.cek ? "" : `${d.map((x) => `<div class="pj-soal"><p><b>${t("ijLit")}:</b> ${brT("ijLitKet", _paE(x.j))}</p>${x.n ? `<p><b>${t("ijNum")}:</b> ${_paE(x.n)}</p>` : ""}</div>`).join("")}
+      <small>${t("ijKetuk")}</small>
+      <div class="pj-santri">${hadir.map((s) => `<button type="button" class="${PJ.belum.has(s.id) ? "belum" : ""}" onclick="pjBelum('${_paE(s.id)}')">${_paE(s.nama)}</button>`).join("") || t("ijNol")}</div>
+      ${pct == null ? "" : `<div class="pj-hasil ${pct < PA_BATAS ? "kurang" : "baik"}"><b>${brT("ijPaham", pct)}</b> ${pct < PA_BATAS ? brT("ijKurang", PA_BATAS) : t("ijBaik")}</div>`}
+      ${pct != null && pct < PA_BATAS ? `<label class="pj-aksi"><input type="radio" name="pj-aksi" ${PJ.aksi === "ulang" ? "checked" : ""} onchange="PJ.aksi='ulang';_pjGambarCek()"> ${t("ijUlangi")}</label>
+        <label class="pj-aksi"><input type="radio" name="pj-aksi" ${PJ.aksi === "lanjut" ? "checked" : ""} onchange="PJ.aksi='lanjut';_pjGambarCek()"> ${t("ijTerus")}</label>${PJ.aksi === "lanjut" ? `<input class="input" placeholder="${t("ijAlasan")}" value="${_paE(PJ.alasan)}" oninput="PJ.alasan=this.value">` : ""}` : ""}`}</div>`;
 }
 function pjCek(v) { PJ.cek = v; _pjGambarCek(); }
 function pjBelum(id) { if (PJ.belum.has(id)) PJ.belum.delete(id); else PJ.belum.add(id); _pjGambarCek(); }
@@ -71,8 +71,8 @@ async function _pjSimpan(s) {
     const kunci = `peta:${s.th}:${s.sem}:${s.k}`, p = ((await _kvAmbil(kunci, {})) || {})[s.m]; if (!p || !p.tgl) return;
     const g = _pjGeser(p.tgl, s.tgl, s.d.map((x) => x.id)); await _kvGabung(kunci, { [s.m]: { tgl: g.tgl } });
     const nama = g.jatuh.map((id) => (p.tp.find((x) => x.id === id) || {}).j).filter(Boolean);
-    toast(nama.length ? `Peta digeser. Belum kebagian pertemuan: ${nama.join(", ")}` : "Peta digeser: materi diulang di pertemuan berikutnya", nama.length ? "warn" : "ok");
-  } catch (e) { console.error(e); toast("Jurnal tersimpan, tetapi cek paham gagal disimpan: " + (e.message || e), "err"); }
+    toast(nama.length ? brT("ijGeserSisa", nama.join(", ")) : t("ijGeser"), nama.length ? "warn" : "ok");
+  } catch (e) { console.error(e); toast(brT("ijCekGagal", e.message || e), "err"); }
 }
 
 // ── Pemasangan ──
@@ -83,10 +83,10 @@ async function _pjSimpan(s) {
     submitJurnal = async function () {
       PJ.kirim = null;
       if (PJ.aktif && qs("pj-panel") && PJ.jenis !== "lain") {
-        const d = _pjDipilih(); if (!d.length) { toast("Pilih materi dari peta (atau pilih ✏️ Lainnya)", "err"); return; }
+        const d = _pjDipilih(); if (!d.length) { toast(t("ijWPeta"), "err"); return; }
         if (PJ.cek) {
-          const pct = _pjPct(), kurang = pct != null && pct < PA_BATAS; if (pct == null) { toast("Tidak ada santri hadir untuk dicek", "err"); return; }
-          if (kurang && PJ.aksi === "lanjut" && PJ.alasan.trim().length < 4) { toast("Tulis alasan melanjutkan materi", "err"); return; }
+          const pct = _pjPct(), kurang = pct != null && pct < PA_BATAS; if (pct == null) { toast(t("ijNol"), "err"); return; }
+          if (kurang && PJ.aksi === "lanjut" && PJ.alasan.trim().length < 4) { toast(t("ijWAlasan"), "err"); return; }
           const hadir = _pjHadir(); PJ.kirim = { d, th: PJ.th, sem: PJ.sem, tgl: PJ.tgl, k: PJ.k, m: PJ.m, jml: hadir.length, pct, belum: hadir.filter((s) => PJ.belum.has(s.id)).map((s) => s.id), lanjut: kurang && PJ.aksi === "lanjut" ? PJ.alasan.trim() : "", ulang: kurang && PJ.aksi === "ulang" };
         }
       }

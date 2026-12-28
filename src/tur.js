@@ -10,7 +10,7 @@ const TUR = { aktif: null, i: 0, langkah: [], el: {} };
 // Daftar tur per halaman. sel = CSS selector; boleh fungsi (return elemen). Versi dinaikkan bila ada fitur baru.
 const TUR_DAFTAR = {
   "absensi-guru": { id: "ag", versi: 1, ruang: ["A", "Pi"], langkah: [
-    { sel: "#absensi-guru-list", judul: "🕒 Absen mengajar hari ini", teks: "Jam mengajar Antum hari ini tampil di sini. Urutannya: <b>Absen Masuk</b> saat kelas dimulai → <b>isi jurnal</b> → <b>Absen Pulang</b>. Ketiganya lengkap = sesi dihitung ke insentif." },
+    { sel: "#absensi-guru-list", judul: "Absen mengajar hari ini", teks: "Jam mengajar Antum hari ini tampil di sini.  Urutannya: <b>Absen Masuk</b> saat kelas dimulai → <b>isi jurnal</b> → <b>Absen Pulang</b>. Ketiganya lengkap = sesi dihitung ke insentif." },
   ] },
   "jurnal-guru": { id: "jg", versi: 1, ruang: ["A", "Pi"], langkah: [
     { sel: "#jg-bulan", judul: "📅 Pilih bulan", teks: "Pilih bulan (dan mapel) untuk melihat jurnal mengajar yang sudah Antum isi." },

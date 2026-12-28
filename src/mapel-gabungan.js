@@ -81,7 +81,7 @@ function _mgPasang() {
   const awal = mgAwalan(ta.value, subs);
   if (awal) { JURNAL_CTX.mgSub = awal.sub; ta.value = awal.sisa; } else JURNAL_CTX.mgSub = mgTebakSub(ta.value, subs) || "";
   const d = document.createElement("div"); d.className = "mg-pilih";
-  d.innerHTML = `<b>📚 Hari ini mengajar mapel apa? <em>wajib</em></b><div>${subs.map((s) => `<button type="button" data-s="${escapeHtml(s)}" class="${s === JURNAL_CTX.mgSub ? "on" : ""}" onclick="mgPilihSub(this.dataset.s)">${escapeHtml(s)}</button>`).join("")}</div><small>Mapel ini gabungan. Pilihan ini memisahkan materi, nilai, dan CP tiap mapel di rapor.</small>`;
+  d.innerHTML = `<b>${window.t("ijGab")} <em>${window.t("ijWajib")}</em></b><div>${subs.map((s) => `<button type="button" data-s="${escapeHtml(s)}" class="${s === JURNAL_CTX.mgSub ? "on" : ""}" onclick="mgPilihSub(this.dataset.s)">${escapeHtml(s)}</button>`).join("")}</div><small>${window.t("ijGabKet")}</small>`;
   ta.closest(".field")?.before(d);
 }
 new MutationObserver(() => { if (qs("jurnal-materi") && !document.querySelector(".mg-pilih")) _mgPasang(); }).observe(document.documentElement, { childList: true, subtree: true });
@@ -90,7 +90,7 @@ new MutationObserver(() => { if (qs("jurnal-materi") && !document.querySelector(
   window[nama] = async function () {
     const subs = _mgSubsJurnal(), ta = qs("jurnal-materi");
     if (subs.length && ta && document.querySelector(".mg-pilih")) {
-      if (!JURNAL_CTX.mgSub) { document.querySelector(".mg-pilih")?.classList.add("galat"); document.querySelector(".mg-pilih")?.scrollIntoView({ block: "center", behavior: "smooth" }); toast("Pilih dulu mapel yang diajar hari ini (" + subs.join(" / ") + ")", "err"); return; }
+      if (!JURNAL_CTX.mgSub) { document.querySelector(".mg-pilih")?.classList.add("galat"); document.querySelector(".mg-pilih")?.scrollIntoView({ block: "center", behavior: "smooth" }); toast(brT("ijWGab", subs.join(" / ")), "err"); return; }
       const v = ta.value.trim(), lama = mgAwalan(v, subs);
       if (v) ta.value = `${JURNAL_CTX.mgSub}: ${lama ? lama.sisa : v}`;
       try { return await asli.apply(this, arguments); }

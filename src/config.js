@@ -114,7 +114,7 @@ window.I18N = {
     sedangMencariLokasi: "Mencari lokasi GPS...",
 
     formJurnalKelas: "Jurnal Kelas",
-    absensiMurid: "Absensi Murid",
+    absensiMurid: "Absensi Siswa",
     ceklisSemuaHadir: "Centang Semua Hadir",
     materiPokok: "Materi Pokok",
     materiPokokPlaceholder: "Tuliskan materi yang diajarkan...",

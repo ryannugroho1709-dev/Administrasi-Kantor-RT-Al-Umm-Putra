@@ -28,20 +28,20 @@ async function juJurnalMengawas(jadwalId, kunciSlot) {
   JURNAL_CTX.mengawas = { jadwalId, kunciSlot, kelasId, mapel: _juLabelSlot(slot) };
   JURNAL_CTX.metodeTerpilih = [_JM_METODE];
   // judul & metode terkunci "Ujian"
-  const h3 = qs("modal-panel")?.querySelector("h3"); if (h3) h3.innerHTML = `${lama ? "✏️ " : ""}Jurnal Mengawas Ujian`;
+  const h3 = qs("modal-panel")?.querySelector("h3"); if (h3) h3.textContent = window.t("ijAwas");
   qs("btn-jurnal-otomatis")?.remove(); qs("jurnal-otomatis-ket")?.remove();
   // saran "Lanjutan materi" / materi presentasi (milik jurnal mengajar) tidak dipakai saat mengawas
   const buangSaran = () => qs("jurnal-materi")?.closest(".field")?.querySelectorAll("button").forEach((b) => b.remove());
   [0, 400, 1200, 2500].forEach((ms) => setTimeout(() => { if (JURNAL_CTX?.mengawas) buangSaran(); }, ms));
   const tampil = qs("metode-display");
-  if (tampil) { tampil.onclick = null; tampil.style.cursor = "default"; tampil.innerHTML = `<span class="chip">🔒 ${_JM_METODE}</span><small class="jm-ket">Metode otomatis saat mengawas ujian</small>`; }
+  if (tampil) { tampil.onclick = null; tampil.style.cursor = "default"; tampil.innerHTML = `<span class="chip">${abMetode(_JM_METODE)}</span><small class="jm-ket">${window.t("ijAwasMet")}</small>`; }
   qs("metode-panel")?.remove();
   const ta = qs("jurnal-materi");
-  if (ta) { ta.placeholder = `Mis. Ujian ${_juLabelSlot(slot)}: Bab 1–4 (pilihan ganda & uraian), santri tertib`; if (lama) ta.value = lama.materi || ""; }
-  ta?.closest(".field")?.insertAdjacentHTML("afterend", `<div class="field"><label class="form-label">Catatan Kejadian <small>(opsional, masuk Berita Acara)</small></label><textarea id="jm-catatan" class="input" rows="2" placeholder="Mis. ujian berjalan tertib · 1 santri izin ke UKS 10 menit · soal no. 5 kurang jelas">${_juEsc(lama?.catatan || "")}</textarea></div>`);
+  if (ta) { ta.placeholder = window.t("ijAwasPh"); if (lama) ta.value = lama.materi || ""; }
+  ta?.closest(".field")?.insertAdjacentHTML("afterend", `<div class="field"><label class="form-label">${window.t("ijAwasCat")}</label><textarea id="jm-catatan" class="input" rows="2" placeholder="${window.t("ijAwasCatPh")}">${_juEsc(lama?.catatan || "")}</textarea></div>`);
   if (lama) (lama.absensi || []).forEach((a) => { const r = document.querySelector(`input[name="st-${a.siswa_id}"][value="${a.status}"]`); if (r) r.checked = true; });
   const tombol = qs("modal-panel")?.querySelector('button[onclick="submitJurnal()"]');
-  if (tombol && /Simpan/.test(tombol.textContent)) tombol.textContent = "💾 Simpan Jurnal Mengawas";
+  if (tombol) tombol.textContent = window.t("ijAwasSimpan");
 }
 
 // Simpan: lewat submitJurnal yang sama (validasi sama), tetapi tersimpan ke data ujian
@@ -53,7 +53,7 @@ async function juJurnalMengawas(jadwalId, kunciSlot) {
     if (!m) return asli.apply(this, arguments);
     const materi = (qs("jurnal-materi")?.value || "").trim();
     if (!materi) { toast("Materi wajib diisi", "err"); qs("jurnal-materi")?.focus(); return; }
-    if (materi.replace(/[^a-z0-9]/gi, "").length < 4) { toast("Materi terlalu singkat — tulis materi/bab yang diujikan", "err"); qs("jurnal-materi")?.focus(); return; }
+    if (materi.replace(/[^\p{L}\p{N}]/gu, "").length < 4) { toast("Materi terlalu singkat — tulis materi/bab yang diujikan", "err"); qs("jurnal-materi")?.focus(); return; }
     const absensi = JURNAL_CTX.siswa.map((s) => ({ siswa_id: s.id, status: document.querySelector(`input[name="st-${s.id}"]:checked`)?.value || "hadir" }));
     const jumlah = { hadir: 0, izin: 0, sakit: 0, alpha: 0 }; absensi.forEach((a) => (jumlah[a.status] = (jumlah[a.status] || 0) + 1));
     try {

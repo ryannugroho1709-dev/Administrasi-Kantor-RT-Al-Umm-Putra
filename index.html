@@ -63,7 +63,7 @@ function _logoAwal(){try{return localStorage.getItem("logoSekolahUrl")||"assets/
 <script>/* tautan Lupa Sandi dari email: simpan dulu, jangan sampai dibaca klien data */try{var _ph=location.hash,_pq=location.search;if(/type=(recovery|invite|signup)|error_code=/.test(_ph)||/[?&](code|token_hash)=/.test(_pq)){sessionStorage.setItem("pulihSandi",(_pq?_pq.slice(1)+"&":"")+_ph.slice(1));history.replaceState(null,"",location.pathname);}}catch(e){}</script>
 <script>try{var _rg=localStorage.getItem("ruangAktif")||"Pa";var _pw=localStorage.getItem(_rg==="Pa"?"paletWarna":"paletWarna:"+_rg)||{A:"hijau",Pa:"biru",Pi:"pink",Pg:"kuning"}[_rg]||"biru";if(_pw!=="klasik"){document.documentElement.classList.add("tema-elegan");document.documentElement.setAttribute("data-palet",_pw);}var _tc=document.querySelector('meta[name="theme-color"]');if(_tc)_tc.setAttribute("content",{klasik:"#1F8A5F",hijau:"#0b4a3c",biru:"#0b2a6b",maroon:"#5c1222",ungu:"#3b2566",pink:"#8f1f55",kuning:"#8a4b06"}[_pw]||"#0b2a6b");}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.106.2"></script>
-<script src="src/config.js?v=17"></script>
+<script src="src/config.js?v=18"></script>
 <script src="src/bahasa-beranda.js?v=1"></script>
 <script src="src/hemat-baca.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -4943,7 +4943,7 @@ async function handleAbsenPulang(jadwalId) {
       await bukaFormJurnalUnified({
         sesiId: sesi.id, kelasId: jadwal.kelas_id, mapelId: jadwal.mapel_id, jadwalId: jadwal.id,
         tanggal: tanggalISO(), sudahJurnal: false,
-        judulInfo: `${jadwal.mapel?.nama_mapel || "-"} · ${jadwal.kelas?.nama_kelas || "-"} · ${jadwal.jam_mulai?.slice(0,5)}-${jadwal.jam_selesai?.slice(0,5)}`,
+        judulInfo: `${jadwal.mapel?.nama_mapel || "-"} · ${brKelasNama(jadwal.kelas?.nama_kelas || "-")} · ${jadwal.jam_mulai?.slice(0,5)}-${jadwal.jam_selesai?.slice(0,5)}`,
         afterSave: async () => {
           closeModal(); await bootDataGuru();
           const jadwalCek = STATE.jadwalHariIni.find((j) => j.id === jadwalId);
@@ -5056,15 +5056,15 @@ function htmlKelasGabungan() {
     const idsJson = JSON.stringify(ids).replace(/"/g, "&quot;");
     return `<div class="card gabung-kartu">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span class="badge badge-blue">🔗 Kelas gabungan</span>
+        <span class="badge badge-blue">${t("ijGabKls")}</span>
         <b style="font-size:12.5px;">${escapeHtml(g[0].mapel?.nama_mapel || "-")} · ${g.map((j) => escapeHtml(j.kelas?.nama_kelas || "-")).join(" + ")}</b>
         <span style="font-size:11px;color:var(--text-secondary);">${g[0].jam_mulai?.slice(0, 5)}–${g[0].jam_selesai?.slice(0, 5)}</span>
       </div>
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-        ${!semuaMasuk ? `<button class="btn btn-accent" onclick="handleAbsenMasukGabungan(${idsJson})">✅ Absen Masuk ${g.length} kelas sekaligus</button>` : ""}
-        ${semuaMasuk ? `<button class="btn btn-accent" onclick="handleAbsenPulangGabungan(${idsJson})">🏠 Absen Pulang ${g.length} kelas sekaligus</button>` : ""}
+        ${!semuaMasuk ? `<button class="btn btn-accent" onclick="handleAbsenMasukGabungan(${idsJson})">${brT("ijGabMasuk", g.length)}</button>` : ""}
+        ${semuaMasuk ? `<button class="btn btn-accent" onclick="handleAbsenPulangGabungan(${idsJson})">${brT("ijGabPulang", g.length)}</button>` : ""}
       </div>
-      <div style="font-size:10.5px;color:var(--text-secondary);margin-top:6px;">Jurnal tetap diisi per kelas di bawah (daftar santrinya berbeda).</div>
+      <div style="font-size:10.5px;color:var(--text-secondary);margin-top:6px;">${t("ijGabCat")}</div>
     </div>`;
   }).join("");
 }
@@ -5269,7 +5269,7 @@ async function openJurnalForm(jadwalId) {
   await bukaFormJurnalUnified({
     sesiId: sesi.id, kelasId: jadwal.kelas_id, mapelId: jadwal.mapel_id, jadwalId: jadwal.id,
     tanggal: tanggalISO(), sudahJurnal: !!sesi.jurnal_id,
-    judulInfo: `${jadwal.mapel?.nama_mapel || "-"} · ${jadwal.kelas?.nama_kelas || "-"} · ${jadwal.jam_mulai?.slice(0,5)}-${jadwal.jam_selesai?.slice(0,5)}`,
+    judulInfo: `${jadwal.mapel?.nama_mapel || "-"} · ${brKelasNama(jadwal.kelas?.nama_kelas || "-")} · ${jadwal.jam_mulai?.slice(0,5)}-${jadwal.jam_selesai?.slice(0,5)}`,
     afterSave: async () => { closeModal(); await bootDataGuru(); },
   });
 }
@@ -5283,7 +5283,7 @@ async function bukaEditJurnalDariRiwayat(jurnalId) {
   await bukaFormJurnalUnified({
     sesiId: j.sesi_id, kelasId: j.kelas_id, mapelId: j.mapel_id, jadwalId: j.jadwal_id,
     tanggal: j.tanggal, sudahJurnal: true,
-    judulInfo: `${j.mapel?.nama_mapel || "-"} · ${j.kelas?.nama_kelas || "-"} · ${hariIniIndo(new Date(j.tanggal))}, ${new Date(j.tanggal).toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"})}`,
+    judulInfo: `${j.mapel?.nama_mapel || "-"} · ${brKelasNama(j.kelas?.nama_kelas || "-")} · ${_abTgl(j.tanggal, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`,
     afterSave: async () => { closeModal(); await renderJurnalGuru(); },
   });
 }
@@ -5328,47 +5328,47 @@ async function bukaFormJurnalUnified(opts) {
         <td style="text-align:center;"><input type="radio" name="st-${s.id}" value="alpha" ${st === "alpha" ? "checked" : ""}/></td>
       </tr>`;
       }).join("")
-    : `<tr><td colspan="5" style="text-align:center;color:var(--text-secondary);padding:14px;">Belum ada data siswa untuk kelas ini.</td></tr>`;
+    : `<tr><td colspan="5" style="text-align:center;color:var(--text-secondary);padding:14px;">${t("ijTiadaSiswa")}</td></tr>`;
 
   openModal(`
-    <h3>${existing ? "✏️ " : ""}<span data-i18n="formJurnalKelas">Jurnal Kelas</span></h3>
+    <h3>${t("formJurnalKelas")}</h3>
     <div style="font-size:11.5px;color:var(--text-secondary);margin:-8px 0 14px;">${judulInfo}</div>
 
     <div class="field">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <label class="form-label" style="margin:0;" data-i18n="absensiMurid">Absensi Murid</label>
-        <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:10.5px;" onclick="ceklisSemuaHadir()" data-i18n="ceklisSemuaHadir">Centang Semua Hadir</button>
+        <label class="form-label" style="margin:0;">${t("absensiMurid")}</label>
+        <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:10.5px;" onclick="ceklisSemuaHadir()">${t("ijTandai")}</button>
       </div>
       <div style="max-height:220px;overflow-y:auto;border:1px solid var(--border-soft);border-radius:10px;">
         <table class="simple-table" id="tabel-absensi-murid">
-          <thead><tr><th data-i18n="guru">Nama</th><th data-i18n="statusHadir">H</th><th data-i18n="statusIzin">I</th><th data-i18n="statusSakit">S</th><th data-i18n="statusAlpha">A</th></tr></thead>
+          <thead><tr><th>${t("ijNama")}</th><th>${t("statusHadir")}</th><th>${t("statusIzin")}</th><th>${t("statusSakit")}</th><th>${t("statusAlpha")}</th></tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
       </div>
     </div>
 
     <div class="field">
-      <label class="form-label" data-i18n="materiPokok">Materi Pokok</label>
+      <label class="form-label" >${t("ijMateri")}</label>
       <textarea id="jurnal-materi" class="input" rows="2" data-i18n-placeholder="materiPokokPlaceholder" placeholder="${t("materiPokokPlaceholder")}">${_escTeks(existing?.materi_pokok)}</textarea>
     </div>
 
     <div class="field methods-dropdown">
-      <label class="form-label" data-i18n="metodeMengajar">Metode Mengajar</label>
+      <label class="form-label" >${t("ijMetode")}</label>
       <div class="input" style="cursor:pointer;min-height:38px;display:flex;align-items:center;flex-wrap:wrap;" id="metode-display" onclick="toggleMetodePanel()">
-        ${JURNAL_CTX.metodeTerpilih.length ? JURNAL_CTX.metodeTerpilih.map((m) => `<span class="chip">${m}</span>`).join("") : `<span id="metode-placeholder" style="color:var(--text-secondary);">${t("pilihMetode")}</span>`}
+        ${JURNAL_CTX.metodeTerpilih.length ? JURNAL_CTX.metodeTerpilih.map((m) => `<span class="chip">${escapeHtml(abMetode(m))}</span>`).join("") : `<span id="metode-placeholder" style="color:var(--text-secondary);">${t("pilihMetode")}</span>`}
       </div>
       <div class="methods-panel" id="metode-panel">
-        ${DAFTAR_METODE.map((m) => `<label><input type="checkbox" value="${escapeHtml(m)}" ${JURNAL_CTX.metodeTerpilih.includes(m) ? "checked" : ""} onchange="onToggleMetode(this.value, this.checked)"/> ${escapeHtml(m)}</label>`).join("")}
+        ${DAFTAR_METODE.map((m) => `<label><input type="checkbox" value="${escapeHtml(m)}" ${JURNAL_CTX.metodeTerpilih.includes(m) ? "checked" : ""} onchange="onToggleMetode(this.value, this.checked)"/> ${escapeHtml(abMetode(m))}</label>`).join("")}
       </div>
     </div>
 
     ${ajukanHadir ? `<div class="field">
-      <label class="form-label">Alasan (kenapa tidak tercatat)</label>
-      <div class="aju-alasan-chip">${["Lupa absen masuk", "Sudah masuk, lupa isi jurnal & absen pulang", "HP / sinyal bermasalah saat absen", "Aplikasi error saat absen"].map((a) => `<button type="button" onclick="qs('aju-alasan').value=this.textContent;qsa('.aju-alasan-chip button').forEach(b=>b.classList.toggle('aktif',b===this))">${a}</button>`).join("")}</div>
-      <textarea id="aju-alasan" class="input" rows="2" placeholder="Pilih di atas atau tulis sendiri, mis. Lupa absen karena langsung masuk kelas"></textarea>
-      <div style="font-size:10.5px;color:var(--text-secondary);margin-top:4px;">Setelah disetujui admin/kepala sekolah, sesi ini tercatat <b>Hadir Bersyarat</b> dan jurnalnya tersimpan.</div>
+      <label class="form-label">${t("ijAlasanJ")}</label>
+      <div class="aju-alasan-chip">${["Lupa absen masuk", "Sudah masuk, lupa isi jurnal & absen pulang", "HP / sinyal bermasalah saat absen", "Aplikasi error saat absen"].map((a, i) => `<button type="button" data-v="${a}" onclick="qs('aju-alasan').value=this.dataset.v;qsa('.aju-alasan-chip button').forEach(b=>b.classList.toggle('aktif',b===this))">${t("ijA" + i)}</button>`).join("")}</div>
+      <textarea id="aju-alasan" class="input" rows="2" placeholder="${t("ijAPh")}"></textarea>
+      <div style="font-size:10.5px;color:var(--text-secondary);margin-top:4px;">${t("ijAKet")}</div>
     </div>` : ""}
-    <button class="btn btn-accent" style="width:100%" onclick="submitJurnal()">${ajukanHadir ? "📤 Kirim Pengajuan Hadir" : isLaporTerlambat ? "📤 Kirim ke Admin" : `<span data-i18n="simpanJurnal">Simpan Jurnal</span>`}</button>
+    <button class="btn btn-accent" style="width:100%" onclick="submitJurnal()">${ajukanHadir ? t("ijKirimAju") : isLaporTerlambat ? t("ijKirimAdm") : t("simpanJurnal")}</button>
   `);
   if (!existing && !ajukanHadir) { _tawarkanLanjutanMateri(kelasId, mapelId, tanggal); _tawarkanMateriPresentasi(kelasId, mapelId, tanggal); }
   if (typeof _pasangTombolJurnalOtomatis === "function") _pasangTombolJurnalOtomatis(opts, !!existing);
@@ -5379,8 +5379,8 @@ async function _tawarkanLanjutanMateri(kelasId, mapelId, tanggal) {
   const ta = qs("jurnal-materi");
   if (!akhir || !akhir.materi_pokok || !ta || ta.value.trim()) return;
   const btn = document.createElement("button");
-  btn.type = "button"; btn.className = "btn btn-ghost"; btn.style.cssText = "margin-top:6px;padding:5px 10px;font-size:11px;text-align:left;white-space:normal;";
-  btn.textContent = `↺ Lanjutan materi ${_tglPendek(akhir.tanggal)}: "${akhir.materi_pokok.slice(0, 80)}"`;
+  btn.type = "button"; btn.className = "ij-usul";
+  btn.textContent = brT("ijLanjut", _abTgl(String(akhir.tanggal).slice(0, 10), { day: "numeric", month: "short" }), akhir.materi_pokok.slice(0, 80));
   btn.onclick = () => {
     ta.value = (/^lanjutan/i.test(akhir.materi_pokok) ? "" : "Lanjutan: ") + akhir.materi_pokok;
     (akhir.metode_mengajar || []).map(_bersihkanLabelMetode).forEach((m) => { const cb = [...document.querySelectorAll("#metode-panel input")].find((x) => x.value === m); if (cb && !cb.checked) { cb.checked = true; onToggleMetode(m, true); } });
@@ -5405,7 +5405,7 @@ function onToggleMetode(nama, checked) {
   if (!JURNAL_CTX.metodeTerpilih.length) {
     disp.innerHTML = `<span id="metode-placeholder" style="color:var(--text-secondary);">${t("pilihMetode")}</span>`;
   } else {
-    disp.innerHTML = JURNAL_CTX.metodeTerpilih.map((m) => `<span class="chip">${m}</span>`).join("");
+    disp.innerHTML = JURNAL_CTX.metodeTerpilih.map((m) => `<span class="chip">${escapeHtml(abMetode(m))}</span>`).join("");
   }
 }
 
@@ -5414,14 +5414,14 @@ async function submitJurnal() {
   let catatan = "";
   if (JURNAL_CTX.ajukanHadir) {
     const alasan = (qs("aju-alasan")?.value || "").trim();
-    if (!alasan) { toast("Alasan wajib diisi supaya admin bisa memutuskan", "err"); qs("aju-alasan")?.focus(); return; }
-    if (alasan.replace(/[^a-z0-9]/gi, "").length < 5) { toast("Alasan terlalu singkat — pilih salah satu tombol alasan atau tulis kalimat yang jelas", "err"); qs("aju-alasan")?.focus(); return; }
+    if (!alasan) { toast(t("ijWAl"), "err"); qs("aju-alasan")?.focus(); return; }
+    if (alasan.replace(/[^a-z0-9]/gi, "").length < 5) { toast(t("ijWAlPendek"), "err"); qs("aju-alasan")?.focus(); return; }
     catatan = `[Ajukan Hadir] ${alasan}`;
   }
-  if (!materi) { toast(t("materiPokok") + " wajib diisi", "err"); return; }
-  if (materi.replace(/[^a-z0-9]/gi, "").length < 4) { toast("Materi pokok terlalu singkat — tekan ⚡ Isi jurnal otomatis atau tulis materi yang diajarkan", "err"); qs("jurnal-materi")?.focus(); return; }
+  if (!materi) { toast(t("ijWMateri"), "err"); return; }
+  if (materi.replace(/[^\p{L}\p{N}]/gu, "").length < 4) { toast(t("ijWPendek"), "err"); qs("jurnal-materi")?.focus(); return; }
   if (!catatan && JURNAL_CTX.catatanLama) catatan = JURNAL_CTX.catatanLama; // edit jurnal: catatan lama (mis. alasan Ajukan Hadir) tetap ada
-  if (!JURNAL_CTX.metodeTerpilih.length) { toast(t("metodeMengajar") + " wajib dipilih", "err"); return; }
+  if (!JURNAL_CTX.metodeTerpilih.length) { toast(t("ijWMetode"), "err"); return; }
 
   const absensiSiswa = JURNAL_CTX.siswa.map((s) => {
     const checked = document.querySelector(`input[name="st-${s.id}"]:checked`);
@@ -5439,7 +5439,7 @@ async function submitJurnal() {
         catatan,
         absensiSiswa,
       });
-      toast(JURNAL_CTX.ajukanHadir ? "📤 Pengajuan hadir terkirim — menunggu ACC" : "📤 Laporan jurnal berhasil dikirim ke admin!", "ok");
+      toast(t(JURNAL_CTX.ajukanHadir ? "ijOkAju" : "ijOkAdm"), "ok");
       closeModal();
       const ctxAju = JURNAL_CTX;
       if (ctxAju.afterSave) await ctxAju.afterSave();
@@ -5467,7 +5467,7 @@ async function submitJurnal() {
       if (JURNAL_CTX.afterSave) await JURNAL_CTX.afterSave();
       else { closeModal(); await bootDataGuru(); }
     }
-  } catch (e) { console.error(e); toast("Gagal menyimpan jurnal: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("ijGagal", e.message), "err"); }
 }
 
 // ── Perbaikan absen oleh admin (sesi alpha → hadir bersyarat) ──
@@ -5498,7 +5498,7 @@ async function openPerbaikanAbsenAdmin(sesiId, guruIdFallback, tanggalFallback) 
         <td style="text-align:center;"><input type="radio" name="st-${s.id}" value="sakit"/></td>
         <td style="text-align:center;"><input type="radio" name="st-${s.id}" value="alpha"/></td>
       </tr>`).join("")
-    : `<tr><td colspan="5" style="text-align:center;color:var(--text-secondary);padding:14px;">Belum ada data siswa untuk kelas ini.</td></tr>`;
+    : `<tr><td colspan="5" style="text-align:center;color:var(--text-secondary);padding:14px;">${t("ijTiadaSiswa")}</td></tr>`;
 
   openModal(`
     <h3>🛠️ Perbaikan Absen (Admin)</h3>
@@ -5520,24 +5520,24 @@ async function openPerbaikanAbsenAdmin(sesiId, guruIdFallback, tanggalFallback) 
 
     <div class="field">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <label class="form-label" style="margin:0;" data-i18n="absensiMurid">Absensi Murid</label>
-        <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:10.5px;" onclick="ceklisSemuaHadir()" data-i18n="ceklisSemuaHadir">Centang Semua Hadir</button>
+        <label class="form-label" style="margin:0;">${t("absensiMurid")}</label>
+        <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:10.5px;" onclick="ceklisSemuaHadir()">${t("ijTandai")}</button>
       </div>
       <div style="max-height:220px;overflow-y:auto;border:1px solid var(--border-soft);border-radius:10px;">
         <table class="simple-table" id="tabel-absensi-murid">
-          <thead><tr><th data-i18n="guru">Nama</th><th data-i18n="statusHadir">H</th><th data-i18n="statusIzin">I</th><th data-i18n="statusSakit">S</th><th data-i18n="statusAlpha">A</th></tr></thead>
+          <thead><tr><th>${t("ijNama")}</th><th>${t("statusHadir")}</th><th>${t("statusIzin")}</th><th>${t("statusSakit")}</th><th>${t("statusAlpha")}</th></tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table>
       </div>
     </div>
 
     <div class="field">
-      <label class="form-label" data-i18n="materiPokok">Materi Pokok</label>
+      <label class="form-label" >${t("ijMateri")}</label>
       <textarea id="jurnal-materi" class="input" rows="2" placeholder="${t("materiPokokPlaceholder")}"></textarea>
     </div>
 
     <div class="field methods-dropdown">
-      <label class="form-label" data-i18n="metodeMengajar">Metode Mengajar</label>
+      <label class="form-label" >${t("ijMetode")}</label>
       <div class="input" style="cursor:pointer;min-height:38px;display:flex;align-items:center;flex-wrap:wrap;" id="metode-display" onclick="toggleMetodePanel()">
         <span id="metode-placeholder" style="color:var(--text-secondary);">${t("pilihMetode")}</span>
       </div>
@@ -16071,7 +16071,7 @@ async function handleImportSiswa(evt) {
 <script src="src/bop-data.js?v=2"></script>
 <script src="src/kontak-google.js?v=1"></script>
 <script src="src/kuliah.js?v=22"></script>
-<script src="src/modul-baca.js?v=12"></script>
+<script src="src/modul-baca.js?v=13"></script>
 <script src="src/modul-gulir.js?v=1"></script>
 <script src="src/sampul.js?v=1"></script>
 <script src="src/presentasi-absen.js?v=4"></script>
@@ -16101,7 +16101,7 @@ async function handleImportSiswa(evt) {
 <script src="src/ujian.js?v=42"></script>
 <script src="src/ujian-editor.js?v=21"></script>
 <script src="src/koreksi-plus.js?v=1"></script>
-<script src="src/jurnal-otomatis.js?v=6"></script>
+<script src="src/jurnal-otomatis.js?v=7"></script>
 <script src="src/hp.js?v=9"></script>
 <script src="src/leger-nilai.js?v=7"></script>
 <script src="src/stempel.js?v=3"></script>
@@ -16115,10 +16115,10 @@ async function handleImportSiswa(evt) {
 <script src="src/ujian-salin.js?v=3"></script>
 <script src="src/ujian-tata.js?v=2"></script>
 <script src="src/lipat-kartu.js?v=1"></script>
-<script src="src/tur.js?v=6"></script>
+<script src="src/tur.js?v=7"></script>
 <script src="src/rapi-soal.js?v=1"></script>
 <script src="src/soal-word.js?v=21"></script>
-<script src="src/jurnal-mengawas.js?v=7"></script>
+<script src="src/jurnal-mengawas.js?v=8"></script>
 <script src="src/absen-mengawas.js?v=12"></script>
 <script src="src/ilustrasi.js?v=4"></script>
 <script src="src/rapor-wkx.js?v=9"></script>
@@ -16193,12 +16193,12 @@ async function handleImportSiswa(evt) {
 <script src="src/kantor-siaran.js?v=1"></script>
 <script src="src/kantor-rinci.js?v=1"></script>
 <script src="src/silabus-prosem.js?v=6"></script>
-<script src="src/jurnal-silabus.js?v=2"></script>
+<script src="src/jurnal-silabus.js?v=3"></script>
 <script src="src/atp-kelas.js?v=1"></script>
 <script src="src/cari-halaman.js?v=1"></script>
 <script src="src/cp-kurikulum.js?v=3"></script>
 <script src="src/peta-ajar.js?v=4"></script>
-<script src="src/peta-jurnal.js?v=1"></script>
+<script src="src/peta-jurnal.js?v=2"></script>
 <script src="src/dialog-tema.js?v=1"></script>
 <script src="src/kop-amplop.js?v=2"></script>
 <script src="src/surat-bank.js?v=2"></script>
@@ -16224,7 +16224,7 @@ async function handleImportSiswa(evt) {
 <script src="src/bosp-katalog-buku.js?v=5"></script>
 <script src="src/bosp-realisasi.js?v=4"></script>
 <script src="src/akun-data.js?v=2"></script>
-<script src="src/mapel-gabungan.js?v=1"></script>
+<script src="src/mapel-gabungan.js?v=2"></script>
 <script src="src/kurikulum-tingkat.js?v=4"></script>
 <script src="src/rapor-siap.js?v=3"></script>
 <script src="src/rapor-identitas.js?v=16"></script>
@@ -16242,5 +16242,7 @@ async function handleImportSiswa(evt) {
 <script src="src/pantau-umk.js?v=1"></script>
 <link rel="stylesheet" href="src/susun-menu.css?v=7">
 <script src="src/susun-menu.js?v=14"></script>
+<link rel="stylesheet" href="src/absen-baru.css?v=1">
+<script src="src/absen-baru.js?v=1"></script>
 </body>
 </html>

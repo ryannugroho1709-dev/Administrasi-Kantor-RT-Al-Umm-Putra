@@ -765,9 +765,8 @@ function _tawarkanMateriPresentasi(kelasId, mapelId, tanggal) {
   if (!p || !ta || ta.value.trim()) return;
   const teks = `${p.judul}${p.sampai > 1 ? ` (hal. ${p.dari}${p.sampai !== p.dari ? "–" + p.sampai : ""})` : ""}`;
   const btn = document.createElement("button");
-  btn.type = "button"; btn.className = "btn btn-ghost";
-  btn.style.cssText = "margin-top:6px;margin-right:6px;padding:5px 10px;font-size:11px;text-align:left;white-space:normal;";
-  btn.textContent = `🖥️ Dari presentasi hari ini: "${teks.slice(0, 90)}"`;
+  btn.type = "button"; btn.className = "ij-usul";
+  btn.textContent = brT("ijPresentasi", teks.slice(0, 90));
   btn.onclick = () => { ta.value = teks; btn.remove(); ta.focus(); };
   ta.insertAdjacentElement("afterend", btn);
 }

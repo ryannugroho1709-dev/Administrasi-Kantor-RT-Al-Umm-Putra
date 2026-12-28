@@ -9,7 +9,7 @@
 //  • Keterangan (Kegiatan Pembelajaran) diringkas: satu kalimat padat sesuai jenis pertemuan → hemat kertas saat dicetak.
 // ============================================================
 const JS = { bab: [], sem: "", tp: "", jenis: "materi", babId: "", babAkhir: "", sub: [], lalu: null, aktif: false, otomatisUlang: false };
-const JS_JENIS = [["materi", "📖 Materi Baru"], ["ulang", "🔁 Mengulang"], ["tugas", "📝 Penugasan"], ["uh", "✅ Ulangan Harian"], ["uts", "🗂️ UTS"], ["uas", "🏁 UAS"], ["lain", "✏️ Lainnya"]];
+const JS_JENIS = ["materi", "ulang", "tugas", "uh", "uts", "uas", "lain"]; // namanya di kamus: ijJ + kode
 const _jsE = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const _jsTP = (t) => { const d = new Date((t || "") + "T00:00:00"), y = isNaN(d) ? new Date().getFullYear() : d.getFullYear(), m = isNaN(d) ? new Date().getMonth() : d.getMonth(); return m >= 6 ? `${y}/${y + 1}` : `${y - 1}/${y}`; };
 const _jsSem = (t) => { const d = new Date((t || "") + "T00:00:00"); return (isNaN(d) ? new Date() : d).getMonth() >= 6 ? "ganjil" : "genap"; };
@@ -53,9 +53,9 @@ function _jsTeks() {
   return `${awal}${_jsNamaBab(b)}${JS.sub.length ? ": " + JS.sub.join("; ") : ""}`;
 }
 function _jsTulis() {
-  const t = _jsTeks(), ta = qs("jurnal-materi"); if (t == null || !ta || !JS.bab.length) return;
-  ta.value = t; ta.dispatchEvent(new Event("input"));
-  const pv = qs("js-pratinjau"); if (pv) pv.innerHTML = t ? `Tercatat di jurnal: <b>${_jsE(t)}</b>` : "";
+  const tx = _jsTeks(), ta = qs("jurnal-materi"); if (tx == null || !ta || !JS.bab.length) return;
+  ta.value = tx; ta.dispatchEvent(new Event("input"));
+  const pv = qs("js-pratinjau"); if (pv) pv.innerHTML = tx ? brT("ijCatat", `<b dir="auto">${_jsE(tx)}</b>`) : "";
 }
 // sama persis dengan jurnal sebelumnya → otomatis "Mengulang"
 function _jsCekUlang() {
@@ -68,14 +68,14 @@ function _jsCekUlang() {
 function _jsGambar() {
   const w = qs("js-panel"); if (!w) return;
   const butuhBab = JS.jenis !== "lain", rentang = JS.jenis === "uts" || JS.jenis === "uas", pakaiSub = ["materi", "ulang", "tugas"].includes(JS.jenis);
-  const opsi = (pilih) => ["ganjil", "genap"].map((s) => { const d = JS.bab.filter((b) => b.sem === s); return d.length ? `<optgroup label="Semester ${s === "ganjil" ? "Ganjil" : "Genap"}${s === JS.sem ? " (sekarang)" : ""}">${d.map((b) => `<option value="${b.id}" ${b.id === pilih ? "selected" : ""}>${_jsE((b.buku ? b.buku + " · " : "") + _jsNamaBab(b))}</option>`).join("")}</optgroup>` : ""; }).join("");
+  const opsi = (pilih) => ["ganjil", "genap"].map((s) => { const d = JS.bab.filter((b) => b.sem === s); return d.length ? `<optgroup label="${t(s === "ganjil" ? "ijGanjil" : "ijGenap")}${s === JS.sem ? ` (${t("ijIni")})` : ""}">${d.map((b) => `<option value="${b.id}" ${b.id === pilih ? "selected" : ""}>${_jsE((b.buku ? b.buku + " · " : "") + _jsNamaBab(b))}</option>`).join("")}</optgroup>` : ""; }).join("");
   const b = JS.bab.find((x) => x.id === JS.babId);
-  w.innerHTML = `<div class="js-jenis">${JS_JENIS.map(([k, l]) => `<button type="button" class="${k === JS.jenis ? "on" : ""}" onclick="jsJenis('${k}')">${l}</button>`).join("")}</div>
-    ${!JS.bab.length && butuhBab ? `<div class="js-catat">Silabus mapel ini belum diisi — tulis materi langsung di kolom Materi Pokok. (Penyelenggara/Admin dapat mengisinya di menu Silabus & Prosem.)</div>` : ""}
-    ${butuhBab && JS.bab.length ? `<div class="js-baris"><label>${rentang ? "Dari Bab" : "Bab"}<select class="input" onchange="jsBab(this.value)"><option value="">— Pilih Bab —</option>${opsi(JS.babId)}</select></label>
-      ${rentang ? `<label>Sampai Bab<select class="input" onchange="JS.babAkhir=this.value;_jsTulis()"><option value="">— Pilih Bab —</option>${opsi(JS.babAkhir)}</select></label>` : ""}</div>` : ""}
-    ${pakaiSub && b ? (b.sub.length ? `<div class="js-sub"><span>Sub-bab yang dibahas${JS.jenis === "tugas" ? " / ditugaskan" : ""}:</span>${b.sub.map((s, i) => `<label class="${JS.sub.includes(s) ? "on" : ""}"><input type="checkbox" ${JS.sub.includes(s) ? "checked" : ""} onchange="jsSub(${i},this.checked)">${_jsE(s)}</label>`).join("")}</div>` : `<div class="js-catat">Sub-bab untuk bab ini belum diisi di Silabus — boleh tambahkan rinciannya di kolom Materi Pokok setelah tanda titik dua.</div>`) : ""}
-    ${JS.jenis === "ulang" && JS.otomatisUlang ? `<div class="js-catat biru">🔁 Sama dengan jurnal sebelumnya (${_jsE(String(JS.lalu.materi_pokok).slice(0, 90))}) — dicatat sebagai <b>Mengulang</b>.</div>` : ""}
+  w.innerHTML = `<div class="js-jenis">${JS_JENIS.map((k) => `<button type="button" class="${k === JS.jenis ? "on" : ""}" aria-pressed="${k === JS.jenis}" onclick="jsJenis('${k}')">${t("ijJ" + k)}</button>`).join("")}</div>
+    ${!JS.bab.length && butuhBab ? `<div class="js-catat">${t("ijSilKosong")}</div>` : ""}
+    ${butuhBab && JS.bab.length ? `<div class="js-baris"><label>${t(rentang ? "ijDariBab" : "ijBab")}<select class="input" onchange="jsBab(this.value)"><option value="">${t("ijPilihBab")}</option>${opsi(JS.babId)}</select></label>
+      ${rentang ? `<label>${t("ijSampaiBab")}<select class="input" onchange="JS.babAkhir=this.value;_jsTulis()"><option value="">${t("ijPilihBab")}</option>${opsi(JS.babAkhir)}</select></label>` : ""}</div>` : ""}
+    ${pakaiSub && b ? (b.sub.length ? `<div class="js-sub"><span>${t("ijSub")}</span>${b.sub.map((s, i) => `<label class="${JS.sub.includes(s) ? "on" : ""}"><input type="checkbox" ${JS.sub.includes(s) ? "checked" : ""} onchange="jsSub(${i},this.checked)">${_jsE(s)}</label>`).join("")}</div>` : `<div class="js-catat">${t("ijSubKosong")}</div>`) : ""}
+    ${JS.jenis === "ulang" && JS.otomatisUlang ? `<div class="js-catat biru">${t("ijSama")}</div>` : ""}
     <div id="js-pratinjau" class="js-pratinjau"></div>`;
   _jsTulis();
 }
@@ -86,9 +86,8 @@ function jsSub(i, on) { const b = JS.bab.find((x) => x.id === JS.babId); if (!b)
 async function _jsPasang(opts) {
   const ta = qs("jurnal-materi"); if (!ta || qs("js-panel")) return;
   Object.assign(JS, { bab: [], jenis: "materi", babId: "", babAkhir: "", sub: [], lalu: null, otomatisUlang: false, aktif: true });
-  ta.closest(".field").insertAdjacentHTML("beforebegin", `<div class="field js-kotak"><label class="form-label">📘 Materi dari Silabus</label><div id="js-panel"><small class="js-catat">Memuat silabus…</small></div></div>`);
-  const lbl = ta.closest(".field").querySelector(".form-label"); if (lbl) lbl.textContent = "Materi Pokok (terisi otomatis, boleh ditambah)";
-  const lm = document.querySelector(".methods-dropdown .form-label"); if (lm) lm.textContent = "Metode Mengajar (pilih 1–2)";
+  ta.closest(".field").insertAdjacentHTML("beforebegin", `<div class="field js-kotak"><label class="form-label">${t("ijSilabus")}</label><div id="js-panel"><small class="js-catat">${t("ijMuat")}</small></div></div>`);
+  ta.insertAdjacentHTML("afterend", `<small class="js-catat">${t("ijMateriKet")}</small>`);
   try {
     await _jsMuatBab(opts.kelasId, opts.mapelId, opts.tanggal);
     try { JS.lalu = typeof apiGetJurnalTerakhir === "function" ? await apiGetJurnalTerakhir(STATE.guruId, opts.kelasId, opts.mapelId, opts.tanggal) : null; } catch (e) {}
@@ -130,7 +129,7 @@ function _jsKeterangan(materi, metode) {
     onToggleMetode = function (nama, checked) {
       if (checked && JURNAL_CTX && (JURNAL_CTX.metodeTerpilih || []).length >= 2 && !JURNAL_CTX.metodeTerpilih.includes(nama)) {
         const cb = [...document.querySelectorAll("#metode-panel input")].find((x) => x.value === nama); if (cb) cb.checked = false;
-        toast("Metode mengajar maksimal 2 — hapus salah satu dulu", "warn"); return;
+        toast(t("ijMaks"), "warn"); return;
       }
       return a.apply(this, arguments);
     };
@@ -138,12 +137,12 @@ function _jsKeterangan(materi, metode) {
   if (typeof submitJurnal === "function") {
     const a = submitJurnal;
     submitJurnal = async function () {
-      if (JURNAL_CTX && (JURNAL_CTX.metodeTerpilih || []).length > 2) { toast("Metode mengajar maksimal 2", "err"); return; }
+      if (JURNAL_CTX && (JURNAL_CTX.metodeTerpilih || []).length > 2) { toast(t("ijMaks"), "err"); return; }
       if (qs("js-panel") && JS.bab.length && JS.jenis !== "lain") {
-        if (!JS.babId) { toast("Pilih Bab dulu (atau pilih ✏️ Lainnya bila di luar silabus)", "err"); return; }
-        if ((JS.jenis === "uts" || JS.jenis === "uas") && !JS.babAkhir) { toast("Pilih sampai bab berapa", "err"); return; }
+        if (!JS.babId) { toast(t("ijWBab"), "err"); return; }
+        if ((JS.jenis === "uts" || JS.jenis === "uas") && !JS.babAkhir) { toast(t("ijWSampai"), "err"); return; }
         const b = JS.bab.find((x) => x.id === JS.babId);
-        if (["materi", "ulang", "tugas"].includes(JS.jenis) && b && b.sub.length && !JS.sub.length) { toast("Pilih sub-bab yang dibahas", "err"); return; }
+        if (["materi", "ulang", "tugas"].includes(JS.jenis) && b && b.sub.length && !JS.sub.length) { toast(t("ijWSub"), "err"); return; }
       }
       return a.apply(this, arguments);
     };
