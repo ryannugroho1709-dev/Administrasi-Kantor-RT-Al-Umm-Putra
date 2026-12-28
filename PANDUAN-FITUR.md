@@ -15,6 +15,12 @@ Cakupan: aplikasi kantor (`index.html`). Portal siswa, wali, dan game punya gaya
 - Kata di layar: **"Siswa"**, bukan "Santri". Kalimat pendek dan jelas.
 - Satu layar satu tombol utama. Jangan membuat dua menu atau tombol dengan fungsi yang sama.
 
+**Bagian atas halaman harus lega.** Pengguna terganggu bila tombol dan pilihan menumpuk sebelum isinya terlihat.
+- Satu baris alat saja: kelompok data (`bd-pl`), cari, **Kelola**, dan satu tombol utama. Selain itu (impor, ekspor, pengaturan, bentuk tampilan, hapus massal) masuk jendela **Kelola**.
+- Angka ringkas cukup satu pita tipis (`od-rk`), bukan deretan kartu besar.
+- Jangan mengulang judul atau jumlah yang sudah terlihat. Di HP isi pertama harus terlihat tanpa menggulir.
+- Contoh: Data Siswa (`src/data-baru.js`).
+
 ## 2. Warna
 
 Selalu pakai variabel, jangan menulis kode warna langsung. Tiap ruang punya palet sendiri (biru, hijau, maroon, ungu, pink, kuning) dan ada mode gelap; hanya variabel yang ikut berubah. Sumber: `src/tema-elegan.css`.
@@ -162,7 +168,7 @@ Object.assign(I18N.ar, { ftJudul: "استعارة الكتب", ftSimpan: "حفظ
 ## 9. Periksa sebelum bilang selesai
 
 - [ ] Warna benar di minimal dua palet dan di mode gelap
-- [ ] Rapi di komputer dan di HP 390px
+- [ ] Rapi di komputer dan di HP 390px; bagian atas satu baris alat, tidak menumpuk
 - [ ] Indonesia, Inggris, dan Arab lengkap; tampilan Arab dari kanan benar
 - [ ] Jendela, pesan, dan konfirmasi memakai yang sudah ada
 - [ ] Ganti pilihan, tab, tanggal, dan bulan bergeser mulus, tanpa kedip; tidak ada animasi yang bertabrakan

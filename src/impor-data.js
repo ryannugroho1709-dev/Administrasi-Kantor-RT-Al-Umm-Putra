@@ -262,7 +262,7 @@ async function handleImportSiswa(evt) {
     grupNik.forEach((g, nik) => {
       if (new Set(g.map((b) => _impNama(b.nama))).size < 2) return;
       const cocok = g.filter((b) => !b.nikTakCocok && b.data.tanggal_lahir), pemilik = cocok.length === 1 ? cocok[0] : g[0];
-      g.forEach((b) => { if (b === pemilik) return; b.peringatan.push(`NIK ${nik} sama dengan ${pemilik.nama} (baris ${pemilik.no}${pemilik.sheet !== b.sheet ? ", " + pemilik.sheet : ""})${cocok.length === 1 ? " yang tanggal lahirnya cocok dengan NIK" : ""} — NIK santri ini tidak diisi, cek lagi di file`); delete b.data.nik; b.nikTakCocok = false; });
+      g.forEach((b) => { if (b === pemilik) return; b.peringatan.push(`NIK ${nik} sama dengan ${pemilik.nama} (baris ${pemilik.no}${pemilik.sheet !== b.sheet ? ", " + pemilik.sheet : ""})${cocok.length === 1 ? " yang tanggal lahirnya cocok dengan NIK" : ""} — NIK siswa ini tidak diisi, cek lagi di file`); delete b.data.nik; b.nikTakCocok = false; });
     });
     hasil.forEach((b) => {
       const nama = b.nama, kNama = _impNama(nama);
@@ -279,7 +279,7 @@ async function handleImportSiswa(evt) {
       _impBandingkan(b, IMP_S_LABEL, (f, v) => (f === "kelas_id" ? (kelas.find((k) => k.id === v) || {}).nama_kelas || "—" : v));
       if (b.kelasBaru && b.lama) b.ubah.push({ f: "kelas_id", l: "Kelas", lama: (kelas.find((k) => k.id === b.lama.kelas_id) || {}).nama_kelas || "", baru: b.kelasBaru + " (baru)" });
     });
-    if (!hasil.length) { toast(IMP.lain ? `Semua ${IMP.lain} santri di file ini milik ruang lain (lihat kolom rombel). Pindah ke ruangnya dulu lalu impor lagi.` : "Tidak ada baris bernama di file ini. Pastikan ada kolom Nama.", "err"); evt.target.value = ""; return; }
+    if (!hasil.length) { toast(IMP.lain ? `Semua ${IMP.lain} siswa di file ini milik ruang lain (lihat kolom rombel). Pindah ke ruangnya dulu lalu impor lagi.` : "Tidak ada baris bernama di file ini. Pastikan ada kolom Nama.", "err"); evt.target.value = ""; return; }
     IMP.jenis = "siswa"; IMP.baris = hasil; IMP.saring = "semua"; _impTinjau();
   } catch (e) { console.error(e); toast("Gagal membaca file: " + (e.message || e), "err"); evt.target.value = ""; }
   finally { setGlobalLoading(false); }
@@ -369,13 +369,13 @@ function _impBandingkan(b, label, tampil) {
 function _impTinjau() {
   const B = IMP.baris, n = (s) => B.filter((b) => b.status === s).length, timpa = B.filter((b) => b.ubah && b.ubah.some((u) => u.lama)).length;
   const sg = IMP.saring, d = B.filter((b) => sg === "semua" || b.status === sg || (sg === "timpa" && b.ubah && b.ubah.some((u) => u.lama)) || (sg === "catat" && b.peringatan.length));
-  const nmJ = IMP.jenis === "siswa" ? "Santri" : "Guru", st = { baru: ["Baru", "#16a34a"], ubah: ["Diperbarui", "#2563eb"], sama: ["Sama", "#64748b"], salah: ["Dilewati", "#dc2626"] };
+  const nmJ = IMP.jenis === "siswa" ? "Siswa" : "Guru", st = { baru: ["Baru", "#16a34a"], ubah: ["Diperbarui", "#2563eb"], sama: ["Sama", "#64748b"], salah: ["Dilewati", "#dc2626"] };
   let el = document.getElementById("imp-lapis");
   if (!el) { el = document.createElement("div"); el.id = "imp-lapis"; document.body.appendChild(el); }
   el.innerHTML = `<div class="imp-kotak bk2" style="--bk:#8a5523">
     <div class="bk2-hero"><div><small>📥 TINJAUAN IMPOR DATA ${nmJ.toUpperCase()}</small><h2>Periksa Dulu Sebelum Disimpan</h2><p>Belum ada data yang tersimpan. Sel yang kosong di file tidak menghapus data lama.</p></div>
       ${typeof _biAngka === "function" ? _biAngka([["catat", "Baris", B.length], ["aktif", "Baru", n("baru")], ["l", "Diperbarui", n("ubah")], ["lulus", "Sama", n("sama")], ["keluar", "Dilewati", n("salah")]]) : ""}</div>
-    ${IMP.jenis === "siswa" && IMP.lain ? `<div class="imp-awas" style="background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">ℹ️ <b>${IMP.lain} santri</b> di file ini milik rombel ruang lain, jadi tidak ikut diimpor ke ruang ini.</div>` : ""}
+    ${IMP.jenis === "siswa" && IMP.lain ? `<div class="imp-awas" style="background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">ℹ️ <b>${IMP.lain} siswa</b> di file ini milik rombel ruang lain, jadi tidak ikut diimpor ke ruang ini.</div>` : ""}
     ${timpa ? `<div class="imp-awas">⚠️ <b>${timpa} ${nmJ.toLowerCase()}</b> punya isian lama yang akan <b>ditimpa</b> nilai baru dari file (ditandai jingga). Cek dulu sebelum menyimpan.</div>` : ""}
     <div class="bk2-alat"><div class="bk2-chip">${[["semua", "Semua", "#475569"], ["baru", "Baru", "#16a34a"], ["ubah", "Diperbarui", "#2563eb"], ["timpa", "Menimpa Data Lama", "#ea580c"], ["catat", "Ada Catatan", "#d97706"], ["sama", "Sama", "#64748b"], ["salah", "Dilewati", "#dc2626"]].map(([k, l, w]) => `<button class="${sg === k ? "on" : ""}" style="--cw:${w}" onclick="IMP.saring='${k}';_impTinjau()">${l}</button>`).join("")}</div><span class="bk2-jml">${d.length} baris</span></div>
     <div class="imp-daftar">${d.map((b) => `<div class="imp-baris s-${b.status}"><div class="imp-kiri"><small>Baris ${b.no}${IMP.jenis === "siswa" && b.sheet ? " · " + _impE(b.sheet) : ""}</small><b>${_impE(b.nama)}</b>
@@ -423,7 +423,7 @@ async function _impSimpan() {
   _impTutup();
   if (typeof _rgLog === "function") _rgLog("impor-" + IMP.jenis, { baru, ubah, gagal: gagal.length });
   if (gagal.length) openModal(`<h3>📥 Impor Selesai Sebagian</h3><p>${baru} baru, ${ubah} diperbarui. ${gagal.length} gagal:</p><ul style="font-size:12.5px;max-height:240px;overflow:auto">${gagal.map((g) => `<li>${_impE(g)}</li>`).join("")}</ul>`);
-  else toast(`Impor berhasil: ${baru} ${IMP.jenis === "siswa" ? "santri" : "guru"} baru, ${ubah} diperbarui ✓`, "ok");
+  else toast(`Impor berhasil: ${baru} ${IMP.jenis === "siswa" ? "siswa" : "guru"} baru, ${ubah} diperbarui ✓`, "ok");
   LOOKUP_LOADED = false;
   if (IMP.jenis === "siswa") { if (typeof renderDataSiswa === "function") renderDataSiswa(); }
   else { try { STATE.daftarGuru = await apiGetDaftarGuru(); } catch (e) {} if (typeof renderDataGuru === "function") renderDataGuru(); }

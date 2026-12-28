@@ -11222,7 +11222,7 @@ async function simpanWaliKelasBaru(kelasId, dariMana) {
     await ensureLookups();
     toast(t("waliKelasBerhasilDiubah"), "ok");
     if (dariMana === "semua") { bukaKelolaWaliKelasSemua(); } else { closeModal(); renderRaporWaliKelas(); }
-    if (qs("data-guru-table")) renderDataGuru();
+    if (qs("od-akar-g")) renderDataGuru();
   } catch (e) { console.error(e); toast("Gagal menyimpan: " + e.message, "err"); }
 }
 // ── Kelola Wali Kelas — daftar semua kelas sekaligus, dapat diakses langsung dari Data Guru ──
@@ -14789,7 +14789,7 @@ async function simpanTambahGuruHonda(mode) {
     closeModal();
     toast(t("jurnalTersimpan"), "ok");
     renderDataGuru();
-  } catch (e) { console.error(e); toast("Gagal menyimpan: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("odMGagal", e.message), "err"); }
 }
 // Keluarkan seorang guru dari daftar Honda/Non-Honda — kembali ke "belum diklasifikasi" (null),
 // BUKAN dihapus dari Data Guru, cuma dilepas dari daftar ini.
@@ -14801,7 +14801,7 @@ async function hapusDariDaftarHonda(id) {
     STATE.daftarGuru = await apiGetDaftarGuru();
     toast(t("jurnalTersimpan"), "ok");
     renderDataGuru();
-  } catch (e) { console.error(e); toast("Gagal menghapus: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("odMGagal", e.message), "err"); }
 }
 // Salin daftar nama guru yang sedang tampil di halaman Honda/Non-Honda ke clipboard.
 async function salinDaftarGuruHonda(mode) {
@@ -14812,7 +14812,7 @@ async function salinDaftarGuruHonda(mode) {
     const teks = `${judul}\n${daftar.map((g, i) => `${i + 1}. ${g.nama}`).join("\n")}`;
     await navigator.clipboard.writeText(teks);
     toast(t("berhasilSalin"), "ok");
-  } catch (e) { console.error(e); toast("Gagal menyalin: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("odMGagal", e.message), "err"); }
 }
 // Impor status Honda/Non-Honda massal dari Excel — kolom "Nama" (dicocokkan PERSIS, seperti apa
 // adanya di Data Guru) dan "Status" (isi "Honda" atau "Non Honda"). Nama yang tidak cocok dilaporkan,
@@ -14823,8 +14823,8 @@ async function handleImportHonda(evt) {
     const buf = await file.arrayBuffer();
     const wb = XLSX.read(buf, { type: "array" });
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" }).map(_rapikanKunciBaris);
-    if (!rows.length) { toast("File kosong", "err"); return; }
-    if (!(await konfirmasiTema(`Impor status Honda/Non-Honda untuk ${rows.length} baris dari file ini? Nama dicocokkan PERSIS dengan Data Guru.`, { ikon: "📥", judul: t("importDataHonda"), teksYa: "Ya, Impor" }))) return;
+    if (!rows.length) { toast(t("odMFile"), "err"); return; }
+    if (!(await konfirmasiTema(brT("odMImpH", rows.length), { ikon: "📥", judul: t("odImporHonda"), teksYa: t("odMYa") }))) return;
     const guruAktif = unwrap(await supa.from("guru").select("id,nama").eq("status_aktif", true));
     const idDariNama = Object.fromEntries(guruAktif.map((g) => [g.nama.trim().toLowerCase(), g.id]));
     let sukses = 0; const tidakCocok = [];
@@ -14841,9 +14841,9 @@ async function handleImportHonda(evt) {
     }
     LOOKUP_LOADED = false;
     STATE.daftarGuru = await apiGetDaftarGuru();
-    toast(`${sukses} guru berhasil diimpor` + (tidakCocok.length ? ` — ${tidakCocok.length} nama tidak ditemukan: ${tidakCocok.slice(0, 5).join(", ")}${tidakCocok.length > 5 ? ", ..." : ""}` : ""), tidakCocok.length ? "err" : "ok");
+    toast(brT("odMImpGOk", sukses) + (tidakCocok.length ? ". " + brT("odMImpHTak", tidakCocok.length, tidakCocok.slice(0, 5).join(", ") + (tidakCocok.length > 5 ? "…" : "")) : ""), tidakCocok.length ? "warn" : "ok");
     renderDataGuru();
-  } catch (e) { console.error(e); toast("Gagal impor: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("odMImpGagal", e.message), "err"); }
   finally { evt.target.value = ""; }
 }
 async function aktifkanKembaliGuru(id) {
@@ -14854,7 +14854,7 @@ async function aktifkanKembaliGuru(id) {
     STATE.daftarGuru = await apiGetDaftarGuru();
     toast(t("jurnalTersimpan"), "ok");
     renderDataGuru();
-  } catch (e) { console.error(e); toast("Gagal mengaktifkan: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("odMGagal", e.message), "err"); }
 }
 // Label Jenis Guru — 5 kategori: Dalam/Luar dipakai utk rate insentif per JP, sedangkan
 // Sukarelawan/Afiliasi/Ekskul sengaja TIDAK punya rate di insentif_rate sehingga otomatis tidak
@@ -15114,8 +15114,8 @@ async function _gfTambahJabatanBaru() {
     const baru = await apiSimpanJabatanMaster({ kode, nama, urutan, aktif: true });
     LOOKUP.jabatanMaster = [...(LOOKUP.jabatanMaster || []), baru];
     _gfJabTambah(baru.id);
-    toast("Jabatan baru ditambahkan ke daftar", "ok");
-  } catch (e) { toast("Gagal menambah jabatan: " + e.message, "err"); }
+    toast(t("odMJabOk"), "ok");
+  } catch (e) { toast(brT("odMGagal", e.message), "err"); }
 }
 async function openFormGuru(row) {
   let pendidikan = [];
@@ -15239,7 +15239,7 @@ function previewFotoInput(input, previewId) {
 }
 async function simpanFormGuru(id) {
   const nama = qs("gf-nama").value.trim();
-  if (!nama) { toast("Nama wajib diisi", "err"); return; }
+  if (!nama) { toast(t("odMNama"), "err"); return; }
   try {
     let fotoUrl = qs("gf-foto-preview").style.display !== "none" ? qs("gf-foto-preview").src : null;
     const fotoFile = qs("gf-foto").files[0];
@@ -15287,7 +15287,7 @@ async function simpanFormGuru(id) {
       await apiSimpanPendidikan({ id: pid || undefined, guru_id: savedRow.id, jenjang, nama_institusi: institusi, tahun_lulus: tahun ? Number(tahun) : null });
     }
 
-    closeModal(); toast("Data guru berhasil disimpan.", "ok");
+    closeModal(); toast(t("odMSimpanG"), "ok");
     LOOKUP_LOADED = false;
     sembunyikanBannerSetup();
     STATE.daftarGuru = await apiGetDaftarGuru();
@@ -15300,11 +15300,11 @@ async function simpanFormGuru(id) {
       _perbaruiFotoGuruPill(savedRow.foto_url);
     }
     renderDataGuru();
-  } catch (e) { console.error(e); toast("Gagal menyimpan data guru: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("odMGagal", e.message), "err"); }
 }
 async function hapusGuru(id) {
   if (!isAdmin()) { toast(t("hanyaAdminHapus"), "err"); return; }
-  if (!(await konfirmasiTema("Nonaktifkan guru ini? Semua jadwal yang terkait akan dihapus — jika mengajar kembali, jadwal harus didaftarkan ulang.", { ikon: "⚠️" }))) return;
+  if (!(await konfirmasiTema(t("odMNonG"), { ikon: "⚠️", judul: t("odNonkan"), teksYa: t("odMYaNon"), bahaya: true }))) return;
   try {
     // Hapus jadwal guru ini terlebih dahulu, lalu nonaktifkan gurunya
     await supa.from("jadwal_pelajaran").delete().eq("guru_id", id);
@@ -15312,8 +15312,8 @@ async function hapusGuru(id) {
     LOOKUP_LOADED = false;
     JADWAL_CACHE = [];
     renderDataGuru();
-    toast("Guru dinonaktifkan dan jadwalnya dihapus.", "ok");
-  } catch (e) { toast("Gagal: " + e.message, "err"); }
+    toast(t("odMNonGOk"), "ok");
+  } catch (e) { toast(brT("odMGagal", e.message), "err"); }
 }
 function eksporDataGuru() {
   apiGetAllGuru().then((rows) => {
@@ -15362,7 +15362,7 @@ async function handleImportGuru(evt) {
   const buf = await file.arrayBuffer();
   const wb = XLSX.read(buf, { type: "array" });
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" }).map(_rapikanKunciBaris);
-  if (!rows.length) { toast("File kosong", "err"); return; }
+  if (!rows.length) { toast(t("odMFile"), "err"); return; }
 
   // Format sederhana (Nama, Jenis, Jabatan, No WA, Email) langsung per baris = 1 guru.
   const formatSederhana = rows.length && ("Jenis" in rows[0] || "No WA" in rows[0]);
@@ -15393,7 +15393,7 @@ async function handleImportGuru(evt) {
       if (jenjang || institusi) kelompok.get(nama).pendidikanList.push({ jenjang: jenjang || "-", nama_institusi: institusi || "-" });
     }
     const daftarGuru = Array.from(kelompok.values());
-    if (!(await konfirmasiTema(`Impor ${daftarGuru.length} guru (format lengkap, termasuk riwayat pendidikan) dari file ini?\nGuru dengan nama persis sama dengan yang sudah ada akan DIPERBARUI datanya (tidak dibuat ganda).`, { ikon: "📥", judul: "Impor Data Guru", teksYa: "Ya, Impor" }))) { evt.target.value = ""; return; }
+    if (!(await konfirmasiTema(brT("odMImpGL", daftarGuru.length), { ikon: "📥", judul: t("odImpor"), teksYa: t("odMYa") }))) { evt.target.value = ""; return; }
     try {
       const guruSudahAda = unwrap(await supa.from("guru").select("id,nama").eq("status_aktif", true));
       const guruByNamaPersis = Object.fromEntries(guruSudahAda.map((g) => [g.nama.trim().toLowerCase(), g.id]));
@@ -15416,17 +15416,17 @@ async function handleImportGuru(evt) {
         }
         sukses++;
       }
-      toast(`${sukses} guru diproses (${dibuatBaru} baru, ${diperbarui} diperbarui — tidak ada duplikat). Catatan: status "Guru Dalam/Luar" ditentukan otomatis dari kolom Status (mengandung kata "Luar" = Guru Luar) — silakan periksa ulang di Data Guru.`, "ok");
+      toast(brT("odMImpGLOk", sukses, dibuatBaru, diperbarui), "ok");
       LOOKUP_LOADED = false;
       STATE.daftarGuru = await apiGetDaftarGuru();
       renderDataGuru();
-    } catch (e) { console.error(e); toast("Gagal impor: " + e.message, "err"); }
+    } catch (e) { console.error(e); toast(brT("odMImpGagal", e.message), "err"); }
     evt.target.value = "";
     return;
   }
 
   // Fallback: format sederhana lama.
-  if (!(await konfirmasiTema(`Impor ${rows.length} guru dari file ini?`, { ikon: "📥", judul: "Impor Data Guru", teksYa: "Ya, Impor" }))) { evt.target.value = ""; return; }
+  if (!(await konfirmasiTema(brT("odMImpG", rows.length), { ikon: "📥", judul: t("odImpor"), teksYa: t("odMYa") }))) { evt.target.value = ""; return; }
   try {
     const toInsert = rows.map((r) => ({
       nama: String(r["Nama"] || "").trim(),
@@ -15437,10 +15437,10 @@ async function handleImportGuru(evt) {
       email: String(r["Email"] || ""),
     })).filter((r) => r.nama);
     await apiImportGuruBulk(toInsert);
-    toast(`${toInsert.length} guru berhasil diimpor`, "ok");
+    toast(brT("odMImpGOk", toInsert.length), "ok");
     LOOKUP_LOADED = false;
     renderDataGuru();
-  } catch (e) { toast("Gagal impor: " + e.message, "err"); }
+  } catch (e) { toast(brT("odMImpGagal", e.message), "err"); }
   evt.target.value = "";
 }
 </script>
@@ -15464,7 +15464,7 @@ async function handleUploadFotoMassalSiswa(event) {
   if (!files.length) return;
 
   let semuaSiswa = [];
-  try { semuaSiswa = await apiGetAllSiswa(null); } catch (e) { toast("Gagal memuat data santri: " + e.message, "err"); return; }
+  try { semuaSiswa = await apiGetAllSiswa(null); } catch (e) { toast(brT("odMGagal", e.message), "err"); return; }
 
   // Cocokkan setiap file dengan nama santri
   const cocok = [], tidakCocok = [];
@@ -15478,7 +15478,7 @@ async function handleUploadFotoMassalSiswa(event) {
   });
 
   if (!cocok.length) {
-    toast(`Tidak ada nama file yang cocok dengan nama santri (${files.length} file dipilih)`, "err");
+    toast(brT("odMFotoTak", files.length), "err");
     return;
   }
 
@@ -15496,7 +15496,7 @@ async function handleUploadFotoMassalSiswa(event) {
 
   const tidakCocokHtml = tidakCocok.length
     ? `<div style="margin-top:10px;padding:8px 12px;background:#fff3cd;border-radius:8px;font-size:11.5px;color:#856404;">
-        ⚠️ ${tidakCocok.length} file tidak cocok dengan nama santri manapun:<br/>
+        ⚠️ ${brT("odMFotoSisa", tidakCocok.length)}<br/>
         <span style="opacity:.8;">${tidakCocok.map(escapeHtml).join(", ")}</span>
        </div>`
     : "";
@@ -15504,19 +15504,19 @@ async function handleUploadFotoMassalSiswa(event) {
   _FOTO_BULK_ANTRIAN = cocok;
 
   openModal(`
-    <h3>📷 Upload Foto Santri</h3>
+    <h3>${t("odMFotoJudul")}</h3>
     <div style="font-size:12px;color:var(--text-secondary);margin:-8px 0 12px;">
-      <b>${cocok.length}</b> foto siap diupload. Periksa daftar di bawah sebelum konfirmasi.
+      ${brT("odMFotoSiap", cocok.length)}
     </div>
     <div style="max-height:340px;overflow-y:auto;border-radius:8px;border:1px solid var(--border);">
       <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
         <thead style="background:var(--accent-soft);position:sticky;top:0;">
           <tr>
             <th style="padding:6px 8px;text-align:left;">#</th>
-            <th style="padding:6px 8px;text-align:left;">Foto</th>
-            <th style="padding:6px 8px;text-align:left;">Nama File</th>
-            <th style="padding:6px 8px;text-align:left;">Santri Ditemukan</th>
-            <th style="padding:6px 8px;text-align:left;">Kelas</th>
+            <th style="padding:6px 8px;text-align:start;">${t("odMFotoKol")}</th>
+            <th style="padding:6px 8px;text-align:start;">${t("odMFotoBerkas")}</th>
+            <th style="padding:6px 8px;text-align:start;">${t("odNama")}</th>
+            <th style="padding:6px 8px;text-align:start;">${t("odKelas")}</th>
           </tr>
         </thead>
         <tbody>${barisPreview}</tbody>
@@ -15524,8 +15524,8 @@ async function handleUploadFotoMassalSiswa(event) {
     </div>
     ${tidakCocokHtml}
     <div style="display:flex;gap:8px;margin-top:14px;">
-      <button class="btn btn-accent" style="flex:1;" onclick="konfirmasiUploadFotoMassal()">✅ Upload ${cocok.length} Foto</button>
-      <button class="btn btn-outline" onclick="closeModal()">Batal</button>
+      <button class="btn btn-accent" style="flex:1;" onclick="konfirmasiUploadFotoMassal()">${brT("odMFotoYa", cocok.length)}</button>
+      <button class="btn btn-outline" onclick="closeModal()">${t("odBatal")}</button>
     </div>
   `, { lebar: true });
 }
@@ -15539,16 +15539,16 @@ async function konfirmasiUploadFotoMassal() {
   const modalPanel = qs("modal-panel");
   if (modalPanel) {
     modalPanel.innerHTML = `
-      <h3>📷 Mengupload Foto Santri...</h3>
+      <h3>${t("odMFotoJudul")}</h3>
       <div style="margin:18px 0 8px;">
         <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);margin-bottom:6px;">
-          <span id="ufm-label">Memulai upload...</span>
+          <span id="ufm-label">${t("odMFotoMulai")}</span>
           <span id="ufm-pct" style="font-weight:700;color:var(--accent);">0%</span>
         </div>
         <div style="background:var(--accent-dim);border-radius:99px;height:14px;overflow:hidden;">
           <div id="ufm-bar" style="height:100%;width:0%;background:var(--accent);border-radius:99px;transition:width .3s ease;"></div>
         </div>
-        <div id="ufm-sub" style="font-size:11px;color:var(--text-secondary);margin-top:8px;text-align:center;">0 / ${total} foto</div>
+        <div id="ufm-sub" style="font-size:11px;color:var(--text-secondary);margin-top:8px;text-align:center;">${brT("odMFotoN", 0, total)}</div>
       </div>
       <div id="ufm-log" style="max-height:200px;overflow-y:auto;font-size:11px;background:var(--accent-soft);border-radius:8px;padding:8px;margin-top:4px;"></div>
     `;
@@ -15564,7 +15564,7 @@ async function konfirmasiUploadFotoMassal() {
     if (bar) bar.style.width = pct + "%";
     if (pctEl) pctEl.textContent = pct + "%";
     if (lbl && namaSekarang) lbl.textContent = namaSekarang;
-    if (sub) sub.textContent = `${selesai} / ${total} foto`;
+    if (sub) sub.textContent = brT("odMFotoN", selesai, total);
     if (log && namaSekarang) {
       const icon = status === "ok" ? "✅" : status === "err" ? "❌" : "⏳";
       log.insertAdjacentHTML("afterbegin", `<div>${icon} ${escapeHtml(namaSekarang)}</div>`);
@@ -15593,10 +15593,10 @@ async function konfirmasiUploadFotoMassal() {
   const bar = document.getElementById("ufm-bar");
   if (bar) bar.style.background = gagal ? "#e08c00" : "var(--good)";
   const lbl = document.getElementById("ufm-label");
-  if (lbl) lbl.textContent = gagal ? `Selesai: ${berhasil} berhasil, ${gagal} gagal` : `✅ Semua ${berhasil} foto berhasil diupload!`;
+  if (lbl) lbl.textContent = gagal ? brT("odMFotoGagal", berhasil, gagal) : brT("odMFotoOk", berhasil);
   if (modalPanel) {
     modalPanel.insertAdjacentHTML("beforeend",
-      `<button class="btn btn-accent" style="width:100%;margin-top:14px;" onclick="closeModal()">Tutup</button>`);
+      `<button class="btn btn-accent" style="width:100%;margin-top:14px;" onclick="closeModal()">${t("odMTutup")}</button>`);
   }
 
   await renderDataSiswaInit(); // refresh tabel di background
@@ -15734,11 +15734,11 @@ async function nonaktifkanSiswaBulk() {
   if (!ids.length) return;
   NS_BULK_IDS = ids;
   openModal(`
-    <h3 style="margin-bottom:4px;">🗂️ Nonaktifkan ${ids.length} Santri</h3>
-    <p style="font-size:11.5px;color:var(--text-secondary);margin-bottom:14px;">Santri yang dinonaktifkan akan pindah ke daftar &quot;Mutasi Santri&quot; dan tidak lagi muncul di Data Siswa aktif.</p>
-    <div class="field"><label class="form-label">Tanggal Mutasi</label><input type="date" id="ns-tanggal" class="input" value="${tanggalISO(new Date())}"/></div>
-    <div class="field"><label class="form-label">Alasan Mutasi (opsional)</label><input id="ns-alasan" class="input" placeholder="mis. Pindah sekolah, lulus, keluar, dll."/></div>
-    <button class="btn btn-accent" style="width:100%" onclick="prosesNonaktifkanSiswaBulk()">Nonaktifkan Sekarang</button>
+    <h3>${brT("odMNonN", ids.length)}</h3>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">${t("odMNonKet")}</p>
+    <div class="field"><label class="form-label" for="ns-tanggal">${t("odTglMutasi")}</label><input type="date" id="ns-tanggal" class="input" value="${tanggalISO(new Date())}"/></div>
+    <div class="field"><label class="form-label" for="ns-alasan">${t("odAlasan")}</label><input id="ns-alasan" class="input" placeholder="${t("odMAlasanPh")}"/></div>
+    <button class="btn btn-accent" style="width:100%" onclick="prosesNonaktifkanSiswaBulk()">${t("odNonkan")}</button>
   `);
 }
 async function prosesNonaktifkanSiswaBulk() {
@@ -15747,18 +15747,18 @@ async function prosesNonaktifkanSiswaBulk() {
   const alasan = qs("ns-alasan").value.trim() || null;
   try {
     await apiNonaktifkanSiswaBulk(ids, alasan, tanggal);
-    toast(`${ids.length} santri dinonaktifkan`, "ok");
+    toast(brT("odMNonSOk", ids.length), "ok");
     closeModal();
     renderDataSiswa();
-  } catch (e) { console.error(e); toast("Gagal menonaktifkan: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("odMGagal", e.message), "err"); }
 }
 async function aktifkanKembaliSiswa(id) {
-  if (!(await konfirmasiTema("Aktifkan kembali santri ini?", { ikon: "↩️" }))) return;
+  if (!(await konfirmasiTema(t("odMAktif"), { ikon: "↩️", judul: t("odAktifkan"), teksYa: t("odAktifkan") }))) return;
   try {
     await apiAktifkanKembaliSiswa(id);
-    toast("Santri diaktifkan kembali", "ok");
+    toast(t("odMAktifOk"), "ok");
     renderDataSiswa();
-  } catch (e) { console.error(e); toast("Gagal: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("odMGagal", e.message), "err"); }
 }
 
 // ── Pindah kelas massal untuk santri yang dicentang ──
@@ -15767,14 +15767,14 @@ async function pindahkanKelasSiswaBulk() {
   const ids = qsa(".ds-check:checked").map((c) => c.value);
   if (!ids.length) return;
   const kelasId = qs("ds-bulk-kelas-target").value;
-  if (!kelasId) { toast("Pilih kelas tujuan dulu", "err"); return; }
-  const namaKelas = formatKelasLabel(LOOKUP.kelas.find((k) => k.id === kelasId)?.nama_kelas || "");
-  if (!(await konfirmasiTema(`Pindahkan ${ids.length} santri terpilih ke ${namaKelas}?`, { ikon: "↪️" }))) return;
+  if (!kelasId) { toast(t("odMPilihKelas"), "err"); return; }
+  const namaKelas = brKelasNama(LOOKUP.kelas.find((k) => k.id === kelasId)?.nama_kelas || "");
+  if (!(await konfirmasiTema(brT("odMPindah", ids.length, namaKelas), { ikon: "↪️", judul: t("odPindahKe"), teksYa: t("odPindah") }))) return;
   try {
     await apiPindahkanKelasBulk(ids, kelasId);
-    toast(`${ids.length} santri dipindahkan ke ${namaKelas}`, "ok");
+    toast(brT("odMPindahOk", ids.length, namaKelas), "ok");
     renderDataSiswa();
-  } catch (e) { console.error(e); toast("Gagal memindahkan kelas: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("odMGagal", e.message), "err"); }
 }
 
 // ── Naik Kelas: semua santri aktif naik satu tingkat sekaligus, kelas tertinggi otomatis "Lulus" ──
@@ -15922,7 +15922,7 @@ function _cekPanjangDigit(el, panjang, label) {
 }
 async function simpanFormSiswa(id) {
   const nama = qs("sf-nama").value.trim();
-  if (!nama) { toast("Nama wajib diisi", "err"); return; }
+  if (!nama) { toast(t("odMNama"), "err"); return; }
   try {
     const row = {
       id: id || undefined, nama,
@@ -15938,14 +15938,14 @@ async function simpanFormSiswa(id) {
     if (fotoFile) { try { row.foto_url = await apiUploadFoto(fotoFile, "siswa"); } catch (e) { console.warn("Upload foto gagal:", e); } }
     await apiSimpanSiswa(row);
     if (isAdminKedua() && typeof _catatAksiAdminKedua === "function") _catatAksiAdminKedua("siswa", id || null, row.nama, id ? "mengubah data siswa" : "menambah siswa baru");
-    closeModal(); toast("Data siswa berhasil disimpan.", "ok");
+    closeModal(); toast(t("odMSimpanS"), "ok");
     renderDataSiswa();
-  } catch (e) { console.error(e); toast("Gagal menyimpan data siswa: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("odMGagal", e.message), "err"); }
 }
 async function hapusSiswa(id) {
   if (!isAdmin()) { toast(t("hanyaAdminHapus"), "err"); return; }
-  if (!(await konfirmasiTema("Nonaktifkan data siswa ini?", { ikon: "🗑️" }))) return;
-  try { await apiHapusSiswa(id); renderDataSiswa(); } catch (e) { toast("Gagal menghapus: " + e.message, "err"); }
+  if (!(await konfirmasiTema(t("odMNonS"), { ikon: "🗂️", judul: t("odNonkan"), teksYa: t("odMYaNon"), bahaya: true }))) return;
+  try { await apiHapusSiswa(id); renderDataSiswa(); } catch (e) { toast(brT("odMGagal", e.message), "err"); }
 }
 function eksporDataSiswa() {
   apiGetAllSiswa(qs("ds-filter-kelas").value || null).then((rows) => {
@@ -16025,8 +16025,8 @@ async function handleImportSiswa(evt) {
     const bagian = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" }).map(_rapikanKunciBaris);
     rows = rows.concat(bagian);
   }
-  if (!rows.length) { toast("File kosong", "err"); return; }
-  if (!(await konfirmasiTema(`Impor ${rows.length} siswa dari ${wb.SheetNames.length} sheet pada file ini?`, { ikon: "📥", judul: "Impor Data Siswa", teksYa: "Ya, Impor" }))) { evt.target.value = ""; return; }
+  if (!rows.length) { toast(t("odMFile"), "err"); return; }
+  if (!(await konfirmasiTema(brT("odMImpS", rows.length, wb.SheetNames.length), { ikon: "📥", judul: t("odImpor"), teksYa: t("odMYa") }))) { evt.target.value = ""; return; }
   try {
     const dataSiap = [];
     for (const r of rows) {
@@ -16053,10 +16053,10 @@ async function handleImportSiswa(evt) {
       });
     }
     await apiImportSiswaBulk(dataSiap);
-    toast(`${dataSiap.length} siswa berhasil diimpor`, "ok");
+    toast(brT("odMImpSOk", dataSiap.length), "ok");
     LOOKUP_LOADED = false;
     renderDataSiswa();
-  } catch (e) { console.error(e); toast("Gagal impor: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("odMImpGagal", e.message), "err"); }
   evt.target.value = "";
 }
 </script>
@@ -16136,7 +16136,7 @@ async function handleImportSiswa(evt) {
 <script src="src/ruang.js?v=27"></script>
 <script src="src/akun.js?v=14"></script>
 <script src="src/keamanan-admin.js?v=12"></script>
-<script src="src/siswa-tampil.js?v=5"></script>
+<script src="src/siswa-tampil.js?v=6"></script>
 <script src="src/pengelola.js?v=4"></script>
 <script src="src/bosp-data.js?v=7"></script>
 <script src="src/bosp.js?v=19"></script>
@@ -16199,7 +16199,7 @@ async function handleImportSiswa(evt) {
 <script src="src/surat-bank.js?v=2"></script>
 <script src="src/struktur-pkbm.js?v=1"></script>
 <script src="src/jadwal-susun.js?v=1"></script>
-<script src="src/impor-data.js?v=3"></script>
+<script src="src/impor-data.js?v=4"></script>
 <script src="src/nilai-cp.js?v=8"></script>
 <script src="src/cari-fitur.js?v=9"></script>
 <script src="src/sop-data.js?v=1"></script>
@@ -16243,5 +16243,7 @@ async function handleImportSiswa(evt) {
 <script src="src/awas-baru.js?v=1"></script>
 <link rel="stylesheet" href="src/jadwal-baru.css?v=1">
 <script src="src/jadwal-baru.js?v=1"></script>
+<link rel="stylesheet" href="src/data-baru.css?v=1">
+<script src="src/data-baru.js?v=1"></script>
 </body>
 </html>

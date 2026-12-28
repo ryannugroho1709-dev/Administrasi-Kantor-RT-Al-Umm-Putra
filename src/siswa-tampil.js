@@ -65,16 +65,9 @@ function dsMenuData(btn) {
 }
 function dsPanduanFoto() {
   qs("ds-menu-data")?.remove();
-  if (!dsBolehFoto()) { toast("Upload foto khusus Admin & Admin Pendamping", "warn"); return; }
-  openModal(`<h3>Upload Foto Santri Sekaligus</h3>
-    <div class="ds-panduan">
-      <div><b>1</b><p><b>Ganti nama file foto</b> sesuai nama santri, persis seperti di Data Siswa. Contoh: <code>Ahmad Fauzi.jpg</code></p></div>
-      <div><b>2</b><p>Gunakan foto <b>tegak (potret)</b>, setengah badan, wajah jelas, latar polos. Format JPG atau PNG.</p></div>
-      <div><b>3</b><p>Tekan <b>Pilih Foto</b>, lalu pilih <b>banyak foto sekaligus</b> (tahan Ctrl di komputer, atau centang banyak di HP).</p></div>
-      <div><b>4</b><p>Aplikasi mencocokkan nama file dengan nama santri dan menampilkan hasilnya. <b>Periksa dulu</b> sebelum menyimpan; yang tidak cocok bisa dilewati.</p></div>
-    </div>
-    <p class="ds-catatan">Foto santri Putri hanya bisa dilihat Pengelola dan guru Putri.</p>
-    <button class="btn btn-accent" style="width:100%" onclick="closeModal();qs('siswa-foto-bulk-input').click()">Pilih Foto</button>`);
+  if (!dsBolehFoto()) { toast(t("odPFoto"), "warn"); return; }
+  openModal(`<h3>${t("odMFotoJudul")}</h3><div class="ds-panduan">${[1, 2, 3, 4].map((n) => `<div><b>${n}</b><p>${t("odP" + n)}</p></div>`).join("")}</div><p class="ds-catatan">${t("odP5")}</p>
+    <button class="btn btn-accent" style="width:100%" onclick="closeModal();qs('siswa-foto-bulk-input').click()">${t("odUnggah")}</button>`);
 }
 
 // ── Naik kelas otomatis (tanggal Pembagian Rapor Semester Genap di Kalender Akademik Putra) ──
