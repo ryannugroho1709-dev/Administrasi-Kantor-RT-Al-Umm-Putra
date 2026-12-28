@@ -35,7 +35,7 @@
 </script>
 <!-- Tema elegan + pilihan palet (menu ✨ di topbar). "klasik" = tampilan hijau lama. Dipasang
      sedini mungkin supaya tidak sempat "berkedip" tampilan lain dulu. Disimpan per perangkat. -->
-<link rel="stylesheet" href="src/tema-elegan.css?v=59">
+<link rel="stylesheet" href="src/tema-elegan.css?v=60">
 <link rel="stylesheet" href="src/bosp-rkas.css?v=6">
 <link rel="stylesheet" href="src/bosp-gabung.css?v=11">
 <link rel="stylesheet" href="src/rapor-pendidikan.css?v=2">
@@ -1175,7 +1175,7 @@ table.bop-table tfoot td{font-weight:800;background:var(--surface2);}
 .bop-bulan-label{font-size:9.5px;color:var(--text-secondary);font-weight:700;text-transform:uppercase;}
 .bop-bulan-nilai{font-size:11px;font-weight:700;margin-top:2px;}
 </style>
-<link rel="stylesheet" href="src/gerak.css?v=2">
+<link rel="stylesheet" href="src/gerak.css?v=3">
 </head>
 <body>
 <!-- ── GLOBAL LOADING OVERLAY — muncul saat ada operasi async penting ── -->
@@ -6539,11 +6539,11 @@ function openEditJadwal(row) {
 async function simpanJadwalManual(id) {
   const namaMapel = qs("jf-mapel").value.trim();
   const namaKelas = qs("jf-kelas").value.trim();
-  if (!namaMapel || !namaKelas) { toast("Mapel dan Kelas wajib diisi", "err"); return; }
+  if (!namaMapel || !namaKelas) { toast(t("jpTWajib"), "err"); return; }
   // Jam selesai harus setelah jam mulai — jadwal dengan jam selesai "00:00" (tertukar 12 siang vs
   // 12 malam) pernah bikin batas absen pulang jatuh di tengah malam sehingga guru tidak bisa absen.
   const jamMulaiIn = qs("jf-mulai").value, jamSelesaiIn = qs("jf-selesai").value;
-  if (jamMulaiIn && jamSelesaiIn && jamSelesaiIn <= jamMulaiIn) { toast("Jam selesai harus setelah jam mulai (jam 12 siang ditulis 12:00, bukan 00:00)", "err"); return; }
+  if (jamMulaiIn && jamSelesaiIn && jamSelesaiIn <= jamMulaiIn) { toast(t("jpTJam"), "err"); return; }
   try {
     const mapelId = await cariAtauBuatMapel(namaMapel);
     const kelasId = await cariAtauBuatKelas(namaKelas);
@@ -6559,49 +6559,44 @@ async function simpanJadwalManual(id) {
       pekan_bulan: Array.from(document.querySelectorAll(".jf-pekan-cb:checked")).map((el) => Number(el.value)),
     };
     await apiSimpanJadwal(row);
-    toast("Jadwal berhasil disimpan.", "ok");
+    toast(t("jpTSimpan"), "ok");
     closeModal();
     await renderJadwalPage();
-  } catch (e) { console.error(e); toast("Gagal menyimpan: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("jpTGagal", e.message), "err"); }
 }
 
 function bukaAturMingguGanjilGenap() {
   if (!isAdmin()) { toast(t("hanyaAdminHapus"), "err"); return; }
   const p = STATE.pengaturan || {};
   openModal(`
-    <h3 style="margin-bottom:6px;">🔁 Minggu Ganjil/Genap</h3>
-    <p style="font-size:11.5px;color:var(--text-secondary);line-height:1.6;margin-bottom:14px;">
-      Untuk guru yang mengajar selang-seling per minggu (mis. minggu ini Selasa, minggu depan Senin, terus bergantian).
-      Tentukan satu tanggal sebagai <b>Minggu 1 / Ganjil</b>. Sistem akan otomatis menghitung minggu berikutnya
-      selang-seling Ganjil–Genap–Ganjil–... sampai akhir tahun ajaran. Lalu di form Tambah/Edit Jadwal, buat 2 baris
-      jadwal untuk hari & jam yang sama (satu guru ditandai "Minggu Ganjil", satu lagi "Minggu Genap").
-    </p>
+    <h3>${t("jpMinggu")}</h3>
+    <p style="font-size:13px;color:var(--text-secondary);line-height:1.6;margin-bottom:14px;">${t("jpMTeks")}</p>
     <div class="field">
-      <label class="form-label">Tanggal Acuan (Minggu 1 / Ganjil)</label>
+      <label class="form-label" for="jmg-acuan">${t("jpMTgl")}</label>
       <input type="date" id="jmg-acuan" class="input" value="${p.minggu_ganjil_genap_acuan || ""}"/>
     </div>
     <div style="display:flex;gap:8px;margin-top:16px;">
-      ${p.minggu_ganjil_genap_acuan ? `<button class="btn btn-outline" style="color:var(--bad);border-color:var(--bad);" onclick="hapusAcuanMingguGanjilGenap()">🗑️ Hapus</button>` : ""}
-      <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">Batal</button>
-      <button class="btn btn-accent" style="flex:1;" onclick="simpanAcuanMingguGanjilGenap()">💾 Simpan</button>
+      ${p.minggu_ganjil_genap_acuan ? `<button class="btn btn-outline" style="color:var(--bad);border-color:var(--bad);" onclick="hapusAcuanMingguGanjilGenap()">${t("jpHapus")}</button>` : ""}
+      <button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">${t("jpBatal")}</button>
+      <button class="btn btn-accent" style="flex:1;" onclick="simpanAcuanMingguGanjilGenap()">${t("jpFSimpan")}</button>
     </div>
   `);
 }
 async function simpanAcuanMingguGanjilGenap() {
   const val = qs("jmg-acuan").value;
-  if (!val) { toast("Pilih tanggal dulu", "err"); return; }
+  if (!val) { toast(t("jpMPilih"), "err"); return; }
   try {
     STATE.pengaturan = await apiSimpanPengaturanSekolah({ minggu_ganjil_genap_acuan: val });
-    toast("Tanggal acuan tersimpan", "ok");
+    toast(t("jpMSimpan"), "ok");
     closeModal();
     renderJadwalPage();
   } catch (e) { console.error(e); toast("Gagal menyimpan: " + e.message, "err"); }
 }
 async function hapusAcuanMingguGanjilGenap() {
-  if (!(await konfirmasiTema("Hapus tanggal acuan minggu ganjil/genap? Jadwal yang ditandai Ganjil/Genap akan tetap tersimpan tapi tidak difilter otomatis lagi (semua akan tampil).", { ikon: "🗑️" }))) return;
+  if (!(await konfirmasiTema(t("jpMTanya"), { judul: t("jpMinggu"), teksYa: t("jpSYa"), bahaya: true }))) return;
   try {
     STATE.pengaturan = await apiSimpanPengaturanSekolah({ minggu_ganjil_genap_acuan: null });
-    toast("Tanggal acuan dihapus", "ok");
+    toast(t("jpMHapus"), "ok");
     closeModal();
     renderJadwalPage();
   } catch (e) { console.error(e); toast("Gagal menghapus: " + e.message, "err"); }
@@ -6609,16 +6604,16 @@ async function hapusAcuanMingguGanjilGenap() {
 
 async function hapusJadwal(id) {
   if (!isAdmin()) { toast(t("hanyaAdminHapus"), "err"); return; }
-  hapusDenganBatal({ pesan: "Jadwal ini dihapus", jalankan: () => apiHapusJadwal(id), setelah: () => renderJadwalPage() });
+  hapusDenganBatal({ pesan: t("jpTHapus"), jalankan: () => apiHapusJadwal(id), setelah: () => renderJadwalPage() });
 }
 
 async function hapusSemuaJadwal() {
   if (!isAdmin()) { toast(t("hanyaAdminHapus"), "err"); return; }
-  if (!(await konfirmasiTema("Hapus SEMUA jadwal pelajaran? Berguna untuk impor ulang dari awal setelah menambah data guru. Data absen/jurnal yang sudah tercatat tidak akan terhapus.", { ikon: "⚠️", judul: "Hapus Semua Jadwal" }))) return;
-  if (!(await konfirmasiTema("Yakin? Tindakan ini tidak bisa dibatalkan.", { ikon: "⚠️", teksYa: "Ya, Hapus Semua" }))) return;
+  if (!(await konfirmasiTema(t("jpSTanya"), { ikon: "⚠️", judul: t("jpHapusSemua"), teksYa: t("jpSYa"), bahaya: true }))) return;
+  if (!(await konfirmasiTema(t("jpSYakin"), { ikon: "⚠️", judul: t("jpHapusSemua"), teksYa: t("jpSYa"), bahaya: true }))) return;
   try {
     await supa.from("jadwal_pelajaran").delete().not("id", "is", null);
-    toast("Semua jadwal telah dihapus. Silakan impor ulang.", "ok");
+    toast(t("jpSSelesai"), "ok");
     await renderJadwalPage();
   } catch (e) { console.error(e); toast("Gagal menghapus: " + e.message, "err"); }
 }
@@ -6632,26 +6627,26 @@ async function hapusJadwalPerPaket() {
   } catch (e) { console.error(e); }
   if (!daftarPaket.length) daftarPaket = ["Paket B", "Paket C"];
   openModal(`
-    <h3 style="margin-bottom:4px;">🗑️ Hapus Jadwal per Paket</h3>
-    <p style="font-size:11.5px;color:var(--text-secondary);margin-bottom:14px;">Hanya jadwal pada kelas dengan Paket yang dipilih yang akan dihapus — kelas Paket lain tidak ikut terhapus. Data absen/jurnal yang sudah tercatat tetap aman. Cocok untuk perbaikan jadwal satu paket tanpa mengganggu paket lain.</p>
-    <div class="field"><label class="form-label">Pilih Paket</label>
+    <h3>${t("jpHapusPaket")}</h3>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">${t("jpPKet")}</p>
+    <div class="field"><label class="form-label" for="hjp-paket">${t("jpPPilih")}</label>
       <select id="hjp-paket" class="input">
         ${daftarPaket.map((p) => `<option value="${p}">${p}</option>`).join("")}
       </select>
     </div>
-    <button class="btn btn-accent" style="width:100%;" onclick="prosesHapusJadwalPerPaket()">Hapus Jadwal Paket Ini</button>
+    <button class="btn btn-accent" style="width:100%;" onclick="prosesHapusJadwalPerPaket()">${t("jpHapus")}</button>
   `);
 }
 async function prosesHapusJadwalPerPaket() {
   const paket = qs("hjp-paket").value;
-  if (!(await konfirmasiTema(`Hapus semua jadwal untuk kelas berprogram "${paket}"? Jadwal kelas paket lain tidak akan terpengaruh.`, { ikon: "⚠️", judul: "Hapus Jadwal per Paket" }))) return;
-  if (!(await konfirmasiTema("Yakin? Tindakan ini tidak bisa dibatalkan.", { ikon: "⚠️", teksYa: "Ya, Hapus" }))) return;
+  if (!(await konfirmasiTema(brT("jpPTanya", paket), { ikon: "⚠️", judul: t("jpHapusPaket"), teksYa: t("jpSYa"), bahaya: true }))) return;
+  if (!(await konfirmasiTema(t("jpSYakin"), { ikon: "⚠️", judul: t("jpHapusPaket"), teksYa: t("jpSYa"), bahaya: true }))) return;
   try {
     const kelasPaket = unwrap(await supa.from("kelas").select("id").eq("program", paket));
     const idKelas = kelasPaket.map((k) => k.id);
-    if (!idKelas.length) { toast(`Tidak ada kelas berprogram "${paket}"`, "err"); return; }
+    if (!idKelas.length) { toast(brT("jpPTiada", paket), "err"); return; }
     await supa.from("jadwal_pelajaran").delete().in("kelas_id", idKelas);
-    toast(`Jadwal untuk "${paket}" telah dihapus. Silakan impor ulang jadwal paket ini.`, "ok");
+    toast(brT("jpPSelesai", paket), "ok");
     closeModal();
     await renderJadwalPage();
   } catch (e) { console.error(e); toast("Gagal menghapus: " + e.message, "err"); }
@@ -6682,13 +6677,13 @@ function cocokkanNamaGuru(namaExcel, daftarGuru) {
 // ── Jalankan ulang pencocokan guru untuk semua jadwal yang belum punya guru_id,
 //    berguna setelah menambah guru baru di Data Guru tanpa perlu impor Excel ulang. ──
 async function cocokkanUlangGuruJadwal() {
-  if (!(await konfirmasiTema("Cocokkan ulang nama guru untuk semua baris jadwal yang belum punya guru? Jalankan ini setelah Anda menambahkan guru baru di menu Data Guru.", { ikon: "🔄", judul: "Cocokkan Ulang Guru" }))) return;
+  if (!(await konfirmasiTema(t("jpCTanya"), { judul: t("jpCocok"), teksYa: t("jpCYa") }))) return;
   try {
     const daftarGuru = unwrap(await supa.from("guru").select("id,nama").eq("status_aktif", true));
     const belumCocok = unwrap(
       await supa.from("jadwal_pelajaran").select("id,guru_asal").is("guru_id", null).not("guru_asal", "is", null)
     );
-    if (!belumCocok.length) { toast("Tidak ada jadwal yang perlu dicocokkan ulang", "ok"); return; }
+    if (!belumCocok.length) { toast(t("jpCTiada"), "ok"); return; }
     let cocok = 0;
     for (const j of belumCocok) {
       const guruId = cocokkanNamaGuru(j.guru_asal, daftarGuru);
@@ -6697,7 +6692,7 @@ async function cocokkanUlangGuruJadwal() {
         cocok++;
       }
     }
-    toast(`${cocok} dari ${belumCocok.length} jadwal berhasil dicocokkan dengan guru`, cocok ? "ok" : "err");
+    toast(brT("jpCHasil", cocok, belumCocok.length), cocok ? "ok" : "warn");
     STATE.daftarGuru = await apiGetDaftarGuru();
     await renderJadwalPage();
   } catch (e) {
@@ -6989,10 +6984,10 @@ async function handleImportJadwal(evt) {
         guru_asal: (r.guru || "").trim() || null,
       });
     }
-    if (!toInsert.length) { toast("Tidak ada baris valid untuk diimpor", "err"); return; }
+    if (!toInsert.length) { toast(t("jpITiada"), "err"); return; }
     await apiImportJadwalBulk(toInsert);
-    let pesan = `${toInsert.length} jadwal berhasil diimpor`;
-    if (tanpaGuru) pesan += ` (${tanpaGuru} baris belum punya guru cocok — tambahkan nama guru itu di Data Guru, lalu tekan "Cocokkan Ulang Guru" di halaman ini)`;
+    let pesan = brT("jpIHasil", toInsert.length);
+    if (tanpaGuru) pesan += ". " + brT("jpITanpa", tanpaGuru);
     toast(pesan, "ok");
     await renderJadwalPage();
   } catch (e) {
@@ -16105,7 +16100,7 @@ async function handleImportSiswa(evt) {
 <script src="src/hp.js?v=9"></script>
 <script src="src/leger-nilai.js?v=7"></script>
 <script src="src/stempel.js?v=3"></script>
-<script src="src/jadwal-ujian.js?v=33"></script>
+<script src="src/jadwal-ujian.js?v=34"></script>
 <script src="src/hari-aktif.js?v=1"></script>
 <script src="src/sistem-absen.js?v=1"></script>
 <script src="src/jadwal-ujian-plus.js?v=5"></script>
@@ -16115,17 +16110,17 @@ async function handleImportSiswa(evt) {
 <script src="src/ujian-salin.js?v=3"></script>
 <script src="src/ujian-tata.js?v=2"></script>
 <script src="src/lipat-kartu.js?v=1"></script>
-<script src="src/tur.js?v=7"></script>
+<script src="src/tur.js?v=8"></script>
 <script src="src/rapi-soal.js?v=1"></script>
 <script src="src/soal-word.js?v=21"></script>
-<script src="src/jurnal-mengawas.js?v=8"></script>
-<script src="src/absen-mengawas.js?v=12"></script>
+<script src="src/jurnal-mengawas.js?v=9"></script>
+<script src="src/absen-mengawas.js?v=13"></script>
 <script src="src/ilustrasi.js?v=4"></script>
 <script src="src/rapor-wkx.js?v=9"></script>
 <script src="src/nilai-tambahan.js?v=3"></script>
 <script src="src/katrol-nilai.js?v=4"></script>
 <script src="src/ikon-wa.js?v=1"></script>
-<script src="src/izin-mengawas.js?v=1"></script>
+<script src="src/izin-mengawas.js?v=2"></script>
 <script src="src/pantau-mengawas.js?v=3"></script>
 <script src="src/jaga-gulir.js?v=3"></script>
 <script src="src/insentif-rapi.js?v=8"></script>
@@ -16170,7 +16165,7 @@ async function handleImportSiswa(evt) {
 <link rel="stylesheet" href="src/survei-wali.css?v=2">
 <script src="src/survei-wali.js?v=4"></script>
 <script src="src/portal-wali.js?v=8"></script>
-<link rel="stylesheet" href="src/lapisan-3d.css?v=3">
+<link rel="stylesheet" href="src/lapisan-3d.css?v=4">
 <script src="src/lapisan-3d.js?v=4"></script>
 <script src="src/bayar-wali.js?v=3"></script>
 <script src="src/portal-santri-admin.js?v=19"></script>
@@ -16199,7 +16194,7 @@ async function handleImportSiswa(evt) {
 <script src="src/cp-kurikulum.js?v=3"></script>
 <script src="src/peta-ajar.js?v=4"></script>
 <script src="src/peta-jurnal.js?v=2"></script>
-<script src="src/dialog-tema.js?v=1"></script>
+<script src="src/dialog-tema.js?v=2"></script>
 <script src="src/kop-amplop.js?v=2"></script>
 <script src="src/surat-bank.js?v=2"></script>
 <script src="src/struktur-pkbm.js?v=1"></script>
@@ -16229,20 +16224,24 @@ async function handleImportSiswa(evt) {
 <script src="src/rapor-siap.js?v=3"></script>
 <script src="src/rapor-identitas.js?v=16"></script>
 <script src="src/bank-soal.js?v=11"></script>
-<script src="src/gerak.js?v=2"></script>
+<script src="src/gerak.js?v=3"></script>
 <link rel="stylesheet" href="src/ujian-tahfizh.css?v=3">
 <script src="src/ujian-tahfizh.js?v=5"></script>
 <script src="src/nilai-quran.js?v=3"></script>
 <script src="src/rapor-paket-a.js?v=2"></script>
-<link rel="stylesheet" href="src/beranda-baru.css?v=2">
-<script src="src/beranda-baru.js?v=2"></script>
+<link rel="stylesheet" href="src/beranda-baru.css?v=3">
+<script src="src/beranda-baru.js?v=3"></script>
 <link rel="stylesheet" href="src/dinas.css?v=2">
 <script src="src/pajak-makanan.js?v=3"></script>
 <script src="src/honda.js?v=4"></script>
 <script src="src/pantau-umk.js?v=1"></script>
 <link rel="stylesheet" href="src/susun-menu.css?v=7">
 <script src="src/susun-menu.js?v=14"></script>
-<link rel="stylesheet" href="src/absen-baru.css?v=1">
-<script src="src/absen-baru.js?v=1"></script>
+<link rel="stylesheet" href="src/absen-baru.css?v=2">
+<script src="src/absen-baru.js?v=2"></script>
+<link rel="stylesheet" href="src/awas-baru.css?v=1">
+<script src="src/awas-baru.js?v=1"></script>
+<link rel="stylesheet" href="src/jadwal-baru.css?v=1">
+<script src="src/jadwal-baru.js?v=1"></script>
 </body>
 </html>

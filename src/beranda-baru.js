@@ -316,7 +316,7 @@ function brnGambar() {
 function _brnHidup() {
   const c = document.querySelector("#bd .bd-isi");
   if (c) { const a = c.getAttribute("stroke-dashoffset"); c.style.transition = "none"; c.style.strokeDashoffset = 383.3; c.getBoundingClientRect(); c.style.transition = ""; c.style.strokeDashoffset = a; }
-  document.querySelectorAll("#page-dashboard [data-n]").forEach((x) => { const n = Number(x.dataset.n), t0 = performance.now(), f = (t) => { const p = Math.min(1, Math.max(0, (t - t0) / 800)); x.textContent = Math.round(n * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => { x.textContent = n; }, 950); });
+  // angka bergulir sendiri (gerak.js bagian 7)
 }
 async function brnMuat(paksa) {
   const kunci = _brnKunci(); brnGambar();

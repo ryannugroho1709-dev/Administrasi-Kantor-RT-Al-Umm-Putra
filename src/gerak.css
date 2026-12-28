@@ -65,7 +65,7 @@ select.gk-buka { border-color: rgba(var(--accent-rgb), .6) !important; box-shado
 
   /* Stagger: kartu masuk bergantian (jeda 40 ms) */
   .gk-stagger { animation: gk-naik .42s var(--gk-masuk) both; animation-delay: calc(var(--gk-i, 0) * 35ms); }
-  @keyframes gk-naik { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes gk-naik { from { transform: translateY(14px); } } /* tanpa opacity: dilarang berkedip */
 
   /* Jendela tumbuh dari tombol yang ditekan (--gk-dx/dy diisi gerak.js) dan kembali ke sana; di HP naik dari bawah */
   #modal-overlay.open #modal-panel, #dlg-tema.open .dlg-panel { animation: gk-jendela .56s var(--gk-pegas) both !important; }
@@ -98,10 +98,11 @@ select.gk-buka { border-color: rgba(var(--accent-rgb), .6) !important; box-shado
   @keyframes gk-geleng { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 
   /* Rolling numbers: digit bergulir ke nilai baru */
-  .gk-gulir { display: inline-flex; overflow: hidden; vertical-align: bottom; line-height: 1.15; }
-  .gk-gulir > i { font-style: normal; display: inline-block; height: 1.15em; overflow: hidden; }
-  .gk-gulir > i > b { display: flex; flex-direction: column; font-weight: inherit; transition: transform .9s var(--gk-pegas); transition-delay: calc(var(--gk-i, 0) * 45ms); }
-  .gk-gulir > i > b > s { text-decoration: none; height: 1.15em; }
+  .gk-gulir { direction: ltr; unicode-bidi: isolate; }
+  .gk-gulir > i { position: relative; display: inline-block; font-style: normal; line-height: 1.05; clip-path: inset(0 -1px); }
+  .gk-gulir u { visibility: hidden; text-decoration: none; }
+  .gk-gulir b { position: absolute; inset: 0; font: inherit; }
+  .gk-gulir s { display: block; height: 100%; text-decoration: none; text-align: center; }
 }
 /* Reduced motion: gerakan besar diganti pudar saja */
 @media (prefers-reduced-motion: reduce) {
@@ -135,3 +136,11 @@ select.gk-buka { border-color: rgba(var(--accent-rgb), .6) !important; box-shado
   #dlg-tema .dlg-panel { max-width: none; border-radius: 26px 26px 0 0; padding: 32px 20px calc(22px + env(safe-area-inset-bottom)); }
   #dlg-tema .dlg-panel::before { content: ""; position: absolute; top: 11px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 9px; background: rgba(128, 140, 165, .4); }
 }
+
+/* Penanda pilihan yang meluncur (gerak.js 4b) */
+.bd-pl, .jp-tab, .pg-tab-bar { position: relative; isolation: isolate; }
+:is(.bd-pl, .jp-tab, .pg-tab-bar) > button { position: relative; z-index: 1; }
+.gk-pil { position: absolute; z-index: 0; pointer-events: none; }
+/* Geseran isi (gkGeser): salinan isi lama, dan halaman tidak ikut melebar */
+.gk-lama { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.gk-geser { overflow-x: clip; }

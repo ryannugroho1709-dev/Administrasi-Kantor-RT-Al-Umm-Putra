@@ -101,15 +101,23 @@ const GK_HALUS = "cubic-bezier(.22,1,.36,1)", GK_PEGAS = (getComputedStyle(docum
 function gkGerak(el, kf, ms, ease, delay, fill) {
   try { const a = el.animate(kf, { duration: ms, easing: ease || GK_HALUS, delay: delay || 0, fill: fill || "backwards" }); a.finished.catch(() => {}); return a; } catch (e) { return null; }
 }
+const _GK_KARTU = ".card,.bd-kt3,.ab-hero"; // kartu gaya lama dan gaya baru
 const gkHp = () => innerWidth <= 860;
 // kartu yang baru datang (data selesai dimuat) menyusul masuk; yang datang saat halaman masih bergerak ikut halamannya
+// halaman gaya baru (.bd): yang masuk bergantian adalah kartunya, bukan pembungkusnya
+function _gkBagian(x) {
+  const bd = x.offsetParent === null && !x.matches(".bd") ? null : x.matches(".bd") ? x : x.querySelector(".bd"); if (!bd) return [x];
+  return [...bd.children].flatMap((k) => (getComputedStyle(k).display === "contents" ? [...k.children] : [k]));
+}
+const _gkIkut = (el, akar) => { for (let x = el.parentElement; x && x !== akar; x = x.parentElement) if (x.getAnimations().length) return true; return false; }; // pembungkusnya sedang bergerak
+const _gkIsiKartu = (x) => x.nodeType === 1 && (x.matches(_GK_KARTU) || !!x.querySelector(_GK_KARTU)); // mengganti kartu yang sudah tampil: jangan digerakkan lagi
 function gkSusul(akar, ms) {
   let n = 0; const mulai = performance.now();
   const tandai = (el) => { if (n >= 10 || el.closest(".gk-stagger")) return; el.style.setProperty("--gk-i", n++); el.classList.add("gk-stagger"); el.addEventListener("animationend", (e) => { if (e.target === el) el.classList.remove("gk-stagger"); }); };
   if (GK.pantau) GK.pantau.disconnect();
   const p = GK.pantau = new MutationObserver((m) => {
     const t = performance.now() - mulai; if (t > ms) return p.disconnect();
-    if (t > 300) m.forEach((x) => x.addedNodes.forEach((el) => { if (el.nodeType !== 1) return; if (el.matches(".card, .ak-alat-baris")) tandai(el); else el.querySelectorAll(".card").forEach(tandai); }));
+    m.forEach((x) => ![...x.removedNodes].some(_gkIsiKartu) && x.addedNodes.forEach((el) => { if (el.nodeType !== 1 || (t <= 300 && _gkIkut(el, akar))) return; if (el.matches(_GK_KARTU + ",.ak-alat-baris")) tandai(el); else el.querySelectorAll(_GK_KARTU).forEach(tandai); }));
   });
   p.observe(akar, { childList: true, subtree: true }); setTimeout(() => p.disconnect(), ms);
 }
@@ -122,15 +130,82 @@ if (typeof showPage === "function") {
     try {
       gkLepasMorph();
       const p = document.querySelector(".page.show");
-      if (p && !gkKurangi() && lama !== STATE.currentPage) {
+      if (p && !gkKurangi() && lama !== STATE.currentPage) { GK.buka = performance.now(); GK_ANGKA.clear(); gkPindaiAngka();
         const arah = urut(STATE.currentPage) < urut(lama) ? -1 : 1, s = gkHp() ? "X" : "Y", jauh = (gkHp() ? 24 : 16) * arah;
-        [...p.children].filter((x) => x.offsetParent !== null).slice(0, 6).forEach((el, i) => gkGerak(el, [{ opacity: 0, transform: `translate${s}(${jauh}px)` }, { opacity: 1, transform: "none" }], 360, GK_HALUS, i * 30));
+        [...p.children].flatMap(_gkBagian).filter((x) => x.offsetParent !== null).slice(0, 10).forEach((el, i) => gkGerak(el, [{ transform: `translate${s}(${jauh}px)` }, { transform: "none" }], 360, GK_HALUS, i * 30));
         gkSusul(p, 1800);
       }
     } catch (e) {}
     return r;
   };
 }
+
+// ── 4b. Ganti pilihan (Harian/Pekanan, Jadwal Saya/Per Hari, hari, kelas, tab): penanda meluncur cair, isinya bergeser searah ──
+// Otomatis untuk semua .bd-pl, .jp-tab, .pg-tab-bar. Isi yang bergerak: data-gk-isi="pemilih"; tanpa itu, isi kartu di bawah .bd-hd.
+// DILARANG berkedip: isi lama difoto (disalin) dulu, lalu keluar bersamaan dengan masuknya isi baru. Tidak pernah ada saat kosong.
+const _GK_GRUP = ".bd-pl,.jp-tab,.pg-tab-bar", _GK_PILIH = "[aria-pressed=true],[aria-selected=true],.aktif", _GK_LUNCUR = "cubic-bezier(.32,.72,0,1)";
+const _gkWadah = (el) => { let p = el.parentElement; while (p && getComputedStyle(p).display === "contents") p = p.parentElement; return p; };
+const _gkGulung = (el) => { for (let p = el; p && p !== document.body; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p; return document.scrollingElement; };
+function _gkFoto(isi) {
+  if (gkKurangi()) return null;
+  let L = [...(isi || [])].filter((x) => x.nodeType === 1 && x.offsetParent !== null && !x.classList.contains("gk-lama")); if (!L.length) return null;
+  const P = _gkWadah(L[0]); P.querySelectorAll(":scope > .gk-lama").forEach((x) => x.remove());
+  [P, ...L].forEach((x) => x.getAnimations().forEach((a) => { if (!(a instanceof CSSTransition)) a.cancel(); }));
+  if (L.reduce((n, x) => n + x.getElementsByTagName("*").length, 0) > 4000) return null; // terlalu banyak: langsung ganti saja
+  const p = P.getBoundingClientRect(), g = _gkGulung(P);
+  return { P, h: p.height, g, atas: g.scrollTop, L: L.map((x) => { const r = x.getBoundingClientRect(), k = x.cloneNode(true); [k, ...k.querySelectorAll("[id]")].forEach((e) => e.removeAttribute("id")); return { k, x: r.left - p.left - P.clientLeft, y: r.top - p.top - P.clientTop, w: r.width, h: r.height }; }) };
+}
+function _gkLuncur(foto, isi, arah) { // arah: 1 maju, -1 mundur, 0 melebur
+  const B = [...(isi || [])].filter((x) => x.nodeType === 1 && x.offsetParent !== null); if (!foto || !B.length) return;
+  const P = foto.P.isConnected ? foto.P : _gkWadah(B[0]), hal = P.closest(".page,#modal-panel") || P, dalamKartu = P.matches(_GK_KARTU), ms = 480, h1 = P.getBoundingClientRect().height;
+  if (getComputedStyle(P).position === "static") P.style.position = "relative";
+  const lap = document.createElement("div"); lap.className = "gk-lama"; lap.setAttribute("aria-hidden", "true"); lap.inert = true;
+  foto.L.forEach((o) => { o.k.style.cssText += `;position:absolute;margin:0;left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px;box-sizing:border-box`; lap.append(o.k); }); P.append(lap);
+  const selesai = () => { lap.remove(); hal.classList.remove("gk-geser"); };
+  if (Math.abs(foto.h - h1) > 1 && getComputedStyle(P).boxSizing === "border-box") gkGerak(P, [{ height: foto.h + "px", alignContent: "start" }, { height: h1 + "px", alignContent: "start" }], ms, _GK_LUNCUR); // tinggi menyesuaikan, isi di bawahnya tidak melompat
+  if (foto.g && foto.g.scrollTop !== foto.atas) foto.g.scrollTop = foto.atas;
+  let a;
+  if (!arah) a = gkGerak(lap, [{ opacity: 1 }, { opacity: 0 }], 320, "ease-out", 0, "both"); // yang lama memudar di atas yang baru
+  else {
+    hal.classList.add("gk-geser");
+    const s = arah * (document.documentElement.dir === "rtl" ? -1 : 1), jauh = P.clientWidth + 24, T = (x) => `translateX(${x}px)`, U = "-30px";
+    const potong = (d) => (d > 0 ? `inset(${U} ${d}px ${U} ${U})` : `inset(${U} ${U} ${U} ${-d}px)`), utuh = `inset(${U} 0px ${U} 0px)`; // di dalam kartu: terpotong tepat di tepi isinya
+    const jalan = (el, dari, ke) => gkGerak(el, [{ transform: T(dari), ...(dalamKartu ? { clipPath: dari ? potong(dari) : utuh } : {}) }, { transform: T(ke), ...(dalamKartu ? { clipPath: ke ? potong(ke) : utuh } : {}) }], ms, _GK_LUNCUR, 0, "both");
+    foto.L.forEach((o) => jalan(o.k, 0, -s * jauh));
+    B.forEach((el) => { const x = jalan(el, s * jauh, 0); if (x) x.finished.then(() => x.cancel(), () => {}); a = x; });
+    if (!dalamKartu) gkGerak(P, [{ clipPath: "inset(-30px -14px)" }, { clipPath: "inset(-30px -14px)" }], ms, "linear");
+  }
+  if (a) a.finished.then(selesai, selesai); else selesai();
+}
+// Ganti isi dengan geseran: gkGeser(() => elemenIsi, () => gambarUlang(), arah)
+function gkGeser(ambil, gambar, arah) { const f = _gkFoto(ambil()), r = gambar(); _gkLuncur(f, ambil(), arah); return r; }
+
+const _gkKotak = (g, b) => { const r = g.getBoundingClientRect(), k = b.getBoundingClientRect(), x = k.left - r.left - g.clientLeft + g.scrollLeft, y = k.top - r.top - g.clientTop + g.scrollTop; return { x, y, x2: x + k.width, y2: y + k.height }; };
+function _gkPil(g, b, A) {
+  const B = _gkKotak(g, b), u = { x: Math.min(A.x, B.x), y: Math.min(A.y, B.y), x2: Math.max(A.x2, B.x2), y2: Math.max(A.y2, B.y2) }, gaya = getComputedStyle(b), warna = gaya.color, diam = getComputedStyle([...g.querySelectorAll("button")].find((x) => x !== b) || b).color, r = gaya.borderTopLeftRadius;
+  const d = document.createElement("span"); d.className = "gk-pil"; d.setAttribute("aria-hidden", "true"); d.style.cssText = `left:${u.x}px;top:${u.y}px;width:${u.x2 - u.x}px;height:${u.y2 - u.y}px;background:${gaya.backgroundImage !== "none" ? gaya.backgroundImage : gaya.backgroundColor}`; g.appendChild(d);
+  // bentuk tengah: melar sedikit di pertengahan jalan (paling banyak 36px), tidak menutup pilihan yang dilewati
+  const melar = (a, b) => Math.min(36, Math.abs(b - a) * 0.22), mx = melar(A.x, B.x), T = { x: Math.max(u.x, (A.x + B.x) / 2 - mx), x2: Math.min(u.x2, (A.x2 + B.x2) / 2 + mx), y: (A.y + B.y) / 2 + (mx ? 2 : 0), y2: (A.y2 + B.y2) / 2 - (mx ? 2 : 0) };
+  const iris = (k) => ({  clipPath: `inset(${k.y - u.y}px ${u.x2 - k.x2}px ${u.y2 - k.y2}px ${k.x - u.x}px round ${r})` });
+  gkGerak(b, [{ background: "transparent", boxShadow: "none", color: diam }, { background: "transparent", boxShadow: "none", color: warna, offset: 0.45 }, { background: "transparent", boxShadow: "none", color: warna }], 460, "linear");
+  const a = gkGerak(d, [{ ...iris(A), easing: "cubic-bezier(.5,0,.8,.6)" }, { ...iris(T), offset: 0.38, easing: GK_HALUS }, iris(B)], 460, "linear"); // memanjang dulu, lalu menyusut di tujuan
+  if (a) a.finished.then(() => d.remove(), () => d.remove()); else d.remove();
+}
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest && e.target.closest("button"), g = btn && btn.parentElement; if (!g || !g.matches(_GK_GRUP) || gkKurangi()) return;
+  const semua = () => [...document.querySelectorAll(_GK_GRUP)], ke = semua().indexOf(g), lama = g.querySelector(_GK_PILIH); if (!lama || lama === btn) return;
+  const ambil = (h) => { if (h.dataset.gkIsi) return document.querySelectorAll(h.dataset.gkIsi); const k = h.closest(".bd-hd"); return k ? [...k.parentElement.children].filter((x) => x !== k && !x.classList.contains("gk-lama")) : []; }, foto = _gkFoto(ambil(g));
+  const urut = (x, b) => [...x.querySelectorAll("button")].indexOf(b), i0 = urut(g, lama), i1 = urut(g, btn), A = _gkKotak(g, lama), gulir = g.scrollLeft, batas = performance.now() + 900;
+  const cek = () => {
+    const h = g.isConnected ? g : semua()[ke], b = h && h.querySelector(_GK_PILIH);
+    if (!b || urut(h, b) !== i1) { if (performance.now() < batas) requestAnimationFrame(cek); return; }
+    if (h !== g) h.scrollLeft = gulir; // digambar ulang: jangan melompat ke awal
+    _gkPil(h, b, A);
+    const kr = h.getBoundingClientRect(), br = b.getBoundingClientRect(), geser = br.left < kr.left + 12 ? br.left - kr.left - 40 : br.right > kr.right - 12 ? br.right - kr.right + 40 : 0; if (geser && h.scrollWidth > h.clientWidth + 2) h.scrollBy({ left: geser, behavior: "smooth" });
+    _gkLuncur(foto, ambil(h), i1 > i0 ? 1 : -1);
+  };
+  requestAnimationFrame(cek);
+}, true);
 
 // ── 5. Jendela tumbuh dari tombol yang ditekan, dan kembali ke sana saat ditutup ──
 //    (yang menutup hanya bayangannya; jendela asli langsung ditutup supaya alur lain tidak terganggu)
@@ -286,18 +361,45 @@ if (typeof setGlobalLoading === "function") {
   };
 }
 
-// ── 7. Rolling numbers: angka dasbor bergulir digit demi digit ──
-if (typeof countUp === "function") {
-  const _gkHitung = countUp;
-  countUp = function (el, target, duration) { // eslint-disable-line no-global-assign
-    const n = Number(target);
-    if (!el || gkKurangi() || isNaN(n) || n < 0) return _gkHitung.apply(this, arguments);
-    const teks = Math.round(n).toLocaleString("id-ID");
-    let d = 0;
-    el.innerHTML = `<span class="gk-gulir" aria-label="${teks}">${[...teks].map((c) => /\d/.test(c)
-      ? `<i aria-hidden="true"><b style="--gk-i:${d++}" data-d="${c}">${"0123456789".split("").map((x) => `<s>${x}</s>`).join("")}</b></i>`
-      : `<i aria-hidden="true">${c}</i>`).join("")}</span>`;
-    requestAnimationFrame(() => requestAnimationFrame(() => el.querySelectorAll("b[data-d]").forEach((b) => { b.style.transform = `translateY(-${(+b.dataset.d) * 1.15}em)`; })));
-    setTimeout(() => { if (el.querySelector(".gk-gulir")) el.textContent = teks; }, 1500 + d * 45);
-  };
+// ── 7. Angka: pertama tampil bergulir dari 0; saat nilainya berubah hanya digit yang berubah yang berputar ──
+// Otomatis: semua angka di kartu gaya baru (.bd) dan angka besar (18px ke atas) di halaman lama. Jam, tanggal, tabel, dan tombol tidak ikut.
+// Memaksa ikut: data-angka · mengecualikan: data-angka-diam
+const GK_ANGKA = new Map(), _GK_POLA = /^(Rp\s?|[-+±−])?\d{1,3}(\.\d{3})*(,\d+)?\s?%?(\s?\/\s?\d+)?(\s(JP|jam|hari|poin|siswa|guru|orang|kali|jt|rb|x))?$/;
+const _GK_DIAM = ".gk-lama,.ab-kal,.bd-pk,.bd-pl,.jp-tab,.pg-tab-bar,table,time,.jp-w,select,textarea,[contenteditable],[aria-hidden=true],[data-angka-diam],button:not(.bd-an)";
+function _gkPutar(simpul, lama, lewat) { // simpul: teks angka; lama: nilai sebelumnya atau undefined; lewat: ms yang sudah berjalan
+  const teks = simpul.data, D = lama == null ? null : [...lama].filter((c) => /\d/.test(c)).reverse(); let n = (teks.match(/\d/g) || []).length, urut = 0;
+  const bungkus = document.createElement("span"), kolom = []; bungkus.className = "gk-gulir"; bungkus.setAttribute("role", "text"); bungkus.setAttribute("aria-label", teks.trim()); bungkus.dataset.v = teks.trim();
+  for (const c of teks) {
+    const dari = /\d/.test(c) ? (n--, (D && D[n]) || "0") : c;
+    if (dari === c) { bungkus.append(c); continue; } // tidak berubah: diam
+    const i = document.createElement("i"), u = document.createElement("u"), b = document.createElement("b"); u.textContent = c; b.innerHTML = "0123456789".replace(/\d/g, "<s>$&</s>"); i.append(u, b); bungkus.append(i); kolom.push([b, +dari, +c]);
+  }
+  if (!kolom.length) return;
+  if (simpul.parentElement) simpul.parentElement.style.fontVariantNumeric = "tabular-nums";
+  simpul.replaceWith(bungkus); let akhir;
+  kolom.reverse().forEach(([b, d, k]) => { akhir = gkGerak(b, [{ transform: `translateY(${-d * 100}%)` }, { transform: `translateY(${-k * 100}%)` }], 850, GK_HALUS, urut++ * 55, "both"); if (akhir && lewat) akhir.currentTime = lewat; });
+  const beres = () => { if (bungkus.isConnected) bungkus.replaceWith(simpul); }; if (akhir) akhir.finished.then(beres, beres); else beres();
 }
+function gkPindaiAngka() { // dipanggil sebelum layar digambar, jadi angka tidak sempat tampil lalu kembali ke 0
+  if (gkKurangi()) return;
+  const baru = new Map();
+  document.querySelectorAll(".page.show,#modal-overlay.open #modal-panel").forEach((akar) => {
+    const kunci = (x) => { let k = ""; for (; x && x !== akar; x = x.parentNode) k = [...x.parentNode.childNodes].indexOf(x) + "." + k; return akar.id + ":" + k; }, L = [];
+    const w = document.createTreeWalker(akar, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: (x) => (x.nodeType === 3 ? (x.data.length < 24 && _GK_POLA.test(x.data.trim()) ? 1 : 3) : x.classList.contains("gk-gulir") ? 1 : x.parentElement?.classList.contains("gk-gulir") ? 2 : 3) });
+    while (w.nextNode()) L.push(w.currentNode);
+    L.forEach((x) => {
+      if (x.nodeType === 1) { const k = kunci(x); return baru.set(k, GK_ANGKA.get(k) || { v: x.dataset.v, t: 0 }); } const e = x.parentElement; if (e.classList.contains("gk-gulir") || e.offsetParent === null) return;
+      if (!e.closest("[data-angka]") && (e.closest(_GK_DIAM) || (!e.closest(".bd") && parseFloat(getComputedStyle(e).fontSize) < 18))) return;
+      const k = kunci(x), v = x.data.trim(), a = GK_ANGKA.get(k), kini = performance.now(), lanjut = a && a.v === v && kini - a.t < 1000; // digambar ulang di tengah putaran: diteruskan
+      baru.set(k, a && a.v === v ? a : { v, dari: a && a.v, t: kini }); if (lanjut) _gkPutar(x, a.dari, kini - a.t); else if (!a || a.v !== v) _gkPutar(x, a && a.v);
+    });
+  });
+  GK_ANGKA.clear(); baru.forEach((v, k) => GK_ANGKA.set(k, v));
+}
+new MutationObserver((M) => {
+  if (M.some((m) => { const e = m.target; if (!e.closest || !e.closest(".page.show,#modal-panel") || e.closest(".gk-gulir,.gk-lama")) return false;
+    return [...m.addedNodes].some((x) => (x.nodeType === 3 ? _GK_POLA.test(x.data.trim()) : x.nodeType === 1 && !/gk-(gulir|lama|pil)/.test(x.className) && /\d/.test(x.textContent))) || (e.id === "modal-panel" && m.addedNodes.length); })) gkPindaiAngka();
+}).observe(document.body, { childList: true, subtree: true });
+if (typeof countUp === "function") countUp = function (el, target) { // eslint-disable-line no-global-assign
+  if (!el) return; const n = Number(target); el.dataset.angka = ""; el.textContent = isNaN(n) ? target : Math.round(n).toLocaleString("id-ID"); // digulirkan pemindai di atas
+};

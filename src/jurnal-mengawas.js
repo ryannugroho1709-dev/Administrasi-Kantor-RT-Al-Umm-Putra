@@ -23,7 +23,7 @@ async function juJurnalMengawas(jadwalId, kunciSlot) {
   const sesi = _juSesiPada(j, t, j.sesi.find((x) => x.id === sesiId)), ke = j.sesi.findIndex((x) => x.id === sesiId) + 1;
   await bukaFormJurnalUnified({
     sesiId: null, kelasId, mapelId: slot.m || null, jadwalId: null, tanggal: t, sudahJurnal: false,
-    judulInfo: `📋 Mengawas ${_juLabelSlot(slot)} · Kelas ${_juAngkaKelas(kelasId)} · ${_juHariPendek(t)} Sesi ${ke} (${sesi?.mulai}–${sesi?.selesai})<br><small>${_juEsc(j.judul)}</small>`,
+    judulInfo: `<bdi>${_juEsc(_juLabelSlot(slot))}</bdi> · ${_juEsc(brKelasNama(_juAngkaKelas(kelasId)))} · ${_abTgl(t, { weekday: "long", day: "numeric", month: "long" })} · ${brT("awSesi", ke)} (${_abAngka(_abPukul(sesi?.mulai) + "–" + _abPukul(sesi?.selesai))})<br><small><bdi>${_juEsc(j.judul)}</bdi></small>`,
   });
   JURNAL_CTX.mengawas = { jadwalId, kunciSlot, kelasId, mapel: _juLabelSlot(slot) };
   JURNAL_CTX.metodeTerpilih = [_JM_METODE];
@@ -52,12 +52,12 @@ async function juJurnalMengawas(jadwalId, kunciSlot) {
     const m = JURNAL_CTX && JURNAL_CTX.mengawas;
     if (!m) return asli.apply(this, arguments);
     const materi = (qs("jurnal-materi")?.value || "").trim();
-    if (!materi) { toast("Materi wajib diisi", "err"); qs("jurnal-materi")?.focus(); return; }
-    if (materi.replace(/[^\p{L}\p{N}]/gu, "").length < 4) { toast("Materi terlalu singkat — tulis materi/bab yang diujikan", "err"); qs("jurnal-materi")?.focus(); return; }
+    if (!materi) { toast(window.t("ijWMateri"), "err"); qs("jurnal-materi")?.focus(); return; }
+    if (materi.replace(/[^\p{L}\p{N}]/gu, "").length < 4) { toast(window.t("awTPendek"), "err"); qs("jurnal-materi")?.focus(); return; }
     const absensi = JURNAL_CTX.siswa.map((s) => ({ siswa_id: s.id, status: document.querySelector(`input[name="st-${s.id}"]:checked`)?.value || "hadir" }));
     const jumlah = { hadir: 0, izin: 0, sakit: 0, alpha: 0 }; absensi.forEach((a) => (jumlah[a.status] = (jumlah[a.status] || 0) + 1));
     try {
-      setGlobalLoading(true, "Menyimpan jurnal mengawas…");
+      setGlobalLoading(true, window.t("awTSimpan"));
       // digabung di server (kv_gabung) — pengawas lain yang menyimpan bersamaan tidak saling menimpa
       const isi = { materi, catatan: (qs("jm-catatan")?.value || "").trim(), metode: [_JM_METODE], absensi, jumlah, mapel: m.mapel, kelasId: m.kelasId, guru: STATE.guruNama || "", t: new Date().toISOString() };
       const data = await _kvGabung(_jmKunciKv(m.jadwalId), { [`${m.kunciSlot}|${STATE.guruId}`]: isi });
@@ -65,10 +65,10 @@ async function juJurnalMengawas(jadwalId, kunciSlot) {
       const masukRekap = await _jmSimpanAbsensiSantri(m, absensi);
       closeModal();
       if (m.lanjutAjukan && typeof _mpFormAjukan === "function") { setTimeout(() => _mpFormAjukan(m.jadwalId, m.kunciSlot), 300); }
-      toast(`📋 Jurnal mengawas tersimpan${masukRekap ? " · absensi santri masuk rekap kehadiran" : " (absensi santri belum masuk rekap — admin perlu menjalankan SQL_JURNAL_MENGAWAS)"}. Jangan lupa 🏁 Absen Pulang setelah sesi selesai.`, masukRekap ? "ok" : "info");
+      toast(window.t(masukRekap ? "awTJurnal" : "awTJurnalSql"), masukRekap ? "ok" : "warn");
       if (STATE.currentPage === "dashboard" && typeof _juSisipkanKartuDasbor === "function") _juSisipkanKartuDasbor();
       else if (qs("ju-wadah") && typeof _juGambarDaftar === "function" && !JU.edit) _juGambarDaftar();
-    } catch (e) { toast("Gagal menyimpan: " + (e.message || e), "err"); }
+    } catch (e) { toast(brT("awTGagal", e.message || e), "err"); }
     finally { setGlobalLoading(false); }
   };
 })();
@@ -172,23 +172,23 @@ function _jmJendelaPulang(x) {
 async function juPulangMengawas(jadwalId, kunci) {
   const j = JU.daftar.find((y) => y.id === jadwalId); if (!j) return;
   if (!JU._jurnal?.[jadwalId]) await _jmMuat([jadwalId]);
-  if (!_jmData(jadwalId, kunci)) { toast("Isi jurnal mengawas dulu, baru absen pulang", "info"); juJurnalMengawas(jadwalId, kunci); return; }
+  if (!_jmData(jadwalId, kunci)) { toast(window.t("awTIsi"), "info"); juJurnalMengawas(jadwalId, kunci); return; }
   const [t, sid] = kunci.split("|"), sesi = _juSesiPada(j, t, j.sesi.find((y) => y.id === sid));
   const jendela = _jmJendelaPulang({ t, sesi });
-  if (jendela === "belum") { toast(`Absen pulang dibuka 10 menit sebelum sesi selesai (${sesi.selesai})`, "info"); return; }
-  if (jendela === "lewat") { toast("Batas absen pulang sesi ini sudah lewat", "err"); return; }
+  if (jendela === "belum") { toast(brT("awTBuka", sesi.selesai), "info"); return; }
+  if (jendela === "lewat") { toast(window.t("abLewat"), "err"); return; }
   try {
-    setGlobalLoading(true, "Mencatat absen pulang…");
+    setGlobalLoading(true, window.t("awTCatat"));
     const k = `${kunci}|${STATE.guruId}`; let data = (await _kvAmbil("ujian:hadir:" + jadwalId, {})) || {};
-    if (!data[k]) { toast("Belum absen mengawas (masuk) di sesi ini", "err"); return; }
+    if (!data[k]) { toast(window.t("awTBelum"), "err"); return; }
     // mengawas gabungan: absen pulang sekali berlaku untuk semua kelas yang diawasi di sesi yang sama
     const [t0, s0] = kunci.split("|"), waktu = new Date().toISOString(), potong = {};
     Object.keys(data).forEach((kk) => { const [t, s, , g] = kk.split("|"); if (t === t0 && s === s0 && g === STATE.guruId && !data[kk].pulang) potong[kk] = { pulang: waktu }; });
     if (Object.keys(potong).length) data = await _kvGabung("ujian:hadir:" + jadwalId, potong);
     (JU._hadir = JU._hadir || {})[jadwalId] = data;
-    toast("🏁 Absen pulang mengawas tercatat — sesi ini lengkap & dihitung insentif", "ok");
+    toast(window.t("awTPulang"), "ok");
     if (STATE.currentPage === "dashboard") _juSisipkanKartuDasbor(); else if (qs("ju-wadah") && !JU.edit) _juGambarDaftar();
-  } catch (e) { toast("Gagal: " + (e.message || e), "err"); }
+  } catch (e) { toast(brT("awTGagal", e.message || e), "err"); }
   finally { setGlobalLoading(false); }
 }
 

@@ -17,8 +17,8 @@ const TUR_DAFTAR = {
     { sel: "#jurnal-guru-table", judul: "📓 Daftar jurnal", teks: "Setiap jurnal berisi materi dan kehadiran santri. Jurnal yang lengkap dipakai untuk rekap kehadiran dan insentif." },
   ] },
   "jadwal": { id: "jd", versi: 1, ruang: ["A", "Pi"], langkah: [
-    { sel: "#jd-view-daftar", judul: "🗓️ Jadwal pelajaran", teks: "Jadwal mengajar jenjang ini. Pilih tampilan <b>Daftar</b> atau <b>Tabel</b> sesuai kenyamanan." },
-    { sel: "#jadwal-grid, #jadwal-tabel-besar", judul: "📌 Jam mengajar Antum", teks: "Jam yang tercantum di sini menjadi dasar Absen Masuk, jurnal, dan pengingat kelas berikutnya di Dasbor." },
+    { sel: ".jp-bar .bd-pl", judul: "🗓️ Jadwal pelajaran", teks: "Pilih <b>Jadwal Saya</b>, <b>Per Hari</b>, atau <b>Per Kelas</b>." },
+    { sel: "#jadwal-grid > section", judul: "📌 Jam mengajar Antum", teks: "Jam yang tercantum di sini menjadi dasar Absen Masuk, jurnal, dan pengingat kelas berikutnya di Dasbor." },
   ] },
   "jadwal-ujian": { id: "ju", versi: 2, langkah: [
     { sel: ".ju2-aktif", judul: "🗓️ Jadwal ujian aktif", teks: "Jadwal ujian yang sedang/akan berlangsung langsung tampil di sini, lengkap dengan hitungan hari dan ringkasan tugas Antum." },

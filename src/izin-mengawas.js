@@ -59,16 +59,16 @@ function izmGantiJenis() {
 }
 async function izmKirim(jadwalId, kunci) {
   const jenis = document.querySelector('input[name="izm-jenis"]:checked')?.value;
-  if (!jenis) { toast("Pilih jenis pengajuan dulu", "err"); return; }
+  if (!jenis) { toast(window.t("awTJenis"), "err"); return; }
   const alasan = (qs("izm-alasan")?.value || "").trim();
-  if (alasan.replace(/[^a-z0-9]/gi, "").length < 4) { toast("Tulis alasannya", "err"); qs("izm-alasan")?.focus(); return; }
+  if (alasan.replace(/[^\p{L}\p{N}]/gu, "").length < 4) { toast(window.t("awTAlasan"), "err"); qs("izm-alasan")?.focus(); return; }
   const isi = { jenis, alasan, status: "menunggu", guru: STATE.guruNama || "", t: new Date().toISOString() };
-  if (jenis === "tukar_pengawas") { isi.pengganti = qs("izm-guru")?.value || ""; if (!isi.pengganti) { toast("Pilih guru pengganti", "err"); return; } }
-  if (jenis === "tukar_jadwal") { const x = IZM.tukar?.[+qs("izm-slot")?.value]; if (!x) { toast("Pilih sesi yang mau ditukar", "err"); return; } isi.tukarKunci = x.k2; isi.tukarGuru = x.g2; }
+  if (jenis === "tukar_pengawas") { isi.pengganti = qs("izm-guru")?.value || ""; if (!isi.pengganti) { toast(window.t("awTGuru"), "err"); return; } }
+  if (jenis === "tukar_jadwal") { const x = IZM.tukar?.[+qs("izm-slot")?.value]; if (!x) { toast(window.t("awTSlot"), "err"); return; } isi.tukarKunci = x.k2; isi.tukarGuru = x.g2; }
   try {
-    setGlobalLoading(true, "Mengirim pengajuan…");
+    setGlobalLoading(true, window.t("awTKirim"));
     IZM.data[jadwalId] = await _kvGabung(_izmKv(jadwalId), { [`${kunci}|${STATE.guruId}`]: isi });
-    closeModal(); toast("📤 Pengajuan terkirim — menunggu persetujuan admin / kepala sekolah", "ok");
+    closeModal(); toast(window.t("awTTerkirim"), "ok");
     izmSegarkan();
   } catch (e) { toast("Gagal: " + (e.message || e), "err"); }
   finally { setGlobalLoading(false); }

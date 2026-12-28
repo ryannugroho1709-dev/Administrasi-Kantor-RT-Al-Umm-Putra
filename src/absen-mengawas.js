@@ -309,7 +309,7 @@ async function amJurnalOtomatis(jadwalId, kunci, guruId) {
 setTimeout(() => {
   const asli = window.juPulangMengawas; if (typeof asli !== "function" || asli._jo) return;
   window.juPulangMengawas = async function (jadwalId, kunci) {
-    try { if (await amJurnalOtomatis(jadwalId, kunci)) toast("📋 Jurnal mengawas diisi otomatis (bisa diubah lewat tombol Jurnal)", "info"); } catch (e) { console.warn(e); }
+    try { if (await amJurnalOtomatis(jadwalId, kunci)) toast(window.t("awTOto"), "info"); } catch (e) { console.warn(e); }
     return asli.apply(this, arguments);
   };
   window.juPulangMengawas._jo = true;

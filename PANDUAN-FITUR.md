@@ -92,9 +92,29 @@ Selalu pakai variabel, jangan menulis kode warna langsung. Tiap ruang punya pale
 Mesin gerak hanya satu: `src/gerak.js` dan `src/gerak.css`. Pindah halaman, jendela, pesan, tombol simpan, daftar pilihan, dan kartu yang masuk **sudah bergerak sendiri**. Jangan menambah animasi lain pada `.page`, `#modal-panel`, `.btn`, atau `.toast`; animasi ganda membuat gerak tersendat.
 
 - Menu aktif: bola emas di lekukan (gerak cair), `smCair` di `src/susun-menu.js`. Otomatis untuk semua menu.
+- **Pilihan geser dan tab** (`bd-pl`, `jp-tab`, `pg-tab-bar`): penanda meluncur cair dan isinya masuk searah, otomatis. Tunjuk isi yang bergerak dengan `data-gk-isi="#daftar"`; tanpa itu, yang bergerak isi kartu di bawah `bd-hd`.
+- Isi yang digambar ulang (ganti bulan, tanggal, saringan, status): `gkGeser(() => [elemen], () => gambarUlang(), arah)`; arah 1 maju, -1 mundur, 0 melebur.
 - Butuh gerak khusus: `gkGerak(elemen, bingkai, ms, ease, tunda)`. Kurva: `GK_HALUS` atau `GK_PEGAS`; di CSS `var(--tl-ease)` atau `var(--gk-pegas)`.
-- Masuk 300–500 ms, keluar lebih cepat (sekitar 200 ms). Hanya `transform` dan `opacity`.
+- Masuk 300–500 ms, keluar lebih cepat (sekitar 200 ms). Utamakan `transform`.
 - Hormati `prefers-reduced-motion` dan `gkKurangi()`.
+
+### Animasi yang DILARANG: kedip
+
+Sangat mengganggu pengguna. Berlaku untuk setiap pergantian isi, tab, tanggal, bulan, saringan, dan halaman.
+
+- Jangan memunculkan isi pengganti dari transparan (`opacity: 0` ke `1`), dan jangan mengosongkan wadah dulu baru mengisinya.
+- Jangan mengganti isi yang sudah tampil dengan kerangka abu-abu atau tanda memuat. Biarkan isi lama tetap tampil (`aria-busy`) sampai yang baru siap, lalu geser. Kerangka hanya untuk pertama kali, saat memang belum ada isi.
+- Jangan menggerakkan ulang kartu yang isinya hanya disegarkan. Yang tidak berubah harus diam.
+- Jangan berkedip berulang (`blink`, denyut opacity) untuk menarik perhatian; pakai warna dan kata.
+- Yang benar: isi lama bergeser keluar **bersamaan** dengan isi baru bergeser masuk (`gkGeser`).
+
+### Angka (wajib bergulir)
+
+- Pertama tampil: bergulir dari 0.
+- Nilainya bertambah atau berkurang: **hanya digit yang berubah** yang berputar, dari angka lama ke angka baru, tidak mulai dari 0 lagi. Contoh: 128 ke 129, hanya digit terakhir.
+- Nilainya sama: diam.
+- Otomatis (`src/gerak.js` bagian 7) untuk angka di dalam `.bd` dan angka 18px ke atas di halaman lama. Cukup tulis angkanya sebagai teks sendiri, misalnya `<b>${n}</b>`; jangan membuat hitungan sendiri.
+- Angka lain yang harus ikut: `data-angka`. Yang tidak boleh ikut: `data-angka-diam`. Jam, tanggal, nomor urut, dan isi tabel tidak ikut.
 
 ## 6. Tiga bahasa (wajib)
 
@@ -145,7 +165,8 @@ Object.assign(I18N.ar, { ftJudul: "استعارة الكتب", ftSimpan: "حفظ
 - [ ] Rapi di komputer dan di HP 390px
 - [ ] Indonesia, Inggris, dan Arab lengkap; tampilan Arab dari kanan benar
 - [ ] Jendela, pesan, dan konfirmasi memakai yang sudah ada
-- [ ] Tidak ada animasi tambahan yang bertabrakan
+- [ ] Ganti pilihan, tab, tanggal, dan bulan bergeser mulus, tanpa kedip; tidak ada animasi yang bertabrakan
+- [ ] Angka bergulir dari 0 saat pertama tampil, lalu hanya digit yang berubah yang berputar
 - [ ] Keadaan memuat, kosong, dan gagal sudah ada
 - [ ] Menu masuk kelompok yang tepat dan muncul di pencarian
 - [ ] Angka `?v=` sudah dinaikkan

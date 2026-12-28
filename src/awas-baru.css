@@ -1,0 +1,16 @@
+/* ABSEN MENGAWAS BARU — pasangan awas-baru.js, melengkapi absen-baru.css */
+.aw-jarak{margin-top:16px}
+.aw-org{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;color:#f3dfae;border:1.5px solid #f3dfae}.aw-org svg{width:20px;height:20px}
+.ab-aksi .aw-tx{border:0;background:none;color:#f3dfae;font:inherit;font-weight:700;min-height:36px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.aw-aju{color:var(--accent)!important;font-weight:700}.aw-aju.aw-no{color:var(--bad)!important}
+.aw-untuk{display:grid;gap:5px;font-size:12.5px;font-weight:650;color:var(--text-secondary);margin-bottom:10px}.aw-untuk .input{width:100%;min-height:44px;margin:0}.aw-untuk1{margin:-4px 0 10px;font-size:13px;color:var(--text-secondary)}.aw-untuk1 b{color:var(--text-primary)}
+.aw-untuk+.bd-tg,.aw-untuk1+.bd-tg{border:0;padding-top:0}
+.aw-ket{margin:-4px 0 14px;font-size:13px;color:var(--text-secondary)}
+.aw-pil4{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.aw-pil{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:15px;cursor:pointer;border:1px solid var(--border-soft);background:linear-gradient(180deg,var(--surface),var(--nl));box-shadow:0 3px 0 var(--border-soft)}.aw-pil img{width:42px;height:42px;flex:none}
+.aw-pil input{position:absolute;opacity:0;pointer-events:none}.aw-pil b{display:block;font-size:13.5px}.aw-pil small{display:block;font-size:12px;line-height:1.4;color:var(--text-secondary)}
+.aw-pil:has(:checked){border-color:var(--emas);background:linear-gradient(180deg,color-mix(in srgb,var(--emas) 22%,var(--surface)),color-mix(in srgb,var(--emas) 9%,var(--surface)));box-shadow:0 3px 0 color-mix(in srgb,var(--emas) 60%,var(--surface))}.aw-pil:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+#izm-pengganti small,#izm-tukar small{display:block;margin-top:5px;font-size:12px;color:var(--text-secondary)}
+.aw-kaki{display:flex;gap:10px;margin-top:8px}.aw-kaki .btn{flex:1;min-height:44px}
+[dir=rtl] :is(.aw-pil b,.aw-untuk,.aw-untuk1){font-size:15px}[dir=rtl] :is(.aw-pil small,.aw-ket){font-size:14px}
+@media(max-width:560px){.aw-pil4{grid-template-columns:1fr;gap:9px}}

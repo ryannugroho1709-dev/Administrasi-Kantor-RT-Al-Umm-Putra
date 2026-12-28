@@ -758,7 +758,7 @@ async function _juMuatHadir(ids) {
 }
 async function juAbsenMengawas(jadwalId, kunci) {
   try {
-    setGlobalLoading(true, "Mencatat kehadiran mengawas…");
+    setGlobalLoading(true, window.t("awTCatat"));
     // mengawas gabungan: sekali absen tercatat untuk SEMUA kelas yang diawasi guru ini di sesi yang sama
     const j = JU.daftar.find((x) => x.id === jadwalId), [t0, s0] = kunci.split("|");
     const semua = j ? Object.keys(j.slot || {}).filter((kk) => { const [t, s] = kk.split("|"); return t === t0 && s === s0 && (j.slot[kk].p || []).includes(STATE.guruId); }) : [kunci];
@@ -767,9 +767,9 @@ async function juAbsenMengawas(jadwalId, kunci) {
     semua.forEach((kk) => { const k = `${kk}|${STATE.guruId}`; if (!data[k]) baru[k] = { t: waktu, oleh: STATE.guruNama || "", ...(semua.length > 1 ? { gabung: semua.length } : {}) }; });
     if (Object.keys(baru).length) Object.assign(data, await _kvGabung("ujian:hadir:" + jadwalId, baru)); // digabung, tidak pernah menimpa absen pengawas lain
     (JU._hadir = JU._hadir || {})[jadwalId] = data;
-    toast(semua.length > 1 ? `✓ Kehadiran mengawas gabungan tercatat untuk ${semua.length} kelas (${semua.map((kk) => "Kelas " + _juAngkaKelas(kk.split("|")[2])).join(" + ")}). Barakallahu fiik` : "✓ Kehadiran mengawas tercatat. Barakallahu fiik", "ok");
+    toast(semua.length > 1 ? brT("awTMasukG", semua.length) : window.t("awTMasuk"), "ok");
     if (STATE.currentPage === "dashboard") _juSisipkanKartuDasbor(); else if (qs("ju-wadah")) _juGambarDaftar();
-  } catch (e) { toast("Gagal mencatat: " + (e.message || e), "err"); }
+  } catch (e) { toast(brT("awTGagal", e.message || e), "err"); }
   finally { setGlobalLoading(false); }
 }
 

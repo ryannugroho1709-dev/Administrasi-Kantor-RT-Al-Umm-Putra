@@ -186,9 +186,11 @@ let _abJam30 = 0;
     if (!STATE.guruId || (!STATE.jadwalHariIni.length && _liburKbmHariIni())) return asli.apply(this, arguments);
     startGPSMonitor();
     const L = STATE.jadwalHariIni.slice().sort((a, b) => String(a.jam_mulai).localeCompare(String(b.jam_mulai))).map(_abKelas), f = _abFokus(L);
+    const kini = L.map((x) => x.k).join(), foto = wrap.dataset.k !== undefined && wrap.dataset.k !== kini ? _gkFoto(wrap.querySelectorAll(".bd-kt3,.ab-hero")) : null; wrap.dataset.k = kini; // status berubah: tampilan lama melebur ke yang baru
     wrap.innerHTML = `<div class="bd"><section class="ab-hero" id="ab-hero">${_abHero(L)}</section>
       ${L.length ? `<section class="bd-kt3 bd-k7"><div class="bd-hd"><h2>${t("abHariIni")}</h2><span class="bd-cp">${brT("abDari", L.filter((x) => x.k === "selesai").length, L.length)}</span></div>${htmlKelasGabungan()}${L.map((x) => _abBaris(x, f)).join("")}</section>` : ""}
       <section class="bd-kt3 ${L.length ? "bd-k5" : "bd-k12"} ab-tg3">${_abHalangan()}</section></div>`;
+    _gkLuncur(foto, wrap.querySelectorAll(".bd-kt3,.ab-hero"), 0);
     renderRiwayatTukarSayaWidget(); _updateGPSWidget();
     clearInterval(_abJam30); _abJam30 = setInterval(() => { if (STATE.currentPage !== "absensi-guru") return clearInterval(_abJam30); const h = qs("ab-hero"); if (h && !document.hidden) { h.innerHTML = _abHero(STATE.jadwalHariIni.map(_abKelas)); _updateGPSWidget(); } }, 30000);
   };
@@ -220,9 +222,9 @@ function _abRangkaJurnal() {
   if (lama.gv != null) qs("jg-guru").value = lama.gv; qs("jg-guru").disabled = !!lama.gd; if (lama.mv != null) qs("jg-mapel").value = lama.mv; if (lama.b) qs("jg-bulan").value = lama.b;
   const semua = qs("jg-mapel").querySelector('option[value=""]'); if (semua) semua.textContent = t("abSemuaMapel");
 }
-function abBulan(n) { const [y, m] = (qs("jg-bulan").value || bulanIniISO()).split("-").map(Number), d = new Date(Date.UTC(y, m - 1 + n, 1)); qs("jg-bulan").value = d.toISOString().slice(0, 7); renderJurnalGuru(); }
+function abBulan(n) { const [y, m] = (qs("jg-bulan").value || bulanIniISO()).split("-").map(Number), d = new Date(Date.UTC(y, m - 1 + n, 1)); qs("jg-bulan").value = d.toISOString().slice(0, 7); AB_JR.arah = n; renderJurnalGuru(); }
 function abCari(v) { AB_JR.cari = v; AB_JR.n = 40; _abDaftar(); }
-function abTanggal(tgl) { AB_JR.tgl = AB_JR.tgl === tgl ? "" : tgl; AB_JR.n = 40; _abKalender(); _abDaftar(); }
+function abTanggal(tgl) { const lama = AB_JR.tgl; AB_JR.tgl = AB_JR.tgl === tgl ? "" : tgl; AB_JR.n = 40; gkGeser(() => [qs("jurnal-guru-table")], () => { _abKalender(); _abDaftar(); }, AB_JR.tgl && AB_JR.tgl > lama ? 1 : -1); }
 const _abAbsen = (j) => (Number(j.jumlah_izin) || 0) + (Number(j.jumlah_sakit) || 0) + (Number(j.jumlah_alpha) || 0);
 const _abKosong = (img, a, b, tombol = "") => `<div class="ab-kosong">${_abImg(img)}<b>${a}</b><p>${b}</p>${tombol}</div>`;
 function _abAngkaJurnal(semua) {
@@ -261,9 +263,10 @@ function _abIsiDaftar() {
     _abRangkaJurnal(); AB_JR.tgl = ""; AB_JR.n = 40;
     const guruId = isAdmin() ? qs("jg-guru").value || null : STATE.guruId || null, bulan = qs("jg-bulan").value || bulanIniISO(), mp = qs("jg-mapel").value, minta = guruId + "|" + bulan + "|" + mp; AB_JR.minta = minta;
     const semua = qs("jg-mapel").querySelector('option[value=""]'); if (semua) semua.textContent = t("abSemuaMapel");
-    qs("jurnal-guru-table").innerHTML = '<div class="bd-rangka"></div>'.repeat(6);
-    try { const R = await apiGetJurnalBulanan(guruId, bulan); if (AB_JR.minta !== minta) return; JURNAL_GURU_CACHE = mp ? R.filter((j) => j.mapel_id === mp) : R; _abAngkaJurnal(!guruId); _abKalender(); _abDaftar(); }
-    catch (e) { console.error(e); if (AB_JR.minta === minta) qs("jurnal-guru-table").innerHTML = _abKosong("nota", t("abGagal"), t("abGagalKet"), `<button type="button" class="btn btn-accent" onclick="renderJurnalGuru()">${t("abUlang")}</button>`); }
+    const tb = qs("jurnal-guru-table"), ada = !!tb.querySelector(".ab-jr,.ab-kosong"); // isi lama tetap tampil sampai yang baru datang, tidak berkedip ke kerangka
+    if (ada) tb.setAttribute("aria-busy", "true"); else tb.innerHTML = '<div class="bd-rangka"></div>'.repeat(6);
+    try { const R = await apiGetJurnalBulanan(guruId, bulan); if (AB_JR.minta !== minta) return; JURNAL_GURU_CACHE = mp ? R.filter((j) => j.mapel_id === mp) : R; _abAngkaJurnal(!guruId); const arah = AB_JR.arah || 0, isi = () => { _abKalender(); _abDaftar(); }; AB_JR.arah = 0; tb.removeAttribute("aria-busy"); if (ada) gkGeser(() => [qs("ab-kal")], () => gkGeser(() => [tb], isi, arah), arah); else isi(); }
+    catch (e) { console.error(e); tb.removeAttribute("aria-busy"); if (AB_JR.minta === minta) qs("jurnal-guru-table").innerHTML = _abKosong("nota", t("abGagal"), t("abGagalKet"), `<button type="button" class="btn btn-accent" onclick="renderJurnalGuru()">${t("abUlang")}</button>`); }
   };
   // Isian jurnal: ringkasan hadir/izin/sakit/alpha ikut berubah saat status siswa diketuk
   const buka = window.bukaFormJurnalUnified;

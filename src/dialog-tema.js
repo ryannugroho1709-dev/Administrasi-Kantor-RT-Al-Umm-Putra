@@ -18,8 +18,8 @@ konfirmasiTema = function (pesan, opsi = {}) {
   return new Promise((resolve) => {
     const bahaya = opsi.bahaya || /hapus|keluar|nonaktif|ganti seluruh|kembalikan/i.test(String(opsi.teksYa || opsi.judul || pesan));
     const o = _dlgBuka(`<div class="dlg-ikon ${bahaya ? "bahaya" : ""}">${opsi.ikon || (bahaya ? "⚠️" : "❓")}</div>
-      <h3>${_dlgE(opsi.judul || "Konfirmasi")}</h3><p class="dlg-pesan">${pesan}</p>
-      <div class="dlg-aksi"><button type="button" class="btn btn-outline" data-v="0">${_dlgE(opsi.teksTidak || "Batal")}</button><button type="button" class="btn ${bahaya ? "dlg-merah" : "btn-accent"}" data-v="1">${_dlgE(opsi.teksYa || opsi.teksOk || "Ya, Lanjutkan")}</button></div>`);
+      <h3>${_dlgE(opsi.judul || t("dlgJudul"))}</h3><p class="dlg-pesan">${pesan}</p>
+      <div class="dlg-aksi"><button type="button" class="btn btn-outline" data-v="0">${_dlgE(opsi.teksTidak || t("jpBatal"))}</button><button type="button" class="btn ${bahaya ? "dlg-merah" : "btn-accent"}" data-v="1">${_dlgE(opsi.teksYa || opsi.teksOk || "Ya, Lanjutkan")}</button></div>`);
     const selesai = (v) => { document.removeEventListener("keydown", tombol); _dlgTutup(); resolve(v); };
     const tombol = (e) => { if (e.key === "Escape") selesai(false); };
     o.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => selesai(b.dataset.v === "1")));
@@ -35,7 +35,7 @@ promptTema = function (labelTeks, nilaiAwal = "", opsi = {}) {
       <label class="dlg-label">${labelTeks}</label>
       ${multi ? `<textarea class="input dlg-input" rows="4">${_dlgE(nilaiAwal)}</textarea>` : `<input class="input dlg-input" type="${opsi.tipe || "text"}" value="${_dlgE(nilaiAwal)}" placeholder="${_dlgE(opsi.placeholder || "")}">`}
       ${opsi.ket ? `<small class="dlg-ket">${opsi.ket}</small>` : ""}
-      <div class="dlg-aksi"><button type="button" class="btn btn-outline" data-v="0">Batal</button><button type="button" class="btn btn-accent" data-v="1">${_dlgE(opsi.teksOk || "Simpan")}</button></div>`);
+      <div class="dlg-aksi"><button type="button" class="btn btn-outline" data-v="0">${t("jpBatal")}</button><button type="button" class="btn btn-accent" data-v="1">${_dlgE(opsi.teksOk || t("jpFSimpan"))}</button></div>`);
     const inp = o.querySelector(".dlg-input");
     const selesai = (ok) => { document.removeEventListener("keydown", tombol); const v = inp.value.trim(); _dlgTutup(); resolve(ok ? (v || (opsi.bolehKosong ? "" : null)) : null); };
     const tombol = (e) => { if (e.key === "Escape") selesai(false); if (e.key === "Enter" && !multi) { e.preventDefault(); selesai(true); } };
