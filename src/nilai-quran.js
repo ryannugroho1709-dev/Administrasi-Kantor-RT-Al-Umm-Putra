@@ -29,13 +29,13 @@ const NQ = (() => {
     const ini = ++N.urut;
     try {
       const jadi = await A.ambil(segar); if (!jadi || ini !== N.urut) return; if (D.galat) throw new Error(D.galat);
-      const [n, kv] = (await Promise.all([
-        supa.from("kuliah_pengaturan").select("kunci,nilai").like("kunci", `tahfizh:nilai:${D.th}:${D.sem}:%`),
-        supa.from("kuliah_pengaturan").select("kunci,nilai").in("kunci", [kM(), "musyrif:halaqah"]),
-      ])).map(unwrap);
+      const [n, mt, hq] = await Promise.all([ // tahfizh:* tertutup dari luar (SQL 16) → lewat server, jangan lewat supa
+        _kvServer("daftar", { awalan: kN("") }).then((x) => x.isi || []), _kvAmbil(kM(), {}),
+        supa.from("kuliah_pengaturan").select("nilai").eq("kunci", "musyrif:halaqah").limit(1).then(unwrap),
+      ]);
       if (ini !== N.urut) return;
       N.nilai = Object.fromEntries(n.filter((x) => x.nilai).map((x) => [x.kunci.split(":").pop(), x.nilai]));
-      N.materi = (kv.find((x) => x.kunci === kM()) || {}).nilai || {}; N.halaqah = ((kv.find((x) => x.kunci === "musyrif:halaqah") || {}).nilai || {}).h || []; N.agama = {};
+      N.materi = mt || {}; N.halaqah = ((hq[0] || {}).nilai || {}).h || []; N.agama = {};
       susunHalaqah(); pulihkan(); N.siap = true; N.galat = "";
     } catch (x) { console.error(x); if (ini !== N.urut) return; N.galat = x.message || String(x); N.siap = false; }
     gambar();
@@ -164,7 +164,7 @@ const NQ = (() => {
     if (!kelola()) return; const s = siswa(id), k = kd(id);
     try {
       if (!(await kirim(k))) throw new Error("isian terakhir belum terkirim");
-      if (typeof hematBacaBersihkan === "function") hematBacaBersihkan(); const r = unwrap(await supa.from("kuliah_pengaturan").select("nilai").eq("kunci", k).limit(1)); const lama = hit(s).sidik; if (r[0] && r[0].nilai) N.nilai[id] = r[0].nilai; // musyrif mungkin baru saja mengubah
+      const baru = await _kvAmbil(k, null), lama = hit(s).sidik; if (baru) N.nilai[id] = baru; // musyrif mungkin baru saja mengubah
       const z = hit(s); if (z.A == null) throw new Error(z.kurang.toLowerCase()); if (z.sidik !== lama) { gambar(); throw new Error(`nilai ${s.nama} baru saja berubah, periksa lagi`); }
       const v = { oleh: STATE.guruNama || "", t: Date.now(), s: z.sidik }; await _kvGabung(k, { sah: v }); (N.nilai[id] || (N.nilai[id] = {})).sah = v; if (!diam) { toast(`Nilai ${s.nama} disahkan`, "ok"); gambar(); } return true;
     } catch (x) { toast("Belum disahkan: " + x.message, "err"); if (!diam) gambar(); return false; }

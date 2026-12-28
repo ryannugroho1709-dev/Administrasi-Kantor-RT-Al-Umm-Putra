@@ -6,6 +6,7 @@
 //  • Bila ujian lebih dari sekali, guru memilih nilai yang dipakai.
 //  • Catatan ujian disimpan di perangkat tiap 2 detik dan ke server saat berubah (paling sering 15 detik) → bisa dilanjutkan.
 //  Data (kuliah_pengaturan, per ruang):
+//  Semua kunci tahfizh:* tertutup dari luar (SQL 16): baca & tulis HANYA lewat _kvServer / _kvAmbil / _kvGabung (src/profil.js), jangan lewat supa.
 //    "tahfizh:ujian:<TP>:<sem>:<id>" → { siswa, nama, kelas, kelasNm, uji, ujiNm, dari, sampai, tgl, jam, menit, st, jalan, hasil, oleh, t }
 //    "tahfizh:pakai:<TP>:<sem>"      → { [siswaId]: id ujian yang nilainya dipakai }
 //    "tahfizh:atur"                  → { lulus, besar, kecil, koor:[guruId] }
@@ -51,23 +52,23 @@ const UT = (() => {
     if (!D.th) [D.th, D.sem] = semKini();
     try {
       await Promise.all([ensureLookups(), muatSurah()]);
-      const [u, p, s, g] = await Promise.all([
-        supa.from("kuliah_pengaturan").select("kunci,nilai").like("kunci", `tahfizh:ujian:${D.th}:${D.sem}:%`),
-        supa.from("kuliah_pengaturan").select("kunci,nilai").in("kunci", [kPakai(), "tahfizh:atur"]),
-        supa.from("siswa").select("id,nama,kelas_id").eq("status_aktif", true).order("nama"),
-        supaSemua.from("guru").select("id,nama,ruang").eq("status_aktif", true).order("nama"),
-      ]).then((a) => a.map(unwrap));
+      const [u, atur, pk, s, g] = await Promise.all([
+        _kvServer("daftar", { awalan: kUjian("") }).then((x) => x.isi || []),
+        _kvAmbil("tahfizh:atur", null), _kvAmbil(kPakai(), {}),
+        supa.from("siswa").select("id,nama,kelas_id").eq("status_aktif", true).order("nama").then(unwrap),
+        supaSemua.from("guru").select("id,nama,ruang").eq("status_aktif", true).order("nama").then(unwrap),
+      ]);
       if (ini !== urut) return false;
       D.ujian = Object.fromEntries(u.filter((x) => x.nilai).map((x) => [x.kunci.split(":").pop(), x.nilai]));
-      const at = p.find((x) => x.kunci === "tahfizh:atur"); if (at && at.nilai) Object.assign(D.atur, at.nilai);
-      D.pakai = (p.find((x) => x.kunci === kPakai()) || {}).nilai || {};
+      if (atur) Object.assign(D.atur, atur);
+      D.pakai = pk || {};
       D.siswa = s; D.kelas = LOOKUP.kelas; D.guru = g.filter((x) => (x.ruang || []).includes(RUANG));
       D.siap = true; D.galat = "";
     } catch (x) { console.error(x); if (ini !== urut) return false; D.galat = x.message || String(x); }
     return true;
   }
-  async function tulis(id, x) { const r = await supa.from("kuliah_pengaturan").upsert({ kunci: kUjian(id), nilai: x }); if (r.error) throw new Error(r.error.message); D.ujian[id] = x; }
-  async function segarkan(id) { if (typeof hematBacaBersihkan === "function") hematBacaBersihkan(); const r = unwrap(await supa.from("kuliah_pengaturan").select("nilai").eq("kunci", kUjian(id)).limit(1)); if (r[0] && r[0].nilai) D.ujian[id] = r[0].nilai; else delete D.ujian[id]; return D.ujian[id]; }
+  async function tulis(id, x) { await _kvServer("simpanBaris", { baris: [{ kunci: kUjian(id), nilai: x }] }); D.ujian[id] = x; }
+  async function segarkan(id) { const x = await _kvAmbil(kUjian(id), null); if (x) D.ujian[id] = x; else delete D.ujian[id]; return D.ujian[id]; }
   const idBaru = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const semua = () => Object.entries(D.ujian).map(([id, x]) => ({ id, ...x })).sort((a, b) => (a.tgl + a.jam + a.nama).localeCompare(b.tgl + b.jam + b.nama));
   const selesai = (x) => x.st === "Lulus" || x.st === "Mengulang";
@@ -133,7 +134,7 @@ const UT = (() => {
       <div><b>Contoh suara</b><p class="r" style="margin-bottom:10px">Detik hanya berbunyi di 1 menit terakhir</p><div class="bs">${[["Ditegur", "tegur1", 0], ["Kesempatan terakhir", "tegur2", 0], ["Tetap salah", "lupa", 0], ["Mad, nun, mim", "tajwid", 0], ["Waktu habis", "habis", 0], ["Teguran lembut", "tegur1", 2]].map((x) => `<button class="t k" onclick="UT.bunyi('${x[1]}',${x[2]})">${x[0]}</button>`).join("")}</div></div></div></section>
       ${kepala() ? `<section class="k">${hd("topi", "Koordinator tahfizh", "Tercatat juga sebagai jabatan di Data Guru")}<div class="cip">${koor.map((id) => `<button class="t k" aria-label="Hapus ${e(nm(id))} dari koordinator" onclick="UT.koor('${e(id)}',0)">${e(nm(id))} ✕</button>`).join("") || `<span class="r">Belum ada</span>`}</div><label class="f">Tambah koordinator<select onchange="UT.koor(this.value,1)"><option value="">Pilih guru</option>${opsi(D.guru.filter((x) => !koor.includes(x.id)).map((x) => [x.id, pendek(x.nama)]), "")}</select></label></section>` : ""}`;
   }
-  async function simpanAtur(p) { if (!kelola()) return; const baru = { ...D.atur, ...p }; const r = await supa.from("kuliah_pengaturan").upsert({ kunci: "tahfizh:atur", nilai: baru }); if (r.error) toast("Belum tersimpan: " + r.error.message, "err"); else { D.atur = baru; toast("Pengaturan tersimpan", "ok"); } gambar(); }
+  async function simpanAtur(p) { if (!kelola()) return; const baru = { ...D.atur, ...p }; try { await _kvServer("simpanBaris", { baris: [{ kunci: "tahfizh:atur", nilai: baru }] }); D.atur = baru; toast("Pengaturan tersimpan", "ok"); } catch (x) { toast("Belum tersimpan: " + x.message, "err"); } gambar(); }
   // ── jabatan Koordinator Tahfizh di Data Guru ──
   async function jabatanKoor() {
     let j = (LOOKUP.jabatanMaster || []).find((x) => x.aktif !== false && RJ.test(x.nama || "")); if (j) return j;
@@ -197,7 +198,7 @@ const UT = (() => {
   function hapus(id) {
     const x = D.ujian[id]; if (!x || !kelola()) return;
     tanya(x.hasil ? "Hapus hasil ujian ini?" : "Hapus jadwal ini?", `${e(x.nama)}, ${tg(x.tgl)}.${x.hasil ? ` Nilai ${f(x.hasil.n)} akan hilang dan tidak bisa dikembalikan.` : x.st === "Berjalan" ? " Ujian ini sedang berjalan, catatannya ikut hilang." : ""}`, "Hapus", async () => {
-      const r = await supa.from("kuliah_pengaturan").delete().eq("kunci", kUjian(id)); if (r.error) return toast("Belum terhapus: " + r.error.message, "err");
+      try { await _kvServer("hapus", { kunci: kUjian(id) }); } catch (y) { return toast("Belum terhapus: " + y.message, "err"); }
       delete D.ujian[id];
       if (D.pakai[x.siswa] === id) { try { await _kvGabung(kPakai(), { [x.siswa]: "" }); delete D.pakai[x.siswa]; } catch (y) { console.warn(y); } }
       toast("Terhapus", "ok"); gambar();
@@ -270,7 +271,7 @@ const UT = (() => {
     try {
       if (F.id) { const k = await segarkan(F.id); if (!k || k.st !== "Terjadwal") throw new Error("ujian ini sudah dimulai atau dihapus"); }
       const urutS = D.siswa.filter((x) => F.siswa.includes(x.id)), baris = (urutS.length ? urutS : [{ id: F.siswa[0], nama: (D.ujian[F.id] || {}).nama, kelas_id: F.kelas }]).map((s, i) => { const k = D.kelas.find((q) => q.id === s.kelas_id); return [F.id || idBaru() + i, { siswa: s.id, nama: s.nama, kelas: s.kelas_id, kelasNm: k ? kls(k.nama_kelas) : "", uji: uji.id, ujiNm: uji.nama, dari: F.dari, sampai: F.sampai, tgl: F.tgl, jam: jamTambah(F.jam, i * F.menit), menit: F.menit, st: "Terjadwal", oleh: STATE.guruNama || "", t: Date.now() }]; });
-      const r = await supa.from("kuliah_pengaturan").upsert(baris.map(([id, n]) => ({ kunci: kUjian(id), nilai: n }))); if (r.error) throw new Error(r.error.message);
+      await _kvServer("simpanBaris", { baris: baris.map(([id, n]) => ({ kunci: kUjian(id), nilai: n })) });
       baris.forEach(([id, n]) => (D.ujian[id] = n)); tutup(); D.tab = "jadwal"; if (D.saya && !baris.some(([, n]) => n.uji === STATE.guruId)) D.saya = false; toast(baris.length > 1 ? `${baris.length} jadwal tersimpan` : "Jadwal tersimpan", "ok"); gambar();
     } catch (x) { b.disabled = false; toast("Belum tersimpan: " + x.message, "err"); }
   }
@@ -419,7 +420,7 @@ const UT = (() => {
     const hal = $("page-dashboard"); if (!hal) return; const lama = $("ut-ingat"); if (!RG.siap || STATE.ruang !== RUANG || !STATE.guruId) return lama && lama.remove();
     const [th, s] = semKini(), k = [th, s, STATE.guruId].join("|");
     if (ING.k !== k || Date.now() - ING.t > 600000) { // hanya jadwal milik penguji ini yang dibaca
-      ING.d = unwrap(await supa.from("kuliah_pengaturan").select("nama:nilai->>nama,tgl:nilai->>tgl,jam:nilai->>jam,dari:nilai->dari,sampai:nilai->sampai,st:nilai->>st").like("kunci", `tahfizh:ujian:${th}:${s}:%`).eq("nilai->>uji", STATE.guruId).in("nilai->>st", ["Terjadwal", "Berjalan"])); ING.k = k; ING.t = Date.now();
+      ING.d = (await _kvServer("ujianSaya", { th, sem: s })).isi || []; ING.k = k; ING.t = Date.now();
     }
     const d = ING.d.filter((x) => x.st === "Berjalan" || x.tgl >= tanggalISO()).sort((a, b) => (b.st === "Berjalan") - (a.st === "Berjalan") || (a.tgl + a.jam).localeCompare(b.tgl + b.jam)); $("ut-ingat")?.remove(); if (!d.length) return;
     await muatSurah(); const x = d[0], el = document.createElement("div"); el.id = "ut-ingat"; el.className = "ut ut-ingat"; $("ut-ingat")?.remove();

@@ -254,8 +254,9 @@ async function _hapusPinProfil(guruId) {
 
 // ── Penyimpanan kunci-nilai umum (kuliah_pengaturan) ──
 // Tanda tangan, cap stempel dan naskah soal ujian (27 Des 2026): tidak terbaca dari luar → lewat server dengan akun guru.
+// Jadwal & nilai tahfizh (tahfizh:*, 28 Des 2026) juga; simpan utuh/hapus/daftarnya lewat _kvServer di src/ujian-tahfizh.js.
 // Gagal baca = GALAT (bukan dianggap kosong), supaya soal yang ada tidak tertimpa. ttd diingat 10 menit (gambar besar, hemat kuota).
-const _KV_TERTUTUP = /^(ttd:|ujian:soal:)/, _KV_INGAT = {};
+const _KV_TERTUTUP = /^(ttd:|ujian:soal:|tahfizh:)/, _KV_INGAT = {};
 async function _kvAmbilTertutup(kunci, bawaan) {
   const k = STATE.ruang + "|" + kunci, a = _KV_INGAT[k]; if (a && Date.now() - a.t < 600000) return a.v;
   const { isi } = await _kvServer("baca", { kunci }), v = isi && Object.keys(isi).length ? isi : bawaan;
