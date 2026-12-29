@@ -226,7 +226,6 @@ function _sbkHtmlCetak(j, d) {
   const kosong = (v, lebar = 46) => (v ? E(v) : `<span class="isi" style="min-width:${lebar}mm"></span>`);
   const baris = (arr) => `<table class="data">${arr.map(([l, v]) => `<tr><td class="l">${l}</td><td class="t">:</td><td>${v}</td></tr>`).join("")}</table>`;
   const tgl = _sbkTglPanjang(d["tgl_" + j]), nomor = d["nomor_" + j];
-  const lampiran = j === "buka" ? SBK_SYARAT.buka.filter((_, i) => i !== 2 && i !== 9) : SBK_SYARAT.spes.filter((_, i) => i !== 2 && i !== 6);
   let perihal = _sbkPerihal(j), isi;
   if (j === "buka") {
     isi = `<p>Dengan hormat,</p><p>Yang bertanda tangan di bawah ini:</p>
@@ -235,7 +234,7 @@ function _sbkHtmlCetak(j, d) {
       <p class="rata">dalam hal ini bertindak untuk dan atas nama <b>${E(d.lembaga)}</b>${d.npsn ? ` (NPSN ${E(d.npsn)})` : ""}, dengan ini mengajukan permohonan <b>pembukaan rekening tabungan organisasi</b> atas nama lembaga pada Bank Kalsel Cabang Barabai, dengan data sebagai berikut:</p>
       ${baris([["Nama rekening", "<b>" + E(d.lembaga) + "</b>"], ["Jenis lembaga", "Satuan Pendidikan Nonformal Swasta (PKBM)"], ["Izin operasional", kosong(d.izin, 80)], ["NPWP lembaga", kosong(d.npwp)], ["Alamat", E(d.alamat)], ["Penanggung jawab rekening", `${kosong(d.kepala)} (Kepala) dan ${kosong(d.bendahara)} (Bendahara)`]])}
       <p class="rata">Rekening tersebut akan digunakan untuk menerima dan mengelola dana operasional lembaga, termasuk Dana BOSP/BOP Kesetaraan. Spesimen tanda tangan rekening adalah Kepala dan Bendahara sebagaimana tersebut di atas.</p>
-      <p class="rata">Sebagai bahan pertimbangan, bersama ini kami lampirkan persyaratan yang diperlukan. Demikian permohonan ini kami sampaikan. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.</p>`;
+      <p class="rata">Demikian permohonan ini kami sampaikan. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.</p>`;
   } else {
     const g = d.ganti || "dua", gK = g !== "bend", gB = g !== "kepala";
     const siapa = gK && gB ? "Kepala PKBM dan Bendahara" : gK ? "Kepala PKBM" : "Bendahara";
@@ -246,7 +245,7 @@ function _sbkHtmlCetak(j, d) {
       ${baris([["Nomor rekening", "<b>" + kosong(d.norek, 50) + "</b>"], ["Atas nama", "<b>" + E(d.lembaga) + "</b>"]])}
       <p>dengan rincian perubahan sebagai berikut:</p>${tabel}
       <p class="rata">Sejak perubahan ini diproses, spesimen tanda tangan yang berlaku untuk rekening tersebut adalah <b>${kosong(d.kepala)} (Kepala PKBM)</b> dan <b>${kosong(d.bendahara)} (Bendahara)</b>. Spesimen lama dinyatakan tidak berlaku lagi.</p>
-      <p class="rata">Sebagai kelengkapan, bersama ini kami lampirkan persyaratan yang diperlukan. Demikian permohonan ini kami sampaikan. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.</p>`;
+      <p class="rata">Demikian permohonan ini kami sampaikan. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.</p>`;
   }
   const tinggi = d.kertas === "A4" ? 297 : 330;
   return `<!doctype html><html><head><meta charset="utf-8"><title>${E(perihal)} — ${E(d.lembaga)}</title><style>
@@ -263,19 +262,19 @@ function _sbkHtmlCetak(j, d) {
     .ttd{display:grid;grid-template-columns:1fr 1fr;gap:10mm;margin-top:8mm;text-align:center;page-break-inside:avoid}.ttd .ruang{height:24mm;position:relative}
     .meterai{position:absolute;left:4mm;top:3mm;width:22mm;height:17mm;border:1px dashed #555;font-size:8pt;color:#555;display:grid;place-items:center;line-height:1.1}
     .lamp{margin-top:6mm;font-size:11pt;page-break-inside:avoid}.lamp ol{margin:1mm 0 0 6mm;padding:0}
-    @media print{.tombol{display:none}}.tombol{position:fixed;top:8px;right:8px}.tombol button{font:14px sans-serif;padding:8px 14px;border-radius:8px;border:1px solid #888;background:#fff;cursor:pointer}
+    html{background:#d9dde3}body{width:210mm;min-height:${tinggi}mm;margin:12mm auto;padding:14mm 18mm 16mm 22mm;background:#fff;box-shadow:0 6px 28px rgba(0,0,0,.22)}
+    @media print{html{background:none}body{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}.tombol{display:none}}.tombol{position:fixed;top:8px;right:8px}.tombol button{font:14px sans-serif;padding:8px 14px;border-radius:8px;border:1px solid #888;background:#fff;cursor:pointer}
   </style></head><body>
     <div class="tombol"><button onclick="print()">🖨️ Cetak</button></div>
     <div class="kop">${logo ? `<img src="${E(logo)}" alt="">` : "<div></div>"}<div class="tx"><div class="a">${E(d.lembaga)}</div>
       ${d.izin || d.npsn ? `<div class="b">${E(d.izin)}${d.npsn ? ` &nbsp;·&nbsp; NPSN : ${E(d.npsn)}` : ""}</div>` : ""}<div class="c">${E(d.alamat)}</div>${d.alamat2 ? `<div class="c">${E(d.alamat2)}</div>` : ""}</div></div>
     <div class="garis"></div>
-    <div class="kepala"><table><tr><td>Nomor</td><td>:</td><td>${kosong(nomor, 52)}</td></tr><tr><td>Lampiran</td><td>:</td><td>1 (satu) berkas</td></tr><tr><td>Perihal</td><td>:</td><td><b>${E(perihal)}</b></td></tr></table>
+    <div class="kepala"><table><tr><td>Nomor</td><td>:</td><td>${kosong(nomor, 52)}</td></tr><tr><td>Lampiran</td><td>:</td><td>–</td></tr><tr><td>Perihal</td><td>:</td><td><b>${E(perihal)}</b></td></tr></table>
       <div>Barabai, ${tgl || kosong("", 36)}</div></div>
     <div class="kpd">Kepada Yth.<br><b>Kepala Cabang Bank Kalsel Barabai</b><br>di –<br>&nbsp;&nbsp;&nbsp;&nbsp;Barabai</div>
     ${isi}
     <div class="ttd"><div>Bendahara,<div class="ruang"></div><b><u>${kosong(d.bendahara)}</u></b></div>
       <div>Kepala ${E(d.lembaga)},<div class="ruang">${d.meterai ? `<div class="meterai">Meterai<br>10.000</div>` : ""}</div><b><u>${kosong(d.kepala)}</u></b></div></div>
-    <div class="lamp"><b>Lampiran:</b><ol>${lampiran.map((x) => `<li>${E(x.replace(/^Khusus sekolah swasta: c/, "C"))}</li>`).join("")}</ol></div>
   </body></html>`;
 }
 
