@@ -18,6 +18,7 @@ Object.assign(I18N.id, {
   sbkBendaharaLama: "Bendahara lama", sbkNoRek: "Nomor rekening", sbkSkKepala: "Nomor SK Kepala PKBM", sbkSkBend: "Nomor SK Bendahara", sbkNpwp: "NPWP lembaga",
   sbkYangGanti: "Yang diganti", sbkGantiKepala: "Kepala PKBM", sbkGantiBend: "Bendahara", sbkGantiDua: "Keduanya", sbkKertas: "Kertas", sbkMeterai: "Kotak meterai 10.000",
   sbkKop: "Kop surat", sbkLembaga: "Nama lembaga", sbkIzin: "Izin operasional", sbkAlamat: "Alamat", sbkAlamat2: "Baris alamat ke-2",
+  sbkNpwpJudul: "NPWP Yayasan", sbkNpwpSalin: "Salin NPWP", sbkNpwpTersalin: "NPWP disalin", sbkNpwpKpp: "Terdaftar di",
   sbkRekJudul: "Rekening Lembaga", sbkRekAtas: "Atas nama", sbkRekSalin: "Salin Nomor", sbkRekTersalin: "Nomor rekening disalin",
   sbkPopup: "Izinkan jendela baru (pop-up) untuk mencetak", sbkKurang: "Isi dulu: ", sbkBolehKosong: "Kosongkan bila belum ada; isi tangan setelah dicetak.",
   sbkHanya: "Surat Rekening Bank hanya untuk Admin dan pengurus Pengelola.",
@@ -47,6 +48,7 @@ Object.assign(I18N.en, {
   sbkBendaharaLama: "Previous Treasurer", sbkNoRek: "Account number", sbkSkKepala: "PKBM Head decree no.", sbkSkBend: "Treasurer decree no.", sbkNpwp: "Institution tax ID (NPWP)",
   sbkYangGanti: "Being replaced", sbkGantiKepala: "PKBM Head", sbkGantiBend: "Treasurer", sbkGantiDua: "Both", sbkKertas: "Paper", sbkMeterai: "Stamp duty box (10,000)",
   sbkKop: "Letterhead", sbkLembaga: "Institution name", sbkIzin: "Operating permit", sbkAlamat: "Address", sbkAlamat2: "Address line 2",
+  sbkNpwpJudul: "Foundation Tax ID (NPWP)", sbkNpwpSalin: "Copy NPWP", sbkNpwpTersalin: "NPWP copied", sbkNpwpKpp: "Registered at",
   sbkRekJudul: "Institution Account", sbkRekAtas: "Account name", sbkRekSalin: "Copy Number", sbkRekTersalin: "Account number copied",
   sbkPopup: "Allow pop-up windows to print", sbkKurang: "Please fill in: ", sbkBolehKosong: "Leave blank if not available yet; write it by hand after printing.",
   sbkHanya: "Bank Account Letters are for Admin and Management staff only.",
@@ -76,6 +78,7 @@ Object.assign(I18N.ar, {
   sbkBendaharaLama: "أمين الصندوق السابق", sbkNoRek: "رقم الحساب", sbkSkKepala: "رقم قرار رئيس المركز", sbkSkBend: "رقم قرار أمين الصندوق", sbkNpwp: "الرقم الضريبي للمؤسسة",
   sbkYangGanti: "المُستبدَل", sbkGantiKepala: "رئيس المركز", sbkGantiBend: "أمين الصندوق", sbkGantiDua: "كلاهما", sbkKertas: "الورق", sbkMeterai: "مربع الطابع (10.000)",
   sbkKop: "الترويسة", sbkLembaga: "اسم المؤسسة", sbkIzin: "ترخيص التشغيل", sbkAlamat: "العنوان", sbkAlamat2: "سطر العنوان الثاني",
+  sbkNpwpJudul: "الرقم الضريبي للمؤسسة (NPWP)", sbkNpwpSalin: "نسخ الرقم الضريبي", sbkNpwpTersalin: "نُسخ الرقم الضريبي", sbkNpwpKpp: "مسجّل في",
   sbkRekJudul: "حساب المؤسسة", sbkRekAtas: "باسم", sbkRekSalin: "نسخ الرقم", sbkRekTersalin: "نُسخ رقم الحساب",
   sbkPopup: "اسمح بالنوافذ المنبثقة للطباعة", sbkKurang: "يرجى تعبئة: ", sbkBolehKosong: "اتركه فارغًا إن لم يتوفر بعد، واكتبه باليد بعد الطباعة.",
   sbkHanya: "رسائل الحساب البنكي للمسؤول وطاقم الإدارة فقط.",
@@ -123,12 +126,12 @@ function _sbkBawaan() {
   return {
     lembaga: K.lembaga || "PKBM AL UMM BARABAI", izin: K.izin || "", npsn: K.npsn || "", alamat: K.alamat || "", alamat2: K.alamat2 || "",
     kepala: _sbkNamaPeran("kepala") || (kp && kp.nama) || "", bendahara: _sbkNamaPeran("bendahara"), kertas: "F4", meterai: true, ganti: "dua",
-    norek: SBK_REKENING.nomor, skKepala: _sbkSkJabatan(/kepala/i), skBend: _sbkSkJabatan(/bendahara/i),
+    norek: SBK_REKENING.nomor, npwp: SBK_NPWP.nomor, skKepala: _sbkSkJabatan(/kepala/i), skBend: _sbkSkJabatan(/bendahara/i),
   };
 }
 const _sbkIsi = () => { const s = { ...((SBK.d || {}).isi || {}) }; Object.keys(s).forEach((k) => { if (s[k] == null || s[k] === "") delete s[k]; }); return { ..._sbkBawaan(), ...s }; };
 // nama yang sama dengan data Pengelola tidak disimpan, supaya ikut berubah saat pengurus berganti
-function _sbkBersih(o) { const b = _sbkBawaan(), x = { ...o }; ["kepala", "bendahara", "skKepala", "skBend", "norek"].forEach((k) => { if (k in x && (!x[k] || x[k] === b[k])) x[k] = null; }); return x; }
+function _sbkBersih(o) { const b = _sbkBawaan(), x = { ...o }; ["kepala", "bendahara", "skKepala", "skBend", "norek", "npwp"].forEach((k) => { if (k in x && (!x[k] || x[k] === b[k])) x[k] = null; }); return x; }
 async function _sbkMuatPengurus() { if (typeof _ktMuatStaf === "function" && !(KT.guru || []).length) { try { await _ktMuatStaf(); } catch (e) { console.warn("Pengurus PKBM:", e); } } }
 
 // ── Halaman ──
@@ -159,7 +162,7 @@ function sbkGambar() {
   };
   sec.innerHTML = `<div class="bd sbk">
     <section class="bd-kt3 bd-k12 sbk-hero"><div class="sbk-hero-isi"><span class="bd-ik3"><img src="assets/beranda/amplop.webp" alt=""></span>
-      <div><h2>${_sbkE(t("sbkJudul"))}</h2><p>${_sbkE(t("sbkSub"))}</p></div>${_sbkSegel()}</div>${sbkKartuRekening()}</section>
+      <div><h2>${_sbkE(t("sbkJudul"))}</h2><p>${_sbkE(t("sbkSub"))}</p></div>${_sbkSegel()}</div><div class="sbk-kartu2">${sbkKartuRekening()}${sbkKartuNpwp()}</div></section>
     <section class="bd-kt3 bd-k12"><div class="bd-hd"><h2>${_sbkE(t("sbkPilih"))}</h2></div>
       <div class="sbk-pilih">
         <button class="sbk-opsi" onclick="sbkForm('spes')"><span class="bd-ik3"><img src="assets/beranda/tukar.webp" alt=""></span><span><b>${_sbkE(t("sbkPakaiSpes"))}</b><small>${_sbkE(t("sbkPakaiSpesK"))}</small></span><em class="bd-cp">${_sbkE(t("sbkSpes"))}</em></button>
@@ -235,7 +238,7 @@ function _sbkHtmlCetak(j, d) {
       ${baris([["Nama", kosong(d.kepala)], ["Jabatan", "Kepala " + E(d.lembaga)], ["Nomor SK", kosong(d.skKepala)]])}
       ${baris([["Nama", kosong(d.bendahara)], ["Jabatan", "Bendahara " + E(d.lembaga)], ["Nomor SK", kosong(d.skBend)]])}
       <p class="rata">dalam hal ini bertindak untuk dan atas nama <b>${E(d.lembaga)}</b>${d.npsn ? ` (NPSN ${E(d.npsn)})` : ""}, dengan ini mengajukan permohonan <b>pembukaan rekening tabungan organisasi</b> atas nama lembaga pada Bank Kalsel Cabang Barabai, dengan data sebagai berikut:</p>
-      ${baris([["Nama rekening", "<b>" + E(d.lembaga) + "</b>"], ["Jenis lembaga", "Satuan Pendidikan Nonformal Swasta (PKBM)"], ["Izin operasional", kosong(d.izin, 80)], ["NPWP lembaga", kosong(d.npwp)], ["Alamat", E(d.alamat)], ["Penanggung jawab rekening", `${kosong(d.kepala)} (Kepala) dan ${kosong(d.bendahara)} (Bendahara)`]])}
+      ${baris([["Nama rekening", "<b>" + E(d.lembaga) + "</b>"], ["Jenis lembaga", "Satuan Pendidikan Nonformal Swasta (PKBM)"], ["Izin operasional", kosong(d.izin, 80)], ["NPWP lembaga", d.npwp ? E(d.npwp) + (d.npwp === SBK_NPWP.nomor ? " (a.n. " + E(SBK_NPWP.nama) + ")" : "") : kosong("")], ["Alamat", E(d.alamat)], ["Penanggung jawab rekening", `${kosong(d.kepala)} (Kepala) dan ${kosong(d.bendahara)} (Bendahara)`]])}
       <p class="rata">Rekening tersebut akan digunakan untuk menerima dan mengelola dana operasional lembaga, termasuk Dana BOSP/BOP Kesetaraan. Spesimen tanda tangan rekening adalah Kepala dan Bendahara sebagaimana tersebut di atas.</p>
       <p class="rata">Demikian permohonan ini kami sampaikan. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.</p>`;
   } else {
@@ -339,7 +342,12 @@ function _sbkGaya() {
 .sbk-rek-l{display:block;margin-top:10px;font-size:12px;color:rgba(255,255,255,.75)}.sbk-rek-no{font:700 24px/1.2 ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:2.5px;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.35)}
 .sbk-rek-bawah{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:8px}.sbk-rek-bawah small{display:block;font-size:12px;color:rgba(255,255,255,.75)}.sbk-rek-bawah b{font-size:13px;letter-spacing:.5px}
 .sbk-rek-salin{flex:none;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #a87b25;font:600 12.5px var(--font,inherit);color:#2b1d05;background:linear-gradient(180deg,#f3d27a,#c99a3a);box-shadow:0 2px 0 #8a6220;cursor:pointer}
-@media(max-width:860px){.sbk-rek{flex:1 1 100%}.sbk-rek-salin{min-height:44px}.sbk-hero-isi{flex-wrap:wrap}.sbk-segel{max-width:none;width:100%}.sbk-dl{grid-template-columns:1fr}.sbk-rw{flex-direction:column;align-items:stretch}.sbk-tb .btn{min-height:44px}}
+.sbk-kartu2{flex:0 1 680px;display:flex;flex-wrap:wrap;gap:14px;min-width:0}.sbk-kartu2>*{flex:1 1 280px}
+.sbk-npwp{min-width:260px;border-radius:18px;overflow:hidden;background:#fbfbf8;color:#1f2328;border:1px solid rgba(242,193,78,.7);box-shadow:inset 0 1px 0 #fff,0 4px 0 var(--emas-tua),0 16px 28px -16px rgba(0,0,0,.6)}
+.sbk-npwp-atas{display:flex;align-items:center;gap:10px;padding:9px 14px;background:linear-gradient(180deg,#e9bd3f,#cf9f22);color:#2b1d05}.sbk-npwp-lb svg{width:34px;height:34px;display:block}.sbk-npwp-atas b{display:block;font:700 14px/1.2 var(--tl-serif)}.sbk-npwp-atas small{font-size:12px;opacity:.85}
+.sbk-npwp-isi{padding:10px 14px 12px}.sbk-npwp-no{font:700 21px/1.25 ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:1px;font-variant-numeric:tabular-nums;color:#14213d}.sbk-npwp-isi>b{display:block;font-size:13px;letter-spacing:.4px;margin-top:2px}.sbk-npwp-isi>small{display:block;font-size:12px;color:#5b6470;line-height:1.4;margin-top:2px}
+.sbk-npwp .sbk-rek-bawah small{color:#5b6470}.sbk-npwp .sbk-rek-bawah b{font-size:12px;letter-spacing:0}
+@media(max-width:860px){.sbk-kartu2{flex:1 1 100%}.sbk-rek{flex:1 1 100%}.sbk-rek-salin{min-height:44px}.sbk-hero-isi{flex-wrap:wrap}.sbk-segel{max-width:none;width:100%}.sbk-dl{grid-template-columns:1fr}.sbk-rw{flex-direction:column;align-items:stretch}.sbk-tb .btn{min-height:44px}}
 @media(max-width:860px){.sbk .sbk-k6{grid-column:span 12}.sbk-opsi em{display:none}.sbk-pilih,.sbk-form{grid-template-columns:1fr}.sbk-tombol .btn,.sbk-aksi .btn{min-height:44px}}`;
   document.head.appendChild(s);
 }
@@ -369,6 +377,20 @@ function sbkKartuRekening() {
 async function sbkSalinRekening() {
   try { await navigator.clipboard.writeText(SBK_REKENING.nomor); toast(t("sbkRekTersalin"), "ok"); }
   catch (e) { if (typeof promptTema === "function") promptTema(t("sbkRekJudul"), SBK_REKENING.nomor, { judul: SBK_REKENING.bank }); }
+}
+// NPWP Yayasan Al-Umm (dari kartu NPWP DJP, 29 Des 2026). Otomatis mengisi kolom NPWP lembaga di surat bank.
+const SBK_NPWP = { nomor: "02.918.121.1-733.000", nama: "YAYASAN AL-UMM", alamat: "Benua Binjai RT.01 RW.01, Benua Binjai, Barabai, Kab. Hulu Sungai Tengah, Kalimantan Selatan", kpp: "KPP Pratama Barabai" };
+function sbkKartuNpwp() {
+  const N = SBK_NPWP;
+  return `<div class="sbk-npwp" role="group" aria-label="${_sbkE(t("sbkNpwpJudul"))}">
+    <div class="sbk-npwp-atas"><span class="sbk-npwp-lb" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 2 37 14.5 30.5 36h-21L3 14.5z" fill="#1d5fa8" stroke="#fff" stroke-width="1.5"/><path d="M20 10v18M14 15c0 6 2.5 10 6 13M26 15c0 6-2.5 10-6 13" stroke="#f2c14e" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></span>
+      <span><b>${_sbkE(t("sbkNpwpJudul"))}</b><small>Direktorat Jenderal Pajak</small></span></div>
+    <div class="sbk-npwp-isi"><div class="sbk-npwp-no" data-angka-diam>${_sbkE(N.nomor)}</div><b>${_sbkE(N.nama)}</b><small>${_sbkE(N.alamat)}</small>
+      <div class="sbk-rek-bawah"><small>${_sbkE(t("sbkNpwpKpp"))} <b>${_sbkE(N.kpp)}</b></small><button type="button" class="sbk-rek-salin" onclick="sbkSalinNpwp()">${_sbkE(t("sbkNpwpSalin"))}</button></div></div></div>`;
+}
+async function sbkSalinNpwp() {
+  try { await navigator.clipboard.writeText(SBK_NPWP.nomor); toast(t("sbkNpwpTersalin"), "ok"); }
+  catch (e) { if (typeof promptTema === "function") promptTema(t("sbkNpwpJudul"), SBK_NPWP.nomor, { judul: SBK_NPWP.nama }); }
 }
 const SBK_IZIN = {
   nomor: "421.9/182/PD.2/DIK/2019", terbit: "2019-06-18", mulai: "2019-06-18", sampai: "", berdiri: "2017-08-04",
