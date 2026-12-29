@@ -256,17 +256,17 @@ function _sbkHtmlCetak(j, d) {
   const tinggi = d.kertas === "A4" ? 297 : 330;
   return `<!doctype html><html><head><meta charset="utf-8"><title>${E(perihal)} — ${E(d.lembaga)}</title><style>
     @page{size:210mm ${tinggi}mm;margin:0}*{box-sizing:border-box}
-    body{margin:0;font:12pt/1.5 "Times New Roman",Times,serif;color:#000}
+    body{margin:0;font:11.5pt/1.42 "Times New Roman",Times,serif;color:#000}
     .kop{display:grid;grid-template-columns:25mm 1fr;align-items:center;gap:3mm;padding-right:4mm}.kop img{width:25mm;height:25mm;object-fit:contain}
     .kop .tx{text-align:center;line-height:1.25}.kop .s{font-size:8.5pt;letter-spacing:2.6pt;text-transform:uppercase;color:#333}.kop .a{font-size:19pt;font-weight:bold;letter-spacing:1.6pt;margin:.3mm 0 .8mm}
     .kop .b{font-size:9.5pt;font-style:italic;white-space:nowrap}.kop .c{font-size:8.6pt;white-space:nowrap;letter-spacing:-.05pt}
     .garis{border-top:2.4pt solid #000;border-bottom:.8pt solid #000;height:3.6pt;margin:3mm 0 6mm}
     .kepala{display:flex;justify-content:space-between;gap:8mm}.kepala table td{padding:0 2mm 0 0;vertical-align:top}.kepala .tgl{white-space:nowrap;flex:none}
-    .kpd{margin:5mm 0 4mm}p{margin:0 0 3mm}.rata{text-align:justify}
+    .kpd{margin:4mm 0 3mm}p{margin:0 0 2.4mm}.rata{text-align:justify}
     table.data{margin:0 0 3mm 8mm;border-collapse:collapse}table.data td{vertical-align:top;padding:.3mm 0}table.data .l{width:46mm}table.data .t{width:5mm}
     table.kisi{width:100%;border-collapse:collapse;margin:1mm 0 4mm;font-size:11pt}table.kisi th,table.kisi td{border:1px solid #000;padding:1.5mm 2mm;text-align:left;vertical-align:top}table.kisi th{background:#eee}
     .isi{display:inline-block;border-bottom:1px dotted #000;height:1.1em;vertical-align:bottom}
-    .ttd{display:grid;grid-template-columns:1fr 1fr;gap:10mm;margin-top:8mm;text-align:center;page-break-inside:avoid}.ttd .ruang{height:24mm;position:relative}
+    .ttd{display:grid;grid-template-columns:1fr 1fr;gap:10mm;margin-top:6mm;text-align:center;page-break-inside:avoid;break-inside:avoid}.ttd .ruang{height:22mm;position:relative}
     .meterai{position:absolute;left:4mm;top:3mm;width:22mm;height:17mm;border:1px dashed #555;font-size:8pt;color:#555;display:grid;place-items:center;line-height:1.1}
     .lamp{margin-top:6mm;font-size:11pt;page-break-inside:avoid}.lamp ol{margin:1mm 0 0 6mm;padding:0}
     html{background:#d9dde3}body{width:210mm;min-height:${tinggi}mm;margin:12mm auto;padding:14mm 18mm 16mm 22mm;background:#fff;box-shadow:0 6px 28px rgba(0,0,0,.22)}
@@ -282,6 +282,8 @@ function _sbkHtmlCetak(j, d) {
     ${isi}
     <div class="ttd"><div>Bendahara,<div class="ruang"></div><b><u>${kosong(d.bendahara)}</u></b></div>
       <div>Kepala ${E(d.lembaga)},<div class="ruang">${d.meterai ? `<div class="meterai">Meterai<br>10.000</div>` : ""}</div><b><u>${kosong(d.kepala)}</u></b></div></div>
+  <script>/* muat satu halaman: bila isi lebih tinggi dari kertas (juga bila printer memakai A4), lembar diperkecil sedikit */
+  (function(){var mm=96/25.4,b=document.body;function pas(){b.style.zoom="";b.style.minHeight="0";var h=b.scrollHeight;b.style.minHeight="";var batas=Math.min(${tinggi},297)*mm-6*mm;if(h>batas)b.style.zoom=(batas/h).toFixed(3);}addEventListener("beforeprint",pas);matchMedia("print").addListener(function(m){if(m.matches)pas();else b.style.zoom="";});addEventListener("afterprint",function(){b.style.zoom="";});})();</script>
   </body></html>`;
 }
 
