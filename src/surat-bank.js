@@ -249,12 +249,13 @@ function _sbkHtmlCetak(j, d) {
   }
   const tinggi = d.kertas === "A4" ? 297 : 330;
   return `<!doctype html><html><head><meta charset="utf-8"><title>${E(perihal)} — ${E(d.lembaga)}</title><style>
-    @page{size:210mm ${tinggi}mm;margin:14mm 18mm 16mm 22mm}*{box-sizing:border-box}
+    @page{size:210mm ${tinggi}mm;margin:0}*{box-sizing:border-box}
     body{margin:0;font:12pt/1.5 "Times New Roman",Times,serif;color:#000}
-    .kop{display:grid;grid-template-columns:24mm 1fr;align-items:center;gap:3mm}.kop img{width:23mm;height:23mm;object-fit:contain}
-    .kop .tx{text-align:center;line-height:1.2;padding-right:24mm}.kop .a{font-size:16pt;font-weight:bold;letter-spacing:.5pt}.kop .b{font-size:10.5pt}.kop .c{font-size:9.5pt}
-    .garis{border-top:3pt solid #000;border-bottom:1pt solid #000;height:4pt;margin:2.5mm 0 5mm}
-    .kepala{display:flex;justify-content:space-between;gap:8mm}.kepala table td{padding:0 2mm 0 0;vertical-align:top}
+    .kop{display:grid;grid-template-columns:25mm 1fr;align-items:center;gap:3mm;padding-right:4mm}.kop img{width:25mm;height:25mm;object-fit:contain}
+    .kop .tx{text-align:center;line-height:1.25}.kop .s{font-size:8.5pt;letter-spacing:2.6pt;text-transform:uppercase;color:#333}.kop .a{font-size:19pt;font-weight:bold;letter-spacing:1.6pt;margin:.3mm 0 .8mm}
+    .kop .b{font-size:9.5pt;font-style:italic;white-space:nowrap}.kop .c{font-size:8.6pt;white-space:nowrap;letter-spacing:-.05pt}
+    .garis{border-top:2.4pt solid #000;border-bottom:.8pt solid #000;height:3.6pt;margin:3mm 0 6mm}
+    .kepala{display:flex;justify-content:space-between;gap:8mm}.kepala table td{padding:0 2mm 0 0;vertical-align:top}.kepala .tgl{white-space:nowrap;flex:none}
     .kpd{margin:5mm 0 4mm}p{margin:0 0 3mm}.rata{text-align:justify}
     table.data{margin:0 0 3mm 8mm;border-collapse:collapse}table.data td{vertical-align:top;padding:.3mm 0}table.data .l{width:46mm}table.data .t{width:5mm}
     table.kisi{width:100%;border-collapse:collapse;margin:1mm 0 4mm;font-size:11pt}table.kisi th,table.kisi td{border:1px solid #000;padding:1.5mm 2mm;text-align:left;vertical-align:top}table.kisi th{background:#eee}
@@ -263,14 +264,14 @@ function _sbkHtmlCetak(j, d) {
     .meterai{position:absolute;left:4mm;top:3mm;width:22mm;height:17mm;border:1px dashed #555;font-size:8pt;color:#555;display:grid;place-items:center;line-height:1.1}
     .lamp{margin-top:6mm;font-size:11pt;page-break-inside:avoid}.lamp ol{margin:1mm 0 0 6mm;padding:0}
     html{background:#d9dde3}body{width:210mm;min-height:${tinggi}mm;margin:12mm auto;padding:14mm 18mm 16mm 22mm;background:#fff;box-shadow:0 6px 28px rgba(0,0,0,.22)}
-    @media print{html{background:none}body{width:auto;min-height:0;margin:0;padding:0;box-shadow:none}.tombol{display:none}}.tombol{position:fixed;top:8px;right:8px}.tombol button{font:14px sans-serif;padding:8px 14px;border-radius:8px;border:1px solid #888;background:#fff;cursor:pointer}
+    @media print{html{background:none}body{width:auto;min-height:0;margin:0;padding:13mm 18mm 12mm 22mm;box-shadow:none}.tombol{display:none}}.tombol{position:fixed;top:8px;right:8px}.tombol button{font:14px sans-serif;padding:8px 14px;border-radius:8px;border:1px solid #888;background:#fff;cursor:pointer}
   </style></head><body>
     <div class="tombol"><button onclick="print()">🖨️ Cetak</button></div>
-    <div class="kop">${logo ? `<img src="${E(logo)}" alt="">` : "<div></div>"}<div class="tx"><div class="a">${E(d.lembaga)}</div>
+    <div class="kop">${logo ? `<img src="${E(logo)}" alt="">` : "<div></div>"}<div class="tx"><div class="s">Pusat Kegiatan Belajar Masyarakat</div><div class="a">${E(d.lembaga)}</div>
       ${d.izin || d.npsn ? `<div class="b">${E(d.izin)}${d.npsn ? ` &nbsp;·&nbsp; NPSN : ${E(d.npsn)}` : ""}</div>` : ""}<div class="c">${E(d.alamat)}</div>${d.alamat2 ? `<div class="c">${E(d.alamat2)}</div>` : ""}</div></div>
     <div class="garis"></div>
     <div class="kepala"><table><tr><td>Nomor</td><td>:</td><td>${kosong(nomor, 52)}</td></tr><tr><td>Lampiran</td><td>:</td><td>–</td></tr><tr><td>Perihal</td><td>:</td><td><b>${E(perihal)}</b></td></tr></table>
-      <div>Barabai, ${tgl || kosong("", 36)}</div></div>
+      <div class="tgl">Barabai, ${tgl || kosong("", 36)}</div></div>
     <div class="kpd">Kepada Yth.<br><b>Kepala Cabang Bank Kalsel Barabai</b><br>di –<br>&nbsp;&nbsp;&nbsp;&nbsp;Barabai</div>
     ${isi}
     <div class="ttd"><div>Bendahara,<div class="ruang"></div><b><u>${kosong(d.bendahara)}</u></b></div>

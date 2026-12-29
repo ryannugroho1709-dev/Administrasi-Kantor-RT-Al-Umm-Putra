@@ -169,11 +169,11 @@ async function spbCetak() {
   await _spbSiapTtd(); _spbPesanTtd();
   const L = _spbLembar(), u = _spbUkuran();
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${_spbE(L.judul)}</title><style>
-    @page{size:${u.w}mm ${u.h}mm;margin:10mm 12mm}body{margin:0}${L.css}
+    @page{size:${u.w}mm ${u.h}mm;margin:0}body{margin:0;padding:10mm 12mm}${L.css}
     .tombol{position:fixed;top:8px;right:8px}.tombol button{font:14px sans-serif;padding:8px 14px;border-radius:8px;border:1px solid #888;background:#fff;cursor:pointer}@media print{.tombol{display:none}}
   </style></head><body><div class="tombol"><button onclick="print()">🖨️ Cetak</button></div>${L.html}
   <script>// kecilkan bagan bila lebih lebar dari kertas
-  addEventListener("load",function(){var p=document.querySelector(".pohon"),b=document.body.clientWidth;if(p&&p.scrollWidth>b){p.style.zoom=(b/p.scrollWidth).toFixed(3);}});<\/script></body></html>`);
+  addEventListener("load",function(){var p=document.querySelector(".pohon"),cs=getComputedStyle(document.body),b=document.body.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);if(p&&p.scrollWidth>b){p.style.zoom=(b/p.scrollWidth).toFixed(3);}});<\/script></body></html>`);
   w.document.close();
 }
 async function spbUnduh(jenis) {

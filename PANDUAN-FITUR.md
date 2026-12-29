@@ -94,6 +94,14 @@ Selalu pakai variabel, jangan menulis kode warna langsung. Tiap ruang punya pale
 - Kartu penting: gambar 3D di `assets/beranda/*.webp`. Pakai yang ada dulu.
 - Hindari emoji sebagai ikon utama di tampilan baru.
 
+### Dokumen cetak dan PDF
+
+- Tulisan tanggal, judul, `about:blank`, dan nomor halaman di pinggir kertas berasal dari **Header dan footer** browser, bukan dari aplikasi. Jangan sampai muncul lagi.
+- Dokumen satu halaman (surat, bagan, kartu): `@page{size:...;margin:0}` lalu jarak tepi ditaruh di `padding` body saat `@media print`. Tanpa margin, browser tidak punya ruang untuk header/footer.
+- Di layar, tampilkan sebagai lembar kertas di tengah (lebar kertas, bayangan), bukan memenuhi jendela.
+- Setiap jendela cetak otomatis mendapat pita **Panduan Cetak & PDF** dari `src/panduan-cetak.js` (tidak ikut tercetak). Jangan membuat panduan cetak sendiri.
+- Tanggal surat satu baris (`white-space:nowrap`). Kop: logo kiri, nama lembaga besar berjarak huruf, baris izin dan alamat tidak terpotong, garis ganda.
+
 ## 5. Gerak
 
 Mesin gerak hanya satu: `src/gerak.js` dan `src/gerak.css`. Pindah halaman, jendela, pesan, tombol simpan, daftar pilihan, dan kartu yang masuk **sudah bergerak sendiri**. Jangan menambah animasi lain pada `.page`, `#modal-panel`, `.btn`, atau `.toast`; animasi ganda membuat gerak tersendat.
