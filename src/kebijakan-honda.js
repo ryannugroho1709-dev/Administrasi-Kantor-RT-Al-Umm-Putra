@@ -13,11 +13,11 @@ Object.assign(I18N.id, {
   khdAwal: "Isi awal dari dokumen Kebijakan Honda, belum pernah diubah.", khdDiubah: "Terakhir diubah {0}", khdBerlaku: "Berlaku Tahun {0}", khdHanya: "Kebijakan Honda hanya untuk Pengelola.",
   khdPendahuluan: "Pendahuluan", khdKriteria: "Kriteria Penerima", khdPotong: "Kebijakan Pemotongan", khdMengapa: "Mengapa ada potongan?", khdKategori: "Kategori Potongan", khdTabelK: "Nominal yang diterima. Potongan dihitung dari jatah semula.",
   khdKelolaDana: "Pengelolaan Dana Potongan", khdGuna: "Peruntukan Dana Potongan", khdCuti: "Ketentuan Cuti", khdCatatan: "Catatan", khdNotulen: "Catatan Rapat", khdNotulenK: "Tulis keputusan dan masukan saat rapat. Tersimpan untuk tahun ini.",
-  khdHitung: "Hitung Cepat", khdHitungK: "Pilih kategori, ijazah, dan masa kerja.", khdSemula: "Jatah semula", khdDiterima: "Diterima", khdPotongan: "Potongan", khdIjazah: "Ijazah", khdMasa: "Masa Kerja", khdKat: "Kategori",
+  khdHitung: "Hitung Cepat", khdHitungK: "Pilih kategori, ijazah, dan masa kerja.", khdSemula: "Jatah semula (2 bulan)", khdDiterima: "Diterima", khdPotongan: "Potongan", khdIjazah: "Ijazah", khdMasa: "Masa Kerja", khdKat: "Kategori",
   khdBelumTentu: "Belum ditentukan", khdData: "Penerima Honda {0}", khdDataK: "Ijazah dan TMT diambil dari menu Honda. Kategori cukup dipilih sekali, lalu tersimpan.", khdHanyaAdmin: "Data penerima hanya terlihat oleh Admin utama.",
   khdKosongData: "Belum ada penerima Honda untuk tahun ini. Isi dulu datanya di menu Honda.", khdBukaHonda: "Buka Honda", khdIkut: "Ikut dihitung", khdKuliah: "Sedang kuliah", khdThn: "{0} thn",
   khdKurangSetahun: "Masa kerja belum 1 tahun", khdTmtKosong: "TMT belum diisi", khdPerluTentu: "Perlu ditentukan", khdLewat10: "Lebih dari 10 tahun, memakai kolom terakhir",
-  khdPenerima: "Penerima", khdTotalJatah: "Total jatah", khdTotalTerima: "Total diterima", khdTotalPotong: "Dana potongan", khdPerCair: "per pencairan", khdSetahun: "setahun ({0}× pencairan)", khdCairSetahun: "Pencairan dalam setahun",
+  khdPenerima: "Penerima", khdTotalJatah: "Total jatah", khdTotalTerima: "Total diterima", khdTotalPotong: "Dana potongan", khdPerCair: "per pencairan (2 bulan)", khdSetahun: "setahun ({0}× pencairan)", khdCairSetahun: "Pencairan dalam setahun",
   khdSebaran: "Sebaran per Ruang", khdTanpaRuang: "Belum terhubung ke Data Guru", khdRencana: "Rencana Penggunaan Dana", khdSisa: "Sisa dana", khdKurangDana: "Kekurangan dana", khdNominalSetahun: "Nominal setahun",
   khdTahunBaru: "Tahun Baru", khdTahunBaruK: "Salin kebijakan tahun ini menjadi tahun baru, lalu ubah yang berbeda.", khdTahunIsi: "Tahun kebijakan baru", khdTahunAda: "Tahun itu sudah ada", khdTahunSalah: "Tulis tahun 4 angka, misalnya 2027",
   khdCetak: "Cetak / PDF", khdCetakK: "Dokumen kebijakan rapi berkop, siap ditandatangani.", khdAsli: "Kembalikan Isi Awal", khdAsliK: "Isi kebijakan tahun ini dikembalikan ke dokumen asli. Kategori penerima dan catatan rapat tidak ikut terhapus. Lanjutkan?",
@@ -33,11 +33,11 @@ Object.assign(I18N.en, {
   khdAwal: "Original content from the Honda Policy document, never edited.", khdDiubah: "Last edited {0}", khdBerlaku: "Valid For {0}", khdHanya: "The Honda Policy is for the Management office only.",
   khdPendahuluan: "Introduction", khdKriteria: "Recipient Criteria", khdPotong: "Deduction Policy", khdMengapa: "Why deductions?", khdKategori: "Deduction Categories", khdTabelK: "Amount received. Deductions are counted from the original allowance.",
   khdKelolaDana: "Managing the Deduction Fund", khdGuna: "Use of the Deduction Fund", khdCuti: "Leave Rules", khdCatatan: "Note", khdNotulen: "Meeting Notes", khdNotulenK: "Write decisions and input during the meeting. Saved for this year.",
-  khdHitung: "Quick Calculator", khdHitungK: "Choose category, certificate, and years of service.", khdSemula: "Original allowance", khdDiterima: "Received", khdPotongan: "Deduction", khdIjazah: "Certificate", khdMasa: "Years of Service", khdKat: "Category",
+  khdHitung: "Quick Calculator", khdHitungK: "Choose category, certificate, and years of service.", khdSemula: "Original allowance (2 months)", khdDiterima: "Received", khdPotongan: "Deduction", khdIjazah: "Certificate", khdMasa: "Years of Service", khdKat: "Category",
   khdBelumTentu: "Not set", khdData: "Honda Recipients {0}", khdDataK: "Certificate and start date come from the Honda menu. Choose each category once; it is saved.", khdHanyaAdmin: "Recipient data is visible to the main Admin only.",
   khdKosongData: "No Honda recipients for this year yet. Fill in the data in the Honda menu first.", khdBukaHonda: "Open Honda", khdIkut: "Counted", khdKuliah: "Currently studying", khdThn: "{0} yrs",
   khdKurangSetahun: "Less than 1 year of service", khdTmtKosong: "Start date is empty", khdPerluTentu: "Needs a decision", khdLewat10: "More than 10 years, using the last column",
-  khdPenerima: "Recipients", khdTotalJatah: "Total allowance", khdTotalTerima: "Total received", khdTotalPotong: "Deduction fund", khdPerCair: "per payout", khdSetahun: "per year ({0}× payouts)", khdCairSetahun: "Payouts per year",
+  khdPenerima: "Recipients", khdTotalJatah: "Total allowance", khdTotalTerima: "Total received", khdTotalPotong: "Deduction fund", khdPerCair: "per payout (2 months)", khdSetahun: "per year ({0}× payouts)", khdCairSetahun: "Payouts per year",
   khdSebaran: "Spread per Unit", khdTanpaRuang: "Not linked to Teacher Data yet", khdRencana: "Fund Use Plan", khdSisa: "Remaining fund", khdKurangDana: "Fund shortfall", khdNominalSetahun: "Amount per year",
   khdTahunBaru: "New Year", khdTahunBaruK: "Copy this year's policy into a new year, then edit what differs.", khdTahunIsi: "New policy year", khdTahunAda: "That year already exists", khdTahunSalah: "Write a 4-digit year, e.g. 2027",
   khdCetak: "Print / PDF", khdCetakK: "A neat letterhead policy document, ready to sign.", khdAsli: "Restore Original", khdAsliK: "This year's policy text returns to the original document. Recipient categories and meeting notes are kept. Continue?",
@@ -53,11 +53,11 @@ Object.assign(I18N.ar, {
   khdAwal: "المحتوى الأصلي من وثيقة سياسة هوندا، لم يُعدَّل بعد.", khdDiubah: "آخر تعديل {0}", khdBerlaku: "سارية لسنة {0}", khdHanya: "سياسة هوندا خاصة بمكتب الإدارة.",
   khdPendahuluan: "مقدمة", khdKriteria: "شروط المستحقين", khdPotong: "سياسة الاستقطاع", khdMengapa: "لماذا الاستقطاع؟", khdKategori: "فئات الاستقطاع", khdTabelK: "المبلغ المستلَم، والاستقطاع محسوب من الحصة الأصلية.",
   khdKelolaDana: "إدارة أموال الاستقطاع", khdGuna: "مصارف أموال الاستقطاع", khdCuti: "أحكام الإجازة", khdCatatan: "ملاحظة", khdNotulen: "محضر الاجتماع", khdNotulenK: "اكتب القرارات والمقترحات أثناء الاجتماع، وتُحفظ لهذه السنة.",
-  khdHitung: "حساب سريع", khdHitungK: "اختر الفئة والمؤهل ومدة الخدمة.", khdSemula: "الحصة الأصلية", khdDiterima: "المستلَم", khdPotongan: "الاستقطاع", khdIjazah: "المؤهل", khdMasa: "مدة الخدمة", khdKat: "الفئة",
+  khdHitung: "حساب سريع", khdHitungK: "اختر الفئة والمؤهل ومدة الخدمة.", khdSemula: "الحصة الأصلية (شهران)", khdDiterima: "المستلَم", khdPotongan: "الاستقطاع", khdIjazah: "المؤهل", khdMasa: "مدة الخدمة", khdKat: "الفئة",
   khdBelumTentu: "لم تُحدَّد", khdData: "مستحقو هوندا {0}", khdDataK: "المؤهل وتاريخ المباشرة من قائمة هوندا. تُختار الفئة مرة واحدة ثم تُحفظ.", khdHanyaAdmin: "بيانات المستحقين يراها المسؤول الرئيسي فقط.",
   khdKosongData: "لا يوجد مستحقون لهذه السنة بعد. أدخل البيانات في قائمة هوندا أولًا.", khdBukaHonda: "فتح هوندا", khdIkut: "مشمول بالحساب", khdKuliah: "يدرس حاليًا", khdThn: "{0} سنة",
   khdKurangSetahun: "مدة الخدمة أقل من سنة", khdTmtKosong: "تاريخ المباشرة فارغ", khdPerluTentu: "يحتاج إلى تحديد", khdLewat10: "أكثر من 10 سنوات، يُستخدم العمود الأخير",
-  khdPenerima: "المستحقون", khdTotalJatah: "إجمالي الحصص", khdTotalTerima: "إجمالي المستلَم", khdTotalPotong: "أموال الاستقطاع", khdPerCair: "لكل صرف", khdSetahun: "في السنة ({0} صرفات)", khdCairSetahun: "عدد الصرفات في السنة",
+  khdPenerima: "المستحقون", khdTotalJatah: "إجمالي الحصص", khdTotalTerima: "إجمالي المستلَم", khdTotalPotong: "أموال الاستقطاع", khdPerCair: "لكل صرف (شهران)", khdSetahun: "في السنة ({0} صرفات)", khdCairSetahun: "عدد الصرفات في السنة",
   khdSebaran: "التوزيع حسب الوحدة", khdTanpaRuang: "غير مرتبط ببيانات المعلمين بعد", khdRencana: "خطة استخدام الأموال", khdSisa: "المتبقي", khdKurangDana: "العجز", khdNominalSetahun: "المبلغ في السنة",
   khdTahunBaru: "سنة جديدة", khdTahunBaruK: "انسخ سياسة هذه السنة إلى سنة جديدة ثم عدّل المختلف.", khdTahunIsi: "سنة السياسة الجديدة", khdTahunAda: "هذه السنة موجودة", khdTahunSalah: "اكتب السنة بأربعة أرقام، مثل 2027",
   khdCetak: "طباعة / PDF", khdCetakK: "وثيقة السياسة بترويسة رسمية جاهزة للتوقيع.", khdAsli: "استعادة الأصل", khdAsliK: "يعود نص سياسة هذه السنة إلى الوثيقة الأصلية، وتبقى فئات المستحقين ومحضر الاجتماع. هل تتابع؟",
@@ -101,7 +101,7 @@ function KBH_BAWAAN() {
       "Dalam proses pengalihan tersebut, nama penerima awal tetap digunakan untuk keperluan administrasi rekening, sedangkan pengelolaan dan pembagian nominal mengikuti ketentuan internal yang berlaku. Penerima awal hanya memperoleh hak sebatas penggunaan nama rekening yang bersangkutan dan tidak lagi memiliki hak atas keseluruhan nominal Honda yang dialihkan.",
     ],
     catatan: "Seluruh kebijakan ini disusun secara proporsional dengan mengedepankan prinsip keadilan, amanah, transparansi, dan semangat kebersamaan demi kesejahteraan seluruh keluarga besar Yayasan Al Umm.",
-    cair: 12, tetap: { tgl: "", oleh: "", jabatan: "" }, notulen: "", orang: {},
+    cair: 6, tetap: { tgl: "", oleh: "", jabatan: "" }, notulen: "", orang: {},
   };
 }
 const KBH_ISI = ["judul", "sub", "pembuka", "kriteria", "potongDasar", "potongAlasan", "semula", "ijazah", "masa", "kat", "pengelolaan", "gunaPengantar", "guna", "cutiMaks", "cutiPersen", "cuti", "catatan", "cair", "tetap"];
@@ -163,7 +163,7 @@ function _khdPenerima() {
   return _hdPenerima().filter((x) => !(/^\d{4}-/.test(x.tmt || "") && x.tmt > z) && (x.status !== "Nonaktif" || (x.berhenti && x.berhenti >= a))).map(_khdOrang);
 }
 function _khdRingkas(L) {
-  const H = L.filter((r) => r.ikut), ok = H.filter((r) => r.terima != null), cair = Number(KBH.v.cair) || 12;
+  const H = L.filter((r) => r.ikut), ok = H.filter((r) => r.terima != null), cair = Number(KBH.v.cair) || 6;
   const jatah = ok.length * KBH.v.semula, terima = ok.reduce((s, r) => s + r.terima, 0), pot = jatah - terima;
   return { n: H.length, ok: ok.length, belum: H.length - ok.length, jatah, terima, pot, cair, potTh: pot * cair };
 }
@@ -288,7 +288,7 @@ async function khdSimpanUbah(bag, btn) {
   if (bag === "kriteria") pot = { judul: val("khd-u-judul").trim(), sub: val("khd-u-sub").trim(), pembuka: val("khd-u-pembuka").trim(), kriteria: baris("khd-u-kriteria") };
   else if (bag === "potong") pot = { semula: parseRibuan(val("khd-u-semula")) || v.semula, potongDasar: val("khd-u-dasar").trim(), potongAlasan: val("khd-u-alasan").trim(), ijazah: v.ijazah.map((x, i) => val("khd-u-ij" + i).trim() || x), masa: v.masa.map((x, i) => val("khd-u-ms" + i).trim() || x) };
   else if (bag === "kat") { const k = KBH.kat, kat = v.kat.map((z) => ({ ...z, tabel: z.tabel.map((r) => [...r]) })); kat[k].nama = val("khd-u-knama").trim() || kat[k].nama; kat[k].ket = val("khd-u-kket").trim(); kat[k].tabel = v.ijazah.map((_, i) => v.masa.map((__, c) => parseRibuan(val(`khd-u-c${i}-${c}`)))); pot = { kat }; }
-  else if (bag === "guna") pot = { pengelolaan: val("khd-u-kelola").trim(), gunaPengantar: val("khd-u-gpeng").trim(), cair: Math.max(1, parseInt(val("khd-u-cair"), 10) || 12), guna: qsa("#khd-u-guna .khd-guna").map((d) => { const i = d.querySelectorAll("input"); return { t: i[0].value.trim(), rp: parseRibuan(i[1].value) }; }).filter((g) => g.t) };
+  else if (bag === "guna") pot = { pengelolaan: val("khd-u-kelola").trim(), gunaPengantar: val("khd-u-gpeng").trim(), cair: Math.max(1, parseInt(val("khd-u-cair"), 10) || 6), guna: qsa("#khd-u-guna .khd-guna").map((d) => { const i = d.querySelectorAll("input"); return { t: i[0].value.trim(), rp: parseRibuan(i[1].value) }; }).filter((g) => g.t) };
   else if (bag === "cuti") pot = { cutiMaks: parseInt(val("khd-u-cmaks"), 10) || v.cutiMaks, cutiPersen: parseInt(val("khd-u-cpersen"), 10) || v.cutiPersen, cuti: baris("khd-u-cuti"), catatan: val("khd-u-catatan").trim(), tetap: { tgl: val("khd-u-ttgl"), oleh: val("khd-u-toleh").trim(), jabatan: val("khd-u-tjab").trim() } };
   btn.disabled = true;
   if (await _khdTulis(pot)) { closeModal(); toast(t("khdTersimpan"), "ok"); khdGambar(); if (KBH.buka) _khdSajiGambar(0); } else btn.disabled = false;
@@ -445,7 +445,7 @@ function khdCetak() {
     <div class="kop">${logo ? `<img src="${E(logo)}" alt="">` : "<div></div>"}<div class="tx"><div class="s">Pusat Kegiatan Belajar Masyarakat</div><div class="a">${E(K.lembaga || "PKBM AL UMM BARABAI")}</div>${K.alamat ? `<div class="c">${E(K.alamat)}</div>` : ""}</div></div><div class="garis"></div>
     <h1>${E(v.judul)}</h1><h2 class="sub">${E(v.sub)} · Tahun ${E(KBH.th)}</h2><p>${E(v.pembuka)}</p>
     <h3>1. Kriteria Penerima Honda</h3><p>Pegawai yayasan yang berhak diprioritaskan sebagai penerima Honda adalah:</p><ul>${v.kriteria.map((s) => `<li>${E(s)}</li>`).join("")}</ul>
-    <h3>2. Kebijakan Pemotongan Honda</h3><p>${E(v.potongDasar)}</p><p>${E(v.potongAlasan)}</p><p>Jatah Honda semula ${_khdRp(v.semula)}. Pemotongan Honda dikelompokkan ke dalam ${v.kat.length} kategori:</p>
+    <h3>2. Kebijakan Pemotongan Honda</h3><p>${E(v.potongDasar)}</p><p>${E(v.potongAlasan)}</p><p>Jatah Honda semula ${_khdRp(v.semula)} per pencairan (dua bulan). Pemotongan Honda dikelompokkan ke dalam ${v.kat.length} kategori:</p>
     ${v.kat.map(tb).join("")}
     <h3>3. Pengelolaan Dana Potongan</h3><p>${E(v.pengelolaan)}</p>
     <h3>4. Peruntukan Dana Potongan</h3><p>${E(v.gunaPengantar)}</p><ol>${v.guna.map((g) => `<li>${E(g.t)}</li>`).join("")}</ol>
