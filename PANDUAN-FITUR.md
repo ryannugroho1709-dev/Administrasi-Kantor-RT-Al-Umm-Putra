@@ -75,6 +75,7 @@ Selalu pakai variabel, jangan menulis kode warna langsung. Tiap ruang punya pale
 | Tab | `pg-tab-bar`, tombol aktif berkelas `aktif` |
 | Tabel | `simple-table` di dalam `card` |
 | Kartu biasa di halaman lama | `card` |
+| Papan alat atau kepala bertekstur (warna tua, motif bintang, tepi emas) | `nh-papan`; tombol di atasnya `nh-kaca`, tombol utamanya `bd-t3 em` (`src/nilai-baru.css`) |
 | Data kosong | `empty-state`: jelaskan sebabnya dan beri tombol langkah berikutnya |
 | Sedang memuat | `loadingHTML()` |
 

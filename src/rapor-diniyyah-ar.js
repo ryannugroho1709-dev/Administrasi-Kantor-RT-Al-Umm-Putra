@@ -95,19 +95,16 @@ _rcDataDiniyyah = function (k, s, peringkat) {
 
 // ── Tampilan layar Rapor Diniyyah (sama isinya dengan cetakan Word) ──
 renderRaporDiniyyah = async function () {
-  const siswaId = qs("rd-siswa").value, target = qs("rapor-diniyyah-content");
-  if (!siswaId) { target.innerHTML = `<div class="card empty-state">Pilih siswa.</div>`; return; }
-  target.innerHTML = loadingHTML();
+  const siswaId = qs("rd-siswa").value, target = qs("rapor-diniyyah-content"), no = nhMulai(target);
+  if (!siswaId) { nhLembar0(target, no); return; }
   try {
     const semester = qs("rd-semester").value, tahun = qs("rd-tahun").value;
     const { siswa } = await apiGetRaporLengkapSiswa(siswaId, semester, tahun);
     const k = await _rcKonteks(siswa.kelas_id, semester, tahun);
     const s = k.siswa.find((x) => x.id === siswaId) || siswa;
     const d = _rcDataDiniyyah(k, s, _rcPeringkat(k)), p = d.peta, e = escapeHtml;
-    const usul = [d.usul.santri && "nama santri", d.usul.wali && "nama wali kelas", d.usul.mudir && "nama mudir"].filter(Boolean);
-    const pita = usul.length || d.usul.mapel.length ? `<div class="rda-pita no-print">🔤 ${usul.length ? `<b>${usul.join(", ")}</b> masih <b>usulan otomatis</b> dari huruf Latin — periksa ejaannya.` : ""}${d.usul.mapel.length ? ` Mapel belum punya nama Arab: <b>${d.usul.mapel.map(e).join(", ")}</b>.` : ""} <button class="btn btn-sm rwk-b-ungu" onclick="bukaNamaArab('${s.kelas_id || siswa.kelas_id}')">🔤 Periksa Nama Arab</button></div>` : "";
     const u = (teks, ada) => `<span class="${ada ? "rda-usul" : ""}" title="${ada ? "Usulan otomatis — periksa di 🔤 Nama Arab" : ""}">${e(teks || "-")}</span>`;
-    target.innerHTML = `${pita}<div class="card rda" dir="rtl">
+    nhLembar(target, no, `<div class="card rda" dir="rtl">
       <div class="rda-kop">${htmlLogoSekolahEditable(46)}<div><b>كشف الدرجات</b><span>دار تحفيظ القرآن الأم ${STATE.ruang === "Pi" ? "للبنات" : "للبنين"}</span></div></div>
       <div class="rda-id"><div><i>اسم الطالب${STATE.ruang === "Pi" ? "ة" : ""}</i>: <b>${u(p.nama_ar, d.usul.santri)}</b></div><div><i>الفصل</i>: <b>${e(p.kelas_ar)}</b></div>
         <div><i>الفصل الدراسي</i>: <b>${e(p.semester_ar)}</b></div><div><i>العام الدراسي</i>: <b>${e(p.tahun_ar)}</b></div></div>
@@ -119,9 +116,8 @@ renderRaporDiniyyah = async function () {
         <div class="rda-cat"><b>الملحوظات</b><p>${e(p.catatan_ar)}</p></div></div>
       <div class="rda-tgl">سلم الكشف في: ${e(p.tempat_ar)} — التاريخ: ${e(p.tanggal_ar)}</div>
       <div class="rda-ttd"><div><i>ولي الفصل</i><b>${u(p.wali_ar, d.usul.wali)}</b></div><div><i>مدير المدرسة</i><b>${u(p.mudir_ar, d.usul.mudir)}</b></div><div><i>ولي الطالب</i><b>(............................)</b></div></div>
-    </div>
-    <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-accent" onclick="bukaCetakRapor('rd')">🖨️ Cetak Word (F4)</button><button class="btn btn-outline" onclick="bukaNamaArab('${s.kelas_id || siswa.kelas_id}')">🔤 Nama Arab</button><button class="btn btn-outline" onclick="bukaDaftarNamaArab()">📜 Daftar Nama Arab</button></div>`;
-  } catch (e) { console.error(e); target.innerHTML = `<div class="card empty-state">Gagal memuat rapor.</div>`; }
+    </div>`, { nama: d.usul.santri || d.usul.wali || d.usul.mudir, mapel: d.usul.mapel });
+  } catch (e) { console.error(e); nhLembarGagal(target, no); }
 };
 eksporRaporDiniyyah = function () { return _rcEksporSatu("rd", "diniyyah"); }; // sama dengan Cetak Rapor (format sekolah)
 

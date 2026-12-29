@@ -420,7 +420,7 @@ function _rwxKelasSaya() { return (LOOKUP.kelas || []).filter((k) => guruWaliKel
     const saya = _rwxKelasSaya(), target = qs("rapor-walikelas-content");
     populateSelect("rw-kelas", saya, "id", "nama_kelas");
     if (!saya.length) {
-      if (target) target.innerHTML = `<div class="card empty-state" style="padding:28px;text-align:center;line-height:1.7">🔒 <b>Halaman ini khusus wali kelas.</b><br>Anda belum tercatat sebagai wali kelas di kelas mana pun. Bila seharusnya iya, minta Admin mengatur wali kelas di data kelas.</div>`;
+      if (target) target.innerHTML = _nhKosong("topi", "nhWk0", "nhWk0K");
       return;
     }
     return init.apply(this, arguments);
@@ -430,7 +430,7 @@ function _rwxKelasSaya() { return (LOOKUP.kelas || []).filter((k) => guruWaliKel
       const saya = _rwxKelasSaya(), sel = qs("rw-kelas");
       if (sel && [...sel.options].some((o) => !saya.some((k) => k.id === o.value))) populateSelect("rw-kelas", saya, "id", "nama_kelas");
       const id = sel?.value;
-      if (!id || !saya.some((k) => k.id === id)) { const t = qs("rapor-walikelas-content"); if (t) t.innerHTML = `<div class="card empty-state" style="padding:28px;text-align:center">🔒 Halaman ini khusus wali kelas — Anda hanya bisa membuka kelas perwalian sendiri.</div>`; return; }
+      if (!id || !saya.some((k) => k.id === id)) { const t = qs("rapor-walikelas-content"); if (t) t.innerHTML = _nhKosong("topi", "nhWk0", "nhWk0K"); return; }
     }
     return render.apply(this, arguments);
   };

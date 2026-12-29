@@ -34,13 +34,11 @@ const TUR_DAFTAR = {
     { sel: ".ujb-buka", judul: "▶ Buka sesi", teks: "Pilih kelas, latihan atau ujian, lalu bagikan token ke santri. Rekap nilai muncul otomatis." },
     { sel: ".uj3-cepat, .uj3-ubin", judul: "⚡ Akses cepat", teks: "Di <b>Rekap</b> sesi ujian ada tombol baru: <b>🔁 Remedial</b> (nilai terbaik yang dipakai) dan <b>📢 Tampilkan hasil</b> (santri melihat kunci & pembahasan)." },
   ] },
-  "input-nilai": { id: "nl", versi: 3, langkah: [
-    { sel: ".nl2-filter", judul: "🎯 Pilih mapel & kelas", teks: "Pilih mapel dan kelas yang mau diisi nilainya." },
-    { sel: ".nl2-subtab", judul: "✨ BARU: mapel gabungan dipisah", teks: "Mapel gabungan (mis. Geografi/Sosiologi/Ekonomi) diisi <b>terpisah per mapel</b>. Nilai rapor otomatis = rata-rata ketiganya (lihat tab <b>📊 Rekap</b>)." },
-    { sel: ".nl2-hero", judul: "🤖 Pola nilai otomatis", teks: "Isi saja nilai yang Antum punya. Ada UH/Tugas → bobot Standar; hanya UAS (+ kehadiran) → bobot UAS + Kehadiran. Dipilih otomatis per santri." },
-    { sel: ".nl2-tempel", judul: "✨ BARU: 📋 Tempel nilai", teks: "Pilih kolom (UH/Tugas/UTS/UAS), lalu <b>tempel daftar nama & nilai</b> dari WA atau catatan. Nama dicocokkan otomatis — yang ragu tinggal dipilih santrinya, tidak perlu memperbaiki tulisan." },
-    { sel: ".nl2-menu", judul: "📊 Excel", teks: "Lebih nyaman di Excel? Unduh leger (mapel gabungan berdampingan + nilai akhir & nilai rapor), isi, lalu unggah kembali." },
-    { sel: ".nl2-tombol-simpan", judul: "💾 Simpan", teks: "Jangan lupa simpan setelah mengisi. Nilai akhir di tabel = angka yang tercetak di rapor." },
+  "input-nilai": { id: "nl", versi: 4, langkah: [
+    { sel: "#page-input-nilai .nh-bar", get judul() { return window.t("nhT1"); }, get teks() { return window.t("nhT1K"); } },
+    { sel: "#page-input-nilai .nh-tb", get judul() { return window.t("nhT2"); }, get teks() { return window.t("nhT2K"); } },
+    { sel: "#page-input-nilai .nh-aksi", get judul() { return window.t("nhT3"); }, get teks() { return window.t("nhT3K"); } },
+    { sel: "#nh-simpan", get judul() { return window.t("nhT4"); }, get teks() { return window.t("nhT4K"); } },
   ] },
 };
 

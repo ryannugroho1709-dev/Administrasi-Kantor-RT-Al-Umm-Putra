@@ -389,13 +389,13 @@ async function _ncPitaSemester() {
 // ── Penjaga: Mode Lihat tidak bisa menyimpan; peringatan bila menyimpan ke semester yang bukan semester berjalan ──
 (function () {
   const jaga = (nama) => { const asli = window[nama]; if (typeof asli !== "function") return;
-    window[nama] = async function () { if (STATE.currentPage === "input-nilai" && NC.hak !== "ubah") { toast("👁️ Mode Lihat — hanya guru pengampu yang bisa mengubah nilai ini", "err"); return; } return asli.apply(this, arguments); }; };
+    window[nama] = async function () { if (STATE.currentPage === "input-nilai" && NC.hak !== "ubah") { toast(window.t("nhLihat"), "err"); return; } return asli.apply(this, arguments); }; };
   ["tambahKolomNilai", "nlTempelNilai", "unggahLegerNilai", "nlPindahLama", "toggleUTSNilai"].forEach(jaga);
   const asliSimpan = simpanSemuaNilai;
   simpanSemuaNilai = async function () {
-    if (NC.hak !== "ubah") { toast("👁️ Mode Lihat — hanya guru pengampu yang bisa mengubah nilai ini", "err"); return; }
+    if (NC.hak !== "ubah") { toast(window.t("nhLihat"), "err"); return; }
     const kini = typeof semesterAktifSekarang === "function" ? semesterAktifSekarang() : null, sem = qs("nl-semester").value, ta = qs("nl-tahun").value;
-    if (kini && (kini.semester !== sem || kini.ta !== ta) && !(await konfirmasiTema(`Antum akan menyimpan nilai ke <b>${_ncE(sem)} ${_ncE(ta)}</b>, padahal semester berjalan sekarang <b>${_ncE(kini.semester)} ${_ncE(kini.ta)}</b>.\n\nYakin semesternya sudah benar?`, { ikon: "📅", judul: "Cek semester", teksYa: "Ya, simpan", teksTidak: "Batal" }))) return;
+    if (kini && (kini.semester !== sem || kini.ta !== ta) && !(await konfirmasiTema(brT("nhCekSK", _ncE(_nhPrd(sem, ta)), _ncE(_nhPrd(kini.semester, kini.ta))), { ikon: "📅", judul: window.t("nhCekS"), teksYa: window.t("nhCekSY") }))) return;
     return asliSimpan.apply(this, arguments);
   };
 })();

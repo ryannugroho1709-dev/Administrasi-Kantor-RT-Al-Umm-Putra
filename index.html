@@ -78,7 +78,7 @@ function _logoAwal(){try{return localStorage.getItem("logoSekolahUrl")||"assets/
 <!-- pdf.js — hanya dipakai fitur "Ambil sampul dari halaman pertama PDF" di Modul Ajar (render page 1 ke canvas) -->
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script>if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";</script>
-<script src="src/api.js?v=39"></script>
+<script src="src/api.js?v=40"></script>
 <script>
 // ── Override apiPerbaikanAbsenAdmin: pakai RPC SECURITY DEFINER (bypass RLS) ──
 // Blok ini di index.html mengoverride versi dari api.js agar pasti termuat,
@@ -10291,8 +10291,8 @@ async function _nlDrafTawarkan() {
   const beda = Object.entries(d.isi).some(([sid, o]) => { const tr = document.querySelector(`#input-nilai-table tr[data-siswa="${sid}"]`); if (!tr) return false;
     return Object.entries(o).some(([k, v]) => { if (k === "cp") return (tr.querySelector(".nilai-cp")?.value || "") !== v; const [c, kol] = k.split("|"); const i = tr.querySelector(`.${c}${kol ? `[data-kolom="${CSS.escape(kol)}"]` : ""}`); return i ? i.value !== v : v !== ""; }); });
   if (!beda) { _nlDrafHapus(); return; }
-  const kapan = new Date(d.t).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  const ok = await konfirmasiTema(`Ada nilai yang sudah diketik tetapi belum disimpan (${kapan}) untuk kelas & mapel ini. Pulihkan ke tabel?`, { ikon: "📝", judul: "Lanjutkan Isian Sebelumnya?", teksYa: "Pulihkan", teksTidak: "Buang" });
+  const kapan = new Date(d.t).toLocaleString(brLokal(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const ok = await konfirmasiTema(brT("nhDrafK", kapan), { ikon: "📝", judul: window.t("nhDraf"), teksYa: window.t("nhDrafY"), teksTidak: window.t("nhDrafT") });
   if (!ok) { _nlDrafHapus(); return; }
   _simpanIsianTabelKeState();
   const tambah = (daftar, baru) => (baru || []).forEach((k) => { if (!daftar.includes(k)) daftar.push(k); });
@@ -10306,7 +10306,7 @@ async function _nlDrafTawarkan() {
     _hitungUlangBarisNilai(tr);
   });
   _tandaiNilaiBelumDisimpan();
-  toast("Isian sebelumnya dipulihkan. Periksa lalu tekan 💾 Simpan.", "ok");
+  toast(window.t("nhDrafOk"), "ok");
 }
 function _tandaiNilaiBelumDisimpan() {
   NILAI_STATE.dirty = true;
@@ -10363,7 +10363,7 @@ window.addEventListener("pagehide", () => { if (STATE.currentPage === "input-nil
 
 async function nlPilihSub(sub) {
   if (NILAI_STATE?.dirty) {
-    const ok = await konfirmasiTema("Nilai di tab ini belum disimpan. Simpan dulu sebelum pindah?", { ikon: "💾", judul: "Belum disimpan", teksYa: "Simpan & pindah", teksTidak: "Buang perubahan" });
+    const ok = await konfirmasiTema(t("nhPSK"), { ikon: "💾", judul: t("nhPS"), teksYa: t("nhPSY"), teksTidak: t("nhPST") });
     window._nlSubPilih = { mapelId: qs("nl-mapel").value, sub };
     if (ok) { await simpanSemuaNilai(); return; }
   }
@@ -10477,7 +10477,7 @@ async function simpanSemuaNilai() {
     toast(t("jurnalTersimpan"), "ok");
     _nlDrafHapus();
     renderInputNilai();
-  } catch (e) { console.error(e); toast("Gagal menyimpan nilai: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("nhGagalS", e.message), "err"); }
 }
 function bukaModalBobotNilai() {
   if (!isAdmin()) return;
@@ -10569,6 +10569,7 @@ async function onGantiKelasRapor(prefix) {
   const kelasId = qs(`${prefix}-kelas`).value;
   if (!kelasId) return;
   const siswa = await apiGetSiswaByKelas(kelasId);
+  if (qs(`${prefix}-kelas`).value !== kelasId) return; // kelas sudah diganti lagi
   populateSelect(`${prefix}-siswa`, siswa, "id", "nama");
   if (prefix === "ru") renderRaporUmum(); else renderRaporDiniyyah();
 }
@@ -10647,9 +10648,8 @@ let RAPOR_UMUM_CACHE = null; // konteks siswa/semester/tahun terakhir dimuat, di
 
 async function renderRaporUmum() {
   const siswaId = qs("ru-siswa").value;
-  const target = qs("rapor-umum-content");
-  if (!siswaId) { target.innerHTML = `<div class="card empty-state">Pilih siswa.</div>`; return; }
-  target.innerHTML = loadingHTML();
+  const target = qs("rapor-umum-content"), no = nhMulai(target);
+  if (!siswaId) { nhLembar0(target, no); return; }
   try {
     const semester = qs("ru-semester").value, tahun = qs("ru-tahun").value;
     const { siswa, nilai } = await apiGetRaporLengkapSiswa(siswaId, semester, tahun);
@@ -10701,6 +10701,7 @@ async function renderRaporUmum() {
     }
     const kelasBerikutnya = catatan.kelas_tujuan || formatKelasLabel(_tebakKelasBerikutnya(siswa.kelas?.nama_kelas));
 
+    if (no !== NH.token[target.id]) return;
     RAPOR_UMUM_CACHE = {
       siswaId, semester, tahun, siswa, pengaturan, pengaturanSekolah,
       barisUmumRingkas, pemberdayaanRingkas, ekskul, catatan, kehadiranSiswa, kelasBerikutnya,
@@ -10811,8 +10812,8 @@ async function renderRaporUmum() {
         <button class="btn btn-accent" onclick="bukaCetakRapor('ru')">🖨️ Cetak Rapor</button>
         <button class="btn btn-outline" onclick="eksporRaporUmumExcel()" data-i18n="eksporExcel">Ekspor Excel</button>
       </div>`;
-    target.innerHTML = html;
-  } catch (e) { console.error(e); target.innerHTML = `<div class="card empty-state">Gagal memuat rapor.</div>`; }
+    nhLembar(target, no, html);
+  } catch (e) { console.error(e); nhLembarGagal(target, no); }
 }
 
 // ── Ekspor PDF: ukuran F4, dengan watermark logo di latar belakang ──
@@ -15922,12 +15923,12 @@ async function handleImportSiswa(evt) {
 <script src="src/presentasi-absen.js?v=4"></script>
 <script src="src/modul-peta.js?v=1"></script>
 <script src="src/jurnal-ekspor.js?v=7"></script>
-<script src="src/rapor-wk.js?v=11"></script>
+<script src="src/rapor-wk.js?v=12"></script>
 <script src="src/pantau-nilai.js?v=4"></script>
 <script src="src/rapor-susunan.js?v=5"></script>
 <script src="src/ekskul-wk.js?v=4"></script>
 <script src="src/rapor-cetak.js?v=14"></script>
-<script src="src/rapor-diniyyah-ar.js?v=6"></script>
+<script src="src/rapor-diniyyah-ar.js?v=7"></script>
 <script src="src/peringkat-kelas.js?v=2"></script>
 <script src="src/juara-umum.js?v=1"></script>
 <link rel="stylesheet" href="src/ppdb.css?v=3">
@@ -15960,13 +15961,13 @@ async function handleImportSiswa(evt) {
 <script src="src/ujian-salin.js?v=3"></script>
 <script src="src/ujian-tata.js?v=2"></script>
 <script src="src/lipat-kartu.js?v=1"></script>
-<script src="src/tur.js?v=8"></script>
+<script src="src/tur.js?v=9"></script>
 <script src="src/rapi-soal.js?v=1"></script>
 <script src="src/soal-word.js?v=21"></script>
 <script src="src/jurnal-mengawas.js?v=9"></script>
 <script src="src/absen-mengawas.js?v=14"></script>
 <script src="src/ilustrasi.js?v=4"></script>
-<script src="src/rapor-wkx.js?v=9"></script>
+<script src="src/rapor-wkx.js?v=10"></script>
 <script src="src/nilai-tambahan.js?v=3"></script>
 <script src="src/katrol-nilai.js?v=4"></script>
 <script src="src/ikon-wa.js?v=1"></script>
@@ -16050,7 +16051,7 @@ async function handleImportSiswa(evt) {
 <script src="src/struktur-pkbm.js?v=1"></script>
 <script src="src/jadwal-susun.js?v=1"></script>
 <script src="src/impor-data.js?v=4"></script>
-<script src="src/nilai-cp.js?v=8"></script>
+<script src="src/nilai-cp.js?v=9"></script>
 <script src="src/cari-fitur.js?v=10"></script>
 <script src="src/sop-data.js?v=1"></script>
 <script src="src/sop.js?v=3"></script>
@@ -16098,6 +16099,10 @@ async function handleImportSiswa(evt) {
 <link rel="stylesheet" href="src/kehadiran-baru.css?v=1">
 <script src="src/kehadiran-baru.js?v=2"></script>
 <link rel="stylesheet" href="src/jendela-absen.css?v=1">
+<link rel="stylesheet" href="src/nilai-baru.css?v=1"/>
+<link rel="stylesheet" href="src/nilai-cepat.css?v=1"/>
 <script src="src/jendela-absen.js?v=1"></script>
+<script src="src/nilai-baru.js?v=1"></script>
+<script src="src/nilai-cepat.js?v=1"></script>
 </body>
 </html>

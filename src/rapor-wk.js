@@ -34,13 +34,12 @@ renderRaporWaliKelasInit = async function () {
 renderRaporWaliKelas = async function () {
   const kelasId = qs("rw-kelas").value;
   const target = qs("rapor-walikelas-content");
-  if (!kelasId) { target.innerHTML = `<div class="card empty-state">Pilih kelas.</div>`; return; }
+  const no = nhWkMulai(target);
   if (!RAPOR_WK_CACHE || RAPOR_WK_CACHE.kelasId !== kelasId || RAPOR_WK_CACHE.semester !== qs("rw-semester").value || RAPOR_WK_CACHE.tahun !== qs("rw-tahun").value) RWK.idx = 0;
-  if (!target.querySelector(".rwk")) target.innerHTML = loadingHTML();
   try {
     const semester = qs("rw-semester").value, tahun = qs("rw-tahun").value;
     const kelasObj = LOOKUP.kelas.find((k) => k.id === kelasId);
-    const siswaList = await apiGetSiswaByKelas(kelasId);
+    const siswaList = await apiGetSiswaByKelas(kelasId, "id,nama,nis,nisn,alamat_asal,foto_url");
     const siswaIds = siswaList.map((s) => s.id);
     const [nilaiSemua, ekskulSemua, catatanSemua] = await Promise.all([
       supa.from("nilai_rapor").select("*,mapel(nama_mapel,kategori,kkm,tanpa_guru,masuk_umum,masuk_diniyyah)").eq("kelas_id", kelasId).eq("semester", semester).eq("tahun_ajaran", tahun).then(unwrap),
@@ -48,9 +47,10 @@ renderRaporWaliKelas = async function () {
       apiGetCatatanKelas(siswaIds, semester, tahun),
     ]);
     const susunan = typeof rsSiapkan === "function" ? await rsSiapkan(kelasObj, nilaiSemua, { semester, tahun }).catch(() => null) : null; // urutan = susunan rapor
+    if (no !== NH.token[target.id]) return; // kelas atau semester sudah diganti lagi
     RAPOR_WK_CACHE = { kelasId, semester, tahun, siswaList, nilaiSemua, ekskulSemua, catatanSemua, kelasObj, susunan };
-    _rwkGambar();
-  } catch (e) { console.error(e); target.innerHTML = `<div class="card empty-state">Gagal memuat data rapor kelas.</div>`; }
+    _rwkGambar(no);
+  } catch (e) { console.error(e); nhLembarGagal(target, no); }
 };
 
 // Kelengkapan rapor satu santri → dipakai di daftar nama & ringkasan
