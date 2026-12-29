@@ -18,6 +18,11 @@ Object.assign(I18N.id, {
   sbkBendaharaLama: "Bendahara lama", sbkNoRek: "Nomor rekening", sbkSkKepala: "Nomor SK Kepala PKBM", sbkSkBend: "Nomor SK Bendahara", sbkNpwp: "NPWP lembaga",
   sbkYangGanti: "Yang diganti", sbkGantiKepala: "Kepala PKBM", sbkGantiBend: "Bendahara", sbkGantiDua: "Keduanya", sbkKertas: "Kertas", sbkMeterai: "Kotak meterai 10.000",
   sbkKop: "Kop surat", sbkLembaga: "Nama lembaga", sbkIzin: "Izin operasional", sbkAlamat: "Alamat", sbkAlamat2: "Baris alamat ke-2",
+  sbkWifi: "Balik Nama IndiHome", sbkPakaiWifi: "Ganti pemilik akun WiFi IndiHome", sbkPakaiWifiK: "Surat ke Telkom saat pengurus berganti. Nomor IndiHome lembaga tersimpan.",
+  sbkWifiNo: "Nomor pelanggan", sbkWifiLokasi: "Lokasi (mis. Kantor)", sbkWifiLamaBaris: "Atas nama lama (bila beda)", sbkWifiLama: "Atas nama lama", sbkWifiBaru: "Atas nama baru",
+  sbkWifiDaftar: "Nomor IndiHome lembaga", sbkWifiTambah: "Tambah Nomor", sbkWifiK: "Nomor yang diisi tersimpan untuk surat berikutnya.", sbkWifiKosong: "Isi minimal satu nomor pelanggan IndiHome",
+  sbkModePerbaiki: "Memperbaiki surat {0}", sbkPerbaikiK: "Perbaikan memakai nomor yang sama dan menggantikan surat lama di arsip, jadi tidak ada surat kembar.",
+  sbkSuratBaru: "Buat Surat Baru", sbkNomorTetap: "Nomor tetap sama karena surat ini sedang diperbaiki.", sbkCetakPerbaikan: "Simpan Perbaikan & Cetak", sbkUbah: "Ubah", sbkDiperbaiki: "diperbaiki",
   sbkNpwpJudul: "NPWP Yayasan", sbkNpwpSalin: "Salin NPWP", sbkNpwpTersalin: "NPWP disalin", sbkNpwpKpp: "Terdaftar di",
   sbkRekJudul: "Rekening Lembaga", sbkRekAtas: "Atas nama", sbkRekSalin: "Salin Nomor", sbkRekTersalin: "Nomor rekening disalin",
   sbkPopup: "Izinkan jendela baru (pop-up) untuk mencetak", sbkKurang: "Isi dulu: ", sbkBolehKosong: "Kosongkan bila belum ada; isi tangan setelah dicetak.",
@@ -48,6 +53,11 @@ Object.assign(I18N.en, {
   sbkBendaharaLama: "Previous Treasurer", sbkNoRek: "Account number", sbkSkKepala: "PKBM Head decree no.", sbkSkBend: "Treasurer decree no.", sbkNpwp: "Institution tax ID (NPWP)",
   sbkYangGanti: "Being replaced", sbkGantiKepala: "PKBM Head", sbkGantiBend: "Treasurer", sbkGantiDua: "Both", sbkKertas: "Paper", sbkMeterai: "Stamp duty box (10,000)",
   sbkKop: "Letterhead", sbkLembaga: "Institution name", sbkIzin: "Operating permit", sbkAlamat: "Address", sbkAlamat2: "Address line 2",
+  sbkWifi: "IndiHome Name Transfer", sbkPakaiWifi: "Change the IndiHome WiFi account holder", sbkPakaiWifiK: "Letter to Telkom when management changes. The institution's IndiHome numbers are saved.",
+  sbkWifiNo: "Customer number", sbkWifiLokasi: "Location (e.g. Office)", sbkWifiLamaBaris: "Previous holder (if different)", sbkWifiLama: "Previous holder", sbkWifiBaru: "New holder",
+  sbkWifiDaftar: "Institution IndiHome numbers", sbkWifiTambah: "Add Number", sbkWifiK: "Numbers entered are saved for the next letter.", sbkWifiKosong: "Enter at least one IndiHome customer number",
+  sbkModePerbaiki: "Correcting letter {0}", sbkPerbaikiK: "A correction keeps the same number and replaces the old letter in the archive, so there are no duplicates.",
+  sbkSuratBaru: "Create New Letter", sbkNomorTetap: "The number stays the same because this letter is being corrected.", sbkCetakPerbaikan: "Save Correction & Print", sbkUbah: "Edit", sbkDiperbaiki: "corrected",
   sbkNpwpJudul: "Foundation Tax ID (NPWP)", sbkNpwpSalin: "Copy NPWP", sbkNpwpTersalin: "NPWP copied", sbkNpwpKpp: "Registered at",
   sbkRekJudul: "Institution Account", sbkRekAtas: "Account name", sbkRekSalin: "Copy Number", sbkRekTersalin: "Account number copied",
   sbkPopup: "Allow pop-up windows to print", sbkKurang: "Please fill in: ", sbkBolehKosong: "Leave blank if not available yet; write it by hand after printing.",
@@ -78,6 +88,11 @@ Object.assign(I18N.ar, {
   sbkBendaharaLama: "أمين الصندوق السابق", sbkNoRek: "رقم الحساب", sbkSkKepala: "رقم قرار رئيس المركز", sbkSkBend: "رقم قرار أمين الصندوق", sbkNpwp: "الرقم الضريبي للمؤسسة",
   sbkYangGanti: "المُستبدَل", sbkGantiKepala: "رئيس المركز", sbkGantiBend: "أمين الصندوق", sbkGantiDua: "كلاهما", sbkKertas: "الورق", sbkMeterai: "مربع الطابع (10.000)",
   sbkKop: "الترويسة", sbkLembaga: "اسم المؤسسة", sbkIzin: "ترخيص التشغيل", sbkAlamat: "العنوان", sbkAlamat2: "سطر العنوان الثاني",
+  sbkWifi: "نقل ملكية IndiHome", sbkPakaiWifi: "تغيير صاحب حساب واي فاي IndiHome", sbkPakaiWifiK: "رسالة إلى تيلكوم عند تغيّر الإدارة. أرقام IndiHome الخاصة بالمؤسسة محفوظة.",
+  sbkWifiNo: "رقم المشترك", sbkWifiLokasi: "الموقع (مثل: المكتب)", sbkWifiLamaBaris: "الاسم السابق (إن اختلف)", sbkWifiLama: "الاسم السابق", sbkWifiBaru: "الاسم الجديد",
+  sbkWifiDaftar: "أرقام IndiHome للمؤسسة", sbkWifiTambah: "إضافة رقم", sbkWifiK: "تُحفظ الأرقام المدخلة للرسالة القادمة.", sbkWifiKosong: "أدخل رقم مشترك IndiHome واحدًا على الأقل",
+  sbkModePerbaiki: "تصحيح الرسالة {0}", sbkPerbaikiK: "التصحيح يحتفظ بالرقم نفسه ويحلّ محل الرسالة القديمة في الأرشيف، فلا تتكرر الرسائل.",
+  sbkSuratBaru: "إنشاء رسالة جديدة", sbkNomorTetap: "يبقى الرقم نفسه لأن هذه الرسالة قيد التصحيح.", sbkCetakPerbaikan: "حفظ التصحيح والطباعة", sbkUbah: "تعديل", sbkDiperbaiki: "مُصحَّحة",
   sbkNpwpJudul: "الرقم الضريبي للمؤسسة (NPWP)", sbkNpwpSalin: "نسخ الرقم الضريبي", sbkNpwpTersalin: "نُسخ الرقم الضريبي", sbkNpwpKpp: "مسجّل في",
   sbkRekJudul: "حساب المؤسسة", sbkRekAtas: "باسم", sbkRekSalin: "نسخ الرقم", sbkRekTersalin: "نُسخ رقم الحساب",
   sbkPopup: "اسمح بالنوافذ المنبثقة للطباعة", sbkKurang: "يرجى تعبئة: ", sbkBolehKosong: "اتركه فارغًا إن لم يتوفر بعد، واكتبه باليد بعد الطباعة.",
@@ -125,7 +140,7 @@ function _sbkBawaan() {
   const kp = typeof _bspKepalaPkbm === "function" ? _bspKepalaPkbm() : null, K = typeof KOPAM_BAWAAN !== "undefined" ? KOPAM_BAWAAN : {};
   return {
     lembaga: K.lembaga || "PKBM AL UMM BARABAI", izin: K.izin || "", npsn: K.npsn || "", alamat: K.alamat || "", alamat2: K.alamat2 || "",
-    kepala: _sbkNamaPeran("kepala") || (kp && kp.nama) || "", bendahara: _sbkNamaPeran("bendahara"), kertas: "F4", meterai: true, ganti: "dua",
+    kepala: _sbkNamaPeran("kepala") || (kp && kp.nama) || "", bendahara: _sbkNamaPeran("bendahara"), kertas: "A4", meterai: true, ganti: "dua", wifiBaru: K.lembaga || "PKBM AL UMM BARABAI",
     norek: SBK_REKENING.nomor, npwp: SBK_NPWP.nomor, skKepala: _sbkSkJabatan(/kepala/i), skBend: _sbkSkJabatan(/bendahara/i),
   };
 }
@@ -166,6 +181,7 @@ function sbkGambar() {
     <section class="bd-kt3 bd-k12"><div class="bd-hd"><h2>${_sbkE(t("sbkPilih"))}</h2></div>
       <div class="sbk-pilih">
         <button class="sbk-opsi" onclick="sbkForm('spes')"><span class="bd-ik3"><img src="assets/beranda/tukar.webp" alt=""></span><span><b>${_sbkE(t("sbkPakaiSpes"))}</b><small>${_sbkE(t("sbkPakaiSpesK"))}</small></span><em class="bd-cp">${_sbkE(t("sbkSpes"))}</em></button>
+        <button class="sbk-opsi" onclick="sbkForm('wifi')"><span class="bd-ik3"><img src="assets/beranda/lonceng.webp" alt=""></span><span><b>${_sbkE(t("sbkPakaiWifi"))}</b><small>${_sbkE(t("sbkPakaiWifiK"))}</small></span><em class="bd-cp">${_sbkE(t("sbkWifi"))}</em></button>
         <button class="sbk-opsi" onclick="sbkForm('buka')"><span class="bd-ik3"><img src="assets/beranda/kartu.webp" alt=""></span><span><b>${_sbkE(t("sbkPakaiBuka"))}</b><small>${_sbkE(t("sbkPakaiBukaK"))}</small></span><em class="bd-cp">${_sbkE(t("sbkBuka"))}</em></button>
       </div></section>
     ${_sbkKartuIzin()}${_sbkKartuSk()}
@@ -184,45 +200,73 @@ async function sbkCentang(j, i, v) {
 async function sbkKosongkan(j) { if (await _sbkTulis({ cek: { ...((SBK.d || {}).cek || {}), [j]: {} } })) sbkGambar(); }
 
 // ── Isian surat ──
-function sbkForm(j) {
-  const d = _sbkIsi(), s = (k) => _sbkE(d[k + "_" + j] ?? d[k] ?? "");
-  const nomorLama = d["nomor_" + j], nomor = nomorLama && !_sbkArsipList().some((a) => a.nomor === nomorLama) ? nomorLama : _sbkNomorBaru(d["tgl_" + j]);
-  const f = (k, lbl, opsi = "") => `<label class="field"><span class="form-label">${_sbkE(t(lbl))}</span><input class="input" id="sbk-${k}" value="${_sbkE(k in d ? d[k] : "")}" ${opsi}></label>`;
-  const tgl = d["tgl_" + j] || (typeof tanggalISO === "function" ? tanggalISO() : new Date().toISOString().slice(0, 10));
-  openModal(`<h3>${_sbkE(t(j === "buka" ? "sbkBuka" : "sbkSpes"))}</h3>
+// Surat yang sudah dicetak bisa DIPERBAIKI: nomor & baris arsipnya tetap, tidak menambah arsip baru.
+// Membuka formulir jenis yang sama dalam 30 hari terakhir otomatis memperbaiki surat terakhir; "Buat Surat Baru" memberi nomor berikutnya.
+const _sbkJudulJenis = (j) => t({ buka: "sbkBuka", spes: "sbkSpes", wifi: "sbkWifi" }[j]);
+function _sbkSuratTerakhir(j) {
+  const a = _sbkArsipList().find((x) => x.jenis === j); if (!a) return null;
+  const hari = (Date.parse(_sbkHariIni()) - Date.parse(a.tgl || "")) / 864e5;
+  return hari >= 0 && hari <= 30 ? a : null;
+}
+function sbkForm(j, arsipId) {
+  const ar = arsipId === "baru" ? null : arsipId ? _sbkArsipList().find((x) => x.id === arsipId) : _sbkSuratTerakhir(j);
+  const d = ar && ar.d ? { ..._sbkIsi(), ...ar.d } : _sbkIsi();
+  const nomor = ar ? ar.nomor : _sbkNomorBaru(_sbkHariIni());
+  const f = (k, lbl, opsi = "") => `<label class="field"><span class="form-label">${_sbkE(t(lbl))}</span><input class="input" id="sbk-${k}" value="${_sbkE(k in d && d[k] != null ? d[k] : "")}" ${opsi}></label>`;
+  const tgl = (ar && ar.tgl) || _sbkHariIni();
+  const wifi = j === "wifi", rows = (d.indihome || []).length ? d.indihome : [{ no: "", lokasi: "", lama: "" }];
+  openModal(`<h3>${_sbkE(_sbkJudulJenis(j))}</h3>
+    ${ar ? `<div class="sbk-mode"><span><b>${_sbkE(brT("sbkModePerbaiki", ar.nomor))}</b><small>${_sbkE(t("sbkPerbaikiK"))}</small></span><button type="button" class="btn btn-ghost btn-sm" onclick="sbkForm('${j}','baru')">${_sbkE(t("sbkSuratBaru"))}</button></div>` : ""}
     <div class="sbk-form">
-      <label class="field"><span class="form-label">${_sbkE(t("sbkNomor"))}</span><input class="input" id="sbk-nomor" value="${_sbkE(nomor)}" placeholder="…/PKBM-AU/…/${new Date().getFullYear()}"><small class="sbk-ket">${_sbkE(t("sbkNomorOtomatis"))}</small></label>
+      <label class="field"><span class="form-label">${_sbkE(t("sbkNomor"))}</span><input class="input" id="sbk-nomor" value="${_sbkE(nomor)}" placeholder="…/PKBM-AU/…/${new Date().getFullYear()}"><small class="sbk-ket">${_sbkE(t(ar ? "sbkNomorTetap" : "sbkNomorOtomatis"))}</small></label>
       <label class="field"><span class="form-label">${_sbkE(t("sbkTanggal"))}</span><input class="input" type="date" id="sbk-tgl" value="${_sbkE(tgl)}"></label>
       ${j === "spes" ? `<label class="field sbk-penuh"><span class="form-label">${_sbkE(t("sbkYangGanti"))}</span><span class="bd-pl sbk-pl" role="group">${[["kepala", "sbkGantiKepala"], ["bend", "sbkGantiBend"], ["dua", "sbkGantiDua"]].map(([v, l]) => `<button type="button" aria-pressed="${d.ganti === v}" onclick="sbkGanti('${v}')">${_sbkE(t(l))}</button>`).join("")}</span></label>` : ""}
-      ${f("kepala", "sbkKepala")}${f("bendahara", "sbkBendahara")}
+      ${f("kepala", "sbkKepala")}${wifi ? f("skKepala", "sbkSkKepala") : f("bendahara", "sbkBendahara")}
       ${j === "spes" ? `${f("kepalaLama", "sbkKepalaLama")}${f("bendaharaLama", "sbkBendaharaLama")}${f("norek", "sbkNoRek", 'inputmode="numeric"')}` : ""}
-      ${f("skKepala", "sbkSkKepala")}${f("skBend", "sbkSkBend")}${j === "buka" ? f("npwp", "sbkNpwp") : ""}
+      ${wifi ? `${f("kepalaLama", "sbkWifiLama")}${f("wifiBaru", "sbkWifiBaru")}
+        <div class="field sbk-penuh"><span class="form-label">${_sbkE(t("sbkWifiDaftar"))}</span><div id="sbk-wifi" class="sbk-wifi">${rows.map(_sbkBarisWifi).join("")}</div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="sbkWifiTambah()">+ ${_sbkE(t("sbkWifiTambah"))}</button><small class="sbk-ket">${_sbkE(t("sbkWifiK"))}</small></div>`
+        : `${f("skKepala", "sbkSkKepala")}${f("skBend", "sbkSkBend")}${j === "buka" ? f("npwp", "sbkNpwp") : ""}`}
       <p class="sbk-ket sbk-penuh">${_sbkE(t("sbkBolehKosong"))}</p>
       <details class="sbk-penuh"><summary>${_sbkE(t("sbkKop"))}</summary><div class="sbk-form">${f("lembaga", "sbkLembaga")}${f("izin", "sbkIzin")}${f("npsn", "sbkNpsn")}${f("alamat", "sbkAlamat")}${f("alamat2", "sbkAlamat2")}</div></details>
-      <label class="field"><span class="form-label">${_sbkE(t("sbkKertas"))}</span><select class="input" id="sbk-kertas">${["F4", "A4"].map((k) => `<option ${d.kertas === k ? "selected" : ""}>${k}</option>`).join("")}</select></label>
+      <label class="field"><span class="form-label">${_sbkE(t("sbkKertas"))}</span><select class="input" id="sbk-kertas">${["A4", "F4"].map((k) => `<option ${d.kertas === k ? "selected" : ""}>${k}</option>`).join("")}</select></label>
       <label class="sbk-cek"><input type="checkbox" id="sbk-meterai" ${d.meterai ? "checked" : ""}> ${_sbkE(t("sbkMeterai"))}</label>
     </div>
-    <div class="sbk-tombol"><button class="btn btn-outline" onclick="sbkSimpanForm('${j}')">${_sbkE(t("sbkSimpan"))}</button><button class="btn btn-accent" onclick="sbkCetak('${j}')">${_sbkE(t("sbkCetak"))}</button></div>`, { lebar: true });
-  SBK.form = { j, ganti: d.ganti || "dua" };
+    <div class="sbk-tombol"><button class="btn btn-outline" onclick="sbkSimpanForm('${j}')">${_sbkE(t("sbkSimpan"))}</button><button class="btn btn-accent" onclick="sbkCetak('${j}')">${_sbkE(t(ar ? "sbkCetakPerbaikan" : "sbkCetak"))}</button></div>`, { lebar: true });
+  SBK.form = { j, ganti: d.ganti || "dua", arsipId: ar ? ar.id : null };
 }
+function _sbkBarisWifi(x) {
+  return `<div class="sbk-wifi-b"><input class="input" data-k="no" inputmode="numeric" placeholder="${_sbkE(t("sbkWifiNo"))}" aria-label="${_sbkE(t("sbkWifiNo"))}" value="${_sbkE(x.no || "")}">
+    <input class="input" data-k="lokasi" placeholder="${_sbkE(t("sbkWifiLokasi"))}" aria-label="${_sbkE(t("sbkWifiLokasi"))}" value="${_sbkE(x.lokasi || "")}">
+    <input class="input" data-k="lama" placeholder="${_sbkE(t("sbkWifiLamaBaris"))}" aria-label="${_sbkE(t("sbkWifiLamaBaris"))}" value="${_sbkE(x.lama || "")}">
+    <button type="button" class="btn btn-ghost btn-sm" aria-label="${_sbkE(t("sbkHapus"))}" onclick="this.parentElement.remove()">✕</button></div>`;
+}
+function sbkWifiTambah() { const w = qs("sbk-wifi"); if (w) w.insertAdjacentHTML("beforeend", _sbkBarisWifi({})); }
 function sbkGanti(v) { SBK.form.ganti = v; document.querySelectorAll(".sbk-pl button").forEach((b, i) => b.setAttribute("aria-pressed", ["kepala", "bend", "dua"][i] === v)); }
 function _sbkBaca(j) {
   const v = (id) => ((qs("sbk-" + id) || {}).value || "").trim(), o = {};
-  ["kepala", "bendahara", "kepalaLama", "bendaharaLama", "norek", "skKepala", "skBend", "npwp", "lembaga", "izin", "npsn", "alamat", "alamat2", "kertas"].forEach((k) => { if (qs("sbk-" + k)) o[k] = v(k); });
+  ["kepala", "bendahara", "kepalaLama", "bendaharaLama", "norek", "skKepala", "skBend", "npwp", "wifiBaru", "lembaga", "izin", "npsn", "alamat", "alamat2", "kertas"].forEach((k) => { if (qs("sbk-" + k)) o[k] = v(k); });
   o["nomor_" + j] = v("nomor"); o["tgl_" + j] = v("tgl"); o.meterai = !!(qs("sbk-meterai") || {}).checked; if (j === "spes") o.ganti = SBK.form.ganti;
+  if (j === "wifi") o.indihome = [...document.querySelectorAll("#sbk-wifi .sbk-wifi-b")].map((b) => { const x = {}; b.querySelectorAll("input").forEach((i) => { x[i.dataset.k] = i.value.trim(); }); return x; }).filter((x) => x.no || x.lokasi || x.lama);
   return o;
 }
-async function sbkSimpanForm(j) { const o = _sbkBaca(j); if (await _sbkTulis({ isi: _sbkBersih(o) })) { toast(t("sbkTersimpan"), "ok"); closeModal(); } }
+// isian umum disimpan (nama, nomor IndiHome, kertas); kepalaLama khusus WiFi tidak menimpa milik surat spesimen
+function _sbkIsiSimpan(j, o) { const x = _sbkBersih(o); delete x["nomor_" + j]; delete x["tgl_" + j]; return x; }
+async function sbkSimpanForm(j) { const o = _sbkBaca(j); if (await _sbkTulis({ isi: _sbkIsiSimpan(j, o) })) { toast(t("sbkTersimpan"), "ok"); closeModal(); } }
 async function sbkCetak(j) {
   const o = _sbkBaca(j), d = { ..._sbkIsi(), ...o };
-  const kurang = [["kepala", "sbkKepala"], ["bendahara", "sbkBendahara"]].filter(([k]) => !d[k]).map(([, l]) => t(l));
+  const wajib = j === "wifi" ? [["kepala", "sbkKepala"]] : [["kepala", "sbkKepala"], ["bendahara", "sbkBendahara"]];
+  const kurang = wajib.filter(([k]) => !d[k]).map(([, l]) => t(l));
   if (kurang.length) { toast(t("sbkKurang") + kurang.join(", "), "warn"); return; }
+  if (j === "wifi" && !(d.indihome || []).some((x) => x.no)) { toast(t("sbkWifiKosong"), "warn"); return; }
   const w = window.open("", "_blank"); if (!w) { toast(t("sbkPopup"), "err"); return; }
   w.document.write(_sbkHtmlCetak(j, d)); w.document.close();
-  const ada = _sbkArsipList().find((a) => a.jenis === j && a.nomor && a.nomor === d["nomor_" + j]);
-  const id = ada ? ada.id : "s" + Date.now().toString(36), snap = { ...d }; delete snap.cek;
-  const isi = { ..._sbkBersih(o), ["nomor_" + j]: null };
-  if (await _sbkTulis({ isi, arsip: { [id]: { jenis: j, nomor: d["nomor_" + j] || "", tgl: d["tgl_" + j] || "", perihal: _sbkPerihal(j), d: snap, oleh: STATE.guruNama || "", t: new Date().toISOString() } } })) { closeModal(); sbkGambar(); }
+  const lama = SBK.form && SBK.form.arsipId ? _sbkArsipList().find((a) => a.id === SBK.form.arsipId) : _sbkArsipList().find((a) => a.jenis === j && a.nomor && a.nomor === d["nomor_" + j]);
+  const id = lama ? lama.id : "s" + Date.now().toString(36), snap = { ...d }; delete snap.cek; delete snap.arsip;
+  const kini = new Date().toISOString();
+  const entri = { jenis: j, nomor: d["nomor_" + j] || "", tgl: d["tgl_" + j] || "", perihal: _sbkPerihal(j), d: snap, oleh: (lama && lama.oleh) || STATE.guruNama || "", t: (lama && lama.t) || kini };
+  if (lama) { entri.diubah = kini; entri.diubahOleh = STATE.guruNama || ""; }
+  if (await _sbkTulis({ isi: _sbkIsiSimpan(j, o), arsip: { [id]: entri } })) { closeModal(); sbkGambar(); }
 }
 
 // ── Lembar surat (dokumen resmi, bahasa Indonesia) ──
@@ -238,9 +282,18 @@ function _sbkHtmlCetak(j, d) {
       ${baris([["Nama", kosong(d.kepala)], ["Jabatan", "Kepala " + E(d.lembaga)], ["Nomor SK", kosong(d.skKepala)]])}
       ${baris([["Nama", kosong(d.bendahara)], ["Jabatan", "Bendahara " + E(d.lembaga)], ["Nomor SK", kosong(d.skBend)]])}
       <p class="rata">dalam hal ini bertindak untuk dan atas nama <b>${E(d.lembaga)}</b>${d.npsn ? ` (NPSN ${E(d.npsn)})` : ""}, dengan ini mengajukan permohonan <b>pembukaan rekening tabungan organisasi</b> atas nama lembaga pada Bank Kalsel Cabang Barabai, dengan data sebagai berikut:</p>
-      ${baris([["Nama rekening", "<b>" + E(d.lembaga) + "</b>"], ["Jenis lembaga", "Satuan Pendidikan Nonformal Swasta (PKBM)"], ["Izin operasional", kosong(d.izin, 80)], ["NPWP lembaga", d.npwp ? E(d.npwp) + (d.npwp === SBK_NPWP.nomor ? " (a.n. " + E(SBK_NPWP.nama) + ")" : "") : kosong("")], ["Alamat", E(d.alamat)], ["Penanggung jawab rekening", `${kosong(d.kepala)} (Kepala) dan ${kosong(d.bendahara)} (Bendahara)`]])}
+      ${baris([["Nama rekening", "<b>" + E(d.lembaga) + "</b>"], ["Jenis lembaga", "Satuan Pendidikan Nonformal Swasta (PKBM)"], ["Izin operasional", kosong(d.izin, 80)], ["NPWP lembaga", d.npwp ? E(d.npwp) + (d.npwp === SBK_NPWP.nomor ? " (a.n. " + E(SBK_NPWP.nama) + ")" : "") : kosong("")], ["Alamat", E(d.alamat)]])}
       <p class="rata">Rekening tersebut akan digunakan untuk menerima dan mengelola dana operasional lembaga, termasuk Dana BOSP/BOP Kesetaraan. Spesimen tanda tangan rekening adalah Kepala dan Bendahara sebagaimana tersebut di atas.</p>
       <p class="rata">Demikian permohonan ini kami sampaikan. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.</p>`;
+  } else if (j === "wifi") {
+    const L = (d.indihome || []).filter((x) => x && x.no);
+    const tabel = `<table class="kisi"><thead><tr><th style="width:9mm">No</th><th>Nomor Pelanggan IndiHome</th><th>Lokasi</th><th>Atas Nama Lama</th><th>Atas Nama Baru</th></tr></thead><tbody>
+      ${(L.length ? L : [{}, {}]).map((x, i) => `<tr><td>${i + 1}.</td><td><b>${kosong(x.no, 30)}</b></td><td>${kosong(x.lokasi, 20)}</td><td>${kosong(x.lama || d.kepalaLama, 28)}</td><td>${kosong(d.wifiBaru, 28)}</td></tr>`).join("")}</tbody></table>`;
+    isi = `<p>Dengan hormat,</p><p>Yang bertanda tangan di bawah ini:</p>
+      ${baris([["Nama", kosong(d.kepala)], ["Jabatan", "Kepala " + E(d.lembaga)], ["Nomor SK", kosong(d.skKepala)], ["Alamat kantor", E(d.alamat)]])}
+      <p class="rata">dalam hal ini bertindak untuk dan atas nama <b>${E(d.lembaga)}</b>. Sehubungan dengan adanya <b>pergantian pengurus</b> lembaga, dengan ini kami mengajukan permohonan <b>balik nama akun IndiHome</b> milik lembaga sebagai berikut:</p>
+      ${tabel}
+      <p class="rata">Demikian surat permohonan ini kami sampaikan. Atas bantuan dan kerja samanya, kami ucapkan terima kasih.</p>`;
   } else {
     const g = d.ganti || "dua", gK = g !== "bend", gB = g !== "kepala";
     const siapa = gK && gB ? "Kepala PKBM dan Bendahara" : gK ? "Kepala PKBM" : "Bendahara";
@@ -256,13 +309,13 @@ function _sbkHtmlCetak(j, d) {
   const tinggi = d.kertas === "A4" ? 297 : 330;
   return `<!doctype html><html><head><meta charset="utf-8"><title>${E(perihal)} — ${E(d.lembaga)}</title><style>
     @page{size:210mm ${tinggi}mm;margin:0}*{box-sizing:border-box}
-    body{margin:0;font:11.5pt/1.42 "Times New Roman",Times,serif;color:#000}
+    body{margin:0;font:12pt/1.45 "Times New Roman",Times,serif;color:#000}
     .kop{display:grid;grid-template-columns:25mm 1fr;align-items:center;gap:3mm;padding-right:4mm}.kop img{width:25mm;height:25mm;object-fit:contain}
     .kop .tx{text-align:center;line-height:1.25}.kop .s{font-size:8.5pt;letter-spacing:2.6pt;text-transform:uppercase;color:#333}.kop .a{font-size:19pt;font-weight:bold;letter-spacing:1.6pt;margin:.3mm 0 .8mm}
     .kop .b{font-size:9.5pt;font-style:italic;white-space:nowrap}.kop .c{font-size:8.6pt;white-space:nowrap;letter-spacing:-.05pt}
     .garis{border-top:2.4pt solid #000;border-bottom:.8pt solid #000;height:3.6pt;margin:3mm 0 6mm}
-    .kepala{display:flex;justify-content:space-between;gap:8mm}.kepala table td{padding:0 2mm 0 0;vertical-align:top}.kepala .tgl{white-space:nowrap;flex:none}
-    .kpd{margin:4mm 0 3mm}p{margin:0 0 2.4mm}.rata{text-align:justify}
+    .kepala{display:flex;justify-content:space-between;align-items:flex-start;gap:8mm}.kepala table td{padding:0 2mm 0 0;vertical-align:top}.kepala .kanan{flex:none;max-width:78mm}.kepala .tgl{white-space:nowrap;margin-bottom:4mm}
+    .kpd{margin:0;line-height:1.4}p{margin:0 0 2.6mm}.salam{margin-top:5mm}.rata{text-align:justify}
     table.data{margin:0 0 3mm 8mm;border-collapse:collapse}table.data td{vertical-align:top;padding:.3mm 0}table.data .l{width:46mm}table.data .t{width:5mm}
     table.kisi{width:100%;border-collapse:collapse;margin:1mm 0 4mm;font-size:11pt}table.kisi th,table.kisi td{border:1px solid #000;padding:1.5mm 2mm;text-align:left;vertical-align:top}table.kisi th{background:#eee}
     .isi{display:inline-block;border-bottom:1px dotted #000;height:1.1em;vertical-align:bottom}
@@ -270,20 +323,17 @@ function _sbkHtmlCetak(j, d) {
     .meterai{position:absolute;left:4mm;top:3mm;width:22mm;height:17mm;border:1px dashed #555;font-size:8pt;color:#555;display:grid;place-items:center;line-height:1.1}
     .lamp{margin-top:6mm;font-size:11pt;page-break-inside:avoid}.lamp ol{margin:1mm 0 0 6mm;padding:0}
     html{background:#d9dde3}body{width:210mm;min-height:${tinggi}mm;margin:12mm auto;padding:14mm 18mm 16mm 22mm;background:#fff;box-shadow:0 6px 28px rgba(0,0,0,.22)}
-    @media print{html{background:none}body{width:auto;min-height:0;margin:0;padding:13mm 18mm 12mm 22mm;box-shadow:none}.tombol{display:none}}.tombol{position:fixed;top:8px;right:8px}.tombol button{font:14px sans-serif;padding:8px 14px;border-radius:8px;border:1px solid #888;background:#fff;cursor:pointer}
+    @media print{html{background:none}body{width:auto;min-height:0;margin:0;padding:10mm 18mm 8mm 22mm;box-shadow:none}.tombol{display:none}}.tombol{position:fixed;top:8px;right:8px}.tombol button{font:14px sans-serif;padding:8px 14px;border-radius:8px;border:1px solid #888;background:#fff;cursor:pointer}
   </style></head><body>
     <div class="tombol"><button onclick="print()">🖨️ Cetak</button></div>
     <div class="kop">${logo ? `<img src="${E(logo)}" alt="">` : "<div></div>"}<div class="tx"><div class="s">Pusat Kegiatan Belajar Masyarakat</div><div class="a">${E(d.lembaga)}</div>
       ${d.izin || d.npsn ? `<div class="b">${E(d.izin)}${d.npsn ? ` &nbsp;·&nbsp; NPSN : ${E(d.npsn)}` : ""}</div>` : ""}<div class="c">${E(d.alamat)}</div>${d.alamat2 ? `<div class="c">${E(d.alamat2)}</div>` : ""}</div></div>
     <div class="garis"></div>
     <div class="kepala"><table><tr><td>Nomor</td><td>:</td><td>${kosong(nomor, 52)}</td></tr><tr><td>Lampiran</td><td>:</td><td>–</td></tr><tr><td>Perihal</td><td>:</td><td><b>${E(perihal)}</b></td></tr></table>
-      <div class="tgl">Barabai, ${tgl || kosong("", 36)}</div></div>
-    <div class="kpd">Kepada Yth.<br><b>Kepala Cabang Bank Kalsel Barabai</b><br>di –<br>&nbsp;&nbsp;&nbsp;&nbsp;Barabai</div>
-    ${isi}
-    <div class="ttd"><div>Bendahara,<div class="ruang"></div><b><u>${kosong(d.bendahara)}</u></b></div>
+      <div class="kanan"><div class="tgl">Barabai, ${tgl || kosong("", 36)}</div><div class="kpd">Kepada Yth.<br><b>${j === "wifi" ? "Pimpinan PT Telkom Indonesia" : "Kepala Cabang Bank Kalsel Barabai"}</b><br>di –<br>&nbsp;&nbsp;&nbsp;&nbsp;Barabai</div></div></div>
+    <div class="salam"></div>${isi}
+    <div class="ttd">${j === "wifi" ? "<div></div>" : `<div>Bendahara,<div class="ruang"></div><b><u>${kosong(d.bendahara)}</u></b></div>`}
       <div>Kepala ${E(d.lembaga)},<div class="ruang">${d.meterai ? `<div class="meterai">Meterai<br>10.000</div>` : ""}</div><b><u>${kosong(d.kepala)}</u></b></div></div>
-  <script>/* muat satu halaman: bila isi lebih tinggi dari kertas (juga bila printer memakai A4), lembar diperkecil sedikit */
-  (function(){var mm=96/25.4,b=document.body;function pas(){b.style.zoom="";b.style.minHeight="0";var h=b.scrollHeight;b.style.minHeight="";var batas=Math.min(${tinggi},297)*mm-6*mm;if(h>batas)b.style.zoom=(batas/h).toFixed(3);}addEventListener("beforeprint",pas);matchMedia("print").addListener(function(m){if(m.matches)pas();else b.style.zoom="";});addEventListener("afterprint",function(){b.style.zoom="";});})();</script>
   </body></html>`;
 }
 
@@ -344,6 +394,10 @@ function _sbkGaya() {
 .sbk-rek-l{display:block;margin-top:10px;font-size:12px;color:rgba(255,255,255,.75)}.sbk-rek-no{font:700 24px/1.2 ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:2.5px;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.35)}
 .sbk-rek-bawah{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:8px}.sbk-rek-bawah small{display:block;font-size:12px;color:rgba(255,255,255,.75)}.sbk-rek-bawah b{font-size:13px;letter-spacing:.5px}
 .sbk-rek-salin{flex:none;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #a87b25;font:600 12.5px var(--font,inherit);color:#2b1d05;background:linear-gradient(180deg,#f3d27a,#c99a3a);box-shadow:0 2px 0 #8a6220;cursor:pointer}
+.sbk-mode{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--emas) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--emas) 50%,transparent)}.sbk-mode small{display:block;font-size:12px;color:var(--text-secondary)}
+.sbk-wifi{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}.sbk-wifi-b{display:grid;grid-template-columns:1.2fr 1fr 1.2fr auto;gap:6px;align-items:center}
+.sbk-pilih{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))!important}
+@media(max-width:860px){.sbk-wifi-b{grid-template-columns:1fr 1fr 44px;padding-bottom:6px;border-bottom:1px dashed var(--border-soft)}.sbk-wifi-b input[data-k="no"]{grid-column:1/3}.sbk-wifi-b button{grid-column:3;grid-row:1;min-height:44px}.sbk-mode{flex-direction:column;align-items:stretch}}
 .sbk-kartu2{flex:0 1 680px;display:flex;flex-wrap:wrap;gap:14px;min-width:0}.sbk-kartu2>*{flex:1 1 280px}
 .sbk-npwp{min-width:260px;border-radius:18px;overflow:hidden;background:#fbfbf8;color:#1f2328;border:1px solid rgba(242,193,78,.7);box-shadow:inset 0 1px 0 #fff,0 4px 0 var(--emas-tua),0 16px 28px -16px rgba(0,0,0,.6)}
 .sbk-npwp-atas{display:flex;align-items:center;gap:10px;padding:9px 14px;background:linear-gradient(180deg,#e9bd3f,#cf9f22);color:#2b1d05}.sbk-npwp-lb svg{width:34px;height:34px;display:block}.sbk-npwp-atas b{display:block;font:700 14px/1.2 var(--tl-serif)}.sbk-npwp-atas small{font-size:12px;opacity:.85}
@@ -422,7 +476,7 @@ function _sbkNomorBaru(tgl) {
   const urut = _sbkArsipList().filter((a) => String(a.nomor || "").endsWith("/" + th)).map((a) => parseInt(a.nomor, 10) || 0);
   return `${String((urut.length ? Math.max(...urut) : 0) + 1).padStart(3, "0")}/PKBM-AU/${SBK_ROMAWI[bl - 1]}/${th}`;
 }
-const _sbkPerihal = (j) => (j === "buka" ? "Permohonan Pembukaan Rekening Tabungan Organisasi" : "Permohonan Perubahan Spesimen Tanda Tangan Rekening");
+const _sbkPerihal = (j) => ({ buka: "Permohonan Pembukaan Rekening Tabungan Organisasi", wifi: "Permohonan Balik Nama Akun IndiHome" })[j] || "Permohonan Perubahan Spesimen Tanda Tangan Rekening";
 
 // ── tampilan ──
 function _sbkSegel() {
@@ -462,8 +516,8 @@ function _sbkKartuArsip() {
   const L = _sbkArsipList();
   return `<section class="bd-kt3 bd-k12"><div class="bd-hd"><span class="bd-ik3 sbk-ik"><img src="assets/beranda/amplop.webp" alt=""></span><h2>${_sbkE(t("sbkArsip"))}</h2><span class="bd-cp"><b>${L.length}</b> ${_sbkE(t("sbkSurat"))}</span></div>
     ${L.length ? `<div class="sbk-gulir"><table class="simple-table sbk-tabel"><thead><tr><th>${_sbkE(t("sbkNomor"))}</th><th>${_sbkE(t("sbkTanggal"))}</th><th>${_sbkE(t("sbkPerihal"))}</th><th>${_sbkE(t("sbkOleh"))}</th><th></th></tr></thead>
-      <tbody>${L.map((a) => `<tr><td class="sbk-no">${_sbkE(a.nomor || "–")}</td><td>${_sbkE(_sbkTglLayar(a.tgl))}</td><td>${_sbkE(a.perihal || "")}</td><td>${_sbkE(a.oleh || "")}</td>
-        <td class="sbk-tb"><button class="btn btn-outline btn-sm" onclick="sbkCetakUlang('${_sbkE(a.id)}')">${_sbkE(t("sbkCetakUlang"))}</button><button class="btn btn-ghost btn-sm" aria-label="${_sbkE(t("sbkHapus"))}" onclick="sbkHapusArsip('${_sbkE(a.id)}')">✕</button></td></tr>`).join("")}</tbody></table></div>`
+      <tbody>${L.map((a) => `<tr><td class="sbk-no">${_sbkE(a.nomor || "–")}</td><td>${_sbkE(_sbkTglLayar(a.tgl))}</td><td>${_sbkE(a.perihal || "")}${a.diubah ? ` <span class="bd-cp">${_sbkE(t("sbkDiperbaiki"))}</span>` : ""}</td><td>${_sbkE(a.oleh || "")}</td>
+        <td class="sbk-tb"><button class="btn btn-ghost btn-sm" onclick="sbkForm('${_sbkE(a.jenis)}','${_sbkE(a.id)}')">${_sbkE(t("sbkUbah"))}</button><button class="btn btn-outline btn-sm" onclick="sbkCetakUlang('${_sbkE(a.id)}')">${_sbkE(t("sbkCetakUlang"))}</button><button class="btn btn-ghost btn-sm" aria-label="${_sbkE(t("sbkHapus"))}" onclick="sbkHapusArsip('${_sbkE(a.id)}')">✕</button></td></tr>`).join("")}</tbody></table></div>`
       : `<div class="empty-state">${_sbkE(t("sbkArsipKosong"))}<br><button class="btn btn-accent btn-sm" onclick="sbkForm('spes')">${_sbkE(t("sbkCetak"))}</button></div>`}</section>`;
 }
 
