@@ -18,6 +18,7 @@ Object.assign(I18N.id, {
   sbkBendaharaLama: "Bendahara lama", sbkNoRek: "Nomor rekening", sbkSkKepala: "Nomor SK Kepala PKBM", sbkSkBend: "Nomor SK Bendahara", sbkNpwp: "NPWP lembaga",
   sbkYangGanti: "Yang diganti", sbkGantiKepala: "Kepala PKBM", sbkGantiBend: "Bendahara", sbkGantiDua: "Keduanya", sbkKertas: "Kertas", sbkMeterai: "Kotak meterai 10.000",
   sbkKop: "Kop surat", sbkLembaga: "Nama lembaga", sbkIzin: "Izin operasional", sbkAlamat: "Alamat", sbkAlamat2: "Baris alamat ke-2",
+  sbkRekJudul: "Rekening Lembaga", sbkRekAtas: "Atas nama", sbkRekSalin: "Salin Nomor", sbkRekTersalin: "Nomor rekening disalin",
   sbkPopup: "Izinkan jendela baru (pop-up) untuk mencetak", sbkKurang: "Isi dulu: ", sbkBolehKosong: "Kosongkan bila belum ada; isi tangan setelah dicetak.",
   sbkHanya: "Surat Rekening Bank hanya untuk Admin dan pengurus Pengelola.",
   sbkNpsn: "NPSN",
@@ -46,6 +47,7 @@ Object.assign(I18N.en, {
   sbkBendaharaLama: "Previous Treasurer", sbkNoRek: "Account number", sbkSkKepala: "PKBM Head decree no.", sbkSkBend: "Treasurer decree no.", sbkNpwp: "Institution tax ID (NPWP)",
   sbkYangGanti: "Being replaced", sbkGantiKepala: "PKBM Head", sbkGantiBend: "Treasurer", sbkGantiDua: "Both", sbkKertas: "Paper", sbkMeterai: "Stamp duty box (10,000)",
   sbkKop: "Letterhead", sbkLembaga: "Institution name", sbkIzin: "Operating permit", sbkAlamat: "Address", sbkAlamat2: "Address line 2",
+  sbkRekJudul: "Institution Account", sbkRekAtas: "Account name", sbkRekSalin: "Copy Number", sbkRekTersalin: "Account number copied",
   sbkPopup: "Allow pop-up windows to print", sbkKurang: "Please fill in: ", sbkBolehKosong: "Leave blank if not available yet; write it by hand after printing.",
   sbkHanya: "Bank Account Letters are for Admin and Management staff only.",
   sbkNpsn: "NPSN (school ID)",
@@ -74,6 +76,7 @@ Object.assign(I18N.ar, {
   sbkBendaharaLama: "أمين الصندوق السابق", sbkNoRek: "رقم الحساب", sbkSkKepala: "رقم قرار رئيس المركز", sbkSkBend: "رقم قرار أمين الصندوق", sbkNpwp: "الرقم الضريبي للمؤسسة",
   sbkYangGanti: "المُستبدَل", sbkGantiKepala: "رئيس المركز", sbkGantiBend: "أمين الصندوق", sbkGantiDua: "كلاهما", sbkKertas: "الورق", sbkMeterai: "مربع الطابع (10.000)",
   sbkKop: "الترويسة", sbkLembaga: "اسم المؤسسة", sbkIzin: "ترخيص التشغيل", sbkAlamat: "العنوان", sbkAlamat2: "سطر العنوان الثاني",
+  sbkRekJudul: "حساب المؤسسة", sbkRekAtas: "باسم", sbkRekSalin: "نسخ الرقم", sbkRekTersalin: "نُسخ رقم الحساب",
   sbkPopup: "اسمح بالنوافذ المنبثقة للطباعة", sbkKurang: "يرجى تعبئة: ", sbkBolehKosong: "اتركه فارغًا إن لم يتوفر بعد، واكتبه باليد بعد الطباعة.",
   sbkHanya: "رسائل الحساب البنكي للمسؤول وطاقم الإدارة فقط.",
   sbkNpsn: "الرقم الوطني للمدرسة (NPSN)",
@@ -120,12 +123,12 @@ function _sbkBawaan() {
   return {
     lembaga: K.lembaga || "PKBM AL UMM BARABAI", izin: K.izin || "", npsn: K.npsn || "", alamat: K.alamat || "", alamat2: K.alamat2 || "",
     kepala: _sbkNamaPeran("kepala") || (kp && kp.nama) || "", bendahara: _sbkNamaPeran("bendahara"), kertas: "F4", meterai: true, ganti: "dua",
-    skKepala: _sbkSkJabatan(/kepala/i), skBend: _sbkSkJabatan(/bendahara/i),
+    norek: SBK_REKENING.nomor, skKepala: _sbkSkJabatan(/kepala/i), skBend: _sbkSkJabatan(/bendahara/i),
   };
 }
 const _sbkIsi = () => { const s = { ...((SBK.d || {}).isi || {}) }; Object.keys(s).forEach((k) => { if (s[k] == null || s[k] === "") delete s[k]; }); return { ..._sbkBawaan(), ...s }; };
 // nama yang sama dengan data Pengelola tidak disimpan, supaya ikut berubah saat pengurus berganti
-function _sbkBersih(o) { const b = _sbkBawaan(), x = { ...o }; ["kepala", "bendahara", "skKepala", "skBend"].forEach((k) => { if (k in x && (!x[k] || x[k] === b[k])) x[k] = null; }); return x; }
+function _sbkBersih(o) { const b = _sbkBawaan(), x = { ...o }; ["kepala", "bendahara", "skKepala", "skBend", "norek"].forEach((k) => { if (k in x && (!x[k] || x[k] === b[k])) x[k] = null; }); return x; }
 async function _sbkMuatPengurus() { if (typeof _ktMuatStaf === "function" && !(KT.guru || []).length) { try { await _ktMuatStaf(); } catch (e) { console.warn("Pengurus PKBM:", e); } } }
 
 // ── Halaman ──
@@ -156,7 +159,7 @@ function sbkGambar() {
   };
   sec.innerHTML = `<div class="bd sbk">
     <section class="bd-kt3 bd-k12 sbk-hero"><div class="sbk-hero-isi"><span class="bd-ik3"><img src="assets/beranda/amplop.webp" alt=""></span>
-      <div><h2>${_sbkE(t("sbkJudul"))}</h2><p>${_sbkE(t("sbkSub"))}</p></div>${_sbkSegel()}</div></section>
+      <div><h2>${_sbkE(t("sbkJudul"))}</h2><p>${_sbkE(t("sbkSub"))}</p></div>${_sbkSegel()}</div>${sbkKartuRekening()}</section>
     <section class="bd-kt3 bd-k12"><div class="bd-hd"><h2>${_sbkE(t("sbkPilih"))}</h2></div>
       <div class="sbk-pilih">
         <button class="sbk-opsi" onclick="sbkForm('spes')"><span class="bd-ik3"><img src="assets/beranda/tukar.webp" alt=""></span><span><b>${_sbkE(t("sbkPakaiSpes"))}</b><small>${_sbkE(t("sbkPakaiSpesK"))}</small></span><em class="bd-cp">${_sbkE(t("sbkSpes"))}</em></button>
@@ -329,7 +332,14 @@ function _sbkGaya() {
 .sbk-aksi .sbk-ket{align-self:center}.sbk-gulir{overflow-x:auto}.sbk-tabel{min-width:640px}.sbk-tabel td{vertical-align:middle}.sbk-tb{display:flex;gap:6px;justify-content:flex-end;white-space:nowrap}
 .sbk-riwayat{display:flex;flex-direction:column;gap:8px}.sbk-rw{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--border-soft);border-radius:12px;background:var(--nl)}.sbk-rw small{display:block;color:var(--text-secondary);font-size:12px;margin-top:2px}
 .sbk textarea.input{min-height:90px;resize:vertical}
-@media(max-width:860px){.sbk-hero-isi{flex-wrap:wrap}.sbk-segel{max-width:none;width:100%}.sbk-dl{grid-template-columns:1fr}.sbk-rw{flex-direction:column;align-items:stretch}.sbk-tb .btn{min-height:44px}}
+.sbk .sbk-hero{display:flex;flex-direction:row;align-items:center;gap:18px;flex-wrap:wrap}.sbk-hero .sbk-hero-isi{flex:1 1 420px;min-width:0}
+.sbk-rek{flex:0 1 330px;min-width:260px;color:#fff;border-radius:18px;padding:14px 16px 12px;position:relative;overflow:hidden;background:radial-gradient(120% 140% at 100% 0,rgba(247,198,0,.28),transparent 55%),linear-gradient(135deg,#0b3d91,#06245a);border:1px solid rgba(247,198,0,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 0 var(--emas-tua),0 16px 28px -16px rgba(0,0,0,.6)}
+.sbk-rek-atas{display:flex;align-items:center;gap:10px}.sbk-rek-logo svg{width:36px;height:36px;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}.sbk-rek-bank{flex:1;min-width:0;line-height:1.15}.sbk-rek-bank b{display:block;font:700 15px/1.2 var(--tl-serif);color:#fff}.sbk-rek-bank small{font-size:12px;color:rgba(255,255,255,.75)}
+.sbk-rek-cip{width:34px;height:26px;border-radius:6px;background:linear-gradient(135deg,#f5d77a,#c99a3a);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.sbk-rek-l{display:block;margin-top:10px;font-size:12px;color:rgba(255,255,255,.75)}.sbk-rek-no{font:700 24px/1.2 ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:2.5px;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+.sbk-rek-bawah{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:8px}.sbk-rek-bawah small{display:block;font-size:12px;color:rgba(255,255,255,.75)}.sbk-rek-bawah b{font-size:13px;letter-spacing:.5px}
+.sbk-rek-salin{flex:none;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid #a87b25;font:600 12.5px var(--font,inherit);color:#2b1d05;background:linear-gradient(180deg,#f3d27a,#c99a3a);box-shadow:0 2px 0 #8a6220;cursor:pointer}
+@media(max-width:860px){.sbk-rek{flex:1 1 100%}.sbk-rek-salin{min-height:44px}.sbk-hero-isi{flex-wrap:wrap}.sbk-segel{max-width:none;width:100%}.sbk-dl{grid-template-columns:1fr}.sbk-rw{flex-direction:column;align-items:stretch}.sbk-tb .btn{min-height:44px}}
 @media(max-width:860px){.sbk .sbk-k6{grid-column:span 12}.sbk-opsi em{display:none}.sbk-pilih,.sbk-form{grid-template-columns:1fr}.sbk-tombol .btn,.sbk-aksi .btn{min-height:44px}}`;
   document.head.appendChild(s);
 }
@@ -343,6 +353,23 @@ function _sbkGaya() {
 //  • Arsip Surat Keluar: setiap surat yang dicetak masuk kv surat:bank → arsip.{id} beserta isinya,
 //    sehingga bisa dicetak ulang persis sama. Nomor surat berikutnya dibuat otomatis: 001/PKBM-AU/XII/2026.
 // ============================================================
+// Rekening resmi lembaga di Bank Kalsel (dari Kepala PKBM, 29 Des 2026). Dipakai di Surat Menyurat, Beranda Pengelola,
+// dan otomatis mengisi "Nomor rekening" pada surat Perubahan Spesimen.
+const SBK_REKENING = { bank: "Bank Kalsel", cabang: "Cabang Barabai", nomor: "2003843648", nama: "PKBM AL UMM BARABAI" };
+function sbkKartuRekening() {
+  const R = SBK_REKENING;
+  return `<div class="sbk-rek" role="group" aria-label="${_sbkE(t("sbkRekJudul"))}">
+    <div class="sbk-rek-atas"><span class="sbk-rek-logo" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="10" fill="#0b3d91"/><path d="M12 10v20M12 20l11-10M15.5 17l9 13" stroke="#f7c600" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span>
+      <span class="sbk-rek-bank"><b>${_sbkE(R.bank)}</b><small>${_sbkE(R.cabang)}</small></span><span class="sbk-rek-cip" aria-hidden="true"></span></div>
+    <small class="sbk-rek-l">${_sbkE(t("sbkRekJudul"))}</small>
+    <div class="sbk-rek-no" data-angka-diam>${_sbkE(R.nomor)}</div>
+    <div class="sbk-rek-bawah"><span><small>${_sbkE(t("sbkRekAtas"))}</small><b>${_sbkE(R.nama)}</b></span>
+      <button type="button" class="sbk-rek-salin" onclick="sbkSalinRekening()">${_sbkE(t("sbkRekSalin"))}</button></div></div>`;
+}
+async function sbkSalinRekening() {
+  try { await navigator.clipboard.writeText(SBK_REKENING.nomor); toast(t("sbkRekTersalin"), "ok"); }
+  catch (e) { if (typeof promptTema === "function") promptTema(t("sbkRekJudul"), SBK_REKENING.nomor, { judul: SBK_REKENING.bank }); }
+}
 const SBK_IZIN = {
   nomor: "421.9/182/PD.2/DIK/2019", terbit: "2019-06-18", mulai: "2019-06-18", sampai: "", berdiri: "2017-08-04",
   penerbit: "Dinas Pendidikan Kabupaten Hulu Sungai Tengah", penyelenggara: "Yayasan Al Umm Hulu Sungai Tengah", namaPenyelenggara: "Muhammad Hasbi Ridhani, Lc",
