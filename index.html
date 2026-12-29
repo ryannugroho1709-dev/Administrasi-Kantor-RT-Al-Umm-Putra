@@ -3156,7 +3156,7 @@ function showPage(key, pageId, i18nTitle) {
   // Absensi — kalau tidak dihentikan saat pindah menu, GPS terus aktif di background dan
   // menguras baterai walau layarnya sudah menampilkan halaman lain. renderAbsensiGuru() yang
   // menyalakan lagi kalau guru kembali ke halaman ini.
-  if (_jurnalTertundaMengunci() && !_HALAMAN_SAAT_JURNAL_TERTUNDA.includes(key)) { tampilkanJurnalTertunda(); toast("Lengkapi jurnal tertunda dulu ya — menu lain terbuka setelahnya", "warn"); return; }
+  if (_jurnalTertundaMengunci() && !_HALAMAN_SAAT_JURNAL_TERTUNDA.includes(key)) { tampilkanJurnalTertunda(); toast(window.t("jaKunciT"), "warn"); return; }
   if (STATE.currentPage === "absensi-guru" && key !== "absensi-guru") stopGPSMonitor();
   const bolehKepsek = (_HALAMAN_KEPSEK_ALLOWED.includes(key) && isKepsekOrTU()) || (key === "kas" && typeof isBendahara === "function" && isBendahara());
   if (key === "ppdb" && !(typeof ppdbBolehAkses === "function" && ppdbBolehAkses())) {
@@ -3630,33 +3630,7 @@ async function _muatJurnalTertunda() {
   } catch (e) { STATE.alphaKlarifikasi = []; }
 }
 function _jurnalTertundaMengunci() { return !!(STATE.jurnalTertunda?.length) && !isAdmin(); }
-function tampilkanJurnalTertunda() {
-  const daftar = STATE.jurnalTertunda || [], alpha = STATE.alphaKlarifikasi || [];
-  if (!daftar.length && !alpha.length) return;
-  const perluMasuk = (STATE.jadwalHariIni || []).some((j) => { const s = sesiUntukJadwal(j.id); return !s?.jam_masuk && !["izin", "sakit"].includes(s?.status_kehadiran); });
-  const sisa = (r) => { const ms = _batasJurnalTertunda(r) - realNow(); if (ms < 0) return `<span style="color:var(--bad,#c0392b);font-weight:700;">lewat batas</span>`; const j = Math.ceil(ms / 3600000); return j > 24 ? `sisa ${Math.ceil(j / 24)} hari` : `sisa ${j} jam`; };
-  const baris = (r, tombol) => `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--border-soft);font-size:12px;">
-      <span style="flex:1;min-width:0;"><b>${_tglPendek(r.tanggal)}</b> · ${escapeHtml(r.mapel?.nama_mapel || "-")} · ${escapeHtml(r.kelas?.nama_kelas ? formatKelasLabel(r.kelas.nama_kelas) : "-")}<br/><span style="color:var(--text-secondary);font-size:11px;">${tombol.ket}</span></span>
-      <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;"><button class="btn ${tombol.cls}" style="padding:6px 12px;font-size:11.5px;" onclick="${tombol.fn}">${tombol.label}</button>${tombol.tidak ? `<button class="btn btn-ghost" style="padding:5px 10px;font-size:11px;" onclick="${tombol.tidak}">Memang tidak hadir</button>` : ""}</div></div>`;
-  openModal(`
-    <h3>📝 Jurnal Tertunda</h3>
-    ${daftar.length ? `<div style="font-size:11.5px;color:var(--text-secondary);margin:-8px 0 10px;line-height:1.5;">Admin sudah membantu absen pulang untuk sesi di bawah, tapi jurnalnya belum ada. Silakan lengkapi sekarang (±1 menit per sesi, batas ${JURNAL_TERTUNDA_BATAS_HARI} hari).${_jurnalTertundaMengunci() ? " Menu lain terbuka lagi setelah semua jurnal terisi." : ""}</div>
-    <div style="max-height:40vh;overflow-y:auto;border:1px solid var(--border-soft);border-radius:12px;padding:0 10px;">
-      ${daftar.map((r) => baris(r, { ket: `masuk ${formatJam(r.jam_masuk)} · ${sisa(r)}`, cls: "btn-accent", label: "Isi Jurnal", fn: `isiJurnalTertunda('${r.id}')` })).join("")}
-    </div>` : ""}
-    ${alpha.length ? `<div style="font-weight:700;font-size:12.5px;margin:14px 0 4px;">🙋 Sesi tercatat Alpha (${alpha.length})</div>
-    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:6px;">Kalau sebenarnya Anda mengajar, ajukan hadir + isi jurnalnya. Admin tinggal menyetujui.</div>
-    <div style="max-height:26vh;overflow-y:auto;border:1px solid var(--border-soft);border-radius:12px;padding:0 10px;">
-      ${alpha.map((r) => baris(r, { ket: `${r.jadwal_pelajaran?.jam_mulai?.slice(0, 5) || ""}–${r.jadwal_pelajaran?.jam_selesai?.slice(0, 5) || ""} · tidak ada absen masuk`, cls: "btn-outline", label: "Ajukan Hadir", tidak: `_konfirmasiTidakHadir('${r.id}')`,
-        fn: `closeModal();ajukanHadirGuru('${r.id}','${r.guru_id}','${r.jadwal_id}','${r.kelas_id}','${r.mapel_id}','${r.tanggal}','${escapeHtml((r.mapel?.nama_mapel || "") + " " + (r.kelas?.nama_kelas || "")).replace(/'/g, "")}')` })).join("")}
-    </div>` : ""}
-    <div style="display:flex;gap:8px;margin-top:12px;">
-      ${perluMasuk && daftar.length ? `<button class="btn btn-outline" style="flex:1;" onclick="closeModal();showPage('absensi-guru','page-absensi-guru','menuAbsensiGuru')">⏱️ Absen masuk dulu</button>` : ""}
-      ${!_jurnalTertundaMengunci() ? `<button class="btn btn-ghost" style="flex:1;" onclick="closeModal()">Nanti</button>` : ""}
-      ${daftar.length ? `<button class="btn btn-accent" style="flex:1;" onclick="isiJurnalTertunda('${daftar[0].id}')">Mulai isi (${daftar.length})</button>` : ""}
-    </div>
-  `);
-}
+// (jendelanya di src/jendela-absen.js)
 // ── SKOR KEDISIPLINAN & REKAP PEKANAN — dihitung dari absensi_sesi (sesi lengkap mandiri = 1,
 // hadir bersyarat = ½, jurnal tertunda / masuk tapi belum lengkap = ¼, alpha = 0; izin/sakit tidak dihitung).
 async function bukaKedisiplinan(periode) {
@@ -3708,13 +3682,13 @@ function _salinRekapDisiplin() {
 }
 // Guru menyatakan sesi Alpha memang tidak diajar → tidak ditanyakan lagi (status tetap Alpha)
 async function _konfirmasiTidakHadir(sesiId) {
-  if (!(await konfirmasiTema("Konfirmasi bahwa Anda memang tidak mengajar di sesi ini? Status tetap Alpha dan tidak akan ditanyakan lagi.", { ikon: "🙏", judul: "Memang tidak hadir", teksYa: "Ya, tidak hadir" }))) { tampilkanJurnalTertunda(); return; }
+  if (!(await konfirmasiTema(t("jaMemangT"), { ikon: "🙏", judul: t("jaMemang"), teksYa: t("jaYa") }))) { tampilkanJurnalTertunda(); return; }
   try {
     const k = "alpha:dikonfirmasi:" + STATE.guruId, daftar = await _kvAmbil(k, []);
     daftar.unshift({ id: sesiId, t: Date.now() });
     await _kvSimpan(k, daftar.slice(0, 200));
     STATE.alphaKlarifikasi = (STATE.alphaKlarifikasi || []).filter((x) => x.id !== sesiId);
-    toast("Dicatat — tidak akan ditanyakan lagi", "ok");
+    toast(t("jaDicatat"), "ok");
     if ((STATE.jurnalTertunda || []).length || STATE.alphaKlarifikasi.length) tampilkanJurnalTertunda(); else closeModal();
   } catch (e) { toast("Gagal menyimpan: " + (e.message || e), "err"); }
 }
@@ -3725,13 +3699,13 @@ async function isiJurnalTertunda(sesiId) {
   try {
     await bukaFormJurnalUnified({
       sesiId: r.id, kelasId: r.kelas_id, mapelId: r.mapel_id, jadwalId: r.jadwal_id, tanggal: r.tanggal, sudahJurnal: false,
-      judulInfo: `📝 Jurnal tertunda · ${escapeHtml(r.mapel?.nama_mapel || "")} · ${escapeHtml(r.kelas?.nama_kelas ? formatKelasLabel(r.kelas.nama_kelas) : "")} · ${_tglPendek(r.tanggal)}`,
+      judulInfo: `${t("jaTunda")} · ${escapeHtml(r.mapel?.nama_mapel || "")} · ${escapeHtml(r.kelas?.nama_kelas ? formatKelasLabel(r.kelas.nama_kelas) : "")} · ${_tglPendek(r.tanggal)}`,
       afterSave: async () => {
         try { await apiTandaiJurnalTertundaLengkap(r.id); } catch (e) { console.warn(e); }
         closeModal();
         STATE.jurnalTertunda = (STATE.jurnalTertunda || []).filter((x) => x.id !== r.id);
-        if (STATE.jurnalTertunda.length) { toast(`Jurnal tersimpan ✓ — tinggal ${STATE.jurnalTertunda.length} lagi`, "ok"); tampilkanJurnalTertunda(); }
-        else { toast("Alhamdulillah, semua jurnal tertunda sudah lengkap ✓", "ok"); refreshCurrentPage(); }
+        if (STATE.jurnalTertunda.length) { toast(brT("jaTinggal", STATE.jurnalTertunda.length), "ok"); tampilkanJurnalTertunda(); }
+        else { toast(t("jaBeres"), "ok"); refreshCurrentPage(); }
       },
     });
   } catch (e) { console.error(e); toast("Gagal membuka form: " + e.message, "err"); }
@@ -3792,7 +3766,7 @@ async function bootDataGuru() {
   refreshCurrentPage();
   _cekPengingatJurnal();
   await _muatJurnalTertunda();
-  if (STATE.jurnalTertunda?.length || STATE.alphaKlarifikasi?.length) { setTimeout(tampilkanJurnalTertunda, 900); if (STATE.currentPage === "dashboard") refreshCurrentPage(); }
+  if (STATE.jurnalTertunda?.length || STATE.alphaKlarifikasi?.length) { setTimeout(() => { if (!qs("modal-overlay").classList.contains("open")) tampilkanJurnalTertunda(); }, 900); if (STATE.currentPage === "dashboard") refreshCurrentPage(); }
   else setTimeout(tampilkanInfoFiturBaru, 1200);
 }
 
@@ -4118,7 +4092,7 @@ function htmlTombolWaKehadiran(guruId, opts) {
   _TL_DATA[kunci] = { ...opts, guruId, nama: g?.nama || "-", kunci };
   const status = _bacaKonfirmasiWa()[kunci];
   const tombolTL = `<button type="button" class="btn btn-outline wa-tl" onclick="event.stopPropagation();bukaTindakLanjut('${kunci}')" title="Apa yang harus dilakukan setelah guru membalas">✅ Tindak lanjut</button>`;
-  if (status?.hasil) return `<span class="wa-tanda selesai" title="Sudah ditindaklanjuti">✓ ${escapeHtml(status.hasil)}</span>`;
+  if (status?.hasil) return `<span class="wa-tanda selesai" title="Sudah ditindaklanjuti">✓ ${escapeHtml(jaHasil(status.hasil))}</span>`;
   if (!wa.valid) return `<span class="badge badge-gray" title="No. WA ${escapeHtml(g?.nama || "guru")} belum ada / tidak valid — isi di Data Guru">No. WA ?</span>${tombolTL}`;
   const href = `https://wa.me/${wa.nomor}?text=${encodeURIComponent(_pesanWaKehadiran({ ...opts, nama: g.nama }))}`;
   if (status?.t) {
@@ -4128,24 +4102,7 @@ function htmlTombolWaKehadiran(guruId, opts) {
   return `<a class="btn btn-wa wa-kecil" href="${href}" data-wa-kunci="${kunci}" target="_blank" rel="noopener" title="${label} lewat WhatsApp ke ${escapeHtml(g.nama)}" onclick="event.stopPropagation()">💬 ${label}</a>`;
 }
 // ── Panduan tindak lanjut setelah guru membalas WA ──
-function bukaTindakLanjut(kunci) {
-  const d = _TL_DATA[kunci];
-  if (!d) { toast("Data sesi tidak ditemukan, muat ulang halaman", "err"); return; }
-  const tgl = d.tanggal ? `${_tglPendek(d.tanggal)}` : "-";
-  const info = `${escapeHtml(d.nama)} · ${escapeHtml(d.mapel || "-")} ${d.kelas ? escapeHtml(formatKelasLabel(d.kelas)) : ""} · ${tgl}`;
-  const pilihan = [];
-  if (d.jenis === "lupa" && d.jurnalId) pilihan.push(["🕒", "Jurnal sudah ada, tinggal absen pulang", "Admin bantu absen pulang sekarang. Status jadi Hadir Bersyarat.", `_tlBantuPulang('${kunci}')`, "ok"]);
-  pilihan.push(["🙋", "Guru menjawab: HADIR, lupa absen/jurnal", "Paling dianjurkan: guru mengajukan sendiri lewat tombol 📝 Ajukan Hadir (jurnal diisi guru, admin tinggal ACC). Tekan untuk mengirim petunjuknya via WA.", `_tlMintaAjukan('${kunci}')`, "ok"]);
-  pilihan.push(["🛠️", "Admin isi langsung (Hadir Bersyarat)", "Kalau guru kesulitan / sudah memberikan isi jurnalnya lewat WA. Isi materi & metode yang guru sebutkan.", `_tlBukaPerbaikan('${kunci}','hadir_bersyarat')`, ""]);
-  pilihan.push(["📋", "Guru menjawab: IZIN", "Tulis alasan sesuai jawaban guru, mis. \"Izin keperluan keluarga (konfirmasi WA)\".", `_tlBukaPerbaikan('${kunci}','izin')`, ""]);
-  pilihan.push(["🤒", "Guru menjawab: SAKIT", "Tulis keterangan sakitnya, mis. \"Sakit demam (konfirmasi WA)\".", `_tlBukaPerbaikan('${kunci}','sakit')`, ""]);
-  pilihan.push(["❌", "Tidak membalas / memang ALPHA", "Biarkan tercatat Alpha. Sesi ini hanya ditandai \"sudah dikonfirmasi\" di perangkat ini.", `_tlTandaiAlpha('${kunci}')`, "bad"]);
-  openModal(`
-    <h3>✅ Tindak Lanjut Konfirmasi</h3>
-    <div style="font-size:11.5px;color:var(--text-secondary);margin:-8px 0 12px;">${info}</div>
-    <div class="tl-daftar">${pilihan.map(([ikon, judul, ket, aksi, gaya]) => `<button type="button" class="tl-opsi ${gaya}" onclick="${aksi}"><span class="tl-ikon">${ikon}</span><span><b>${judul}</b><small>${ket}</small></span></button>`).join("")}</div>
-  `);
-}
+// (jendelanya di src/jendela-absen.js)
 async function _tlBantuPulang(kunci) {
   const d = _TL_DATA[kunci]; if (!d?.sesiId) return;
   closeModal();
@@ -4157,7 +4114,7 @@ function _tlMintaAjukan(kunci) {
   const d = _TL_DATA[kunci];
   const g = (LOOKUP.guruAll || []).find((x) => x.id === d.guruId);
   const wa = normalisasiNomorWa(g?.no_wa);
-  if (!wa.valid) { toast("No. WA guru belum valid — isi di Data Guru", "err"); return; }
+  if (!wa.valid) { toast(t("jaTlNo"), "err"); return; }
   const pesan = `Baik, jazakallahu khairan konfirmasinya.\n\nSilakan ajukan hadir untuk sesi ${_tglPendek(d.tanggal)} — ${d.mapel || ""} ${d.kelas ? formatKelasLabel(d.kelas) : ""}:\n1. Buka aplikasi → menu *Riwayat Absen*\n2. Pada sesi tersebut tekan *✍️ Ajukan Hadir*\n3. Isi absensi santri, materi, metode & alasannya\n4. Tekan *Kirim*\n\nSetelah admin/kepala sekolah menyetujui, sesi antum tercatat *Hadir Bersyarat*.`;
   _simpanKonfirmasiWa(kunci, { t: Date.now(), hasil: "Diminta ajukan hadir" });
   closeModal();
@@ -4194,7 +4151,7 @@ function _tlCatatSelesai(status) {
 }
 function _tlTandaiAlpha(kunci) {
   _simpanKonfirmasiWa(kunci, { t: _bacaKonfirmasiWa()[kunci]?.t || Date.now(), hasil: "Dikonfirmasi alpha" });
-  closeModal(); toast("Ditandai: sudah dikonfirmasi, tetap Alpha", "ok");
+  closeModal(); toast(t("jaTlOk"), "ok");
   _tlSegarkan();
 }
 function _tlSegarkan() {
@@ -4215,7 +4172,7 @@ function bolehAjukanHadir(r) {
   return r.tanggal >= batas;
 }
 async function ajukanHadirGuru(sesiId, guruId, jadwalId, kelasId, mapelId, tanggal, judul) {
-  if (guruId !== STATE.guruId) { toast("Hanya untuk sesi milik sendiri", "err"); return; }
+  if (guruId !== STATE.guruId) { toast(t("jaMilik"), "err"); return; }
   try {
     if (!sesiId) {
       setGlobalLoading(true, "Menyiapkan sesi...");
@@ -4224,7 +4181,7 @@ async function ajukanHadirGuru(sesiId, guruId, jadwalId, kelasId, mapelId, tangg
     }
     await bukaFormJurnalUnified({
       sesiId, kelasId, mapelId, jadwalId, tanggal, sudahJurnal: false, isLaporTerlambat: true, ajukanHadir: true,
-      judulInfo: `🙋 Ajukan Hadir · ${escapeHtml(judul || "")} · ${_tglPendek(tanggal)}`,
+      judulInfo: `${t("jaAju")} · ${escapeHtml(judul || "")} · ${_tglPendek(tanggal)}`,
       afterSave: async () => { await renderRiwayatAbsen(); },
     });
   } catch (e) { console.error(e); toast("Gagal membuka form: " + e.message, "err"); }
@@ -4672,60 +4629,11 @@ async function batalkanTukarSaya(id) {
     refreshKepsekBadge();
   } catch (e) { toast(e.message, "err"); await renderRiwayatTukarSayaWidget(); }
 }
-async function openAjukanTukarJadwal(mode = "tukar") {
-  await ensureLookups();
-  let jadwalSaya = [];
-  try { jadwalSaya = await apiGetJadwalMingguGuru(STATE.guruId); } catch (e) { console.error(e); }
-  if (!jadwalSaya.length) { toast(t("tidakPunyaJadwalTukar"), "err"); return; }
-  const jadwalAsalTerpilih = qs("tk-jadwal-asal")?.value;
-  TUKAR_CTX = { jadwalSaya, guruTujuanJadwal: [], mode };
-  const opsiJadwalSaya = jadwalSaya.map((j) => `<option value="${j.id}" data-hari="${j.hari}">${j.hari}, ${j.jam_mulai?.slice(0,5)}-${j.jam_selesai?.slice(0,5)} · ${escapeHtml(j.mapel?.nama_mapel || "-")} · ${escapeHtml(j.kelas?.nama_kelas || "-")}</option>`).join("");
-  const opsiGuru = LOOKUP.guruAll.filter((g) => g.id !== STATE.guruId).map((g) => `<option value="${g.id}">${escapeHtml(g.nama)}</option>`).join("");
-  const toggleBtn = (m, label) => `<button type="button" class="btn ${mode === m ? "btn-accent" : "btn-outline"}" style="flex:1;padding:8px 6px;font-size:11px;" onclick="openAjukanTukarJadwal('${m}')">${label}</button>`;
-  const fieldsTukar = `
-    <div class="field"><label class="form-label">${t("tukarDenganGuru")}</label><select id="tk-guru-tujuan" class="input" onchange="onGantiGuruTujuanTukar()"><option value="">— ${t("pilihGuru")} —</option>${opsiGuru}</select></div>
-    <div class="field"><label class="form-label">${t("jamMilikGuruTsb")}</label><select id="tk-jadwal-tujuan" class="input" onchange="onGantiJadwalTujuanTukar()"><option value="">— ${t("pilihGuruDulu")} —</option></select></div>
-    <div class="field"><label class="form-label">${t("tanggalMingguIni")} (${t("jamMilikGuruTsb")})</label><input type="date" id="tk-tanggal-tujuan" class="input"/></div>`;
-  const fieldsPindah = `
-    <div class="field"><label class="form-label">${t("tanggalBaru")}</label><input type="date" id="tk-tanggal-baru" class="input"/></div>
-    <div style="display:flex;gap:8px;">
-      <div class="field" style="flex:1;"><label class="form-label">${t("jamMulaiBaru")}</label><input type="time" id="tk-jam-mulai-baru" class="input"/></div>
-      <div class="field" style="flex:1;"><label class="form-label">${t("jamSelesaiBaru")}</label><input type="time" id="tk-jam-selesai-baru" class="input"/></div>
-    </div>`;
-  const fieldsBadal = `
-    <div class="field"><label class="form-label">🙋 Guru pengganti</label><select id="tk-guru-tujuan" class="input"><option value="">— ${t("pilihGuru")} —</option>${opsiGuru}</select></div>
-    <div style="font-size:11px;color:var(--text-secondary);margin:-4px 0 10px;line-height:1.5">Guru pengganti yang absen, mengisi jurnal, dan tercatat hadir di jam ini. Tidak ada tukar balik.</div>`;
-  const subJudul = mode === "pindah" ? t("pindahJamSub") : mode === "badal" ? "Berhalangan mengajar? Minta guru lain menggantikan jam Antum pada tanggal tertentu." : t("tukarJamSub");
-  openModal(`
-    <h3>🔄 ${t("ajukanTukarJadwal")}</h3>
-    <div style="font-size:11px;color:var(--text-secondary);margin:-6px 0 12px;">${subJudul}</div>
-    <div style="display:flex;gap:6px;margin-bottom:14px;">${toggleBtn("tukar", t("modeTukar"))}${toggleBtn("badal", "🙋 Digantikan")}${toggleBtn("pindah", t("modePindah"))}</div>
-    <div class="field"><label class="form-label">${mode === "badal" ? "Jam saya yang digantikan" : t("jamSayaDitukar")}</label><select id="tk-jadwal-asal" class="input" onchange="onGantiJadwalAsalTukar()">${opsiJadwalSaya}</select></div>
-    <div class="field"><label class="form-label">${mode === "badal" ? "Tanggal" : t("tanggalMingguIni")}</label><input type="date" id="tk-tanggal-asal" class="input"/></div>
-    ${mode === "pindah" ? fieldsPindah : mode === "badal" ? fieldsBadal : fieldsTukar}
-    <div class="field"><label class="form-label">${t("alasanOpsional")}</label><textarea id="tk-alasan" class="input" rows="2"></textarea></div>
-    <button class="btn btn-accent" style="width:100%" onclick="submitAjukanTukarJadwal()">${t("ajukanKeKepsek")}</button>
-  `);
-  if (jadwalAsalTerpilih) qs("tk-jadwal-asal").value = jadwalAsalTerpilih;
-  onGantiJadwalAsalTukar();
-}
+// (jendelanya di src/jendela-absen.js)
 function onGantiJadwalAsalTukar() {
   const sel = qs("tk-jadwal-asal");
   const hari = sel?.selectedOptions[0]?.dataset.hari;
   if (hari) qs("tk-tanggal-asal").value = tanggalUntukHariMingguIni(hari);
-}
-async function onGantiGuruTujuanTukar() {
-  const guruId = qs("tk-guru-tujuan").value;
-  const selJadwal = qs("tk-jadwal-tujuan");
-  if (!guruId) { selJadwal.innerHTML = `<option value="">— ${t("pilihGuruDulu")} —</option>`; return; }
-  selJadwal.innerHTML = `<option>...</option>`;
-  try {
-    const jadwal = await apiGetJadwalMingguGuru(guruId);
-    TUKAR_CTX.guruTujuanJadwal = jadwal;
-    if (!jadwal.length) { selJadwal.innerHTML = `<option value="">${t("guruIniTidakPunyaJadwal")}</option>`; return; }
-    selJadwal.innerHTML = jadwal.map((j) => `<option value="${j.id}" data-hari="${j.hari}">${j.hari}, ${j.jam_mulai?.slice(0,5)}-${j.jam_selesai?.slice(0,5)} · ${escapeHtml(j.mapel?.nama_mapel || "-")} · ${escapeHtml(j.kelas?.nama_kelas || "-")}</option>`).join("");
-    onGantiJadwalTujuanTukar();
-  } catch (e) { console.error(e); selJadwal.innerHTML = `<option value="">Gagal memuat</option>`; }
 }
 function onGantiJadwalTujuanTukar() {
   const sel = qs("tk-jadwal-tujuan");
@@ -4753,7 +4661,7 @@ async function submitAjukanTukarJadwal() {
   } else if (mode === "badal") {
     // "Digantikan" disimpan sebagai jenis tukar TANPA jam balasan (jadwal_tujuan_id kosong) — tidak perlu ubah database
     const guruTujuanId = qs("tk-guru-tujuan").value;
-    if (!guruTujuanId) { toast("Pilih guru pengganti dulu", "err"); return; }
+    if (!guruTujuanId) { toast(t("jaWGanti"), "err"); return; }
     payload = {
       guru_pengaju_id: STATE.guruId, jadwal_asal_id: jadwalAsalId, tanggal_asal: tanggalAsal,
       jenis: "tukar", guru_tujuan_id: guruTujuanId, jadwal_tujuan_id: null, tanggal_tujuan: tanggalAsal,
@@ -4764,7 +4672,7 @@ async function submitAjukanTukarJadwal() {
     const jadwalTujuanId = qs("tk-jadwal-tujuan").value;
     const tanggalTujuan = qs("tk-tanggal-tujuan").value;
     if (!guruTujuanId || !jadwalTujuanId || !tanggalTujuan) { toast(t("pilihGuruTujuanDulu"), "err"); return; }
-    if (tanggalTujuan < tanggalISO() && !(await konfirmasiTema(`Tanggal jam ${qs("tk-guru-tujuan").selectedOptions[0]?.textContent || "guru tujuan"} (${tanggalTujuan}) sudah lewat.\n\nKalau guru tersebut hanya MENGGANTIKAN tanpa tukar balik, pilih tab “🙋 Digantikan”. Tetap kirim sebagai tukar jam?`, { ikon: "⚠️", judul: "Tanggal sudah lewat", teksYa: "Tetap kirim" }))) return;
+    if (tanggalTujuan < tanggalISO() && !(await konfirmasiTema(brT("jaLewatT", escapeHtml(qs("tk-guru-tujuan").selectedOptions[0]?.textContent || ""), _hrTgl(tanggalTujuan)), { ikon: "⚠️", judul: t("jaLewatJ"), teksYa: t("jaTetap") }))) return;
     payload = {
       guru_pengaju_id: STATE.guruId, jadwal_asal_id: jadwalAsalId, tanggal_asal: tanggalAsal,
       jenis: "tukar", guru_tujuan_id: guruTujuanId, jadwal_tujuan_id: jadwalTujuanId, tanggal_tujuan: tanggalTujuan,
@@ -4772,12 +4680,12 @@ async function submitAjukanTukarJadwal() {
     };
   }
   // Teks jadwal diambil dari pilihan dropdown SEBELUM modal ditutup (untuk isi pesan WA ke admin)
-  const teksAsal = qs("tk-jadwal-asal")?.selectedOptions[0]?.textContent?.trim() || "-";
-  const teksTujuan = mode === "pindah" ? "" : (qs("tk-jadwal-tujuan")?.selectedOptions[0]?.textContent?.trim() || "-");
+  const teksAsal = qs("tk-jadwal-asal")?.selectedOptions[0]?.dataset.wa || "-";
+  const teksTujuan = mode === "pindah" ? "" : (qs("tk-jadwal-tujuan")?.selectedOptions[0]?.dataset.wa || "-");
   const namaTujuan = mode === "pindah" ? "" : (qs("tk-guru-tujuan")?.selectedOptions[0]?.textContent?.trim() || "-");
   if (_SEDANG_KIRIM_PENGAJUAN) return;
   _SEDANG_KIRIM_PENGAJUAN = true;
-  setGlobalLoading(true, "Mengirim pengajuan...");
+  setGlobalLoading(true, t("jaKirimL"));
   try {
     await apiAjukanTukarJadwal(payload);
     closeModal();
@@ -4793,7 +4701,7 @@ async function submitAjukanTukarJadwal() {
         : `Saya *${_namaSingkatTopbar(STATE.guruNama)}* mengajukan *TUKAR JAM* dengan ${namaTujuan}:\n• Jam saya: ${teksAsal}, tgl ${payload.tanggal_asal}\n• Ditukar dengan: ${teksTujuan}, tgl ${payload.tanggal_tujuan}`
           + (alasan ? `\n\nAlasan: ${alasan}` : "")
     );
-  } catch (e) { console.error(e); toast("Gagal mengajukan: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("jaGagalKirim", e.message), "err"); }
   finally { _SEDANG_KIRIM_PENGAJUAN = false; setGlobalLoading(false); }
 }
 
@@ -5105,40 +5013,7 @@ async function batalkanAbsenMasuk(sesiId) {
   } catch (e) { toast("Gagal membatalkan hadir: " + e.message, "err"); }
 }
 
-function openIzinSakit(jenis) {
-  // Hanya sesi yang belum diabsen (belum ada jam_masuk) yang boleh dipilih — sesi yang sudah
-  // sempat diabsen tidak boleh tertimpa. Kalau guru mengajar >1 jam/mapel hari ini, tampilkan
-  // pilihan agar bisa memilih jam/mapel mana saja yang izin/sakit, bukan otomatis sehari penuh.
-  const sesiBisaDipilih = (STATE.sesiHariIni || []).filter((s) => !s.jam_masuk && !s.pengajuan_id);
-  const daftarSesiHtml = sesiBisaDipilih.length > 1
-    ? `<div class="field">
-        <label class="form-label">Pilih jam/mapel yang ${jenis === "izin" ? "izin" : "sakit"} <span style="font-weight:400;color:var(--text-secondary);">(default: semua tercentang)</span></label>
-        <div style="border:1px solid var(--border-soft);border-radius:10px;padding:8px;max-height:180px;overflow-y:auto;">
-          ${sesiBisaDipilih.map((s) => {
-            const j = (STATE.jadwalHariIni || []).find((jd) => jd.id === s.jadwal_id) || {};
-            return `<label style="display:flex;align-items:center;gap:8px;padding:6px 4px;font-size:12px;cursor:pointer;">
-              <input type="checkbox" class="izin-sesi-cek" value="${s.id}" checked/>
-              <span>${escapeHtml(j.mapel?.nama_mapel || "-")} · ${badgeKelas(j.kelas?.nama_kelas)} · ${j.jam_mulai?.slice(0,5) || "?"}-${j.jam_selesai?.slice(0,5) || "?"}</span>
-            </label>`;
-          }).join("")}
-        </div>
-      </div>`
-    : "";
-  openModal(`
-    <h3>${jenis === "izin" ? t("ajukanIzin") : t("ajukanSakit")}</h3>
-    ${daftarSesiHtml}
-    <div class="field">
-      <label class="form-label" data-i18n="catatan">Alasan</label>
-      <textarea id="izin-alasan" class="input" rows="4" placeholder="Tuliskan alasan..."></textarea>
-    </div>
-    <div class="field">
-      <label class="form-label" data-i18n="tugasKelasLabel">Tugas untuk Kelas</label>
-      <textarea id="izin-tugas" class="input" rows="4" data-i18n-placeholder="tugasKelasPlaceholder" placeholder="Tuliskan kegiatan/tugas untuk santri selama Anda izin/sakit, supaya kelas tidak kosong..."></textarea>
-      <div style="font-size:10.5px;color:var(--text-secondary);margin-top:4px;" data-i18n="tugasKelasKeterangan">Wajib diisi — akan terlihat oleh Kepala Sekolah/admin dan guru piket.</div>
-    </div>
-    <button class="btn btn-accent" style="width:100%" onclick="submitIzinSakit('${jenis}')">${t("simpan")}</button>
-  `);
-}
+// (jendelanya di src/jendela-absen.js)
 // ── Pemberitahuan WA ke admin setelah guru mengajukan izin/sakit/tukar jam. Persetujuannya TETAP
 // di aplikasi (menu Perizinan) — WA cuma notifikasi supaya admin cepat tahu. WhatsApp tidak
 // mengizinkan web app mengirim pesan sendiri, jadi guru cukup 1 ketuk "Kirim ke WA Admin" dan pesan
@@ -5179,31 +5054,25 @@ async function tawarkanKirimWaAdmin(judul, isiPesan) {
   if (!siap.length) {
     // Nomor admin kosong/salah — admin melihat peringatannya sendiri di "Catatan Perbaikan Admin"
     // di Dasbor (dihitung langsung dari Data Guru), jadi pengajuan tetap aman masuk antrian.
-    toast("Pengajuan terkirim. Admin akan melihatnya di menu Perizinan (No. WA admin belum valid, jadi WA dilewati).", "ok");
+    toast(t("jaTanpaWa"), "ok");
     return;
   }
   // Tautan langsung: admin cukup menekan tautan → aplikasi terbuka di halaman Perizinan (tombol ACC / Tolak)
   const tautanAcc = `${location.origin}${location.pathname}?buka=perizinan`;
   const pesanUntuk = (a) => `Assalamu'alaikum Ustadz ${a.nama},\n\n${isiPesan}\n\n✅ ACC / ✖️ Tolak langsung di aplikasi (ketuk tautan ini):\n${tautanAcc}\n\nJazakallahu khairan.`;
-  openModal(`
-    <h3>✅ ${escapeHtml(judul)}</h3>
-    <div style="font-size:12px;color:var(--text-secondary);margin:-8px 0 12px;">Pengajuan sudah tercatat di aplikasi. Kabari admin lewat WhatsApp supaya cepat diproses:</div>
-    <div class="wa-pratinjau">${escapeHtml(pesanUntuk(siap[0])).replace(/\n/g, "<br/>").replace(/\*([^*]+)\*/g, "<b>$1</b>")}</div>
-    ${siap.map((a) => `<a class="btn btn-wa" style="width:100%;margin-top:10px;text-decoration:none;" target="_blank" rel="noopener" href="https://wa.me/${a.nomor}?text=${encodeURIComponent(pesanUntuk(a))}" onclick="setTimeout(closeModal,300)">💬 Kirim ke WA ${escapeHtml(a.nama)}</a>`).join("")}
-    <button class="btn btn-outline" style="width:100%;margin-top:8px;" onclick="closeModal()">Nanti saja</button>
-  `);
+  jaKabariAdmin(siap, pesanUntuk);
 }
 async function submitIzinSakit(jenis) {
   const alasan = qs("izin-alasan").value.trim();
-  if (!alasan) { toast("Alasan wajib diisi", "err"); return; }
+  if (!alasan) { toast(t("jaWSebab"), "err"); return; }
   const tugas = qs("izin-tugas").value.trim();
-  if (!tugas) { toast(t("tugasWajibDiisi"), "err"); return; }
+  if (!tugas) { toast(t("jaWTugas"), "err"); return; }
   const cekSesi = qsa(".izin-sesi-cek");
   const sesiIds = cekSesi.length ? cekSesi.filter((c) => c.checked).map((c) => c.value) : null;
-  if (cekSesi.length && !sesiIds.length) { toast("Pilih minimal satu jam/mapel", "err"); return; }
+  if (cekSesi.length && !sesiIds.length) { toast(t("jaWJam"), "err"); return; }
   if (_SEDANG_KIRIM_PENGAJUAN) return;
   _SEDANG_KIRIM_PENGAJUAN = true;
-  setGlobalLoading(true, "Mengirim pengajuan...");
+  setGlobalLoading(true, t("jaKirimL"));
   try {
     await apiAjukanIzinSakit(STATE.guruId, tanggalISO(), jenis, alasan, sesiIds, tugas);
     const daftarJam = (sesiIds || (STATE.sesiHariIni || []).map((s) => s.id)).map((sid) => {
@@ -5220,7 +5089,7 @@ async function submitIzinSakit(jenis) {
         + (daftarJam.length ? `\n\nJam yang ditinggalkan:\n${daftarJam.join("\n")}` : "")
         + `\n\nAlasan: ${alasan}\nTugas untuk kelas: ${tugas}`
     );
-  } catch (e) { console.error(e); toast("Gagal mengirim pengajuan: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("jaGagalKirim", e.message), "err"); }
   finally { _SEDANG_KIRIM_PENGAJUAN = false; setGlobalLoading(false); }
 }
 </script>
@@ -8324,16 +8193,15 @@ function bukaPilihanAlpha(id) {
       <button type="button" class="tl-opsi bad" onclick="closeModal()"><span class="tl-ikon">✕</span><span><b>Memang alpha</b><small>Biarkan tercatat Alpha.</small></span></button>
     </div>`);
 }
-async function _ajukanIzinSusulan(id, jenis) {
+async function _ajukanIzinSusulan(id, jenis, alasan) {
   const r = (RIWAYAT_ABSEN_CACHE || []).find((x) => x.id === id);
-  if (!r || r.guru_id !== STATE.guruId) { toast("Hanya untuk sesi milik sendiri", "err"); return; }
+  if (!r || r.guru_id !== STATE.guruId) { toast(t("jaMilik"), "err"); return; }
+  if (alasan === undefined) return jaSusulan(r, jenis);
   closeModal();
   const label = jenis === "sakit" ? "Sakit" : "Izin";
-  const alasan = await promptTema(`Alasan ${label.toLowerCase()} (mis. ${jenis === "sakit" ? "demam, istirahat di rumah" : "keperluan keluarga"})`, "", { judul: `Ajukan ${label} Susulan`, ikon: jenis === "sakit" ? "✚" : "✉️", teksOk: "Kirim" });
-  if (!alasan || !alasan.trim()) return;
   if (_SEDANG_KIRIM_PENGAJUAN) return;
   _SEDANG_KIRIM_PENGAJUAN = true;
-  setGlobalLoading(true, "Mengirim pengajuan...");
+  setGlobalLoading(true, t("jaKirimL"));
   try {
     const sesiId = r._virtual ? (await apiBuatSesiAlphaDariVirtual({ guruId: r.guru_id, jadwalId: r.jadwal_id, kelasId: r.kelas_id, mapelId: r.mapel_id, tanggal: r.tanggal })).id : r.id;
     await apiAjukanIzinSakit(r.guru_id, r.tanggal, jenis, alasan.trim(), [sesiId], null);
@@ -8342,7 +8210,7 @@ async function _ajukanIzinSusulan(id, jenis) {
     const jam = r.jadwal_pelajaran?.jam_mulai ? `${String(r.jadwal_pelajaran.jam_mulai).slice(0, 5)}–${String(r.jadwal_pelajaran.jam_selesai || "").slice(0, 5)}` : "-";
     tawarkanKirimWaAdmin(`Pengajuan ${label} Susulan Terkirim`,
       `Saya *${_namaSingkatTopbar(STATE.guruNama)}* mengajukan *${label.toUpperCase()} SUSULAN* untuk sesi yang tercatat Alpha:\n▪️ ${_tglPendek(r.tanggal)}\n✏️ ${r.mapel?.nama_mapel || "-"} — ${r.kelas?.nama_kelas ? formatKelasLabel(r.kelas.nama_kelas) : "-"}\n⏰ ${jam}\n\nAlasan: ${alasan.trim()}`);
-  } catch (e) { console.error(e); toast("Gagal mengirim pengajuan: " + e.message, "err"); }
+  } catch (e) { console.error(e); toast(brT("jaGagalKirim", e.message), "err"); }
   finally { _SEDANG_KIRIM_PENGAJUAN = false; setGlobalLoading(false); }
 }
 async function perbaikiSesiVirtual(guruId, jadwalId, kelasId, mapelId, tanggal) {
@@ -16096,7 +15964,7 @@ async function handleImportSiswa(evt) {
 <script src="src/rapi-soal.js?v=1"></script>
 <script src="src/soal-word.js?v=21"></script>
 <script src="src/jurnal-mengawas.js?v=9"></script>
-<script src="src/absen-mengawas.js?v=13"></script>
+<script src="src/absen-mengawas.js?v=14"></script>
 <script src="src/ilustrasi.js?v=4"></script>
 <script src="src/rapor-wkx.js?v=9"></script>
 <script src="src/nilai-tambahan.js?v=3"></script>
@@ -16111,7 +15979,7 @@ async function handleImportSiswa(evt) {
 <script src="src/nilai-pindah.js?v=1"></script>
 <script src="src/paketa-keuangan.js?v=6"></script>
 <script src="src/paketa-tampilan.js?v=4"></script>
-<script src="src/mengawas-plus.js?v=5"></script>
+<script src="src/mengawas-plus.js?v=6"></script>
 <script src="src/nilai-tempel.js?v=5"></script>
 <script src="src/dapodik.js?v=2"></script>
 <script src="src/modul-urut.js?v=1"></script>
@@ -16208,8 +16076,8 @@ async function handleImportSiswa(evt) {
 <script src="src/bank-soal.js?v=11"></script>
 <script src="src/gerak.js?v=3"></script>
 <link rel="stylesheet" href="src/ujian-tahfizh.css?v=3">
-<script src="src/ujian-tahfizh.js?v=5"></script>
-<script src="src/nilai-quran.js?v=3"></script>
+<script src="src/ujian-tahfizh.js?v=6"></script>
+<script src="src/nilai-quran.js?v=4"></script>
 <script src="src/rapor-paket-a.js?v=2"></script>
 <link rel="stylesheet" href="src/beranda-baru.css?v=3">
 <script src="src/beranda-baru.js?v=3"></script>
@@ -16228,6 +16096,8 @@ async function handleImportSiswa(evt) {
 <link rel="stylesheet" href="src/data-baru.css?v=1">
 <script src="src/data-baru.js?v=2"></script>
 <link rel="stylesheet" href="src/kehadiran-baru.css?v=1">
-<script src="src/kehadiran-baru.js?v=1"></script>
+<script src="src/kehadiran-baru.js?v=2"></script>
+<link rel="stylesheet" href="src/jendela-absen.css?v=1">
+<script src="src/jendela-absen.js?v=1"></script>
 </body>
 </html>

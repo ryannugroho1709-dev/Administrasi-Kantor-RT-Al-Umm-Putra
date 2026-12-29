@@ -86,19 +86,14 @@ async function amCatatManual(jadwalId) {
     (s.p || []).forEach((g) => { const h = hadir[`${k}|${g}`]; if (!h || !h.pulang) baris.push({ k, g, t, ke, sesi, kelasId, s, h }); });
   });
   baris.sort((a, b) => a.t.localeCompare(b.t) || a.ke - b.ke || _juNamaGuru(a.g).localeCompare(_juNamaGuru(b.g), "id"));
-  openModal(`<h3>✍️ Catat Manual Absen Mengawas</h3><div style="font-size:11.5px;color:var(--text-secondary);margin:-8px 0 10px;">${_juEsc(j.judul)} · pengawas yang belum absen masuk / pulang. Centang lalu simpan — tercatat sebagai <b>dicatat admin</b>. Jurnal mengawas yang kosong diisi otomatis.</div>
-    ${baris.length ? `<div style="max-height:55vh;overflow:auto"><table class="simple-table" style="width:100%;font-size:12px;"><thead><tr><th></th><th>Guru</th><th>Hari · Sesi</th><th>Kelas</th><th>Status</th></tr></thead><tbody>
-    ${baris.map((b, i) => `<tr><td><input type="checkbox" class="am-pilih" data-i="${i}"></td><td><b>${_juEsc(_juNamaGuru(b.g))}</b></td><td>${_juEsc(_juHariPendek(b.t))} · Sesi ${b.ke} (${_juEsc(b.sesi.mulai)}–${_juEsc(b.sesi.selesai)})</td><td>${_juEsc(_juAngkaKelas(b.kelasId))}</td><td>${b.h ? '<span class="badge badge-gray">Belum Pulang</span>' : '<span class="badge badge-red">Belum Masuk</span>'}</td></tr>`).join("")}
-    </tbody></table></div>
-    <div style="display:flex;gap:10px;margin-top:14px"><button class="btn btn-outline" style="flex:1" onclick="closeModal()">Batal</button><button class="btn btn-accent" style="flex:1" onclick="amSimpanManual('${jadwalId}')">Simpan Hadir (Masuk & Pulang)</button></div>`
-    : `<p>Semua pengawas sudah absen lengkap. ✓</p>`}`, { lebar: true });
+  jaManual(j, baris);
   JU._amBaris = baris;
 }
 async function amSimpanManual(jadwalId) {
   const pilih = [...document.querySelectorAll(".am-pilih:checked")].map((c) => JU._amBaris[+c.dataset.i]).filter(Boolean);
-  if (!pilih.length) { toast("Centang dulu pengawas yang mau dicatat", "info"); return; }
+  if (!pilih.length) { toast(t("jaWCentang"), "info"); return; }
   try {
-    setGlobalLoading(true, "Mencatat kehadiran…");
+    setGlobalLoading(true, t("jaMencatat"));
     const oleh = "Admin: " + (STATE.guruNama || ""), j = JU.daftar.find((x) => x.id === jadwalId), patch = {};
     pilih.forEach((b) => {
       const mulai = new Date(`${b.t}T${b.sesi.mulai}:00+08:00`).toISOString(), selesai = new Date(`${b.t}T${b.sesi.selesai}:00+08:00`).toISOString();
@@ -106,9 +101,9 @@ async function amSimpanManual(jadwalId) {
     });
     (JU._hadir = JU._hadir || {})[jadwalId] = await _kvGabung("ujian:hadir:" + jadwalId, patch); // digabung, tidak menimpa data lain
     for (const b of pilih) await amJurnalOtomatis(jadwalId, b.k, b.g);
-    toast(`✓ ${pilih.length} absen mengawas dicatat. Jurnal yang kosong diisi otomatis.`, "ok");
+    toast(brT("jaLwOk", pilih.length), "ok");
     closeModal(); if (j) juRekapHadir(jadwalId);
-  } catch (e) { toast("Gagal: " + (e.message || e), "err"); }
+  } catch (e) { toast(brT("hrGagalSimpan", e.message || e), "err"); }
   finally { setGlobalLoading(false); }
 }
 // Tombol "Catat Manual" di Rekap Kehadiran Pengawas (khusus admin)
@@ -120,7 +115,7 @@ async function amSimpanManual(jadwalId) {
       const r = await asli.apply(this, arguments);
       if (typeof isAdmin === "function" && isAdmin()) {
         const h = document.querySelector("#modal-panel h3");
-        if (h && /Kehadiran Pengawas/.test(h.textContent)) h.insertAdjacentHTML("afterend", `<button class="btn btn-sm btn-accent" style="margin:0 0 10px" onclick="amCatatManual('${id}')">✍️ Catat Manual Absen yang Terlewat</button>`);
+        if (h && /Kehadiran Pengawas/.test(h.textContent)) h.insertAdjacentHTML("afterend", `<button class="btn btn-sm btn-accent" style="margin:0 0 10px" onclick="amCatatManual('${id}')">${t("jaMnB")}</button>`);
       }
       return r;
     };
@@ -220,42 +215,25 @@ async function amPerbaikiSatu(jadwalId, kunci, guruId) {
   const [t, sid, kelasId] = kunci.split("|"), sesi = _juSesiPada(j, t, j.sesi.find((x) => x.id === sid)), ke = j.sesi.findIndex((x) => x.id === sid) + 1;
   const h = (JU._hadir?.[jadwalId] || {})[`${kunci}|${guruId}`] || null, ganti = (typeof PMW !== "undefined" && PMW.ganti[jadwalId]?.[`${kunci}|${guruId}`]) || null;
   const guru = (LOOKUP.guruAll || []).filter((g) => g.id !== guruId && g.aktif !== false).sort((a, b) => String(a.nama).localeCompare(String(b.nama), "id"));
-  const awal = ganti ? "ganti" : "hadir", e = _juEsc;
-  openModal(`<div class="amp">
-    <div class="amp-kepala"><span class="amp-ikon">🛠️</span><div><b>Perbaiki Absen Mengawas</b><small>${e(_juNamaGuru(guruId))}</small></div></div>
-    <div class="amp-info">
-      <div><span>Mapel</span><b>${e(_juLabelSlot(j.slot[kunci]))}</b></div><div><span>Kelas</span><b>${e(_juAngkaKelas(kelasId))}</b></div>
-      <div><span>Hari</span><b>${e(_juHariPanjang(t))}</b></div><div><span>Jam Ujian</span><b>Sesi ${ke} · ${e(sesi.mulai)}–${e(sesi.selesai)}</b></div>
-      <div><span>Absen Masuk</span><b>${h && h.t ? new Date(h.t).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "Belum"}</b></div><div><span>Absen Pulang</span><b>${h && h.pulang ? new Date(h.pulang).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "Belum"}</b></div>
-    </div>
-    <div class="amp-pilih">
-      <label class="amp-opsi"><input type="radio" name="amp-jenis" value="hadir" ${awal === "hadir" ? "checked" : ""} onchange="_ampUbah()"><span><b>✅ Hadir Sendiri</b><small>Dicatat Hadir Bersyarat (oleh admin). Jurnal diisi otomatis bila belum ada. Insentif untuk guru ini.</small></span></label>
-      <label class="amp-opsi"><input type="radio" name="amp-jenis" value="ganti" ${awal === "ganti" ? "checked" : ""} onchange="_ampUbah()"><span><b>🔄 Digantikan Ustadz Lain</b><small>Guru ini tetap Alpha. <b>Insentif untuk pengganti.</b></small></span></label>
-    </div>
-    <div id="amp-ganti" style="${awal === "ganti" ? "" : "display:none"}">
-      <div class="field"><label class="form-label">Digantikan Oleh</label><select id="amp-oleh" class="input"><option value="">Pilih Ustadz…</option>${guru.map((g) => `<option value="${g.id}" ${ganti?.pengganti === g.id ? "selected" : ""}>${e(g.nama)}</option>`).join("")}</select></div>
-      <div class="field"><label class="form-label">Keterangan (boleh kosong)</label><input id="amp-ket" class="input" autocomplete="off" value="${e(ganti?.ket || "")}" placeholder="mis. sakit mendadak"></div>
-    </div>
-    <div class="amp-kaki">${ganti ? `<button class="btn btn-ghost" onclick="_ampSimpan('${jadwalId}','${kunci}','${guruId}',true)">🗑️ Hapus Pengganti</button>` : ""}<button class="btn btn-accent" style="flex:1" onclick="_ampSimpan('${jadwalId}','${kunci}','${guruId}')">💾 Simpan</button></div></div>`);
+  jaPerbaikiAwas({ jadwalId, kunci, guruId, slot: j.slot[kunci] || {}, tgl: t, ke, sesi, kelasId, h, ganti, guru });
 }
-function _ampUbah() { const g = document.querySelector('input[name="amp-jenis"]:checked')?.value; qs("amp-ganti").style.display = g === "ganti" ? "" : "none"; }
 async function _ampSimpan(jadwalId, kunci, guruId, hapusGanti) {
   const jenis = document.querySelector('input[name="amp-jenis"]:checked')?.value;
   try {
-    setGlobalLoading(true, "Mencatat…");
-    if (hapusGanti) { await pmwCatatGanti(jadwalId, kunci, guruId, null); toast("Pengganti dihapus", "ok"); }
+    setGlobalLoading(true, t("jaMencatat"));
+    if (hapusGanti) { await pmwCatatGanti(jadwalId, kunci, guruId, null); toast(t("jaPwH"), "ok"); }
     else if (jenis === "ganti") {
-      const p = qs("amp-oleh").value; if (!p) { toast("Pilih ustadz penggantinya dulu", "err"); return; }
+      const p = qs("amp-oleh").value; if (!p) { toast(t("jaWGanti"), "err"); return; }
       await pmwCatatGanti(jadwalId, kunci, guruId, { pengganti: p, nama: "", ket: qs("amp-ket").value.trim() });
-      toast(`✓ Dicatat digantikan ${_juNamaGuru(p)} · insentif mengawas untuk pengganti`, "ok");
+      toast(brT("jaPwG", _juNamaGuru(p)), "ok");
     } else {
       const j = JU.daftar.find((x) => x.id === jadwalId), [t, sid] = kunci.split("|"), sesi = _juSesiPada(j, t, j.sesi.find((x) => x.id === sid));
       if (typeof PMW !== "undefined" && PMW.ganti[jadwalId]?.[`${kunci}|${guruId}`]) await pmwCatatGanti(jadwalId, kunci, guruId, null);
       await _amCatatHadir(jadwalId, kunci, guruId, sesi, t);
-      toast("✓ Hadir mengawas dicatat (Hadir Bersyarat)", "ok");
+      toast(brT("jaPwOk"), "ok");
     }
     closeModal(); renderRiwayatAbsen();
-  } catch (e) { toast("Gagal: " + (e.message || e), "err"); }
+  } catch (e) { toast(brT("hrGagalSimpan", e.message || e), "err"); }
   finally { setGlobalLoading(false); }
 }
 async function _amCatatHadir(jadwalId, kunci, guruId, sesi, t) {
@@ -267,23 +245,16 @@ async function _amCatatHadir(jadwalId, kunci, guruId, sesi, t) {
 // Sekaligus: pengawas yang SUDAH absen masuk tapi lupa jurnal / absen pulang → dibantu semua (Hadir Bersyarat)
 function _amLupaDaftar() { return (typeof RIWAYAT_ABSEN_CACHE !== "undefined" ? RIWAYAT_ABSEN_CACHE : []).filter((r) => r._awas && !r._pengganti && r.jam_masuk && !(r.jam_pulang && r.jurnal_id) && _sesiSudahLewat(r.tanggal, r.jadwal_pelajaran?.jam_selesai)); }
 function amBantuLupaSekaligus() {
-  const L = _amLupaDaftar(); if (!L.length) { toast("Tidak ada pengawas yang lupa jurnal / absen pulang", "info"); return; }
-  openModal(`<div class="amp"><div class="amp-kepala"><span class="amp-ikon">⚡</span><div><b>Bantu Lupa Jurnal / Pulang Mengawas</b><small>Sudah absen masuk, tapi lupa jurnal atau absen pulang</small></div></div>
-    <label class="amp-semua"><input type="checkbox" checked onchange="qsa('.amp-cek').forEach(c=>c.checked=this.checked);_ampHitung()"> Pilih Semua (${L.length})</label>
-    <div class="amp-daftar">${L.map((r, i) => `<label class="amp-baris"><input type="checkbox" class="amp-cek" data-i="${i}" checked onchange="_ampHitung()">
-      <span><b>${_juEsc(r.guru?.nama || "")}</b><small>${_juEsc(_juHariPendek(r.tanggal))} · ${_juEsc(r.jadwal_pelajaran.jam_mulai)}–${_juEsc(r.jadwal_pelajaran.jam_selesai)} · ${_juEsc(r.mapel.nama_mapel.replace("📝 ", ""))} · ${_juEsc(r.kelas.nama_kelas)}</small></span>
-      <em>${r.jurnal_id ? "Lupa Pulang" : r.jam_pulang ? "Lupa Jurnal" : "Lupa Jurnal & Pulang"}</em></label>`).join("")}</div>
-    <div class="amp-kaki"><button class="btn btn-accent" id="amp-mulai" style="flex:1" onclick="_ampSekaligus()">⚡ Catat Hadir ${L.length} Sesi Sekaligus</button></div></div>`);
-  JU._ampL = L;
+  const L = _amLupaDaftar(); if (!L.length) { toast(t("jaLw0"), "info"); return; }
+  JU._ampL = L; jaLupaAwas(L);
 }
-function _ampHitung() { const b = qs("amp-mulai"); if (b) b.textContent = `⚡ Catat Hadir ${qsa(".amp-cek").filter((c) => c.checked).length} Sesi Sekaligus`; }
 async function _ampSekaligus() {
-  const pilih = qsa(".amp-cek").filter((c) => c.checked).map((c) => JU._ampL[+c.dataset.i]); if (!pilih.length) { toast("Centang minimal satu", "err"); return; }
+  const pilih = qsa(".amp-cek").filter((c) => c.checked).map((c) => JU._ampL[+c.dataset.i]); if (!pilih.length) { toast(t("jaWCentang"), "err"); return; }
   try {
-    setGlobalLoading(true, `Mencatat ${pilih.length} sesi…`);
+    setGlobalLoading(true, t("jaMencatat"));
     for (const r of pilih) { const j = JU.daftar.find((x) => x.id === r._jadwalUjian), [t, sid] = r._kunci.split("|"); await _amCatatHadir(r._jadwalUjian, r._kunci, r.guru_id, _juSesiPada(j, t, j.sesi.find((x) => x.id === sid)), t); }
-    toast(`✓ ${pilih.length} sesi mengawas dicatat hadir (jurnal terisi otomatis)`, "ok"); closeModal(); renderRiwayatAbsen();
-  } catch (e) { toast("Gagal: " + (e.message || e), "err"); }
+    toast(brT("jaLwOk", pilih.length), "ok"); closeModal(); renderRiwayatAbsen();
+  } catch (e) { toast(brT("hrGagalSimpan", e.message || e), "err"); }
   finally { setGlobalLoading(false); }
 }
 

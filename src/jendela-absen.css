@@ -1,0 +1,12 @@
+/* JENDELA ABSEN BARU — pasangan jendela-absen.js; memakai gaya hr- dan aw-pil */
+.ja-dl{display:grid;gap:9px;max-height:42vh;overflow-y:auto;padding:2px 2px 4px}
+.ja-br{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:11px 14px;border-radius:14px;border:1px solid var(--border-soft);background:linear-gradient(180deg,var(--surface),var(--nl));box-shadow:0 2px 0 var(--border-soft)}
+.ja-br>span:first-child{flex:1 1 170px;min-width:0}.ja-br b{display:block;font-size:13.5px;line-height:1.35;overflow-wrap:anywhere}.ja-br small{display:block;margin-top:2px;font-size:12px;line-height:1.45;color:var(--text-secondary)}
+.ja-tb{display:flex;gap:8px;margin-inline-start:auto}.ja-tb .btn{min-height:40px;padding:0 14px;font-size:12.5px;border-radius:12px}
+.ja-3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:4px}.ja-2k{grid-template-columns:1fr 1fr}.ja-3 .aw-pil{flex-direction:column;justify-content:center;gap:6px;padding:11px 6px 10px;text-align:center;min-width:0}.ja-3 .aw-pil b{line-height:1.3}
+.ja-2{display:grid;grid-template-columns:1.6fr 1fr;gap:0 12px}.ja-2b{grid-template-columns:1.4fr 1fr 1fr}.ja-2>*{min-width:0}.ja-2 .input{width:100%}#ja-tk [hidden],#ja-pw [hidden]{display:none}
+.ja-jam{max-height:210px}.ja-kt{display:block;margin-top:5px;font-size:12px;line-height:1.5;color:var(--text-secondary)}
+.ja-chip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:9px}.ja-chip button{min-height:38px;padding:0 13px;font:inherit;font-size:12.5px;font-weight:600;color:var(--text-primary);cursor:pointer;border-radius:12px;border:1px solid var(--border-soft);background:linear-gradient(180deg,var(--surface),var(--nl));box-shadow:0 2px 0 var(--border-soft)}.ja-chip button[aria-pressed=true]{border-color:var(--emas);background:color-mix(in srgb,var(--emas) 20%,var(--surface));box-shadow:0 2px 0 color-mix(in srgb,var(--emas) 60%,var(--surface))}
+.ja-ok{display:flex;align-items:center;gap:13px}.ja-ok h3{margin:0}.ja-wa{max-height:32vh;font-size:13px}.ja-kirim{display:grid;gap:9px;margin-top:14px}.ja-kirim .btn{min-height:46px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:13.5px}
+html[dir=rtl] :is(.ja-br,.ja-chip,.ja-kt,.ja-3,.ja-kirim){&,& :is(b,small,.btn,button,.bd-cp){font-size:14.5px}}
+@media(max-width:860px){.ja-dl{max-height:none}.ja-tb{flex:1 0 100%}.ja-tb .btn{flex:1;min-height:44px}.ja-chip button{min-height:44px}.ja-2:not(.ja-2b){grid-template-columns:1fr}.ja-2b{grid-template-columns:1fr 1fr}.ja-2b>:first-child{grid-column:1/-1}}

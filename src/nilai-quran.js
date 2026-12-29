@@ -96,7 +96,7 @@ const NQ = (() => {
   // ── halaman ──
   function buka(tab) {
     if (STATE.ruang !== A.RUANG) return toast("Nilai & Rapor Qur'an ada di ruang Paket A", "warn");
-    if (typeof _jurnalTertundaMengunci === "function" && _jurnalTertundaMengunci()) { tampilkanJurnalTertunda(); toast("Lengkapi jurnal tertunda dulu ya — menu lain terbuka setelahnya", "warn"); return; }
+    if (typeof _jurnalTertundaMengunci === "function" && _jurnalTertundaMengunci()) { tampilkanJurnalTertunda(); toast(window.t("jaKunciT"), "warn"); return; }
     if (STATE.currentPage === "absensi-guru" && typeof stopGPSMonitor === "function") stopGPSMonitor();
     if (typeof tab === "string") N.tab = tab;
     _rgBukaHal(HAL, "Nilai & Rapor Qur'an", `<div class="ut" id="nq-hal"><div class="k"><p class="r">Memuat nilai Qur'an…</p></div></div>`); muat();

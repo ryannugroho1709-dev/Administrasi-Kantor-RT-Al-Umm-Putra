@@ -33,16 +33,16 @@ async function _mpCekPengingat() {
     const jam = _juMenit(_juJamWita()), batas = _jmBatasPulang();
     tugas.forEach((x) => {
       const k = `${x.kunci}|${STATE.guruId}`, h = JU._hadir?.[x.j.id]?.[k], jr = _jmData(x.j.id, x.kunci);
-      const mulai = _juMenit(x.sesi.mulai), akhir = _juMenit(x.sesi.selesai) + batas, nama = `${_juLabelSlot(x.s)} Kelas ${_juAngkaKelas(x.kelasId)}`;
+      const mulai = _juMenit(x.sesi.mulai), akhir = _juMenit(x.sesi.selesai) + batas, nama = `${_hrBersih(_juLabelSlot(x.s))} · ${_awKelas([x.kelasId])}`;
       let jenis = null, pesan = "";
-      if (!h && jam >= mulai - 10 && jam <= mulai + 20) { jenis = "masuk"; pesan = `Waktunya ✋ Absen Mengawas: ${nama}, Sesi ${x.ke} (${x.sesi.mulai}).`; }
-      else if (h && !h.pulang && jam >= akhir - 20 && jam <= akhir) { jenis = "pulang"; pesan = `${jr ? "🏁 Absen pulang" : "📝 Isi jurnal lalu 🏁 absen pulang"} mengawas ${nama} sebelum pukul ${_mpJamTeks(akhir)} supaya dihitung insentif.`; }
+      if (!h && jam >= mulai - 10 && jam <= mulai + 20) { jenis = "masuk"; pesan = brT("jaIng1", nama, x.sesi.mulai.replace(":", ".")); }
+      else if (h && !h.pulang && jam >= akhir - 20 && jam <= akhir) { jenis = "pulang"; pesan = brT(jr ? "jaIng3" : "jaIng2", nama, _mpJamTeks(akhir)); }
       if (!jenis) return;
       const kunci = `mp:${k}:${jenis}`;
       try { if (MPW.notif.has(kunci) || sessionStorage.getItem(kunci)) return; sessionStorage.setItem(kunci, "1"); } catch (e) { if (MPW.notif.has(kunci)) return; }
       MPW.notif.add(kunci);
       toast(pesan, "info");
-      try { if ("Notification" in window && Notification.permission === "granted") new Notification("Pengingat Mengawas Ujian", { body: pesan.replace(/[^\p{L}\p{N}\s.,:()\-]/gu, "").trim(), icon: typeof urlLogoSekolah === "function" ? urlLogoSekolah() : undefined }); } catch (e) {}
+      try { if ("Notification" in window && Notification.permission === "granted") new Notification(t("jaIngJ"), { body: pesan.replace(/[^\p{L}\p{N}\s.,:()\-]/gu, "").trim(), icon: typeof urlLogoSekolah === "function" ? urlLogoSekolah() : undefined }); } catch (e) {}
     });
   } catch (e) { console.warn("Pengingat mengawas:", e); }
 }
@@ -53,7 +53,7 @@ setInterval(_mpCekPengingat, 60000);
 async function juAjukanMengawas(jadwalId, kunci) {
   if (!JU._jurnal?.[jadwalId]) await _jmMuat([jadwalId]);
   if (!_jmData(jadwalId, kunci)) {
-    toast("Isi jurnal mengawasnya dulu, lalu tulis alasannya", "info");
+    toast(t("jaMwJ"), "info");
     await juJurnalMengawas(jadwalId, kunci);
     if (JURNAL_CTX?.mengawas) JURNAL_CTX.mengawas.lanjutAjukan = true;
     return;
@@ -64,24 +64,18 @@ function _mpFormAjukan(jadwalId, kunci) {
   const j = JU.daftar.find((x) => x.id === jadwalId); if (!j) return;
   const [t, sid, kelasId] = kunci.split("|"), s = _juSesiPada(j, t, j.sesi.find((x) => x.id === sid)), ke = j.sesi.findIndex((x) => x.id === sid) + 1;
   const h = JU._hadir?.[jadwalId]?.[`${kunci}|${STATE.guruId}`];
-  const saran = h ? ["Lupa absen pulang", "HP / sinyal bermasalah saat absen pulang", "Aplikasi error saat absen pulang"] : ["Lupa absen mengawas (masuk)", "HP / sinyal bermasalah saat absen", "Aplikasi error saat absen"];
-  openModal(`<h3>✍️ Ajukan Hadir Mengawas</h3>
-    <div class="ju-pindah-asal" style="--kw:${_juWarnaKelas(kelasId)}"><span class="ju-kls">${_juEsc(_juAngkaKelas(kelasId))}</span><div><b>${_juEsc(_juLabelSlot(j.slot[kunci] || {}))} · Kelas ${_juEsc(_juAngkaKelas(kelasId))}</b><small>${_juHariPanjang(t)} · Sesi ${ke} (${s.mulai}–${s.selesai})</small></div></div>
-    <div class="field"><label class="form-label">Alasan</label><div class="aju-alasan-chip">${saran.map((a) => `<button type="button" onclick="qs('mp-alasan').value=this.textContent">${_juEsc(a)}</button>`).join("")}</div>
-      <textarea id="mp-alasan" class="input" rows="2" placeholder="Pilih di atas atau tulis sendiri"></textarea></div>
-    <div class="ju-ket">Jurnal mengawas sudah terisi ✓. Setelah disetujui admin/kepala sekolah, sesi ini tercatat <b>Hadir Bersyarat</b> dan dihitung insentif.</div>
-    <button class="btn btn-accent" style="width:100%;margin-top:10px" onclick="_mpKirimAjukan('${jadwalId}','${kunci}')">📤 Kirim Pengajuan</button>`);
+  jaAjukanAwas({ jadwalId, kunci, slot: j.slot[kunci] || {}, tgl: t, ke, sesi: s, kelasId, h });
 }
 async function _mpKirimAjukan(jadwalId, kunci) {
   const alasan = (qs("mp-alasan")?.value || "").trim();
-  if (alasan.replace(/[^a-z0-9]/gi, "").length < 5) { toast("Tulis alasan yang jelas", "err"); qs("mp-alasan")?.focus(); return; }
+  if (alasan.replace(/[^a-z0-9]/gi, "").length < 5) { toast(t("jaWJelas"), "err"); qs("mp-alasan")?.focus(); return; }
   try {
-    setGlobalLoading(true, "Mengirim pengajuan…");
+    setGlobalLoading(true, t("jaKirimL"));
     const data = await _kvGabung(_mpKv(jadwalId), { [`${kunci}|${STATE.guruId}`]: { alasan, status: "menunggu", guru: STATE.guruNama || "", t: new Date().toISOString() } });
     (JU._aju = JU._aju || {})[jadwalId] = data;
-    closeModal(); toast("📤 Pengajuan hadir mengawas terkirim — menunggu persetujuan admin", "ok");
+    closeModal(); toast(t("jaMwOk"), "ok");
     _mpSegarkan();
-  } catch (e) { toast("Gagal: " + (e.message || e), "err"); }
+  } catch (e) { toast(brT("jaGagalKirim", e.message || e), "err"); }
   finally { setGlobalLoading(false); }
 }
 async function mpPutuskan(jadwalId, kunciLengkap, setuju) {

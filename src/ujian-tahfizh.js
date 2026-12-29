@@ -90,7 +90,7 @@ const UT = (() => {
   // ── halaman ──
   function buka() {
     if (STATE.ruang !== RUANG) return toast("Ujian Tahfizh ada di ruang Paket A", "warn");
-    if (typeof _jurnalTertundaMengunci === "function" && _jurnalTertundaMengunci()) { tampilkanJurnalTertunda(); toast("Lengkapi jurnal tertunda dulu ya — menu lain terbuka setelahnya", "warn"); return; }
+    if (typeof _jurnalTertundaMengunci === "function" && _jurnalTertundaMengunci()) { tampilkanJurnalTertunda(); toast(window.t("jaKunciT"), "warn"); return; }
     if (STATE.currentPage === "absensi-guru" && typeof stopGPSMonitor === "function") stopGPSMonitor();
     sel = _rgBukaHal(HAL, "Ujian Tahfizh", `<div class="ut" id="ut-hal"><div class="k"><p class="r">Memuat ujian tahfizh…</p></div></div>`);
     muat();
