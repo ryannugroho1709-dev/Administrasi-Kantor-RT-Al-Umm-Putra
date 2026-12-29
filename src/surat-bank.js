@@ -390,6 +390,11 @@ function _sbkGaya() {
 .sbk .sbk-hero{display:flex;flex-direction:row;align-items:center;gap:18px;flex-wrap:wrap}.sbk-hero .sbk-hero-isi{flex:1 1 420px;min-width:0}
 .sbk-rek{flex:0 1 330px;min-width:260px;color:#fff;border-radius:18px;padding:14px 16px 12px;position:relative;overflow:hidden;background:radial-gradient(120% 140% at 100% 0,rgba(247,198,0,.28),transparent 55%),linear-gradient(135deg,#0b3d91,#06245a);border:1px solid rgba(247,198,0,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 0 var(--emas-tua),0 16px 28px -16px rgba(0,0,0,.6)}
 .sbk-rek-atas{display:flex;align-items:center;gap:10px}.sbk-rek-logo svg{width:36px;height:36px;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}.sbk-rek-bank{flex:1;min-width:0;line-height:1.15}.sbk-rek-bank b{display:block;font:700 15px/1.2 var(--tl-serif);color:#fff}.sbk-rek-bank small{font-size:12px;color:rgba(255,255,255,.75)}
+.sbk-rek.sbk-aksel{color:#14213d;background:linear-gradient(160deg,#ffffff,#f3f7f6);border:1px solid rgba(14,138,168,.35);box-shadow:inset 0 1px 0 #fff,0 4px 0 var(--emas-tua),0 16px 28px -16px rgba(0,0,0,.6)}
+.sbk-aksel-motif{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.sbk-aksel>*:not(.sbk-aksel-motif):not(.sbk-aksel-rumah){position:relative}
+.sbk-aksel .sbk-rek-atas{align-items:flex-start;justify-content:space-between}.sbk-aksel-bank{display:grid;gap:1px}.sbk-aksel-bank svg{width:106px;height:37px;display:block}.sbk-aksel-rumah{position:absolute;inset-inline-end:16px;top:44px;width:96px;height:58px;opacity:.13;pointer-events:none}.sbk-aksel-bank small{font-size:12px;color:#5b6470}
+.sbk-aksel-merek svg{width:78px;height:32px;display:block}.sbk-aksel .sbk-rek-cip{display:block;margin-top:8px}
+.sbk-aksel .sbk-rek-l,.sbk-aksel .sbk-rek-bawah small{color:#5b6470}.sbk-aksel .sbk-rek-no{color:#0b4f9c;text-shadow:none}.sbk-aksel .sbk-rek-bawah b{color:#14213d}
 .sbk-rek-cip{width:34px;height:26px;border-radius:6px;background:linear-gradient(135deg,#f5d77a,#c99a3a);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
 .sbk-rek-l{display:block;margin-top:10px;font-size:12px;color:rgba(255,255,255,.75)}.sbk-rek-no{font:700 24px/1.2 ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:2.5px;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.35)}
 .sbk-rek-bawah{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:8px}.sbk-rek-bawah small{display:block;font-size:12px;color:rgba(255,255,255,.75)}.sbk-rek-bawah b{font-size:13px;letter-spacing:.5px}
@@ -400,7 +405,7 @@ function _sbkGaya() {
 @media(max-width:860px){.sbk-wifi-b{grid-template-columns:1fr 1fr 44px;padding-bottom:6px;border-bottom:1px dashed var(--border-soft)}.sbk-wifi-b input[data-k="no"]{grid-column:1/3}.sbk-wifi-b button{grid-column:3;grid-row:1;min-height:44px}.sbk-mode{flex-direction:column;align-items:stretch}}
 .sbk-kartu2{flex:0 1 680px;display:flex;flex-wrap:wrap;gap:14px;min-width:0}.sbk-kartu2>*{flex:1 1 280px}
 .sbk-npwp{min-width:260px;border-radius:18px;overflow:hidden;background:#fbfbf8;color:#1f2328;border:1px solid rgba(242,193,78,.7);box-shadow:inset 0 1px 0 #fff,0 4px 0 var(--emas-tua),0 16px 28px -16px rgba(0,0,0,.6)}
-.sbk-npwp-atas{display:flex;align-items:center;gap:10px;padding:9px 14px;background:linear-gradient(180deg,#e9bd3f,#cf9f22);color:#2b1d05}.sbk-npwp-lb svg{width:34px;height:34px;display:block}.sbk-npwp-atas b{display:block;font:700 14px/1.2 var(--tl-serif)}.sbk-npwp-atas small{font-size:12px;opacity:.85}
+.sbk-npwp-atas{display:flex;align-items:center;gap:10px;padding:9px 14px;background:linear-gradient(180deg,#e9bd3f,#cf9f22);color:#2b1d05}.sbk-npwp-lb{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}.sbk-npwp-lb img{width:33px;height:33px;object-fit:contain;display:block}.sbk-npwp-atas b{display:block;font:700 14px/1.2 var(--tl-serif)}.sbk-npwp-atas small{font-size:12px;opacity:.85}
 .sbk-npwp-isi{padding:10px 14px 12px}.sbk-npwp-no{font:700 21px/1.25 ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:1px;font-variant-numeric:tabular-nums;color:#14213d}.sbk-npwp-isi>b{display:block;font-size:13px;letter-spacing:.4px;margin-top:2px}.sbk-npwp-isi>small{display:block;font-size:12px;color:#5b6470;line-height:1.4;margin-top:2px}
 .sbk-npwp .sbk-rek-bawah small{color:#5b6470}.sbk-npwp .sbk-rek-bawah b{font-size:12px;letter-spacing:0}
 @media(max-width:860px){.sbk-kartu2{flex:1 1 100%}.sbk-rek{flex:1 1 100%}.sbk-rek-salin{min-height:44px}.sbk-hero-isi{flex-wrap:wrap}.sbk-segel{max-width:none;width:100%}.sbk-dl{grid-template-columns:1fr}.sbk-rw{flex-direction:column;align-items:stretch}.sbk-tb .btn{min-height:44px}}
@@ -422,9 +427,12 @@ function _sbkGaya() {
 const SBK_REKENING = { bank: "Bank Kalsel", cabang: "Cabang Barabai", nomor: "2003843648", nama: "PKBM AL UMM BARABAI" };
 function sbkKartuRekening() {
   const R = SBK_REKENING;
-  return `<div class="sbk-rek" role="group" aria-label="${_sbkE(t("sbkRekJudul"))}">
-    <div class="sbk-rek-atas"><span class="sbk-rek-logo" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="10" fill="#0b3d91"/><path d="M12 10v20M12 20l11-10M15.5 17l9 13" stroke="#f7c600" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span>
-      <span class="sbk-rek-bank"><b>${_sbkE(R.bank)}</b><small>${_sbkE(R.cabang)}</small></span><span class="sbk-rek-cip" aria-hidden="true"></span></div>
+  // gaya kartu Aksel Card Bank Kalsel: putih, logo Bank Kalsel di kiri atas, AKSEL card di kanan atas, motif sasirangan
+  return `<div class="sbk-rek sbk-aksel" role="group" aria-label="${_sbkE(t("sbkRekJudul"))}">
+    <svg class="sbk-aksel-motif" viewBox="0 0 330 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 150c40-22 80-22 120 0s80 22 120 0 60-22 90-6v56H0z" fill="#0e8aa8" opacity=".14"/><path d="M0 170c40-20 80-20 120 0s80 20 120 0 60-18 90-4v34H0z" fill="#2e9e5b" opacity=".2"/><path d="M0 186c40-14 80-14 120 0s80 14 120 0 60-12 90-2v16H0z" fill="#f2c14e" opacity=".45"/></svg><svg class="sbk-aksel-rumah" viewBox="0 0 100 60" aria-hidden="true"><path d="M4 30 50 4l46 26M16 26v32h68V26M40 58V40h20v18M30 14h40" fill="none" stroke="#0e8aa8" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    <div class="sbk-rek-atas"><span class="sbk-aksel-bank" aria-label="Bank Kalsel"><svg viewBox="0 0 96 34" aria-hidden="true"><text x="0" y="13" font-family="Plus Jakarta Sans,Arial,sans-serif" font-size="12" font-weight="600" fill="#0b6b8a">bank</text><circle cx="35" cy="9" r="3.6" fill="#2e9e5b"/><circle cx="35" cy="9" r="1.5" fill="#f2c14e"/><text x="0" y="31" font-family="Plus Jakarta Sans,Arial,sans-serif" font-size="17" font-weight="800" fill="#0b6b8a" letter-spacing=".3">kalsel</text></svg><small>${_sbkE(R.cabang)}</small></span>
+      <span class="sbk-aksel-merek" aria-label="Aksel Card"><svg viewBox="0 0 78 32" aria-hidden="true"><text x="78" y="19" text-anchor="end" font-family="Arial Black,Arial,sans-serif" font-size="19" font-style="italic" font-weight="900" fill="#0b4f9c" letter-spacing="-.5">AKSEL</text><text x="76" y="30" text-anchor="end" font-family="Arial,sans-serif" font-size="9" font-style="italic" font-weight="700" fill="#2e9e5b">card</text></svg></span></div>
+    <span class="sbk-rek-cip" aria-hidden="true"></span>
     <small class="sbk-rek-l">${_sbkE(t("sbkRekJudul"))}</small>
     <div class="sbk-rek-no" data-angka-diam>${_sbkE(R.nomor)}</div>
     <div class="sbk-rek-bawah"><span><small>${_sbkE(t("sbkRekAtas"))}</small><b>${_sbkE(R.nama)}</b></span>
@@ -439,7 +447,7 @@ const SBK_NPWP = { nomor: "02.918.121.1-733.000", nama: "YAYASAN AL-UMM", alamat
 function sbkKartuNpwp() {
   const N = SBK_NPWP;
   return `<div class="sbk-npwp" role="group" aria-label="${_sbkE(t("sbkNpwpJudul"))}">
-    <div class="sbk-npwp-atas"><span class="sbk-npwp-lb" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 2 37 14.5 30.5 36h-21L3 14.5z" fill="#1d5fa8" stroke="#fff" stroke-width="1.5"/><path d="M20 10v18M14 15c0 6 2.5 10 6 13M26 15c0 6-2.5 10-6 13" stroke="#f2c14e" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></span>
+    <div class="sbk-npwp-atas"><span class="sbk-npwp-lb" aria-hidden="true"><img src="assets/logo-kemenkeu.png" alt=""></span>
       <span><b>${_sbkE(t("sbkNpwpJudul"))}</b><small>Direktorat Jenderal Pajak</small></span></div>
     <div class="sbk-npwp-isi"><div class="sbk-npwp-no" data-angka-diam>${_sbkE(N.nomor)}</div><b>${_sbkE(N.nama)}</b><small>${_sbkE(N.alamat)}</small>
       <div class="sbk-rek-bawah"><small>${_sbkE(t("sbkNpwpKpp"))} <b>${_sbkE(N.kpp)}</b></small><button type="button" class="sbk-rek-salin" onclick="sbkSalinNpwp()">${_sbkE(t("sbkNpwpSalin"))}</button></div></div></div>`;
