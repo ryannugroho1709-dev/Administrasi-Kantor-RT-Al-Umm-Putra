@@ -23,7 +23,7 @@ Object.assign(I18N.id, {
   sbkNpsn: "NPSN",
   sbkStruktur: "Cetak Struktur",
   sbkBerizin: "Lembaga Berizin Resmi", sbkDokumen: "Dokumen Lembaga", sbkIzinJudul: "Izin Operasional", sbkIzinNo: "Nomor", sbkIzinTerbit: "Diterbitkan",
-  sbkIzinOleh: "Penerbit", sbkIzinBerdiri: "Didirikan", sbkIzinPeny: "Penyelenggara", sbkIzinBerlaku: "Masa berlaku", sbkIzinAktif: "Berlaku",
+  sbkIzinOleh: "Penerbit", sbkIzinBerdiri: "Didirikan", sbkIzinPeny: "Penyelenggara", sbkIzinBerlaku: "Masa berlaku", sbkIzinAktif: "Berlaku", sbkIzinTetap: "Sampai adanya pencabutan izin", sbkIzinTetapK: "Berlaku tanpa batas waktu",
   sbkIzinHabis: "Masa berlaku habis", sbkIzinHabisK: "Masa berlaku izin ini sudah lewat. Bank bisa meminta izin yang masih berlaku; tanyakan perpanjangannya ke Dinas Pendidikan HST.",
   sbkLihat: "Lihat Berkas", sbkUnggah: "Unggah Berkas", sbkGantiBerkas: "Ganti Berkas", sbkBelumBerkas: "Berkas pindaian belum diunggah",
   sbkMengunggah: "Mengunggah berkas…", sbkTerunggah: "Berkas tersimpan di Arsip",
@@ -51,7 +51,7 @@ Object.assign(I18N.en, {
   sbkNpsn: "NPSN (school ID)",
   sbkStruktur: "Print Chart",
   sbkBerizin: "Officially Licensed Institution", sbkDokumen: "Institution Documents", sbkIzinJudul: "Operating Permit", sbkIzinNo: "Number", sbkIzinTerbit: "Issued",
-  sbkIzinOleh: "Issuer", sbkIzinBerdiri: "Founded", sbkIzinPeny: "Organizer", sbkIzinBerlaku: "Validity", sbkIzinAktif: "Valid",
+  sbkIzinOleh: "Issuer", sbkIzinBerdiri: "Founded", sbkIzinPeny: "Organizer", sbkIzinBerlaku: "Validity", sbkIzinAktif: "Valid", sbkIzinTetap: "Until the permit is revoked", sbkIzinTetapK: "No expiry date",
   sbkIzinHabis: "Expired", sbkIzinHabisK: "This permit's validity period has passed. The bank may ask for a valid permit; ask the HST Education Office about renewal.",
   sbkLihat: "View File", sbkUnggah: "Upload File", sbkGantiBerkas: "Replace File", sbkBelumBerkas: "Scanned file not uploaded yet",
   sbkMengunggah: "Uploading file…", sbkTerunggah: "File saved to Archive",
@@ -79,7 +79,7 @@ Object.assign(I18N.ar, {
   sbkNpsn: "الرقم الوطني للمدرسة (NPSN)",
   sbkStruktur: "طباعة الهيكل",
   sbkBerizin: "مؤسسة مرخّصة رسميًا", sbkDokumen: "وثائق المؤسسة", sbkIzinJudul: "ترخيص التشغيل", sbkIzinNo: "الرقم", sbkIzinTerbit: "تاريخ الإصدار",
-  sbkIzinOleh: "جهة الإصدار", sbkIzinBerdiri: "تاريخ التأسيس", sbkIzinPeny: "الجهة المشرفة", sbkIzinBerlaku: "مدة الصلاحية", sbkIzinAktif: "ساري",
+  sbkIzinOleh: "جهة الإصدار", sbkIzinBerdiri: "تاريخ التأسيس", sbkIzinPeny: "الجهة المشرفة", sbkIzinBerlaku: "مدة الصلاحية", sbkIzinAktif: "ساري", sbkIzinTetap: "إلى أن يُلغى الترخيص", sbkIzinTetapK: "صالح دون حدّ زمني",
   sbkIzinHabis: "منتهي الصلاحية", sbkIzinHabisK: "انتهت مدة صلاحية هذا الترخيص. قد يطلب البنك ترخيصًا ساريًا؛ اسأل مكتب التعليم في هولو سونغاي تنغاه عن التجديد.",
   sbkLihat: "عرض الملف", sbkUnggah: "رفع الملف", sbkGantiBerkas: "استبدال الملف", sbkBelumBerkas: "لم يُرفع الملف الممسوح بعد",
   sbkMengunggah: "جارٍ رفع الملف…", sbkTerunggah: "حُفظ الملف في الأرشيف",
@@ -335,7 +335,7 @@ function _sbkGaya() {
 
 // ============================================================
 //  DOKUMEN LEMBAGA & ARSIP SURAT KELUAR
-//  • Izin Operasional: data tetap di SBK_IZIN (dari salinan izin Dinas Pendidikan HST); berkas pindaian
+//  • Izin Operasional: data tetap di SBK_IZIN (izin terbaru Dinas Pendidikan HST, masa berlaku: sampai adanya pencabutan izin); berkas pindaian
 //    diunggah ke Arsip Drive (13 Dokumen Lembaga › Izin Operasional), tautannya di kv surat:bank → izin.berkas.
 //  • SK Pengelola: kv surat:bank → sk.{id} (digabung per id); SBK_SK_BAWAAN = SK 2026 dari Ketua Yayasan.
 //    Nomor SK terbaru otomatis mengisi "Nomor SK Kepala PKBM/Bendahara" di surat bank.
@@ -343,7 +343,7 @@ function _sbkGaya() {
 //    sehingga bisa dicetak ulang persis sama. Nomor surat berikutnya dibuat otomatis: 001/PKBM-AU/XII/2026.
 // ============================================================
 const SBK_IZIN = {
-  nomor: "421.9/182/PD.2/DIK/2019", terbit: "2019-06-18", mulai: "2019-06-18", sampai: "2024-06-17", berdiri: "2017-08-04",
+  nomor: "421.9/182/PD.2/DIK/2019", terbit: "2019-06-18", mulai: "2019-06-18", sampai: "", berdiri: "2017-08-04",
   penerbit: "Dinas Pendidikan Kabupaten Hulu Sungai Tengah", penyelenggara: "Yayasan Al Umm Hulu Sungai Tengah", namaPenyelenggara: "Muhammad Hasbi Ridhani, Lc",
 };
 const SBK_SK_BAWAAN = {
@@ -376,7 +376,7 @@ const _sbkPerihal = (j) => (j === "buka" ? "Permohonan Pembukaan Rekening Tabung
 function _sbkSegel() {
   const z = _sbkIzin(), habis = z.sampai && z.sampai < _sbkHariIni();
   return `<div class="sbk-segel ${habis ? "sbk-habis" : ""}" role="note"><span class="sbk-segel-cap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.2 1.6 2.7-.1.9 2.6 2.2 1.6-.8 2.6.8 2.6-2.2 1.6-.9 2.6-2.7-.1L12 21.5l-2.2-1.6-2.7.1-.9-2.6L4 15.8l.8-2.6L4 10.6l2.2-1.6.9-2.6 2.7.1z"/><path d="m8.6 12.2 2.3 2.3 4.6-4.8"/></svg></span>
-    <span><b>${_sbkE(t("sbkBerizin"))}</b><small>${_sbkE(t("sbkIzinJudul"))} · ${_sbkE(z.nomor)}</small>${habis ? `<em>${_sbkE(t("sbkIzinHabis"))} · ${_sbkE(_sbkTglLayar(z.sampai))}</em>` : ""}</span></div>`;
+    <span><b>${_sbkE(t("sbkBerizin"))}</b><small>${_sbkE(t("sbkIzinJudul"))} · ${_sbkE(z.nomor)}</small>${habis ? `<em>${_sbkE(t("sbkIzinHabis"))} · ${_sbkE(_sbkTglLayar(z.sampai))}</em>` : !z.sampai ? `<small>✓ ${_sbkE(t("sbkIzinTetapK"))}</small>` : ""}</span></div>`;
 }
 function _sbkTombolBerkas(berkas, lihat, unggah) {
   return berkas ? `<button class="btn btn-accent btn-sm" onclick="${lihat}">${_sbkE(t("sbkLihat"))}</button><button class="btn btn-ghost btn-sm" onclick="${unggah}">${_sbkE(t("sbkGantiBerkas"))}</button>`
@@ -389,7 +389,7 @@ function _sbkKartuIzin() {
       <span class="bd-cp ${habis ? "bd-no" : "bd-ok"}">${_sbkE(t(habis ? "sbkIzinHabis" : "sbkIzinAktif"))}</span></div>
     <dl class="sbk-dl">${r("sbkIzinNo", `<b class="sbk-no">${_sbkE(z.nomor)}</b>`)}${r("sbkIzinOleh", _sbkE(z.penerbit))}${r("sbkIzinTerbit", _sbkE(_sbkTglLayar(z.terbit)))}
       ${r("sbkIzinBerdiri", _sbkE(_sbkTglLayar(z.berdiri)))}${r("sbkIzinPeny", `${_sbkE(z.penyelenggara)}<br><small>${_sbkE(z.namaPenyelenggara)}</small>`)}
-      ${r("sbkIzinBerlaku", `${_sbkE(_sbkTglLayar(z.mulai))} – ${_sbkE(_sbkTglLayar(z.sampai))}`)}</dl>
+      ${r("sbkIzinBerlaku", z.sampai ? `${_sbkE(_sbkTglLayar(z.mulai))} – ${_sbkE(_sbkTglLayar(z.sampai))}` : `<b>${_sbkE(t("sbkIzinTetap"))}</b><br><small>${_sbkE(t("sbkIzinTerbit"))} ${_sbkE(_sbkTglLayar(z.mulai))}</small>`)}</dl>
     ${habis ? `<p class="sbk-awas">⚠ ${_sbkE(t("sbkIzinHabisK"))}</p>` : ""}
     <div class="sbk-aksi">${_sbkTombolBerkas(z.berkas, "sbkLihatIzin()", "sbkUnggahIzin()")}</div></section>`;
 }
