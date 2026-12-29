@@ -76,6 +76,7 @@ const CF_FITUR = [
   { j: "SK Pengelola PKBM (Arsip SK)", i: "📑", l: "Ruang Pengelola › Tata Kelola › Surat Menyurat", k: "sk pengelola surat keputusan ketua yayasan kepala sekretaris bendahara nomor sk riwayat arsip", pg: "pg-surat" },
   { j: "Arsip Surat Keluar", i: "🗂️", l: "Ruang Pengelola › Tata Kelola › Surat Menyurat", k: "arsip surat keluar agenda nomor surat otomatis cetak ulang administrasi", pg: "pg-surat" },
   { j: "SOP & Tugas Saya", i: "✅", l: "Menu kiri › SOP & Tugas", k: "sop tugas saya ceklis harian pekanan baca pahami pengingat", s: () => STATE.ruang !== "Pg", a: () => sopBuka("saya") },
+  { j: "Kebijakan Honda (Potongan & Presentasi Rapat)", i: "📊", l: "Ruang Pengelola › Anggaran BOSP › Kebijakan Honda", k: "kebijakan honda honor daerah potongan pemotongan full time part time cuti ijazah masa kerja dana kesejahteraan tutor presentasi rapat astina", pg: "pg-khonda" },
   { j: "Rancangan BOSP (ARKAS)", i: "💰", l: "Ruang Pengelola › Anggaran BOSP › Rancangan BOSP", k: "rancangan bosp arkas pagu honor pengelola bendahara", pg: "pg-bosp" },
   { j: "Draft RKAS Semua Jenjang", i: "🗂️", l: "Ruang Pengelola › Anggaran BOSP › Draft RKAS Jenjang", k: "rkas jenjang pantau realisasi", pg: "pg-rkas" },
   { j: "Data SSH (Batas Harga)", i: "🏷️", l: "Ruang Pengelola › Anggaran BOSP › Data SSH", k: "ssh standar harga batas harga satuan", pg: "pg-ssh" },

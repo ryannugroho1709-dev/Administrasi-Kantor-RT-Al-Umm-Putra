@@ -27,7 +27,7 @@ const SM_JENJANG = [
 const SM_PENGELOLA = [
   ["", "", "", "", ["pg-beranda", "kantor"]],
   ["data", "smData", "#7dd3fc", '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>', ["pg-induk", "pg-klaper", "pg-induk-guru", "pg-alumni", "honda", "umk"]],
-  ["uang", "smBosp", "#fcd34d", '<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M6.5 15h4"/>', ["pg-bosp", "pg-rkas", "pg-real", "pg-rkas-real", "pg-ssh", "pajak-makan", "rg-cekbarang", "pg-rek", "pg-juknis"]],
+  ["uang", "smBosp", "#fcd34d", '<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M6.5 15h4"/>', ["pg-bosp", "pg-rkas", "pg-real", "pg-khonda", "pg-rkas-real", "pg-ssh", "pajak-makan", "rg-cekbarang", "pg-rek", "pg-juknis"]],
   ["kelola", "smMutu", "#86efac", '<path d="M12 3 4.5 6v5.5c0 4.5 3 7.8 7.5 9.5 4.5-1.7 7.5-5 7.5-9.5V6z"/><path d="m9 11.8 2.2 2.2 4-4.3"/>', ["pg-sop", "pg-kosp", "pg-cp", "pg-rapor-pend"]],
   ["atur", "smLembaga", "#cbd5e1", '<path d="M3 21h18M4.5 10h15M12 3l8 5v2H4V8z"/><path d="M7 10v8M12 10v8M17 10v8M4.5 18h15"/>', ["pg-struktur", "pg-surat", "rg-atur"]],
 ];
