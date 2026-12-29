@@ -28,7 +28,7 @@ function ksHtml() {
   const induk = ksInduk(), akar = Object.keys(induk).filter((k) => !induk[k]);
   return `${KT.pemilik ? `<p class="kt-ket ks-ket">✋ <b>Tekan lama</b> sebuah kotak lalu lepaskan di atas <b>kotak atasannya</b>. Atau ketuk ✎.</p><div class="ks-puncak" data-ks="__puncak">⬆ Jadikan Paling Atas</div>` : ""}
     <div class="ks-wadah" id="ks-wadah">${_ksPohon(induk, akar)}</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="kt-salin" onclick="ksCetak()">🖨️ Cetak Struktur</button><button class="kt-salin" onclick="ksAturTtd()">✍️ Tanda Tangan &amp; Stempel</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="kt-salin" onclick="ksCetakStruktur()">🖨️ Cetak Struktur</button><button class="kt-salin" onclick="ksAturTtd()">✍️ Tanda Tangan &amp; Stempel</button></div>
     ${KT.pemilik ? `<button class="kt-salin" onclick="ksBawaan()">↺ Kembalikan Susunan Bawaan</button>` : ""}`;
 }
 async function ksSimpan(induk) {
@@ -48,7 +48,7 @@ function ksPilihAtasan(k) {
   _ktPanel(`<div class="km-info"><small>UBAH ATASAN</small><h3>${_ktE(_ktPeran(k).nama)}</h3><p>Pilih atasan langsung jabatan ini:</p>
     <div class="km-orang"><button onclick="ksSetAtasan('${k}',null)"><span><b>⬆ Paling Atas</b><small>tidak punya atasan</small></span></button>
     ${opsi.map((x) => `<button class="${induk[k] === x ? "ks-dipilih" : ""}" onclick="ksSetAtasan('${k}','${x}')"><span><b>${_ktPeran(x).ikon} ${_ktE(_ktPeran(x).nama)}</b><small>${_ktE((KT.peran[x] || []).map((id) => (KT.staf.find((s) => s.id === id) || {}).nama || "").filter(Boolean).join(", ") || "belum ditetapkan")}</small></span></button>`).join("")}</div>
-    <button class="kt-salin" onclick="kmDirektori('struktur')">‹ Kembali</button></div>`);
+    ${_ksDiKantor() ? `<button class="kt-salin" onclick="kmDirektori('struktur')">‹ Kembali</button>` : ""}</div>`);
 }
 async function ksBawaan() { if (!KT.pemilik || !(await konfirmasiTema("Kembalikan susunan struktur ke bawaan?"))) return; await ksSimpan({ ...KS_BAWAAN }); }
 
@@ -120,61 +120,15 @@ async function _ksAmbilTtd() {
   }
   return { ttd, cap, namaKep };
 }
-async function ksCetak() {
-  const induk = ksInduk(), resmi = new Set(KS_RESMI.filter((k) => k in induk));
-  // atasan yang bukan jabatan resmi dilompati ke atasan resmi terdekat
-  const atasan = (k) => { let a = induk[k], n = 0; while (a && !resmi.has(a) && n++ < 20) a = induk[a]; return a && resmi.has(a) ? a : null; };
-  const anak = (x) => [...resmi].filter((k) => atasan(k) === x).sort((a, b) => KS_RESMI.indexOf(a) - KS_RESMI.indexOf(b));
-  const e = _ktE;
-  const kotak = (k, utama) => { const p = _ktPeran(k), o = _ksOrang(k);
-    return `<div class="k ${utama ? "u" : ""}"><div class="j">${e(KS_LABEL_CETAK[k] || p.nama)}</div><div class="n">${o.length ? o.map((s) => e(s.nama)).join("<br>") : "&nbsp;"}</div></div>`; };
-  const cabang = (k, lv) => { const a = anak(k); return `<li>${kotak(k, lv < 2)}${a.length ? `<ul>${a.map((x) => cabang(x, lv + 1)).join("")}</ul>` : ""}</li>`; };
-  const akar = [...resmi].filter((k) => !atasan(k));
-  const { ttd, cap, namaKep } = await _ksAmbilTtd();
-  const p = STATE.pengaturan || {}, logo = p.logo_kiri_url || p.logo_kanan_url || (typeof urlLogoSekolah === "function" ? urlLogoSekolah() : "");
-  const K = typeof KOPAM_BAWAAN !== "undefined" ? KOPAM_BAWAAN : { lembaga: "PKBM AL UMM BARABAI", izin: "", npsn: "", alamat: "", alamat2: "" };
-  const kini = new Date(), th = kini.getMonth() >= 6 ? kini.getFullYear() : kini.getFullYear() - 1;
-  const tgl = kini.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-  const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Struktur Organisasi ${e(K.lembaga)}</title><style>
-    @page{size:A4 landscape;margin:0}*{box-sizing:border-box}body{margin:0;font-family:"Times New Roman",serif;color:#1F2328;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .hal{width:297mm;height:209mm;padding:9mm 12mm 8mm;display:flex;flex-direction:column;overflow:hidden}
-    .kop{display:flex;align-items:center;gap:6mm;border-bottom:3px double #111;padding-bottom:2.5mm}.kop img{width:24mm;height:24mm;object-fit:contain}.kop .t{flex:1;text-align:center}
-    .kop .l{font-size:20pt;font-weight:700;letter-spacing:.02em}.kop .s{font-size:10.5pt;line-height:1.35}
-    h1{text-align:center;font-size:16pt;letter-spacing:.12em;margin:5mm 0 0}.th{text-align:center;font-size:11.5pt;margin:1mm 0 3mm}
-    .bagan{flex:1;display:flex;justify-content:center;align-items:flex-start}
-    ul{list-style:none;margin:0;padding:5mm 0 0;display:flex;justify-content:center;position:relative}
-    li{position:relative;padding:5mm 1.6mm 0;display:flex;flex-direction:column;align-items:center}
-    .bagan>ul{padding-top:0}.bagan>ul>li{padding-top:0}
-    li::before,li::after{content:"";position:absolute;top:0;width:50%;height:5mm;border-top:1.2px solid #8B4A0B}
-    li::before{right:50%}li::after{left:50%;border-left:1.2px solid #8B4A0B}
-    li:first-child::before,li:last-child::after{border-top:0}li:only-child::before,li:only-child::after{display:none}li:only-child{padding-top:5mm}
-    li:last-child::before{border-right:1.2px solid #8B4A0B}li:first-child::after{border-radius:0}
-    .bagan>ul>li::before,.bagan>ul>li::after{display:none}
-    ul ul::before{content:"";position:absolute;top:0;left:50%;height:5mm;border-left:1.2px solid #8B4A0B}
-    .k{border:1.3px solid #8B4A0B;border-radius:6px;background:#fff;min-width:38mm;max-width:52mm;text-align:center;overflow:hidden}
-    .k .j{background:#FDF0C4;color:#8B4A0B;font-weight:700;font-size:10pt;padding:1.4mm 2mm;border-bottom:1px solid #8B4A0B;line-height:1.2}
-    .k .n{font-size:10pt;padding:1.6mm 2mm;line-height:1.25}
-    .k.u{min-width:62mm;max-width:80mm}.k.u .j{background:#8B4A0B;color:#fff;font-size:11.5pt}.k.u .n{font-weight:700;font-size:11.5pt}
-    .ttd{align-self:flex-end;width:78mm;text-align:center;font-size:11pt;margin-top:2mm}
-    .ttd .ruang{position:relative;height:24mm}.ttd .ruang img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
-    .ttd .gbr{max-height:20mm;max-width:52mm;z-index:2}.ttd .cap{height:27mm;opacity:.85;left:30%!important;z-index:1}
-    .ttd .nm{font-weight:700;text-decoration:underline}
-    @media screen{body{background:#e9ece9}.hal{background:#fff;margin:10px auto;box-shadow:0 2px 12px rgba(0,0,0,.15)}}
-  </style></head><body><div class="hal">
-    <div class="kop">${logo ? `<img src="${e(logo)}" alt="">` : "<div style=\"width:24mm\"></div>"}<div class="t"><div class="l">${e(K.lembaga)}</div>
-      <div class="s">${e(K.izin)}${K.npsn ? ` &nbsp;·&nbsp; NPSN : ${e(K.npsn)}` : ""}</div><div class="s">${e(K.alamat)}</div><div class="s">${e(K.alamat2)}</div></div><div style="width:24mm"></div></div>
-    <h1>STRUKTUR ORGANISASI ${e(K.lembaga)}</h1><div class="th">Tahun Pelajaran ${th}/${th + 1}</div>
-    <div class="bagan"><ul>${akar.map((k) => cabang(k, 0)).join("")}</ul></div>
-    <div class="ttd">Barabai, ${e(tgl)}<br>Kepala ${e(K.lembaga)},<div class="ruang">${cap ? `<img class="cap" src="${cap.img}" alt="">` : ""}${ttd ? `<img class="gbr" src="${ttd.img}" alt="">` : ""}</div><div class="nm">${e(namaKep || " ")}</div></div>
-  </div><script>window.onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`;
-  const w = window.open("", "_blank"); if (!w) { toast("Izinkan jendela baru (pop-up) untuk mencetak", "warn"); return; }
-  w.document.open(); w.document.write(html); w.document.close();
-  if (!ttd || !cap) toast(!ttd ? "Tanda tangan Kepala PKBM belum ada — atur lewat tombol Tanda Tangan & Stempel" : "Cap stempel belum ada — atur lewat tombol Tanda Tangan & Stempel", "info");
-}
+// Cetak memakai lembar resmi Pengelola › Struktur Organisasi (struktur-pkbm.js), satu bentuk cetakan untuk semua.
+function ksCetakStruktur() { if (typeof spbCetak === "function") return spbCetak(); toast("Buka Pengelola › Struktur Organisasi untuk mencetak", "info"); }
+const _ksDiKantor = () => !!document.getElementById("kt-panel") && STATE.currentPage !== "pg-struktur";
+function _ksTampil(h) { if (_ksDiKantor()) _ktPanel(h); else openModal(`<div class="ks-modal">${h}</div>`); }
+function _ksSegarkanCetak() { if (typeof SPB !== "undefined") SPB.ttd = undefined; }
 // ── atur tanda tangan (Kepala PKBM sendiri) & cap stempel (pengelola Kantor) ──
 async function ksAturTtd() {
   const { ttd, cap, namaKep } = await _ksAmbilTtd(), boleh = _ksSayaKepala();
-  _ktPanel(`<div class="km-info"><small>STRUKTUR ORGANISASI</small><h3>Tanda Tangan &amp; Stempel</h3>
+  _ksTampil(`<div class="km-info"><small>STRUKTUR ORGANISASI</small><h3>Tanda Tangan &amp; Stempel</h3>
     <p><b>Tanda Tangan ${_ktE(namaKep || "Kepala PKBM")}</b></p>
     ${ttd ? `<div style="background:#fff;border-radius:10px;padding:8px;text-align:center"><img src="${ttd.img}" style="max-height:70px;max-width:100%"></div>` : `<p class="kt-ket">Belum ada tanda tangan.</p>`}
     ${boleh ? `<p class="kt-ket">Tanda tangan di kotak ini dengan jari atau mouse:</p><canvas id="ks-ttd" width="600" height="220" style="width:100%;background:#fff;border:1.5px dashed #94a3b8;border-radius:10px;touch-action:none"></canvas>
@@ -182,7 +136,7 @@ async function ksAturTtd() {
       : `<p class="kt-ket">Hanya ${_ktE(namaKep || "Kepala PKBM")} sendiri yang bisa menggambar tanda tangan ini (masuk dengan akunnya).</p>`}
     <p style="margin-top:14px"><b>Cap Stempel</b></p>
     ${cap ? `<div style="background:#fff;border-radius:10px;padding:8px;text-align:center"><img src="${cap.img}" style="max-height:90px"></div>` : `<p class="kt-ket">Belum ada cap stempel.</p>`}
-    ${KT.pemilik || boleh ? `<label class="kt-salin" style="display:inline-block;margin-top:6px;cursor:pointer">Unggah Foto Cap Stempel<input type="file" accept="image/*" hidden onchange="_ksCapUnggah(this)"></label><p class="kt-ket">Latar putih dibuang otomatis.</p>` : ""}
+    ${KT.pemilik || boleh || (typeof isAdmin === "function" && isAdmin()) ? `<label class="kt-salin" style="display:inline-block;margin-top:6px;cursor:pointer">Unggah Foto Cap Stempel<input type="file" accept="image/*" hidden onchange="_ksCapUnggah(this)"></label><p class="kt-ket">Latar putih dibuang otomatis.</p>` : ""}
     <button class="kt-salin" onclick="kmDirektori('struktur')">‹ Kembali</button></div>`);
   const c = document.getElementById("ks-ttd"); if (!c) return;
   const x = c.getContext("2d"); x.lineWidth = 3.2; x.lineCap = x.lineJoin = "round"; x.strokeStyle = "#1B2A41"; KS.tergores = false;
@@ -200,7 +154,7 @@ async function _ksTtdSimpan() {
   for (let y = 0; y < c.height; y++) for (let xx = 0; xx < c.width; xx++) if (d[(y * c.width + xx) * 4 + 3] > 10) { x0 = Math.min(x0, xx); x1 = Math.max(x1, xx); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const pad = 8, sx = Math.max(0, x0 - pad), sy = Math.max(0, y0 - pad), w = Math.min(c.width - sx, x1 - x0 + pad * 2), h = Math.min(c.height - sy, y1 - y0 + pad * 2);
   const o = document.createElement("canvas"); o.width = w; o.height = h; o.getContext("2d").drawImage(c, sx, sy, w, h, 0, 0, w, h);
-  try { await _ktSimpan(KS_TTD, { kepala: { img: o.toDataURL("image/png"), nama: STATE.guruNama || "", t: new Date().toISOString(), oleh: STATE.guruId } }); toast("Tanda tangan tersimpan", "ok"); ksAturTtd(); }
+  try { await _ktSimpan(KS_TTD, { kepala: { img: o.toDataURL("image/png"), nama: STATE.guruNama || "", t: new Date().toISOString(), oleh: STATE.guruId } }); toast("Tanda tangan tersimpan", "ok"); _ksSegarkanCetak(); ksAturTtd(); }
   catch (e) { toast("Gagal menyimpan: " + (e.message || e), "err"); }
 }
 async function _ksCapUnggah(el) {
@@ -216,6 +170,6 @@ async function _ksCapUnggah(el) {
     x.putImageData(data, 0, 0); if (x1 <= x0 || y1 <= y0) throw new Error("Cap tidak terbaca");
     const o = document.createElement("canvas"); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext("2d").drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
     await _ktSimpan(KS_TTD, { cap: { img: o.toDataURL("image/png"), t: new Date().toISOString(), oleh: STATE.guruId || null } });
-    toast("Cap stempel tersimpan", "ok"); ksAturTtd();
+    toast("Cap stempel tersimpan", "ok"); _ksSegarkanCetak(); ksAturTtd();
   } catch (e) { toast("Gagal: " + (e.message || e), "err"); }
 }

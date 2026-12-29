@@ -8,7 +8,7 @@
 //  Isi surat memakai bahasa Indonesia (dokumen resmi); tampilan layar 3 bahasa.
 // ============================================================
 Object.assign(I18N.id, {
-  sbkJudul: "Surat Rekening Bank", sbkSub: "Bank Kalsel Cabang Barabai · surat berkop siap cetak dan daftar syarat",
+  sbkJudul: "Surat Menyurat", sbkSub: "Dokumen lembaga, surat ke Bank Kalsel Barabai siap cetak, dan arsip surat keluar",
   sbkPilih: "Mana yang dipakai?", sbkPakaiBuka: "Belum punya rekening atas nama lembaga", sbkPakaiSpes: "Ganti Kepala PKBM dan/atau Bendahara",
   sbkPakaiBukaK: "Pakai surat Pembukaan Rekening Sekolah Swasta.", sbkPakaiSpesK: "Pakai surat Perubahan Spesimen. Rekening lama tetap dipakai, hanya tanda tangan pemegangnya yang diganti.",
   sbkBuka: "Pembukaan Rekening Sekolah Swasta", sbkSpes: "Perubahan Spesimen", sbkSyarat: "Syarat yang dibawa ke bank",
@@ -22,9 +22,21 @@ Object.assign(I18N.id, {
   sbkHanya: "Surat Rekening Bank hanya untuk Admin dan pengurus Pengelola.",
   sbkNpsn: "NPSN",
   sbkStruktur: "Cetak Struktur",
+  sbkBerizin: "Lembaga Berizin Resmi", sbkDokumen: "Dokumen Lembaga", sbkIzinJudul: "Izin Operasional", sbkIzinNo: "Nomor", sbkIzinTerbit: "Diterbitkan",
+  sbkIzinOleh: "Penerbit", sbkIzinBerdiri: "Didirikan", sbkIzinPeny: "Penyelenggara", sbkIzinBerlaku: "Masa berlaku", sbkIzinAktif: "Berlaku",
+  sbkIzinHabis: "Masa berlaku habis", sbkIzinHabisK: "Masa berlaku izin ini sudah lewat. Bank bisa meminta izin yang masih berlaku; tanyakan perpanjangannya ke Dinas Pendidikan HST.",
+  sbkLihat: "Lihat Berkas", sbkUnggah: "Unggah Berkas", sbkGantiBerkas: "Ganti Berkas", sbkBelumBerkas: "Berkas pindaian belum diunggah",
+  sbkMengunggah: "Mengunggah berkas…", sbkTerunggah: "Berkas tersimpan di Arsip",
+  sbkSkJudul: "SK Pengelola", sbkSkTerbaru: "Terbaru", sbkSkDitetapkan: "Ditetapkan", sbkSkMulai: "Berlaku mulai", sbkSkOleh: "Ditetapkan oleh",
+  sbkSkSusunan: "Susunan pengelola", sbkSkRiwayat: "Riwayat SK", sbkSkTambah: "Tambah SK Baru", sbkSkSebelum: "SK sebelumnya", sbkSkNomor: "Nomor SK",
+  sbkSkSusunanK: "Satu baris satu orang, contoh: Ryan Nugroho — Kepala PKBM", sbkSkDipakai: "Nomor SK terbaru otomatis dipakai di surat bank.", sbkSkBerkas: "Berkas SK (PDF atau foto)",
+  sbkSkKurang: "Isi nomor SK dan tanggal ditetapkan", sbkSkBelum: "Belum ada SK Pengelola",
+  sbkArsip: "Arsip Surat Keluar", sbkArsipKosong: "Belum ada surat keluar. Setiap surat yang dicetak dari halaman ini tersimpan di sini otomatis.",
+  sbkCetakUlang: "Cetak Ulang", sbkNomorOtomatis: "Nomor dibuat otomatis dari arsip, boleh diubah.", sbkPerihal: "Perihal", sbkOleh: "Oleh", sbkHapus: "Hapus",
+  sbkHapusTanya: "Hapus surat ini dari arsip?", sbkTerhapus: "Surat dihapus dari arsip", sbkSurat: "surat",
 });
 Object.assign(I18N.en, {
-  sbkJudul: "Bank Account Letters", sbkSub: "Bank Kalsel Barabai Branch · printable letterhead letters and requirement lists",
+  sbkJudul: "Correspondence", sbkSub: "Institution documents, printable letters to Bank Kalsel Barabai, and the outgoing letters archive",
   sbkPilih: "Which one to use?", sbkPakaiBuka: "No account in the institution's name yet", sbkPakaiSpes: "Change of PKBM Head and/or Treasurer",
   sbkPakaiBukaK: "Use the Private School Account Opening letter.", sbkPakaiSpesK: "Use the Specimen Change letter. The account stays the same; only the signatories change.",
   sbkBuka: "Private School Account Opening", sbkSpes: "Specimen Signature Change", sbkSyarat: "Documents to bring to the bank",
@@ -38,9 +50,21 @@ Object.assign(I18N.en, {
   sbkHanya: "Bank Account Letters are for Admin and Management staff only.",
   sbkNpsn: "NPSN (school ID)",
   sbkStruktur: "Print Chart",
+  sbkBerizin: "Officially Licensed Institution", sbkDokumen: "Institution Documents", sbkIzinJudul: "Operating Permit", sbkIzinNo: "Number", sbkIzinTerbit: "Issued",
+  sbkIzinOleh: "Issuer", sbkIzinBerdiri: "Founded", sbkIzinPeny: "Organizer", sbkIzinBerlaku: "Validity", sbkIzinAktif: "Valid",
+  sbkIzinHabis: "Expired", sbkIzinHabisK: "This permit's validity period has passed. The bank may ask for a valid permit; ask the HST Education Office about renewal.",
+  sbkLihat: "View File", sbkUnggah: "Upload File", sbkGantiBerkas: "Replace File", sbkBelumBerkas: "Scanned file not uploaded yet",
+  sbkMengunggah: "Uploading file…", sbkTerunggah: "File saved to Archive",
+  sbkSkJudul: "Management Decree", sbkSkTerbaru: "Latest", sbkSkDitetapkan: "Issued", sbkSkMulai: "Effective from", sbkSkOleh: "Issued by",
+  sbkSkSusunan: "Management team", sbkSkRiwayat: "Decree History", sbkSkTambah: "Add New Decree", sbkSkSebelum: "Previous decree", sbkSkNomor: "Decree number",
+  sbkSkSusunanK: "One person per line, e.g.: Ryan Nugroho — Kepala PKBM", sbkSkDipakai: "The latest decree number is used automatically in bank letters.", sbkSkBerkas: "Decree file (PDF or photo)",
+  sbkSkKurang: "Fill in the decree number and issue date", sbkSkBelum: "No management decree yet",
+  sbkArsip: "Outgoing Letters Archive", sbkArsipKosong: "No outgoing letters yet. Every letter printed from this page is saved here automatically.",
+  sbkCetakUlang: "Reprint", sbkNomorOtomatis: "Number generated from the archive; you may change it.", sbkPerihal: "Subject", sbkOleh: "By", sbkHapus: "Delete",
+  sbkHapusTanya: "Delete this letter from the archive?", sbkTerhapus: "Letter deleted from archive", sbkSurat: "letters",
 });
 Object.assign(I18N.ar, {
-  sbkJudul: "رسائل الحساب البنكي", sbkSub: "بنك كالسل فرع باراباي · رسائل بترويسة جاهزة للطباعة وقوائم المتطلبات",
+  sbkJudul: "المراسلات", sbkSub: "وثائق المؤسسة، ورسائل جاهزة للطباعة إلى بنك كالسل باراباي، وأرشيف الرسائل الصادرة",
   sbkPilih: "أيّها يُستخدم؟", sbkPakaiBuka: "لا يوجد حساب باسم المؤسسة بعد", sbkPakaiSpes: "تغيير رئيس المركز و/أو أمين الصندوق",
   sbkPakaiBukaK: "استخدم رسالة فتح حساب المدرسة الأهلية.", sbkPakaiSpesK: "استخدم رسالة تغيير نموذج التوقيع. يبقى الحساب نفسه، ويتغيّر الموقّعون فقط.",
   sbkBuka: "فتح حساب مدرسة أهلية", sbkSpes: "تغيير نموذج التوقيع", sbkSyarat: "المستندات المطلوبة للبنك",
@@ -54,6 +78,18 @@ Object.assign(I18N.ar, {
   sbkHanya: "رسائل الحساب البنكي للمسؤول وطاقم الإدارة فقط.",
   sbkNpsn: "الرقم الوطني للمدرسة (NPSN)",
   sbkStruktur: "طباعة الهيكل",
+  sbkBerizin: "مؤسسة مرخّصة رسميًا", sbkDokumen: "وثائق المؤسسة", sbkIzinJudul: "ترخيص التشغيل", sbkIzinNo: "الرقم", sbkIzinTerbit: "تاريخ الإصدار",
+  sbkIzinOleh: "جهة الإصدار", sbkIzinBerdiri: "تاريخ التأسيس", sbkIzinPeny: "الجهة المشرفة", sbkIzinBerlaku: "مدة الصلاحية", sbkIzinAktif: "ساري",
+  sbkIzinHabis: "منتهي الصلاحية", sbkIzinHabisK: "انتهت مدة صلاحية هذا الترخيص. قد يطلب البنك ترخيصًا ساريًا؛ اسأل مكتب التعليم في هولو سونغاي تنغاه عن التجديد.",
+  sbkLihat: "عرض الملف", sbkUnggah: "رفع الملف", sbkGantiBerkas: "استبدال الملف", sbkBelumBerkas: "لم يُرفع الملف الممسوح بعد",
+  sbkMengunggah: "جارٍ رفع الملف…", sbkTerunggah: "حُفظ الملف في الأرشيف",
+  sbkSkJudul: "قرار تعيين الإدارة", sbkSkTerbaru: "الأحدث", sbkSkDitetapkan: "تاريخ الإصدار", sbkSkMulai: "يسري من", sbkSkOleh: "أصدره",
+  sbkSkSusunan: "أعضاء الإدارة", sbkSkRiwayat: "سجل القرارات", sbkSkTambah: "إضافة قرار جديد", sbkSkSebelum: "القرار السابق", sbkSkNomor: "رقم القرار",
+  sbkSkSusunanK: "شخص واحد في كل سطر، مثل: Ryan Nugroho — Kepala PKBM", sbkSkDipakai: "يُستخدم رقم أحدث قرار تلقائيًا في رسائل البنك.", sbkSkBerkas: "ملف القرار (PDF أو صورة)",
+  sbkSkKurang: "اكتب رقم القرار وتاريخ إصداره", sbkSkBelum: "لا يوجد قرار تعيين بعد",
+  sbkArsip: "أرشيف الرسائل الصادرة", sbkArsipKosong: "لا توجد رسائل صادرة بعد. كل رسالة تُطبع من هذه الصفحة تُحفظ هنا تلقائيًا.",
+  sbkCetakUlang: "إعادة الطباعة", sbkNomorOtomatis: "الرقم مولَّد تلقائيًا من الأرشيف، ويمكن تعديله.", sbkPerihal: "الموضوع", sbkOleh: "بواسطة", sbkHapus: "حذف",
+  sbkHapusTanya: "حذف هذه الرسالة من الأرشيف؟", sbkTerhapus: "حُذفت الرسالة من الأرشيف", sbkSurat: "رسائل",
 });
 
 // syarat (teks asli dari lembar bank; dokumen resmi tetap bahasa Indonesia)
@@ -84,11 +120,12 @@ function _sbkBawaan() {
   return {
     lembaga: K.lembaga || "PKBM AL UMM BARABAI", izin: K.izin || "", npsn: K.npsn || "", alamat: K.alamat || "", alamat2: K.alamat2 || "",
     kepala: _sbkNamaPeran("kepala") || (kp && kp.nama) || "", bendahara: _sbkNamaPeran("bendahara"), kertas: "F4", meterai: true, ganti: "dua",
+    skKepala: _sbkSkJabatan(/kepala/i), skBend: _sbkSkJabatan(/bendahara/i),
   };
 }
 const _sbkIsi = () => { const s = { ...((SBK.d || {}).isi || {}) }; Object.keys(s).forEach((k) => { if (s[k] == null || s[k] === "") delete s[k]; }); return { ..._sbkBawaan(), ...s }; };
 // nama yang sama dengan data Pengelola tidak disimpan, supaya ikut berubah saat pengurus berganti
-function _sbkBersih(o) { const b = _sbkBawaan(), x = { ...o }; ["kepala", "bendahara"].forEach((k) => { if (k in x && (!x[k] || x[k] === b[k])) x[k] = null; }); return x; }
+function _sbkBersih(o) { const b = _sbkBawaan(), x = { ...o }; ["kepala", "bendahara", "skKepala", "skBend"].forEach((k) => { if (k in x && (!x[k] || x[k] === b[k])) x[k] = null; }); return x; }
 async function _sbkMuatPengurus() { if (typeof _ktMuatStaf === "function" && !(KT.guru || []).length) { try { await _ktMuatStaf(); } catch (e) { console.warn("Pengurus PKBM:", e); } } }
 
 // ── Halaman ──
@@ -112,20 +149,22 @@ function sbkGambar() {
         <span class="bd-cp ${n === L.length ? "" : "bd-jr"}">${n}/${L.length} ${_sbkE(t("sbkSiap"))}</span></div>
       <span class="bd-tr" aria-hidden="true"><i style="width:${p}%"></i></span>
       <div class="sbk-sub">${_sbkE(t("sbkSyarat"))}</div>
-      <ol class="sbk-syarat">${L.map((s, i) => `<li><label><input type="checkbox" ${c[i] ? "checked" : ""} onchange="sbkCentang('${j}',${i},this.checked)"><span>${_sbkE(s)}${SBK_SURAT[j] === i ? ` <b class="sbk-dibuat">✉ ${_sbkE(t("sbkCetak"))}</b>` : ""}${j === "buka" && i === 6 && typeof spbBuka === "function" ? ` <button type="button" class="sbk-dibuat sbk-ke" onclick="event.preventDefault();event.stopPropagation();spbBuka()">${_sbkE(t("sbkStruktur"))}</button>` : ""}</span></label></li>`).join("")}</ol>
+      <ol class="sbk-syarat">${L.map((s, i) => `<li><label><input type="checkbox" ${c[i] ? "checked" : ""} onchange="sbkCentang('${j}',${i},this.checked)"><span>${_sbkE(s)}${SBK_SURAT[j] === i ? ` <b class="sbk-dibuat">✉ ${_sbkE(t("sbkCetak"))}</b>` : ""}${/izin operasional/i.test(s) ? ` <button type="button" class="sbk-dibuat sbk-ke" onclick="event.preventDefault();sbkLihatIzin()">${_sbkE(t("sbkLihat"))}</button>` : /SK penunjukan/i.test(s) ? ` <button type="button" class="sbk-dibuat sbk-ke" onclick="event.preventDefault();sbkLihatSk()">${_sbkE(t("sbkLihat"))}</button>` : ""}${j === "buka" && i === 6 && typeof spbBuka === "function" ? ` <button type="button" class="sbk-dibuat sbk-ke" onclick="event.preventDefault();event.stopPropagation();spbBuka()">${_sbkE(t("sbkStruktur"))}</button>` : ""}</span></label></li>`).join("")}</ol>
       <div class="sbk-aksi"><button class="btn btn-accent" onclick="sbkForm('${j}')">${_sbkE(t("sbkCetak"))}</button>
         ${n ? `<button class="btn btn-ghost btn-sm" onclick="sbkKosongkan('${j}')">${_sbkE(t("sbkReset"))}</button>` : ""}</div>
     </section>`;
   };
   sec.innerHTML = `<div class="bd sbk">
     <section class="bd-kt3 bd-k12 sbk-hero"><div class="sbk-hero-isi"><span class="bd-ik3"><img src="assets/beranda/amplop.webp" alt=""></span>
-      <div><h2>${_sbkE(t("sbkJudul"))}</h2><p>${_sbkE(t("sbkSub"))}</p></div></div></section>
+      <div><h2>${_sbkE(t("sbkJudul"))}</h2><p>${_sbkE(t("sbkSub"))}</p></div>${_sbkSegel()}</div></section>
     <section class="bd-kt3 bd-k12"><div class="bd-hd"><h2>${_sbkE(t("sbkPilih"))}</h2></div>
       <div class="sbk-pilih">
         <button class="sbk-opsi" onclick="sbkForm('spes')"><span class="bd-ik3"><img src="assets/beranda/tukar.webp" alt=""></span><span><b>${_sbkE(t("sbkPakaiSpes"))}</b><small>${_sbkE(t("sbkPakaiSpesK"))}</small></span><em class="bd-cp">${_sbkE(t("sbkSpes"))}</em></button>
         <button class="sbk-opsi" onclick="sbkForm('buka')"><span class="bd-ik3"><img src="assets/beranda/kartu.webp" alt=""></span><span><b>${_sbkE(t("sbkPakaiBuka"))}</b><small>${_sbkE(t("sbkPakaiBukaK"))}</small></span><em class="bd-cp">${_sbkE(t("sbkBuka"))}</em></button>
       </div></section>
+    ${_sbkKartuIzin()}${_sbkKartuSk()}
     ${kartu("spes", "tukar")}${kartu("buka", "kartu")}
+    ${_sbkKartuArsip()}
   </div>`;
 }
 async function _sbkTulis(pot) {
@@ -141,11 +180,12 @@ async function sbkKosongkan(j) { if (await _sbkTulis({ cek: { ...((SBK.d || {}).
 // ── Isian surat ──
 function sbkForm(j) {
   const d = _sbkIsi(), s = (k) => _sbkE(d[k + "_" + j] ?? d[k] ?? "");
+  const nomorLama = d["nomor_" + j], nomor = nomorLama && !_sbkArsipList().some((a) => a.nomor === nomorLama) ? nomorLama : _sbkNomorBaru(d["tgl_" + j]);
   const f = (k, lbl, opsi = "") => `<label class="field"><span class="form-label">${_sbkE(t(lbl))}</span><input class="input" id="sbk-${k}" value="${_sbkE(k in d ? d[k] : "")}" ${opsi}></label>`;
   const tgl = d["tgl_" + j] || (typeof tanggalISO === "function" ? tanggalISO() : new Date().toISOString().slice(0, 10));
   openModal(`<h3>${_sbkE(t(j === "buka" ? "sbkBuka" : "sbkSpes"))}</h3>
     <div class="sbk-form">
-      <label class="field"><span class="form-label">${_sbkE(t("sbkNomor"))}</span><input class="input" id="sbk-nomor" value="${s("nomor")}" placeholder="…/PKBM-AU/…/${new Date().getFullYear()}"></label>
+      <label class="field"><span class="form-label">${_sbkE(t("sbkNomor"))}</span><input class="input" id="sbk-nomor" value="${_sbkE(nomor)}" placeholder="…/PKBM-AU/…/${new Date().getFullYear()}"><small class="sbk-ket">${_sbkE(t("sbkNomorOtomatis"))}</small></label>
       <label class="field"><span class="form-label">${_sbkE(t("sbkTanggal"))}</span><input class="input" type="date" id="sbk-tgl" value="${_sbkE(tgl)}"></label>
       ${j === "spes" ? `<label class="field sbk-penuh"><span class="form-label">${_sbkE(t("sbkYangGanti"))}</span><span class="bd-pl sbk-pl" role="group">${[["kepala", "sbkGantiKepala"], ["bend", "sbkGantiBend"], ["dua", "sbkGantiDua"]].map(([v, l]) => `<button type="button" aria-pressed="${d.ganti === v}" onclick="sbkGanti('${v}')">${_sbkE(t(l))}</button>`).join("")}</span></label>` : ""}
       ${f("kepala", "sbkKepala")}${f("bendahara", "sbkBendahara")}
@@ -172,8 +212,11 @@ async function sbkCetak(j) {
   const kurang = [["kepala", "sbkKepala"], ["bendahara", "sbkBendahara"]].filter(([k]) => !d[k]).map(([, l]) => t(l));
   if (kurang.length) { toast(t("sbkKurang") + kurang.join(", "), "warn"); return; }
   const w = window.open("", "_blank"); if (!w) { toast(t("sbkPopup"), "err"); return; }
-  _sbkTulis({ isi: _sbkBersih(o) });
   w.document.write(_sbkHtmlCetak(j, d)); w.document.close();
+  const ada = _sbkArsipList().find((a) => a.jenis === j && a.nomor && a.nomor === d["nomor_" + j]);
+  const id = ada ? ada.id : "s" + Date.now().toString(36), snap = { ...d }; delete snap.cek;
+  const isi = { ..._sbkBersih(o), ["nomor_" + j]: null };
+  if (await _sbkTulis({ isi, arsip: { [id]: { jenis: j, nomor: d["nomor_" + j] || "", tgl: d["tgl_" + j] || "", perihal: _sbkPerihal(j), d: snap, oleh: STATE.guruNama || "", t: new Date().toISOString() } } })) { closeModal(); sbkGambar(); }
 }
 
 // ── Lembar surat (dokumen resmi, bahasa Indonesia) ──
@@ -184,9 +227,8 @@ function _sbkHtmlCetak(j, d) {
   const baris = (arr) => `<table class="data">${arr.map(([l, v]) => `<tr><td class="l">${l}</td><td class="t">:</td><td>${v}</td></tr>`).join("")}</table>`;
   const tgl = _sbkTglPanjang(d["tgl_" + j]), nomor = d["nomor_" + j];
   const lampiran = j === "buka" ? SBK_SYARAT.buka.filter((_, i) => i !== 2 && i !== 9) : SBK_SYARAT.spes.filter((_, i) => i !== 2 && i !== 6);
-  let perihal, isi;
+  let perihal = _sbkPerihal(j), isi;
   if (j === "buka") {
-    perihal = "Permohonan Pembukaan Rekening Tabungan Organisasi";
     isi = `<p>Dengan hormat,</p><p>Yang bertanda tangan di bawah ini:</p>
       ${baris([["Nama", kosong(d.kepala)], ["Jabatan", "Kepala " + E(d.lembaga)], ["Nomor SK", kosong(d.skKepala)]])}
       ${baris([["Nama", kosong(d.bendahara)], ["Jabatan", "Bendahara " + E(d.lembaga)], ["Nomor SK", kosong(d.skBend)]])}
@@ -197,7 +239,6 @@ function _sbkHtmlCetak(j, d) {
   } else {
     const g = d.ganti || "dua", gK = g !== "bend", gB = g !== "kepala";
     const siapa = gK && gB ? "Kepala PKBM dan Bendahara" : gK ? "Kepala PKBM" : "Bendahara";
-    perihal = "Permohonan Perubahan Spesimen Tanda Tangan Rekening";
     const tabel = `<table class="kisi"><thead><tr><th>Jabatan</th><th>Spesimen Lama</th><th>Spesimen Baru</th><th>Dasar Penunjukan</th></tr></thead><tbody>
       ${gK ? `<tr><td>Kepala PKBM</td><td>${kosong(d.kepalaLama, 30)}</td><td><b>${kosong(d.kepala, 30)}</b></td><td>SK No. ${kosong(d.skKepala, 28)}</td></tr>` : ""}
       ${gB ? `<tr><td>Bendahara</td><td>${kosong(d.bendaharaLama, 30)}</td><td><b>${kosong(d.bendahara, 30)}</b></td><td>SK No. ${kosong(d.skBend, 28)}</td></tr>` : ""}</tbody></table>`;
@@ -275,6 +316,162 @@ function _sbkGaya() {
 .sbk-pl{display:inline-flex;align-self:start;width:max-content;max-width:100%}.sbk-pl button{border:0;background:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--text-secondary);border-radius:9px;padding:0 14px;min-height:36px;cursor:pointer}.sbk-pl button[aria-pressed="true"]{background:var(--surface);color:var(--accent);box-shadow:var(--tl-shadow-sm)}
 .sbk-ket{font-size:12px;color:var(--text-secondary);margin:2px 0}.sbk-cek{display:flex;gap:8px;align-items:center;font-size:13px;align-self:end;min-height:44px}
 .sbk-tombol{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+.sbk-hero-isi>div:nth-child(2){flex:1;min-width:0}
+.sbk-segel{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 10px;border-radius:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--emas) 30%,transparent),color-mix(in srgb,var(--emas) 14%,transparent));border:1px solid color-mix(in srgb,var(--emas) 70%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 0 color-mix(in srgb,var(--emas-tua) 80%,transparent);max-width:340px}
+.sbk-segel-cap{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,var(--emas-soft),var(--emas) 60%,var(--emas-tua));box-shadow:0 2px 0 var(--emas-tua),inset 0 1px 0 rgba(255,255,255,.5)}
+.sbk-segel-cap svg{width:30px;height:30px;fill:none;stroke:var(--p-deeper);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sbk-segel b{display:block;font:700 14px/1.2 var(--tl-serif);color:#fff}.sbk-segel small{display:block;font-size:12px;color:color-mix(in srgb,#fff 80%,transparent);font-variant-numeric:tabular-nums}
+.sbk-segel em{display:block;font-style:normal;font-size:12px;font-weight:700;color:#fff;margin-top:3px;padding:1px 8px;border-radius:7px;background:color-mix(in srgb,var(--bad) 70%,transparent);width:max-content;max-width:100%}
+.sbk-dl{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:8px 0 0}.sbk-dl>div{min-width:0}.sbk-dl dt{font-size:12px;color:var(--text-secondary)}.sbk-dl dd{margin:1px 0 0;font-size:13px;line-height:1.4}.sbk-dl dd small{color:var(--text-secondary);font-size:12px}
+.sbk-no{font-variant-numeric:tabular-nums;word-break:break-word}.sbk-dl .sbk-no{color:var(--accent)}
+.sbk-awas{margin:10px 0 0;padding:8px 10px;border-radius:10px;font-size:12.5px;line-height:1.45;background:color-mix(in srgb,var(--warn) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--warn) 45%,transparent)}
+.sbk-orang{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}.sbk-orang li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--nl);font-size:13px}
+.sbk-aksi .sbk-ket{align-self:center}.sbk-gulir{overflow-x:auto}.sbk-tabel{min-width:640px}.sbk-tabel td{vertical-align:middle}.sbk-tb{display:flex;gap:6px;justify-content:flex-end;white-space:nowrap}
+.sbk-riwayat{display:flex;flex-direction:column;gap:8px}.sbk-rw{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--border-soft);border-radius:12px;background:var(--nl)}.sbk-rw small{display:block;color:var(--text-secondary);font-size:12px;margin-top:2px}
+.sbk textarea.input{min-height:90px;resize:vertical}
+@media(max-width:860px){.sbk-hero-isi{flex-wrap:wrap}.sbk-segel{max-width:none;width:100%}.sbk-dl{grid-template-columns:1fr}.sbk-rw{flex-direction:column;align-items:stretch}.sbk-tb .btn{min-height:44px}}
 @media(max-width:860px){.sbk .sbk-k6{grid-column:span 12}.sbk-opsi em{display:none}.sbk-pilih,.sbk-form{grid-template-columns:1fr}.sbk-tombol .btn,.sbk-aksi .btn{min-height:44px}}`;
   document.head.appendChild(s);
+}
+
+// ============================================================
+//  DOKUMEN LEMBAGA & ARSIP SURAT KELUAR
+//  • Izin Operasional: data tetap di SBK_IZIN (dari salinan izin Dinas Pendidikan HST); berkas pindaian
+//    diunggah ke Arsip Drive (13 Dokumen Lembaga › Izin Operasional), tautannya di kv surat:bank → izin.berkas.
+//  • SK Pengelola: kv surat:bank → sk.{id} (digabung per id); SBK_SK_BAWAAN = SK 2026 dari Ketua Yayasan.
+//    Nomor SK terbaru otomatis mengisi "Nomor SK Kepala PKBM/Bendahara" di surat bank.
+//  • Arsip Surat Keluar: setiap surat yang dicetak masuk kv surat:bank → arsip.{id} beserta isinya,
+//    sehingga bisa dicetak ulang persis sama. Nomor surat berikutnya dibuat otomatis: 001/PKBM-AU/XII/2026.
+// ============================================================
+const SBK_IZIN = {
+  nomor: "421.9/182/PD.2/DIK/2019", terbit: "2019-06-18", mulai: "2019-06-18", sampai: "2024-06-17", berdiri: "2017-08-04",
+  penerbit: "Dinas Pendidikan Kabupaten Hulu Sungai Tengah", penyelenggara: "Yayasan Al Umm Hulu Sungai Tengah", namaPenyelenggara: "Muhammad Hasbi Ridhani, Lc",
+};
+const SBK_SK_BAWAAN = {
+  "sk-2026-001": {
+    nomor: "001/SK-PKBM/Al Umm-HST/XII/2026", ditetapkan: "2026-12-21", mulai: "2027-01-01",
+    oleh: "Ketua Yayasan Al Umm Hulu Sungai Tengah", ketua: "Muhammad Hasbi Ridhani, Lc",
+    sebelum: "001/SK-PKBM/Al Umm-HST/VII/2022 (1 Juli 2022)",
+    susunan: [{ nama: "Ryan Nugroho, S.H., M.A.", jabatan: "Kepala PKBM" }, { nama: "Melda Nurhamna, S.Pd.I", jabatan: "Sekretaris" }, { nama: "Dewi Susilawati", jabatan: "Bendahara" }],
+  },
+};
+const SBK_ROMAWI = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+const _sbkTglLayar = (iso) => { if (!iso) return "–"; const x = new Date(iso + "T00:00:00"); return isNaN(x) ? iso : x.toLocaleDateString(typeof brLokal === "function" ? brLokal() : "id-ID", { day: "numeric", month: "long", year: "numeric" }); };
+const _sbkHariIni = () => (typeof tanggalISO === "function" ? tanggalISO() : new Date().toISOString().slice(0, 10));
+const _sbkIzin = () => ({ ...SBK_IZIN, ...(((SBK.d || {}).izin) || {}) });
+function _sbkSkList() {
+  const simpan = (SBK.d || {}).sk || {}, semua = { ...SBK_SK_BAWAAN };
+  Object.keys(simpan).forEach((id) => { if (simpan[id]) semua[id] = { ...(semua[id] || {}), ...simpan[id] }; else delete semua[id]; });
+  return Object.entries(semua).map(([id, v]) => ({ id, ...v })).sort((a, b) => String(b.ditetapkan || "").localeCompare(String(a.ditetapkan || "")));
+}
+function _sbkSkJabatan(re) { const sk = _sbkSkList().find((x) => (x.susunan || []).some((o) => re.test(o.jabatan || ""))); return sk ? sk.nomor : ""; }
+const _sbkArsipList = () => Object.entries(((SBK.d || {}).arsip) || {}).filter(([, v]) => v).map(([id, v]) => ({ id, ...v })).sort((a, b) => String(b.tgl || "").localeCompare(String(a.tgl || "")) || String(b.t || "").localeCompare(String(a.t || "")));
+function _sbkNomorBaru(tgl) {
+  const iso = tgl || _sbkHariIni(), th = iso.slice(0, 4), bl = +iso.slice(5, 7) || 1;
+  const urut = _sbkArsipList().filter((a) => String(a.nomor || "").endsWith("/" + th)).map((a) => parseInt(a.nomor, 10) || 0);
+  return `${String((urut.length ? Math.max(...urut) : 0) + 1).padStart(3, "0")}/PKBM-AU/${SBK_ROMAWI[bl - 1]}/${th}`;
+}
+const _sbkPerihal = (j) => (j === "buka" ? "Permohonan Pembukaan Rekening Tabungan Organisasi" : "Permohonan Perubahan Spesimen Tanda Tangan Rekening");
+
+// ── tampilan ──
+function _sbkSegel() {
+  const z = _sbkIzin(), habis = z.sampai && z.sampai < _sbkHariIni();
+  return `<div class="sbk-segel ${habis ? "sbk-habis" : ""}" role="note"><span class="sbk-segel-cap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.2 1.6 2.7-.1.9 2.6 2.2 1.6-.8 2.6.8 2.6-2.2 1.6-.9 2.6-2.7-.1L12 21.5l-2.2-1.6-2.7.1-.9-2.6L4 15.8l.8-2.6L4 10.6l2.2-1.6.9-2.6 2.7.1z"/><path d="m8.6 12.2 2.3 2.3 4.6-4.8"/></svg></span>
+    <span><b>${_sbkE(t("sbkBerizin"))}</b><small>${_sbkE(t("sbkIzinJudul"))} · ${_sbkE(z.nomor)}</small>${habis ? `<em>${_sbkE(t("sbkIzinHabis"))} · ${_sbkE(_sbkTglLayar(z.sampai))}</em>` : ""}</span></div>`;
+}
+function _sbkTombolBerkas(berkas, lihat, unggah) {
+  return berkas ? `<button class="btn btn-accent btn-sm" onclick="${lihat}">${_sbkE(t("sbkLihat"))}</button><button class="btn btn-ghost btn-sm" onclick="${unggah}">${_sbkE(t("sbkGantiBerkas"))}</button>`
+    : `<button class="btn btn-outline btn-sm" onclick="${unggah}">${_sbkE(t("sbkUnggah"))}</button><span class="sbk-ket">${_sbkE(t("sbkBelumBerkas"))}</span>`;
+}
+function _sbkKartuIzin() {
+  const z = _sbkIzin(), habis = z.sampai && z.sampai < _sbkHariIni();
+  const r = (l, v) => `<div><dt>${_sbkE(t(l))}</dt><dd>${v}</dd></div>`;
+  return `<section class="bd-kt3 sbk-k6 sbk-dok"><div class="bd-hd"><span class="bd-ik3 sbk-ik"><img src="assets/beranda/piagam.webp" alt=""></span><h2>${_sbkE(t("sbkIzinJudul"))}</h2>
+      <span class="bd-cp ${habis ? "bd-no" : "bd-ok"}">${_sbkE(t(habis ? "sbkIzinHabis" : "sbkIzinAktif"))}</span></div>
+    <dl class="sbk-dl">${r("sbkIzinNo", `<b class="sbk-no">${_sbkE(z.nomor)}</b>`)}${r("sbkIzinOleh", _sbkE(z.penerbit))}${r("sbkIzinTerbit", _sbkE(_sbkTglLayar(z.terbit)))}
+      ${r("sbkIzinBerdiri", _sbkE(_sbkTglLayar(z.berdiri)))}${r("sbkIzinPeny", `${_sbkE(z.penyelenggara)}<br><small>${_sbkE(z.namaPenyelenggara)}</small>`)}
+      ${r("sbkIzinBerlaku", `${_sbkE(_sbkTglLayar(z.mulai))} – ${_sbkE(_sbkTglLayar(z.sampai))}`)}</dl>
+    ${habis ? `<p class="sbk-awas">⚠ ${_sbkE(t("sbkIzinHabisK"))}</p>` : ""}
+    <div class="sbk-aksi">${_sbkTombolBerkas(z.berkas, "sbkLihatIzin()", "sbkUnggahIzin()")}</div></section>`;
+}
+function _sbkKartuSk() {
+  const L = _sbkSkList(), sk = L[0];
+  if (!sk) return `<section class="bd-kt3 sbk-k6"><div class="bd-hd"><h2>${_sbkE(t("sbkSkJudul"))}</h2></div><div class="empty-state">${_sbkE(t("sbkSkBelum"))}<br><button class="btn btn-accent btn-sm" onclick="sbkFormSk()">${_sbkE(t("sbkSkTambah"))}</button></div></section>`;
+  const r = (l, v) => `<div><dt>${_sbkE(t(l))}</dt><dd>${v}</dd></div>`;
+  return `<section class="bd-kt3 sbk-k6 sbk-dok"><div class="bd-hd"><span class="bd-ik3 sbk-ik"><img src="assets/beranda/jurnal.webp" alt=""></span><h2>${_sbkE(t("sbkSkJudul"))}</h2>
+      <span class="bd-cp">${_sbkE(t("sbkSkTerbaru"))}</span><button class="bd-tx" onclick="sbkRiwayatSk()">${_sbkE(t("sbkSkRiwayat"))} (${L.length})</button></div>
+    <dl class="sbk-dl">${r("sbkSkNomor", `<b class="sbk-no">${_sbkE(sk.nomor)}</b>`)}${r("sbkSkOleh", `${_sbkE(sk.oleh || "")}${sk.ketua ? `<br><small>${_sbkE(sk.ketua)}</small>` : ""}`)}
+      ${r("sbkSkDitetapkan", _sbkE(_sbkTglLayar(sk.ditetapkan)))}${r("sbkSkMulai", _sbkE(_sbkTglLayar(sk.mulai)))}</dl>
+    <div class="sbk-sub">${_sbkE(t("sbkSkSusunan"))}</div>
+    <ul class="sbk-orang">${(sk.susunan || []).map((o) => `<li><b>${_sbkE(o.nama)}</b><span class="bd-cp">${_sbkE(o.jabatan)}</span></li>`).join("")}</ul>
+    <p class="sbk-ket">✓ ${_sbkE(t("sbkSkDipakai"))}</p>
+    <div class="sbk-aksi">${_sbkTombolBerkas(sk.berkas, `sbkLihatSk('${sk.id}')`, `sbkUnggahSk('${sk.id}')`)}<button class="btn btn-ghost btn-sm" onclick="sbkFormSk()">${_sbkE(t("sbkSkTambah"))}</button></div></section>`;
+}
+function _sbkKartuArsip() {
+  const L = _sbkArsipList();
+  return `<section class="bd-kt3 bd-k12"><div class="bd-hd"><span class="bd-ik3 sbk-ik"><img src="assets/beranda/amplop.webp" alt=""></span><h2>${_sbkE(t("sbkArsip"))}</h2><span class="bd-cp"><b>${L.length}</b> ${_sbkE(t("sbkSurat"))}</span></div>
+    ${L.length ? `<div class="sbk-gulir"><table class="simple-table sbk-tabel"><thead><tr><th>${_sbkE(t("sbkNomor"))}</th><th>${_sbkE(t("sbkTanggal"))}</th><th>${_sbkE(t("sbkPerihal"))}</th><th>${_sbkE(t("sbkOleh"))}</th><th></th></tr></thead>
+      <tbody>${L.map((a) => `<tr><td class="sbk-no">${_sbkE(a.nomor || "–")}</td><td>${_sbkE(_sbkTglLayar(a.tgl))}</td><td>${_sbkE(a.perihal || "")}</td><td>${_sbkE(a.oleh || "")}</td>
+        <td class="sbk-tb"><button class="btn btn-outline btn-sm" onclick="sbkCetakUlang('${_sbkE(a.id)}')">${_sbkE(t("sbkCetakUlang"))}</button><button class="btn btn-ghost btn-sm" aria-label="${_sbkE(t("sbkHapus"))}" onclick="sbkHapusArsip('${_sbkE(a.id)}')">✕</button></td></tr>`).join("")}</tbody></table></div>`
+      : `<div class="empty-state">${_sbkE(t("sbkArsipKosong"))}<br><button class="btn btn-accent btn-sm" onclick="sbkForm('spes')">${_sbkE(t("sbkCetak"))}</button></div>`}</section>`;
+}
+
+// ── aksi ──
+function sbkLihatIzin() { const b = _sbkIzin().berkas; if (b) arsipLihat(b); else sbkUnggahIzin(); }
+function sbkLihatSk(id) { const sk = id ? _sbkSkList().find((x) => x.id === id) : _sbkSkList()[0]; if (sk && sk.berkas) arsipLihat(sk.berkas); else if (sk) sbkUnggahSk(sk.id); }
+async function _sbkUnggahBerkas(folder, nama) {
+  const f = await arsipPilihBerkas("image/*,application/pdf"); if (!f) return null;
+  toast(t("sbkMengunggah"), "info");
+  try { const h = await arsipUnggah(f, { jalur: ["13 Dokumen Lembaga", folder], nama, ket: nama, asli: true }); return { id: h.id, url: h.url, nama: h.nama, t: new Date().toISOString(), oleh: STATE.guruNama || "" }; }
+  catch (e) { toast(t("sbkGagal") + ": " + (e.message || e), "err"); return null; }
+}
+async function sbkUnggahIzin() {
+  const b = await _sbkUnggahBerkas("Izin Operasional", "Izin Operasional " + SBK_IZIN.nomor.replace(/\//g, "-")); if (!b) return;
+  if (await _sbkTulis({ izin: { berkas: b } })) { toast(t("sbkTerunggah"), "ok"); sbkGambar(); }
+}
+async function sbkUnggahSk(id) {
+  const sk = _sbkSkList().find((x) => x.id === id); if (!sk) return;
+  const b = await _sbkUnggahBerkas("SK Pengelola", "SK Pengelola " + String(sk.nomor).replace(/\//g, "-")); if (!b) return;
+  const { id: _, ...isi } = sk;
+  if (await _sbkTulis({ sk: { [id]: { ...isi, berkas: b } } })) { toast(t("sbkTerunggah"), "ok"); if (STATE.currentPage === "pg-surat") sbkGambar(); }
+}
+function sbkRiwayatSk() {
+  const L = _sbkSkList();
+  openModal(`<h3>${_sbkE(t("sbkSkRiwayat"))}</h3><div class="sbk-riwayat">${L.map((sk, i) => `<div class="sbk-rw"><div><b class="sbk-no">${_sbkE(sk.nomor)}</b> ${i ? "" : `<span class="bd-cp bd-ok">${_sbkE(t("sbkSkTerbaru"))}</span>`}
+      <small>${_sbkE(t("sbkSkDitetapkan"))} ${_sbkE(_sbkTglLayar(sk.ditetapkan))} · ${_sbkE(t("sbkSkMulai"))} ${_sbkE(_sbkTglLayar(sk.mulai))}</small>
+      <small>${(sk.susunan || []).map((o) => `${_sbkE(o.nama)} (${_sbkE(o.jabatan)})`).join(" · ")}</small>${sk.sebelum ? `<small>${_sbkE(t("sbkSkSebelum"))}: ${_sbkE(sk.sebelum)}</small>` : ""}</div>
+    <div class="sbk-tb">${sk.berkas ? `<button class="btn btn-accent btn-sm" onclick="sbkLihatSk('${sk.id}')">${_sbkE(t("sbkLihat"))}</button>` : `<button class="btn btn-outline btn-sm" onclick="sbkUnggahSk('${sk.id}')">${_sbkE(t("sbkUnggah"))}</button>`}</div></div>`).join("")}</div>
+    <div class="sbk-tombol"><button class="btn btn-accent" onclick="sbkFormSk()">${_sbkE(t("sbkSkTambah"))}</button></div>`, { lebar: true });
+}
+function sbkFormSk() {
+  const L = _sbkSkList(), lama = L[0];
+  const f = (id, lbl, v = "", tipe = "text") => `<label class="field"><span class="form-label">${_sbkE(t(lbl))}</span><input class="input" id="sbksk-${id}" type="${tipe}" value="${_sbkE(v)}"></label>`;
+  openModal(`<h3>${_sbkE(t("sbkSkTambah"))}</h3><div class="sbk-form">
+    ${f("nomor", "sbkSkNomor")}${f("oleh", "sbkSkOleh", lama ? lama.oleh : "Ketua Yayasan Al Umm Hulu Sungai Tengah")}
+    ${f("ditetapkan", "sbkSkDitetapkan", _sbkHariIni(), "date")}${f("mulai", "sbkSkMulai", "", "date")}
+    <label class="field sbk-penuh"><span class="form-label">${_sbkE(t("sbkSkSusunan"))}</span><textarea class="input" id="sbksk-susunan" rows="4" placeholder="${_sbkE(t("sbkSkSusunanK"))}">${_sbkE((lama ? lama.susunan || [] : []).map((o) => `${o.nama} — ${o.jabatan}`).join("\n"))}</textarea><small class="sbk-ket">${_sbkE(t("sbkSkSusunanK"))}</small></label>
+    <label class="field sbk-penuh"><span class="form-label">${_sbkE(t("sbkSkBerkas"))}</span><input class="input" id="sbksk-berkas" type="file" accept="image/*,application/pdf"></label>
+  </div><div class="sbk-tombol"><button class="btn btn-accent" onclick="sbkSimpanSk()">${_sbkE(t("sbkSimpan"))}</button></div>`, { lebar: true });
+}
+async function sbkSimpanSk() {
+  const v = (k) => ((qs("sbksk-" + k) || {}).value || "").trim(), lama = _sbkSkList()[0];
+  if (!v("nomor") || !v("ditetapkan")) { toast(t("sbkSkKurang"), "warn"); return; }
+  const susunan = v("susunan").split(/\n+/).map((b) => b.split(/\s+[—–-]\s+/)).filter((p) => p[0] && p[0].trim()).map((p) => ({ nama: p[0].trim(), jabatan: (p.slice(1).join(" - ") || "").trim() }));
+  const sk = { nomor: v("nomor"), oleh: v("oleh"), ditetapkan: v("ditetapkan"), mulai: v("mulai"), susunan, ketua: lama ? lama.ketua || "" : "", sebelum: lama ? lama.nomor : "", dibuat: new Date().toISOString(), dibuatOleh: STATE.guruNama || "" };
+  const file = (qs("sbksk-berkas") || {}).files && qs("sbksk-berkas").files[0];
+  if (file) {
+    toast(t("sbkMengunggah"), "info");
+    try { const h = await arsipUnggah(file, { jalur: ["13 Dokumen Lembaga", "SK Pengelola"], nama: "SK Pengelola " + sk.nomor.replace(/\//g, "-"), ket: sk.nomor, asli: true }); sk.berkas = { id: h.id, url: h.url, nama: h.nama, t: sk.dibuat, oleh: sk.dibuatOleh }; }
+    catch (e) { toast(t("sbkGagal") + ": " + (e.message || e), "err"); return; }
+  }
+  if (await _sbkTulis({ sk: { ["sk" + Date.now().toString(36)]: sk } })) { toast(t("sbkTersimpan"), "ok"); closeModal(); sbkGambar(); }
+}
+function sbkCetakUlang(id) {
+  const a = _sbkArsipList().find((x) => x.id === id); if (!a || !a.d) return;
+  const w = window.open("", "_blank"); if (!w) { toast(t("sbkPopup"), "err"); return; }
+  w.document.write(_sbkHtmlCetak(a.jenis, a.d)); w.document.close();
+}
+async function sbkHapusArsip(id) {
+  if (!(await konfirmasiTema(t("sbkHapusTanya"), { judul: t("sbkArsip"), teksYa: t("sbkHapus") }))) return;
+  if (await _sbkTulis({ arsip: { [id]: null } })) { toast(t("sbkTerhapus"), "ok"); sbkGambar(); }
 }
