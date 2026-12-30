@@ -276,29 +276,28 @@ function _rwxSegarkanStatus() {
   if (ring) { ring.style.setProperty("--p", Math.round((lengkap / c.siswaList.length) * 100)); ring.querySelector("b").innerHTML = `${lengkap}<small>/${c.siswaList.length}</small>`; }
 }
 
-// ── ISI CATATAN BANYAK SANTRI ──
+// ── CATATAN BANYAK SISWA ──
+const _rwxKosong = () => { const c = RAPOR_WK_CACHE; return c.siswaList.reduce((n, s) => { const x = c.catatanSemua.find((y) => y.siswa_id === s.id) || {}; return n + !(x.catatan_wali_kelas || "").trim() + !(x.catatan_wali_kelas_ar || "").trim(); }, 0); };
 function rwxCatatanMassal() {
-  const c = RAPOR_WK_CACHE; if (!c) { toast("Pilih kelas dulu", "err"); return; }
-  const e = _rwxE, kosong = c.siswaList.filter((s) => !((c.catatanSemua.find((x) => x.siswa_id === s.id) || {}).catatan_wali_kelas || "").trim()).length;
-  const baris = c.siswaList.map((s, i) => { const cat = c.catatanSemua.find((x) => x.siswa_id === s.id) || {}, a = _rwxAv(s.nama), N = _rwxNilai(c, _rwkStatus(s), s).filter((x) => x.v != null);
-    const rata = N.length ? (N.reduce((t, x) => t + Number(x.v), 0) / N.length).toFixed(1) : "–", kurang = N.filter((x) => x.kkm != null && x.v < x.kkm).length;
-    return `<div class="rwx-mb" data-id="${s.id}"><div class="rwx-mb-kepala"><span class="rwx-s-av" style="--h:${a.h}">${e(a.i)}</span><div><b>${i + 1}. ${e(s.nama)}</b><small>Rata-rata ${rata}${kurang ? ` · <span class="rwx-merah">${kurang} mapel di bawah KKM</span>` : N.length ? " · semua tuntas" : ""}</small></div></div>
-      <div class="rwx-catatan">${_rwxEditor(s, "id", cat.catatan_wali_kelas, "mb")}${_rwxEditor(s, "ar", cat.catatan_wali_kelas_ar, "mb")}</div></div>`; }).join("");
-  openModal(`<div class="rwx-massal"><div class="rwx-hero kecil"><div class="rwx-h-kiri"><div><span class="rwx-pil">📝 Catatan Wali Kelas</span><h2>Isi Catatan Banyak Santri</h2><p>${e(c.kelasObj?.nama_kelas || "")} · Semester ${e(c.semester)} ${e(c.tahun)} · tersimpan otomatis saat berhenti mengetik</p></div></div></div>
-    <div class="rwx-mb-alat"><button class="btn btn-accent" onclick="rwxOtomatisKosong()">✨ Isi Otomatis yang Masih Kosong (${kosong})</button><small>Catatan yang sudah ada tidak ditimpa. Hasil otomatis tetap bisa diubah.</small></div>
-    <div class="rwx-mb-daftar">${baris}</div></div>`, { lebar: true });
+  const c = RAPOR_WK_CACHE; if (!c) { toast(t("njPilihKls"), "err"); return; }
+  const e = _rwxE, isi = c.siswaList.filter((s) => (c.catatanSemua.find((x) => x.siswa_id === s.id)?.catatan_wali_kelas || "").trim()).length;
+  const baris = c.siswaList.map((s) => { const cat = c.catatanSemua.find((x) => x.siswa_id === s.id) || {}, N = _rwxNilai(c, _rwkStatus(s), s).filter((x) => x.v != null);
+    const rata = N.length ? (N.reduce((j, x) => j + Number(x.v), 0) / N.length).toFixed(1) : "–", kurang = N.filter((x) => x.kkm != null && x.v < x.kkm).length;
+    return `<section class="bd-kt3" data-id="${s.id}"><h4><span class="rj-or">${_njAv(s.nama)}<span><bdi>${e(s.nama)}</bdi><small>${t("njRata")} ${rata}${kurang ? ` · <span class="nj-merah">${t("njPtBw")}: ${kurang}</span>` : ""}</small></span></span></h4><div class="nh-dua">${_rwxEditor(s, "id", cat.catatan_wali_kelas, "mb")}${_rwxEditor(s, "ar", cat.catatan_wali_kelas_ar, "mb")}</div></section>`; }).join("");
+  const n = _rwxKosong(); njLukis("catatan", `<div class="rwx-massal">${njKp("jurnal", t("nhCtB"), `${_njKls(c.kelasObj)} · ${e(_nhPrd(c.semester, c.tahun))}`, njCincin(c.siswaList.length ? Math.round((isi * 100) / c.siswaList.length) : 0, t("rjTerisi")))}
+    <div class="rj-atas"><p class="hr-ket">${t("rjCtnK")}</p><button type="button" class="btn btn-accent" id="rj-oto" onclick="rwxOtomatisKosong()" ${n ? "" : "disabled"}>${n ? brT("rjCtnO", n) : t("rjPenuh")}</button></div>${baris || `<div class="empty-state"><b>${t("nhSiswa0")}</b></div>`}</div>`);
   document.querySelectorAll(".rwx-massal .rwx-ta").forEach((el) => _rwxTinggi(el));
 }
 async function rwxOtomatisKosong() {
-  const c = RAPOR_WK_CACHE; let n = 0;
+  const c = RAPOR_WK_CACHE, tb = qs("rj-oto"); let n = 0; if (tb) { tb.disabled = true; tb.textContent = t("njMenyimpan"); }
   for (const s of c.siswaList) for (const j of ["id", "ar"]) {
     const el = qs(`mb-${j}-${s.id}`); if (!el || el.value.trim()) continue;
-    const t = rwxCatatanOtomatis(s, j); if (!t) continue;
-    el.value = t; _rwxTinggi(el); _rwxHitung(el); n++;
-    await _rwxSimpanCatatan(s.id, j, t, el.parentElement.querySelector(".rwx-simpan-st"));
+    const teks = rwxCatatanOtomatis(s, j); if (!teks) continue;
+    el.value = teks; _rwxTinggi(el); _rwxHitung(el); n++;
+    await _rwxSimpanCatatan(s.id, j, teks, el.parentElement.querySelector(".rwx-simpan-st"));
   }
-  const tb = document.querySelector(".rwx-mb-alat .btn"); if (tb) tb.textContent = "✨ Isi Otomatis yang Masih Kosong (0)";
-  toast(n ? `✨ ${n} catatan dibuat otomatis dan tersimpan` : "Tidak ada catatan kosong yang punya nilai", n ? "ok" : "err");
+  const sisa = _rwxKosong(); if (qs("rj-oto")) { qs("rj-oto").disabled = !sisa; qs("rj-oto").textContent = sisa ? brT("rjCtnO", sisa) : t("rjPenuh"); }
+  toast(n ? brT("rjCtnOk", n) : t("nhOto0"), n ? "ok" : "err");
 }
 // saat kartu catatan massal ditutup, halaman ikut diperbarui
 (function () {

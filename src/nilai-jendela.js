@@ -41,8 +41,8 @@ function njLukis(jenis, html, lebar) {
   njTetap(w, html);
 }
 function njTetap(w, html) {
-  const P = w.closest("#modal-panel"), g = P ? P.scrollTop : 0, a = document.activeElement, id = a && w.contains(a) ? a.id || a.dataset.f : "", s = id && "selectionStart" in a ? [a.selectionStart, a.selectionEnd] : null, D = [...w.querySelectorAll("[data-gulir]")].map((x) => [x.dataset.gulir, x.scrollTop]);
-  w.innerHTML = html; D.forEach(([k, y]) => { const x = w.querySelector(`[data-gulir="${k}"]`); if (x) x.scrollTop = y; }); if (P) P.scrollTop = g;
+  const P = w.closest("#modal-panel"), g = P ? P.scrollTop : 0, a = document.activeElement, id = a && w.contains(a) ? a.id || a.dataset.f : "", s = id && "selectionStart" in a ? [a.selectionStart, a.selectionEnd] : null, D = [...w.querySelectorAll("[data-gulir]")].map((x) => [x.dataset.gulir, x.scrollTop, x.scrollLeft]);
+  w.innerHTML = html; D.forEach(([k, y, z]) => { const x = w.querySelector(`[data-gulir="${k}"]`); if (x) { x.scrollTop = y; x.scrollLeft = z; } }); if (P) P.scrollTop = g;
   const b = id && (document.getElementById(id) || w.querySelector(`[data-f="${CSS.escape(id)}"]`)); if (b) { b.focus({ preventScroll: true }); if (s && s[0] != null) try { b.setSelectionRange(...s); } catch (e) {} }
 }
-const njSalin = (teks) => navigator.clipboard.writeText(teks).then(() => toast(t("njSalinOk"), "ok"), () => toast(t("njSalinG"), "err"));
+const njAda = (jenis) => !!document.querySelector(`#modal-overlay.open .nj[data-nj="${jenis}"]`), njSalin = (teks) => navigator.clipboard.writeText(teks).then(() => toast(t("njSalinOk"), "ok"), () => toast(t("njSalinG"), "err"));

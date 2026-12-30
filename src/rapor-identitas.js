@@ -41,13 +41,14 @@ function _ridNilai(s, k) {
 }
 function _ridKurang(s, hanyaWajib) { return RID_ISIAN.filter(([k, , , , w]) => (hanyaWajib ? w : true) && !/^(nama_wali|alamat_wali|pekerjaan_wali|no_wa_ibu)$/.test(k) && !(k === "no_wa_ayah" && _ridNilai(s, "no_wa_ibu")) && !_ridNilai(s, k)); }
 
+const _ridAda = (r) => { if (r.error) throw r.error; return r.data || []; }; // gagal membaca jangan dianggap "tidak ada siswa"
 async function _ridMuat(kelasId) {
   const kelas = (LOOKUP.kelas || []).find((k) => k.id === kelasId);
   const kol = "id,nama,nis,ruang_id,kelas_id," + RID_ISIAN.filter((x) => x[2] === "s").map((x) => x[0]).join(",");
-  const siswa = ((await supaSemua.from("siswa").select(kol).eq("kelas_id", kelasId).eq("status_aktif", true)).data || [])
+  const siswa = (_ridAda(await supaSemua.from("siswa").select(kol).eq("kelas_id", kelasId).eq("status_aktif", true)))
     .sort((a, b) => String(a.nis || "~").localeCompare(String(b.nis || "~"), "id", { numeric: true }) || a.nama.localeCompare(b.nama, "id"));
   const kunci = siswa.map((s) => `bosp:induk:${s.ruang_id}:${s.id}`), tambah = {};
-  if (kunci.length) ((await supaSemua.from("kuliah_pengaturan").select("kunci,nilai").eq("ruang_id", "*").in("kunci", kunci)).data || []).forEach((r) => { tambah[r.kunci.split(":").slice(3).join(":")] = r.nilai || {}; });
+  if (kunci.length) (_ridAda(await supaSemua.from("kuliah_pengaturan").select("kunci,nilai").eq("ruang_id", "*").in("kunci", kunci))).forEach((r) => { tambah[r.kunci.split(":").slice(3).join(":")] = r.nilai || {}; });
   const usulan = (await _kvAmbil("data:usulan", {})) || {};
   Object.assign(RID, { kelas, siswa, tambah, usulan });
   RID.ringkas[kelasId] = { t: Date.now(), kurang: siswa.filter((s) => _ridKurang(s, true).length).length, n: siswa.length };
@@ -60,84 +61,66 @@ async function _ridProfil() {
 }
 
 // ───────────── 🪪 KELENGKAPAN DATA SANTRI ─────────────
+const _ridLbl = (k) => t("rjF_" + k), _ridKpl = (img, j, kanan) => njKp(img, j, _njKls(RID.kelas), kanan);
+async function _ridSiap(jenis, muat, gambar) { try { await muat(); if (njAda(jenis)) gambar(); } catch (e) { console.error(e); toast(brT("njGagal", e.message || e), "err"); if (njAda(jenis)) closeModal(); } }
 async function bukaDataSantri(kelasId) {
-  kelasId = kelasId || RAPOR_WK_CACHE?.kelasId; if (!kelasId) { toast("Pilih kelas dulu", "err"); return; }
-  openModal(`<div class="rid"><div class="rid-muat">⏳ Memeriksa data santri…</div></div>`, { lebar: true });
-  try { await _ridMuat(kelasId); _ridGambarData(); } catch (e) { console.error(e); document.querySelector(".rid").innerHTML = `<p>Gagal memuat: ${_ridE(e.message || e)}</p>`; }
+  kelasId = kelasId || RAPOR_WK_CACHE?.kelasId; if (!kelasId) { toast(t("njPilihKls"), "err"); return; }
+  RID.kelas = (LOOKUP.kelas || []).find((k) => k.id === kelasId); njLukis("datasiswa", _ridKpl("data", t("nhId")) + loadingHTML());
+  return _ridSiap("datasiswa", () => _ridMuat(kelasId), _ridGambarData);
+}
+function _ridKartuUsul(id, u) {
+  const s = RID.siswa.find((x) => x.id === u.siswa_id) || {}, tg = (k, v) => (k.includes("tanggal") || k === "tgl_diterima" ? _ridTgl(v) || v : v), st = { menunggu: ["bd-jr", "rjUsM"], diterima: ["bd-ok", "rjUsT"], ditolak: ["bd-no", "rjUsX"] }[u.status] || ["", "rjUsM"];
+  const isi = Object.entries(u.isi || {}).map(([k, v]) => { const lama = s.id ? _ridNilai(s, k) : ""; return `<p class="rj-krg"><b>${RID_ISIAN.some((x) => x[0] === k) ? _ridLbl(k) : _ridE(k)}</b>${lama && u.status === "menunggu" ? `<s><bdi>${_ridE(tg(k, lama))}</bdi></s> ` : ""}<bdi>${_ridE(tg(k, v))}</bdi></p>`; }).join("");
+  return `<div class="nj-it"><p><b><bdi>${_ridE(u.nama)}</bdi></b><span class="bd-cp ${st[0]}">${t(st[1])}</span></p><small>${_njAksen(u.oleh || "–")} · ${new Date(u.t).toLocaleDateString(brLokal(), { day: "numeric", month: "short", year: "numeric" })}</small>${isi}${u.catatan ? `<p class="rj-krg"><b>${t("njCat")}</b><bdi>${_ridE(u.catatan)}</bdi></p>` : ""}${u.alasan ? `<p class="rj-krg"><b>${t("rjUsA")}</b><bdi>${_ridE(u.alasan)}</bdi></p>` : ""}
+    ${_ridBolehPutus() && u.status === "menunggu" ? `<div class="rj-tb"><button type="button" class="btn btn-accent" onclick="_ridPutus('${_ridE(id)}',true,this)">${t("rjUsY")}</button><button type="button" class="btn btn-outline" onclick="_ridPutus('${_ridE(id)}',false,this)">${t("rjUsN")}</button></div>` : ""}</div>`;
 }
 function _ridGambarData() {
-  const el = document.querySelector(".rid"); if (!el) return;
-  const { kelas, siswa, usulan } = RID, boleh = _ridBolehPutus();
-  const milikKelas = Object.entries(usulan).filter(([, u]) => siswa.some((s) => s.id === u.siswa_id));
-  const menunggu = milikKelas.filter(([, u]) => u.status === "menunggu");
-  const wajibKurang = siswa.filter((s) => _ridKurang(s, true).length);
-  const baris = siswa.map((s) => {
-    const nisnCek = s.nisn && (!/^\d{10}$/.test(String(s.nisn)) || siswa.some((y) => y.id !== s.id && y.nisn === s.nisn));
-    const w = _ridKurang(s, true), lain = _ridKurang(s).filter((x) => !x[4]), tunggu = menunggu.filter(([, u]) => u.siswa_id === s.id).length;
-    return `<div class="rid-s ${w.length ? "kurang" : ""}">
-      <div class="rid-s-nama"><b>${_ridE(s.nama)}</b><small>NIS ${_ridE(s.nis || "-")} · NISN ${_ridE(s.nisn || "belum ada")}</small></div>
-      <div class="rid-chip">${w.map((x) => `<span class="w">${_ridE(x[1])}</span>`).join("")}${nisnCek ? `<span class="w">NISN Perlu Dicek</span>` : ""}${lain.length ? `<span>${lain.length} data identitas kosong</span>` : ""}${!w.length && !lain.length ? `<span class="ok">Lengkap</span>` : ""}${tunggu ? `<span class="tg">${tunggu} usulan menunggu</span>` : ""}</div>
-      <div class="rid-s-aksi"><button class="btn btn-sm btn-outline" onclick="_ridFormUsul('${s.id}')">✏️ Ajukan Perbaikan</button>${w.length || lain.length ? `<button class="btn btn-sm rid-wa" onclick="_ridWaWali('${s.id}')">💬 Tanya Wali Santri</button>` : ""}</div></div>`;
-  }).join("");
-  const kartuUsul = (id, u) => {
-    const s = siswa.find((x) => x.id === u.siswa_id) || {};
-    const isi = Object.entries(u.isi || {}).map(([k, v]) => { const d = RID_ISIAN.find((x) => x[0] === k); const lama = s.id ? _ridNilai(s, k) : ""; return `<li><b>${_ridE(d ? d[1] : k)}:</b> ${lama ? `<s>${_ridE(lama)}</s> → ` : ""}${_ridE(k.includes("tanggal") || k === "tgl_diterima" ? _ridTgl(v) || v : v)}</li>`; }).join("");
-    return `<div class="rid-u ${u.status}"><div class="rid-u-atas"><b>${_ridE(u.nama)}</b><span class="rid-st">${{ menunggu: "Menunggu", diterima: "Diterima", ditolak: "Ditolak" }[u.status] || u.status}</span></div>
-      <small>Diajukan ${_ridE(u.oleh || "-")} · ${new Date(u.t).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}${u.diputus_oleh ? ` · diputus ${_ridE(u.diputus_oleh)}` : ""}</small>
-      ${isi ? `<ul>${isi}</ul>` : ""}${u.catatan ? `<p class="rid-cat">Catatan: ${_ridE(u.catatan)}</p>` : ""}${u.alasan ? `<p class="rid-cat">Alasan ditolak: ${_ridE(u.alasan)}</p>` : ""}
-      ${boleh && u.status === "menunggu" ? `<div class="rid-s-aksi"><button class="btn btn-sm btn-accent" onclick="_ridPutus('${id}',true,this)">✅ Terima &amp; Perbarui Data</button><button class="btn btn-sm btn-outline" onclick="_ridPutus('${id}',false,this)">Tolak</button></div>` : ""}</div>`;
-  };
-  const riwayat = milikKelas.sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
-  el.innerHTML = `<div class="rid-hero"><span>🪪 Data Santri</span><h3>${_ridE(kelas?.nama_kelas || "")} · Kelengkapan Data</h3>
-      <p>${wajibKurang.length ? `<b>${wajibKurang.length} dari ${siswa.length} santri</b> belum lengkap NISN/Alamat` : `NISN &amp; Alamat semua santri sudah lengkap`}${menunggu.length ? ` · ${menunggu.length} usulan menunggu persetujuan` : ""}</p></div>
-    <p class="rid-ket">NISN dan Alamat <b>wajib</b> (tercetak di rapor). Data lain dipakai halaman Identitas Santri. Wali kelas <b>mengajukan</b> perbaikan (atau melapor bila datanya belum tahu); setelah <b>diterima Admin/Kepala</b>, data santri langsung diperbarui.</p>
-    ${menunggu.length && boleh ? `<div class="rid-judul">📨 Usulan Menunggu Persetujuan</div><div class="rid-ugrid">${menunggu.map(([id, u]) => kartuUsul(id, u)).join("")}</div>` : ""}
-    <div class="rid-judul">👥 Santri</div><div class="rid-daftar">${baris || "<p>Tidak ada santri.</p>"}</div>
-    ${riwayat.length ? `<details class="rid-riw"><summary>🕘 Riwayat Usulan (${riwayat.length})</summary><div class="rid-ugrid">${riwayat.map(([id, u]) => kartuUsul(id, u)).join("")}</div></details>` : ""}`;
+  const { siswa, usulan } = RID, milik = Object.entries(usulan).filter(([, u]) => siswa.some((s) => s.id === u.siswa_id)).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)), tunggu = milik.filter(([, u]) => u.status === "menunggu"), lampau = milik.filter(([, u]) => u.status !== "menunggu"), lengkap = siswa.filter((s) => !_ridKurang(s, true).length).length;
+  const nilai = (s) => (_ridKurang(s, true).length ? 0 : _ridKurang(s).length ? 1 : 2), baris = siswa.map((s, i) => [s, i]).sort((a, b) => nilai(a[0]) - nilai(b[0]) || a[1] - b[1]).map(([s]) => {
+    const cek = s.nisn && (!/^\d{10}$/.test(String(s.nisn)) || siswa.some((y) => y.id !== s.id && y.nisn === s.nisn)), w = _ridKurang(s, true), lain = _ridKurang(s).filter((x) => !x[4]), n = tunggu.filter(([, u]) => u.siswa_id === s.id).length;
+    return `<div class="nj-rk rj-ds">${_njAv(s.nama)}<span><b><bdi>${_ridE(s.nama)}</bdi></b><span class="nj-kmp">${w.map((x) => `<em class="bd-cp bd-no">${brT("njKr", _ridLbl(x[0]))}</em>`).join("")}${cek ? `<em class="bd-cp bd-jr">${t("rjNisnC")}</em>` : ""}${lain.length ? `<em class="bd-cp">${brT("rjDtL", lain.length)}</em>` : ""}${!w.length && !lain.length ? `<em class="bd-cp bd-ok">✓ ${t("njPtOk")}</em>` : ""}${n ? `<em class="bd-cp bd-jr">${t("rjUsM")}: ${n}</em>` : ""}</span></span>
+      <button type="button" class="btn btn-outline btn-sm" onclick="_ridFormUsul('${s.id}')">${t("rjPerbaiki")}</button>${w.length || lain.length ? `<button type="button" class="nj-wa" aria-label="${brT("rjWaOr", _ridE(s.nama))}" title="${brT("rjWaOr", _ridE(s.nama))}" onclick="_ridWaWali('${s.id}')">${ikonWa(22)}</button>` : ""}</div>`; }).join("");
+  njLukis("datasiswa", `${_ridKpl("data", t("nhId"), njCincin(siswa.length ? Math.round((lengkap * 100) / siswa.length) : 0, t("rjWajib")))}<p class="hr-ket">${t("rjDtK")}</p>
+    ${tunggu.length ? `<section class="bd-kt3"><h4>${t(_ridBolehPutus() ? "rjUsP" : "rjUsM2")}<span class="bd-cp bd-jr">${tunggu.length}</span></h4><div class="nj-lp-i rj-us">${tunggu.map(([id, u]) => _ridKartuUsul(id, u)).join("")}</div></section>` : ""}
+    <div class="nj-rkl nj-1k">${baris || `<div class="empty-state"><b>${t("nhSiswa0")}</b></div>`}</div>${lampau.length ? `<details class="nj-lipat bd-kt3"><summary>${brT("rjUsR", lampau.length)}</summary><div class="nj-lp-i rj-us">${lampau.map(([id, u]) => _ridKartuUsul(id, u)).join("")}</div></details>` : ""}`);
 }
+function _ridKeData() { gkGeser(() => [document.querySelector('.nj[data-nj="datasiswa"]')], _ridGambarData, -1); }
 function _ridFormUsul(sid) {
   const s = RID.siswa.find((x) => x.id === sid); if (!s) return;
-  const kolom = ([k, lbl, , tipe, w]) => {
-    const v = _ridNilai(s, k), id = "rid-f-" + k;
-    const input = tipe.startsWith("pilih:") ? `<select class="input" id="${id}"><option value="">—</option>${tipe.slice(6).split(",").map((o) => { const [a, b] = o.split("="); return `<option value="${a}" ${v === a ? "selected" : ""}>${b}</option>`; }).join("")}</select>`
-      : `<input class="input" id="${id}" type="${tipe === "number" ? "text" : tipe}" ${tipe === "number" || k === "nisn" ? 'inputmode="numeric"' : ""} value="${_ridE(v)}">`;
-    return `<label class="${!v ? "kosong" : ""}">${_ridE(lbl)}${w ? " <i>wajib</i>" : ""}${input}</label>`;
-  };
-  const el = document.querySelector(".rid"); if (!el) return;
-  el.innerHTML = `<div class="rid-hero"><span>✏️ Ajukan Perbaikan</span><h3>${_ridE(s.nama)}</h3><p>Ubah/isi yang perlu saja — kotak kuning masih kosong. Data baru berlaku setelah diterima Admin/Kepala.</p></div>
-    <div class="rid-form">${RID_ISIAN.map(kolom).join("")}
-      <label class="lebar">Catatan / Laporan (mis. "NISN belum punya, sedang diurus orang tua")<textarea class="input" id="rid-f-catatan" rows="2"></textarea></label></div>
-    <div class="rid-s-aksi" style="margin-top:12px"><button class="btn btn-accent" onclick="_ridKirimUsul('${sid}',this)">📨 Kirim ke Admin</button><button class="btn btn-outline" onclick="_ridGambarData()">Kembali</button></div>`;
+  const kolom = ([k, , , tipe, w]) => { const v = _ridNilai(s, k), id = "rid-f-" + k;
+    return `<label for="${id}">${_ridLbl(k)}${v ? "" : ` <em class="bd-cp ${w ? "bd-no" : ""}">${t(w ? "rjWajib" : "njKosongK")}</em>`}${tipe.startsWith("pilih:") ? `<select class="input" id="${id}"><option value="">–</option>${["L", "P"].map((a) => `<option value="${a}" ${v === a ? "selected" : ""}>${t("rjJk" + a)}</option>`).join("")}</select>` : `<input class="input" dir="auto" id="${id}" type="${tipe === "number" ? "text" : tipe}" ${tipe === "number" || k === "nisn" ? 'inputmode="numeric"' : ""} value="${_ridE(v)}">`}</label>`; };
+  const G = [["rjGr1", ["nisn", "alamat_asal"]], ["rjGr2", ["tempat_lahir", "tanggal_lahir", "jk", "anak_ke", "jml_saudara", "sekolah_asal", "diterima_kelas", "tgl_diterima"]], ["rjGr3", RID_ISIAN.map((x) => x[0]).slice(10)]];
+  gkGeser(() => [document.querySelector('.nj[data-nj="datasiswa"]')], () => { njLukis("datasiswa", `${njKp("data", _njAksen(s.nama), t("rjUbK"), `<button type="button" class="nh-kaca" onclick="_ridKeData()">${t("njKembali")}</button>`)}
+    ${G.map(([j, L]) => `<section class="bd-kt3"><h4>${t(j)}</h4><div class="rj-fm">${L.map((k) => kolom(RID_ISIAN.find((x) => x[0] === k))).join("")}</div></section>`).join("")}
+    <section class="bd-kt3"><h4><label for="rid-f-catatan">${t("rjLap")}</label></h4><textarea class="input nj-lebar" dir="auto" id="rid-f-catatan" rows="2" placeholder="${t("rjLapP")}"></textarea></section>
+    <div class="nj-kk"><button type="button" class="btn btn-outline" onclick="_ridKeData()">${t("njBatal")}</button><button type="button" class="btn btn-accent" onclick="_ridKirimUsul('${sid}',this)">${t("rjKirim")}</button></div>`); qs("modal-panel").scrollTop = 0; }, 1);
 }
 async function _ridKirimUsul(sid, btn) {
   const s = RID.siswa.find((x) => x.id === sid); if (!s) return;
   const isi = {};
   RID_ISIAN.forEach(([k]) => { const v = (qs("rid-f-" + k)?.value || "").trim(); if (v && v !== _ridNilai(s, k)) isi[k] = v; });
   const catatan = (qs("rid-f-catatan")?.value || "").trim();
-  if (isi.nisn && !/^\d{10}$/.test(isi.nisn)) { toast("NISN harus 10 angka", "err"); return; }
+  if (isi.nisn && !/^\d{10}$/.test(isi.nisn)) { toast(t("rjNisn10"), "err"); return; }
   ["anak_ke", "jml_saudara"].forEach((k) => { if (isi[k] && !/^\d{1,2}$/.test(isi[k])) delete isi[k]; });
-  if (!Object.keys(isi).length && !catatan) { toast("Belum ada perubahan atau catatan", "err"); return; }
+  if (!Object.keys(isi).length && !catatan) { toast(t("rjUb0"), "err"); return; }
   const id = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   btn.disabled = true;
   try {
     await _kvGabung("data:usulan", { [id]: { siswa_id: sid, nama: s.nama, kelas: RID.kelas?.nama_kelas || "", isi, catatan, oleh: STATE.guruNama || "", oleh_id: STATE.guruId || "", t: Date.now(), status: "menunggu" } });
-    toast(Object.keys(isi).length ? "Usulan terkirim — menunggu persetujuan Admin" : "Laporan terkirim ke Admin", "ok");
-    await _ridMuat(RID.kelas.id); _ridGambarData(); _ridSegarkanPita();
-  } catch (e) { toast("Gagal mengirim: " + (e.message || e), "err"); btn.disabled = false; }
+    toast(t(Object.keys(isi).length ? "rjUsOk" : "rjLapOk"), "ok");
+    await _ridMuat(RID.kelas.id); if (njAda("datasiswa")) _ridGambarData(); _ridSegarkanPita();
+  } catch (e) { toast(brT("njGagal", e.message || e), "err"); btn.disabled = false; }
 }
 async function _ridPutus(id, terima, btn) {
-  if (!_ridBolehPutus()) { toast("Hanya Admin/Kepala yang dapat memutuskan", "err"); return; }
+  if (!_ridBolehPutus()) { toast(t("njBbHak"), "err"); return; }
   const u = RID.usulan[id]; if (!u || u.status !== "menunggu") return;
   let alasan = "";
-  if (!terima) {
-    if (btn.dataset.yakin !== "1") { btn.dataset.yakin = "1"; btn.textContent = "Yakin Tolak"; const i = document.createElement("input"); i.className = "input rid-alasan"; i.placeholder = "Alasan ditolak (boleh kosong)"; btn.parentNode.prepend(i); i.focus(); return; }
-    alasan = (btn.parentNode.querySelector(".rid-alasan")?.value || "").trim();
-  }
+  if (!terima) { const a = await promptTema(t("rjUsAp"), "", { judul: t("rjUsN"), ikon: "", teksOk: t("rjUsN") }); if (a == null || a === false) return; alasan = String(a).trim(); }
   btn.disabled = true;
   try {
     if (terima && Object.keys(u.isi || {}).length) {
       const s = RID.siswa.find((x) => x.id === u.siswa_id) || (await supaSemua.from("siswa").select("id,ruang_id").eq("id", u.siswa_id).maybeSingle()).data;
-      if (!s) throw new Error("Santri tidak ditemukan");
+      if (!s) throw new Error(t("rjSis0"));
       const isiS = {}, isiT = {};
       Object.entries(u.isi).forEach(([k, v]) => { const d = RID_ISIAN.find((x) => x[0] === k); if (d) (d[2] === "s" ? isiS : isiT)[k] = v; });
       if (Object.keys(isiS).length) { const r = await supaSemua.from("siswa").update(isiS).eq("id", s.id); if (r.error) throw r.error; }
@@ -145,69 +128,54 @@ async function _ridPutus(id, terima, btn) {
       if (typeof BI !== "undefined" && BI) BI.t = 0;
     }
     await _kvGabung("data:usulan", { [id]: { status: terima ? "diterima" : "ditolak", alasan, diputus_oleh: STATE.guruNama || "", t_putus: Date.now() } });
-    toast(terima ? "Diterima — data santri diperbarui" : "Usulan ditolak", "ok");
-    await _ridMuat(RID.kelas.id); _ridGambarData(); _ridSegarkanPita();
-  } catch (e) { console.error(e); toast("Gagal: " + (e.message || e), "err"); btn.disabled = false; }
+    toast(t(terima ? "rjUsTok" : "rjUsXok"), "ok");
+    await _ridMuat(RID.kelas.id); if (njAda("datasiswa")) _ridGambarData(); _ridSegarkanPita();
+  } catch (e) { console.error(e); toast(brT("njGagal", e.message || e), "err"); btn.disabled = false; }
 }
 function _ridWaWali(sid) {
   const s = RID.siswa.find((x) => x.id === sid); if (!s) return;
   const kurang = _ridKurang(s).map((x) => "- " + x[1]).join("\n");
   const wali = guruWaliKelasDari(RID.kelas?.id);
-  const teks = `Assalamu'alaikum warahmatullah, Bapak/Ibu wali santri *${s.nama}*.\n\nKami sedang melengkapi data rapor dan buku induk ananda di PKBM Al Umm Barabai. Mohon bantuannya mengirimkan data berikut:\n${kurang}\n\nBoleh dibalas lewat chat ini (NISN bisa dilihat di kartu NISN atau ijazah sebelumnya). Jazakumullahu khairan.\n\n${wali ? wali.nama + ", " : ""}Wali Kelas ${RID.kelas?.nama_kelas || ""}`;
+  const teks = `Assalamu'alaikum warahmatullah, Bapak/Ibu orang tua *${s.nama}*.\n\nKami sedang melengkapi data rapor dan buku induk ananda di PKBM Al Umm Barabai. Mohon bantuannya mengirimkan data berikut:\n${kurang}\n\nBoleh dibalas lewat chat ini (NISN bisa dilihat di kartu NISN atau ijazah sebelumnya). Jazakumullahu khairan.\n\n${wali ? wali.nama + ", " : ""}Wali Kelas ${RID.kelas?.nama_kelas || ""}`;
   const aman = typeof waAmanKomputer === "function" ? waAmanKomputer(teks) : teks;
   const raw = s.no_wa_ayah || s.no_wa_ibu, nomor = raw ? (typeof normalisasiNomorWa === "function" ? normalisasiNomorWa(raw) : String(raw).replace(/\D/g, "").replace(/^0/, "62")) : "";
-  if (!nomor) { navigator.clipboard.writeText(aman).then(() => toast("Nomor wali santri belum ada — pesan disalin, kirim manual", "err")); return; }
+  if (!nomor) { toast(t("rjWa0o"), "warn"); njSalin(aman); return; }
   window.open(`https://wa.me/${nomor}?text=${encodeURIComponent(aman)}`, "_blank");
 }
 
 // ───────────── 📘 SAMPUL, PROFIL SEKOLAH & IDENTITAS (F4) ─────────────
 const _ridBolehSampul = (nk) => _ridBolehPutus() || [7, 10].includes(_ridTingkat(nk));
 async function bukaSampulIdentitas(kelasId) {
-  kelasId = kelasId || RAPOR_WK_CACHE?.kelasId; if (!kelasId) { toast("Pilih kelas dulu", "err"); return; }
-  openModal(`<div class="rid"><div class="rid-muat">⏳ Menyiapkan…</div></div>`, { lebar: true });
-  await Promise.all([_ridMuat(kelasId), _ridProfil()]);
-  _ridGambarSampul();
+  kelasId = kelasId || RAPOR_WK_CACHE?.kelasId; if (!kelasId) { toast(t("njPilihKls"), "err"); return; }
+  RID.kelas = (LOOKUP.kelas || []).find((k) => k.id === kelasId); RID.hal = "123"; njLukis("sampul", _ridKpl("mushaf", t("nhSamp")) + loadingHTML());
+  return _ridSiap("sampul", () => Promise.all([_ridMuat(kelasId), _ridProfil()]), _ridGambarSampul);
 }
+function _ridHal(k) { const h = RID.hal.includes(k) ? RID.hal.replace(k, "") : [...RID.hal, k].sort().join(""); if (!h) return void toast(t("rjHal0"), "warn"); RID.hal = h; qs("rid-c-hal").value = h; [..."123"].forEach((x) => document.querySelector(`[data-f="hal${x}"]`).setAttribute("aria-pressed", h.includes(x))); }
 function _ridGambarSampul() {
-  const el = document.querySelector(".rid"); if (!el) return;
-  const { kelas, siswa } = RID, p = RID.profil, hari = new Date().toISOString().slice(0, 10);
+  const { siswa } = RID, p = RID.profil, hari = tanggalISO();
   // ringkasan per isian (diterima_kelas otomatis dari kelas → tidak dihitung)
   const isian = RID_ISIAN.filter(([k]) => !/^(diterima_kelas|nama_wali|alamat_wali|pekerjaan_wali|no_wa_ibu)$/.test(k));
-  const statIsi = isian.map(([k, l, , , w]) => ({ k, l: k === "no_wa_ayah" ? "No. Telepon" : l, w, kosong: siswa.filter((s) => _ridKurang(s).some((x) => x[0] === k)) })).filter((x) => x.kosong.length);
-  const lengkap = siswa.filter((s) => !_ridKurang(s).length).length, pWajib = siswa.filter((s) => !_ridKurang(s, true).length).length;
-  const persen = siswa.length ? Math.round((pWajib / siswa.length) * 100) : 100;
-  const chip = (x) => `<button class="rid-ci ${x.w ? "w" : ""}" onclick="this.classList.toggle('buka')"><b>${x.kosong.length}</b><span>${_ridE(x.l)}</span><em>${x.kosong.map((s) => _ridE(s.nama)).join(" · ")}</em></button>`;
-  el.innerHTML = `<div class="rid-hero biru"><div class="rid-hero-isi"><span>📘 Siap Cetak · F4 8,5 × 13 inci</span><h3>Sampul &amp; Identitas Santri</h3><p>${_ridE(kelas?.nama_kelas || "")} · ${siswa.length} santri · 3 halaman per santri</p></div>
-      <div class="rid-cincin" style="--p:${persen}"><b>${persen}%</b><small>NISN &amp; alamat</small></div></div>
-    <div class="rid-hal">
-      <div><div class="rid-mini sampul"><i></i><s></s><u></u></div><b>1 · Sampul</b><small>Nama &amp; NIS/NISN tiap santri</small></div>
-      <div><div class="rid-mini profil"><i></i><s></s><s></s><s></s></div><b>2 · Profil Sekolah</b><small>Sama untuk semua santri</small></div>
-      <div><div class="rid-mini ident"><s></s><s></s><s></s><u></u></div><b>3 · Identitas Santri</b><small>Foto 3×4 &amp; tanda tangan diisi manual</small></div></div>
-    <div class="rid-panel"><div class="rid-panel-j">⚙️ Pengaturan Cetak</div>
-      <div class="rid-form">
-        <label>Santri<select class="input" id="rid-c-siswa"><option value="">Semua santri (${siswa.length})</option>${siswa.map((s) => `<option value="${s.id}">${_ridE(s.nama)}</option>`).join("")}</select></label>
-        <label>Halaman<select class="input" id="rid-c-hal"><option value="123">Sampul, Profil &amp; Identitas</option><option value="1">Sampul saja</option><option value="2">Profil Sekolah saja</option><option value="3">Identitas saja</option><option value="23">Profil + Identitas</option></select></label>
-        <label>Tempat<input class="input" id="rid-c-tempat" value="${_ridE(p.tempat)}"></label>
-        <label>Tanggal <i>kosongkan = isi tangan</i><input class="input" id="rid-c-tgl" type="date" value="${hari}"></label>
-        <label class="lebar">Penanda Tangan<input class="input" id="rid-c-ttd" value="${_ridE((typeof _namaPejabat === "function" && _namaPejabat({})) || "")}"></label>
-      </div></div>
-    <div class="rid-panel"><div class="rid-panel-j">🧾 Kelengkapan Data <small>${pWajib}/${siswa.length} santri lengkap NISN &amp; Alamat · ${lengkap}/${siswa.length} lengkap semua</small></div>
-      ${statIsi.length ? `<p class="rid-ket">Ketuk kotak untuk melihat nama santrinya. Bagian yang kosong tercetak kosong (bisa ditulis tangan).</p><div class="rid-cigrid">${statIsi.map(chip).join("")}</div>
-        <button class="btn btn-sm btn-outline" style="margin-top:8px" onclick="_ridGambarData()">🪪 Lengkapi Data Santri</button>` : `<p class="rid-ket" style="margin:0">✅ Semua data identitas santri sudah lengkap.</p>`}</div>
-    <div class="rid-kaki"><button class="btn btn-accent" onclick="_ridCetak()">🖨️ Buka Halaman Cetak</button>${_ridBolehPutus() ? `<button class="btn btn-outline" onclick="_ridUbahProfil()">🏫 Ubah Profil Sekolah</button>` : ""}</div>`;
+  const stat = isian.map(([k, , , , w]) => ({ k, w, kosong: siswa.filter((s) => _ridKurang(s).some((x) => x[0] === k)) })).filter((x) => x.kosong.length).sort((a, b) => !!b.w - !!a.w);
+  const wajib = siswa.filter((s) => !_ridKurang(s, true).length).length, hal = (k, a, b) => `<button type="button" class="nj-pil" data-f="hal${k}" aria-pressed="${RID.hal.includes(k)}" onclick="_ridHal('${k}')"><i class="rj-lbr rj-l${k}" aria-hidden="true"></i><span><b>${t(a)}</b><small>${t(b)}</small></span></button>`;
+  njLukis("sampul", `${_ridKpl("mushaf", t("nhSamp"), njCincin(siswa.length ? Math.round((wajib * 100) / siswa.length) : 0, t("rjWajib")))}
+    <section class="bd-kt3"><h4>${t("rjHal")}</h4><div class="rj-3">${hal("1", "rjHal1", "rjHal1K")}${hal("2", "rjHal2", "rjHal2K")}${hal("3", "rjHal3", "rjHal3K")}</div><input type="hidden" id="rid-c-hal" value="${RID.hal}">
+      <div class="rj-fm"><label for="rid-c-siswa">${t("nhSiswa")}<select class="input" id="rid-c-siswa"><option value="">${brT("rjSmSis", siswa.length)}</option>${siswa.map((s) => `<option value="${s.id}">${_ridE(s.nama)}</option>`).join("")}</select></label>
+        <label for="rid-c-tempat">${t("rjTempat")}<input class="input" id="rid-c-tempat" value="${_ridE(p.tempat)}"></label><label for="rid-c-tgl">${t("rjTgl")}<input class="input" id="rid-c-tgl" type="date" value="${hari}"></label><label for="rid-c-ttd">${t("rjTtd")}<input class="input" id="rid-c-ttd" value="${_ridE((typeof _namaPejabat === "function" && _namaPejabat({})) || "")}"></label></div><p class="hr-ket">${t("rjHalK")}</p></section>
+    <section class="bd-kt3"><h4>${t("rjDtJ")}<button type="button" class="bd-tx" onclick="bukaDataSantri(RID.kelas.id)">${t("rjLengkapi")}</button></h4>${stat.length ? `<div class="rj-df2">${stat.map((x) => `<details class="nj-lp"><summary><span class="nj-lp-n"><b>${_ridLbl(x.k)}</b></span><span class="bd-cp ${x.w ? "bd-no" : "bd-jr"}">${brT("rjKsN", x.kosong.length)}</span></summary><p class="hr-ket">${x.kosong.map((s) => `<bdi>${_ridE(s.nama)}</bdi>`).join(", ")}</p></details>`).join("")}</div><p class="hr-ket">${t("rjDtKs")}</p>` : `<p class="hr-ket">✓ ${t("rjDtOk")}</p>`}</section>
+    <div class="nj-kk">${_ridBolehPutus() ? `<button type="button" class="btn btn-outline" onclick="_ridUbahProfil()">${t("rjPfB")}</button>` : ""}<button type="button" class="btn btn-accent" onclick="_ridCetak()">${t("rjBukaC")}</button></div>`);
 }
+const _ridKeSampul = () => gkGeser(() => [document.querySelector('.nj[data-nj="sampul"]')], _ridGambarSampul, -1);
 function _ridUbahProfil() {
-  const el = document.querySelector(".rid"), p = RID.profil; if (!el) return;
-  el.innerHTML = `<div class="rid-hero biru"><span>🏫 Admin</span><h3>Profil Sekolah di Rapor</h3><p>Dipakai halaman Profil Sekolah &amp; sampul — sama untuk semua ruang dan semua santri.</p></div>
-    <div class="rid-form">${RID_PROFIL_LABEL.map(([k, l]) => `<label class="${/alamat/.test(k) ? "lebar" : ""}">${_ridE(l)}<input class="input" id="rid-p-${k}" value="${_ridE(p[k] || "")}"></label>`).join("")}</div>
-    <div class="rid-s-aksi" style="margin-top:12px"><button class="btn btn-accent" onclick="_ridSimpanProfil(this)">💾 Simpan</button><button class="btn btn-outline" onclick="_ridGambarSampul()">Kembali</button></div>`;
+  const p = RID.profil;
+  gkGeser(() => [document.querySelector('.nj[data-nj="sampul"]')], () => { njLukis("sampul", `${njKp("papan", t("rjPfJ"), t("rjPfK"), `<button type="button" class="nh-kaca" onclick="_ridKeSampul()">${t("njKembali")}</button>`)}<section class="bd-kt3"><div class="rj-fm">${RID_PROFIL_LABEL.map(([k]) => `<label for="rid-p-${k}" class="${/alamat/.test(k) ? "lebar" : ""}">${t("rjP_" + k)}<input class="input" dir="auto" id="rid-p-${k}" value="${_ridE(p[k] || "")}"></label>`).join("")}</div></section>
+    <div class="nj-kk"><button type="button" class="btn btn-outline" onclick="_ridKeSampul()">${t("njBatal")}</button><button type="button" class="btn btn-accent" onclick="_ridSimpanProfil(this)">${t("njSimpan")}</button></div>`); qs("modal-panel").scrollTop = 0; }, 1);
 }
 async function _ridSimpanProfil(btn) {
   if (!_ridBolehPutus()) return;
   const v = {}; RID_PROFIL_LABEL.forEach(([k]) => { v[k] = (qs("rid-p-" + k)?.value || "").trim(); });
   btn.disabled = true;
-  try { await _kvGabung("profil:sekolah-rapor", v); RID.profil = { ...RID_PROFIL_BAWAAN, ...v }; RID.profil.jabatan_ttd = String(RID.profil.jabatan_ttd || "").replace(/^Ketua\b/i, "Kepala"); toast("Profil sekolah tersimpan", "ok"); _ridGambarSampul(); }
-  catch (e) { toast("Gagal menyimpan: " + (e.message || e), "err"); btn.disabled = false; }
+  try { await _kvGabung("profil:sekolah-rapor", v); RID.profil = { ...RID_PROFIL_BAWAAN, ...v }; RID.profil.jabatan_ttd = String(RID.profil.jabatan_ttd || "").replace(/^Ketua\b/i, "Kepala"); toast(t("njTersimpan"), "ok"); if (njAda("sampul")) _ridKeSampul(); }
+  catch (e) { toast(brT("njGagal", e.message || e), "err"); btn.disabled = false; }
 }
 function _ridLabelJenjang(s, nk) {
   const n = _ridTingkat(nk), paket = n >= 10 ? "Paket C Setara SMA" : n >= 7 ? "Paket B Setara SMP" : "Paket A Setara SD";
@@ -236,16 +204,15 @@ function _ridTingkatan(teks, nk) {
 const RID_WARNA_ANGKATAN = { 1: "#C9E4C5", 2: "#C6DEF5", 3: "#FFF0B3", 4: "#F7CAD7", 5: "#DCCEF2", 6: "#FFD9B8", 7: "#BDEBE6", 8: "#E6E0D2", 9: "#D4E9F7", 10: "#F2D7EE" };
 const RLB = { warna: null, kelas: "", siswa: [] };
 async function bukaLabelSampul(kelasId) {
-  kelasId = kelasId || (typeof RAPOR_WK_CACHE !== "undefined" ? RAPOR_WK_CACHE?.kelasId : "") || "";
-  openModal(`<div class="rid"><div class="rid-muat">⏳ Menyiapkan…</div></div>`, { lebar: true });
-  if (!RLB.warna) RLB.warna = { ...RID_WARNA_ANGKATAN, ...((await _kvAmbil("profil:warna-angkatan", {}).catch(() => ({}))) || {}) };
-  RLB.kelas = kelasId; await _rlbMuat(); _rlbGambar();
+  RLB.kelas = kelasId || (typeof RAPOR_WK_CACHE !== "undefined" ? RAPOR_WK_CACHE?.kelasId : "") || ""; njLukis("label", njKp("kartu", t("nhLab"), t("rjLbK")) + loadingHTML());
+  return _ridSiap("label", async () => { if (!RLB.warna) RLB.warna = { ...RID_WARNA_ANGKATAN, ...((await _kvAmbil("profil:warna-angkatan", {}).catch(() => ({}))) || {}) }; await _rlbMuat(); }, _rlbGambar);
 }
+async function _rlbKelas(v) { RLB.kelas = v; const w = qs("rlb-df"); w?.setAttribute("aria-busy", "true"); await _ridSiap("label", _rlbMuat, () => gkGeser(() => [qs("rlb-df")], _rlbGambar, 1)); w?.removeAttribute("aria-busy"); }
 async function _rlbMuat() {
   let q = supaSemua.from("siswa").select("id,nama,nis,nisn,angkatan,kelas_id,ruang_id").eq("status_aktif", true);
   q = RLB.kelas ? q.eq("kelas_id", RLB.kelas) : q.eq("ruang_id", STATE.ruang || "Pa");
   const urutK = (id) => parseInt(String((LOOKUP.kelas || []).find((k) => k.id === id)?.nama_kelas || "").match(/\d+/)?.[0] || "99", 10);
-  RLB.siswa = ((await q).data || []).sort((a, b) => urutK(a.kelas_id) - urutK(b.kelas_id) || String(a.nis || "~").localeCompare(String(b.nis || "~"), "id", { numeric: true }) || a.nama.localeCompare(b.nama, "id"));
+  RLB.siswa = (_ridAda(await q)).sort((a, b) => urutK(a.kelas_id) - urutK(b.kelas_id) || String(a.nis || "~").localeCompare(String(b.nis || "~"), "id", { numeric: true }) || a.nama.localeCompare(b.nama, "id"));
   RLB.pilih = new Set(RLB.siswa.map((s) => s.id));
   // Warna ikut ANGKATAN KELAS (angkatan terbanyak di kelas itu): santri yang langsung masuk Paket C / pindahan
   // ikut warna teman sekelasnya sekarang, walau di data tercatat angkatan lain.
@@ -260,26 +227,22 @@ function _rlbKartu(s, E) {
   return `<div class="lb"><div class="nm" style="background:${w};font-size:${_rlbUkuran(s.nama)}pt">${E(s.nama)}</div><div class="no">${E(s.nis || "-")} / ${E(s.nisn || "-")}</div></div>`;
 }
 function _rlbGambar() {
-  const el = document.querySelector(".rid"); if (!el) return;
-  const E = _ridE, boleh = _ridBolehPutus();
-  const kelasOpsi = `<option value="">Semua Kelas</option>` + (LOOKUP.kelas || []).filter((k) => !STATE.ruang || !k.ruang_id || k.ruang_id === STATE.ruang).map((k) => `<option value="${k.id}" ${k.id === RLB.kelas ? "selected" : ""}>${E(k.nama_kelas)}</option>`).join("");
-  const angk = [...new Set(RLB.siswa.map((s) => s._angk).filter((x) => x != null))].sort((a, b) => a - b);
-  const kosong = RLB.siswa.filter((s) => !String(s.nisn || "").trim()).length;
-  el.innerHTML = `<div class="rid-hero biru"><div class="rid-hero-isi"><span>🏷️ Siap Cetak · A4 · 14 label per halaman</span><h3>Label Nama Sampul Rapor</h3><p>Ukuran sama dengan file Word sekolah: kotak nama 89,5 × 18,2 mm + kotak NIS/NISN 89,5 × 7,9 mm. Warna kotak nama menandai angkatan.</p></div></div>
-    <div class="rlb-atur">
-      <label>Kelas <select id="rlb-kelas" onchange="RLB.kelas=this.value;_rlbMuat().then(_rlbGambar)">${kelasOpsi}</select></label>
-      <div class="rlb-warna">${angk.map((a) => `<label title="Angkatan ${a}"><input type="color" value="${RLB.warna[a] || "#E5E7EB"}" ${boleh ? "" : "disabled"} onchange="RLB.warna[${a}]=this.value;_rlbSimpanWarna(${a})"><span>Angkatan ${_rlbRom(a)}<small>${[...new Set(RLB.siswa.filter((s) => s._angk === a).map((s) => (LOOKUP.kelas || []).find((k) => k.id === s.kelas_id)?.nama_kelas || ""))].join(", ")}</small></span></label>`).join("") || "<em>Angkatan belum tercatat</em>"}</div>
-    </div>
-    ${kosong ? `<div class="rid-pita-k">⚠️ ${kosong} santri belum punya NISN — tercetak "-". Lengkapi lewat 🪪 Data Santri.</div>` : ""}
-    <div class="rlb-pilih"><b>${RLB.pilih.size}/${RLB.siswa.length} dipilih</b> <button class="btn btn-sm btn-outline" onclick="RLB.pilih=new Set(RLB.siswa.map(s=>s.id));_rlbGambar()">Pilih Semua</button> <button class="btn btn-sm btn-outline" onclick="RLB.pilih=new Set();_rlbGambar()">Kosongkan</button></div>
-    <div class="rlb-grid">${RLB.siswa.map((s) => `<label class="rlb-item ${RLB.pilih.has(s.id) ? "on" : ""}"><input type="checkbox" ${RLB.pilih.has(s.id) ? "checked" : ""} onchange="this.checked?RLB.pilih.add('${s.id}'):RLB.pilih.delete('${s.id}');this.parentNode.classList.toggle('on',this.checked);document.querySelector('.rlb-pilih b').textContent=RLB.pilih.size+'/'+RLB.siswa.length+' dipilih'">${_rlbKartu(s, E)}</label>`).join("")}</div>
-    <button class="btn btn-accent" style="width:100%;margin-top:12px" onclick="_rlbCetak()">🖨️ Cetak Label (${Math.ceil(RLB.pilih.size / 14) || 0} halaman A4)</button>`;
+  const E = _ridE, boleh = _ridBolehPutus(), S = RLB.siswa, kls = (id) => (LOOKUP.kelas || []).find((k) => k.id === id), angk = [...new Set(S.map((s) => s._angk).filter((x) => x != null))].sort((a, b) => a - b), kosong = S.filter((s) => !String(s.nisn || "").trim()).length;
+  const K = (LOOKUP.kelas || []).filter((k) => !STATE.ruang || !k.ruang_id || k.ruang_id === STATE.ruang);
+  njLukis("label", `${njKp("kartu", t("nhLab"), t("rjLbK"))}
+    <div class="nj-tb"><select id="rlb-kelas" class="input" aria-label="${t("nhKelas")}" onchange="_rlbKelas(this.value)"><option value="">${t("rjSmKls")}</option>${K.map((k) => `<option value="${k.id}" ${k.id === RLB.kelas ? "selected" : ""}>${_njKls(k)}</option>`).join("")}</select><button type="button" class="btn btn-outline" data-f="lbs" onclick="RLB.pilih=new Set(RLB.siswa.map(s=>s.id));_rlbGambar()">${t("njPilihS")}</button><button type="button" class="btn btn-outline" data-f="lbk" onclick="RLB.pilih=new Set();_rlbGambar()">${t("njKosongkan")}</button></div>
+    ${angk.length ? `<div class="rj-wrn">${angk.map((a) => `<label><input type="color" value="${RLB.warna[a] || "#E5E7EB"}" ${boleh ? "" : "disabled"} onchange="RLB.warna[${a}]=this.value;_rlbSimpanWarna(${a})"><span><b>${brT("rjAngk", _rlbRom(a))}</b><small>${[...new Set(S.filter((s) => s._angk === a).map((s) => _njKls(kls(s.kelas_id))))].join(", ")}</small></span></label>`).join("")}</div>` : ""}
+    ${kosong ? _nhPita("warn", brT("rjLbN", kosong), RLB.kelas ? `<button type="button" class="btn btn-outline btn-sm" onclick="bukaDataSantri('${RLB.kelas}')">${t("rjLengkapi")}</button>` : "") : ""}
+    <div id="rlb-df" class="rj-lb">${S.map((s) => `<label><input type="checkbox" data-f="lb${s.id}" ${RLB.pilih.has(s.id) ? "checked" : ""} onchange="this.checked?RLB.pilih.add('${s.id}'):RLB.pilih.delete('${s.id}');_rlbAngka()">${_rlbKartu(s, E)}</label>`).join("") || `<div class="empty-state"><b>${t("nhSiswa0")}</b></div>`}</div>
+    <div class="nj-kk"><button type="button" class="btn btn-accent" id="rlb-ok" onclick="_rlbCetak()"></button></div>`);
+  _rlbAngka();
 }
+function _rlbAngka() { const n = RLB.pilih.size, b = qs("rlb-ok"); if (b) { b.disabled = !n; b.textContent = n ? brT("rjLbC", n, Math.ceil(n / 14)) : t("njEkS0"); } }
 async function _rlbSimpanWarna(a) {
-  try { await _kvGabung("profil:warna-angkatan", { [a]: RLB.warna[a] }); toast(`Warna Angkatan ${_rlbRom(a)} tersimpan`, "ok"); _rlbGambar(); } catch (e) { toast("Gagal menyimpan warna: " + e.message, "err"); }
+  try { await _kvGabung("profil:warna-angkatan", { [a]: RLB.warna[a] }); toast(t("njTersimpan"), "ok"); if (njAda("label")) _rlbGambar(); } catch (e) { toast(brT("njGagal", e.message), "err"); }
 }
 function _rlbCetak() {
-  const daftar = RLB.siswa.filter((s) => RLB.pilih.has(s.id)); if (!daftar.length) { toast("Pilih santri dulu", "err"); return; }
+  const daftar = RLB.siswa.filter((s) => RLB.pilih.has(s.id)); if (!daftar.length) { toast(t("njEkS0"), "err"); return; }
   const E = _ridE, hal = [];
   for (let i = 0; i < daftar.length; i += 14) hal.push(daftar.slice(i, i + 14));
   const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Label Sampul Rapor</title><style>
@@ -293,7 +256,7 @@ body{margin:0;font-family:"Times New Roman",Times,serif;background:#e5e7eb}
 @media print{body{background:#fff}.hal{margin:0}}
 </style></head><body>${hal.map((h) => `<div class="hal">${h.map((s, i) => { const kol = i < 7 ? 0 : 1, br = i % 7; return _rlbKartu(s, E).replace('class="lb"', `class="lb" style="left:${kol ? 108.65 : 13.6}mm;top:${(5.2 + br * 40).toFixed(1)}mm"`); }).join("")}</div>`).join("")}
 <script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
-  const w = window.open("", "_blank"); if (!w) { toast("Izinkan jendela pop-up untuk mencetak", "err"); return; }
+  const w = window.open("", "_blank"); if (!w) { toast(t("njPop"), "err"); return; }
   w.document.open(); w.document.write(html); w.document.close();
 }
 
@@ -394,7 +357,7 @@ let k0="f4";try{k0=localStorage.getItem("rid-kertas")||"f4"}catch(e){}
 const mulai=()=>pakaiKertas(k0);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>setTimeout(mulai,50));else setTimeout(mulai,300);
 window.addEventListener("load",()=>pas());
 </script></body></html>`;
-  const w = window.open("", "_blank"); if (!w) { toast("Jendela baru diblokir browser — izinkan pop-up", "err"); return; }
+  const w = window.open("", "_blank"); if (!w) { toast(t("njPop"), "err"); return; }
   w.document.open(); w.document.write(html); w.document.close();
 }
 
@@ -429,30 +392,4 @@ async function _ridSegarkanPita() {
   });
   const mulai = () => amati.observe(document.body, { childList: true, subtree: true });
   if (document.readyState !== "loading") mulai(); else document.addEventListener("DOMContentLoaded", mulai);
-  const st = document.createElement("style");
-  st.textContent = `#modal-panel:has(.rid){max-width:min(1020px,96vw)}
-.rlb-atur{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0}.rlb-atur select{margin-left:6px;padding:6px 10px;border-radius:10px;border:1px solid #cbd5e1}
-.rlb-warna{display:flex;flex-wrap:wrap;gap:8px}.rlb-warna label{display:flex;align-items:center;gap:6px;border:1px solid #e2e8f0;border-radius:12px;padding:4px 10px 4px 4px;background:#fff;font-size:12px}.rlb-warna input{width:34px;height:28px;border:0;padding:0;background:none;cursor:pointer}.rlb-warna span{display:flex;flex-direction:column;font-weight:700}.rlb-warna small{font-weight:400;color:#64748b}
-.rlb-pilih{display:flex;gap:8px;align-items:center;margin:6px 0 10px;font-size:13px}
-.rlb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;max-height:52vh;overflow:auto;padding:2px}
-.rlb-item{display:flex;gap:8px;align-items:center;cursor:pointer;opacity:.45}.rlb-item.on{opacity:1}.rlb-item .lb{flex:1;font-family:"Times New Roman",serif}
-.rlb-item .nm{min-height:54px;border:1px solid #000;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;padding:0 8px;transform-origin:center}.rlb-item .nm{font-size:16px!important}
-.rlb-item .no{height:26px;border:1px solid #000;border-top:0;display:flex;align-items:center;justify-content:center;font-size:14px;background:#fff}
-.rid-hero{background:linear-gradient(135deg,#7c2d12,#b45309);color:#fff;border-radius:18px;padding:16px 20px;margin-bottom:12px}.rid-hero.biru{background:linear-gradient(135deg,#1e3a8a,#0f766e)}
-.rid-hero span{font-size:11px;font-weight:800;background:rgba(255,255,255,.2);border-radius:99px;padding:3px 10px}.rid-hero h3{margin:8px 0 2px;color:#fff;font-size:20px}.rid-hero p{margin:0;font-size:12.5px;opacity:.95}
-.rid-muat{padding:30px;text-align:center;color:var(--text-secondary)}.rid-ket{font-size:12px;color:var(--text-secondary);margin:0 0 10px;line-height:1.55}
-.rid-judul{font-weight:800;font-size:13px;margin:12px 0 6px}
-.rid-daftar{display:flex;flex-direction:column;gap:6px}.rid-s{display:grid;grid-template-columns:minmax(170px,1.2fr) 2fr auto;gap:8px;align-items:center;border:1.5px solid var(--border-soft,#e2e8f0);border-radius:14px;padding:9px 12px}
-.rid-s.kurang{border-color:#fcd34d;background:#fffbeb}.rid-s-nama b{display:block;font-size:13.5px}.rid-s-nama small{font-size:11px;color:var(--text-secondary)}
-.rid-chip{display:flex;flex-wrap:wrap;gap:4px}.rid-chip span{font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;background:#f1f5f9;color:#475569}.rid-chip .w{background:#fee2e2;color:#991b1b}.rid-chip .ok{background:#d1fae5;color:#065f46}.rid-chip .tg{background:#dbeafe;color:#1e40af}
-.rid-s-aksi{display:flex;gap:6px;flex-wrap:wrap}.rid-alasan{flex-basis:100%;font-size:12px}.rid-wa{background:#25d366!important;color:#fff!important;border:0!important}
-.rid-ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}.rid-u{border:1.5px solid #bfdbfe;background:#eff6ff;border-radius:14px;padding:10px 12px;font-size:12.5px}.rid-u.diterima{border-color:#a7f3d0;background:#ecfdf5}.rid-u.ditolak{border-color:#fecaca;background:#fef2f2}
-.rid-u-atas{display:flex;justify-content:space-between;gap:6px}.rid-st{font-size:11px;font-weight:800}.rid-u small{color:var(--text-secondary);font-size:11px}.rid-u ul{margin:6px 0;padding-left:18px;line-height:1.5}.rid-cat{margin:4px 0;font-size:12px}
-.rid-riw{margin-top:12px}.rid-riw summary{cursor:pointer;font-weight:700;font-size:13px}.rid-kl{font-size:12px;line-height:1.6;max-height:180px;overflow:auto}
-.rid-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 12px}.rid-form label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700}.rid-form label i{font-style:normal;font-weight:600;color:#b45309;font-size:10.5px}
-.rid-form label.kosong .input{background:#fef9c3;border-color:#facc15}.rid-form .lebar{grid-column:1/-1}
-.rid-hal{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.rid-hal>div{border:1.5px solid var(--border-soft,#e2e8f0);border-radius:16px;padding:10px;text-align:center;background:var(--card-bg,#fff)}.rid-hal b{display:block;font-size:13px;margin-top:8px}.rid-hal small{display:block;font-size:11px;color:var(--text-secondary);margin-top:2px}
-.rid-pita{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0 0;padding:9px 12px;border-radius:12px;background:#fffbeb;border:1.5px solid #fcd34d;font-size:12.5px;color:#78350f}.rid-pita button{border:0;border-radius:99px;padding:6px 12px;font-weight:800;background:#b45309;color:#fff;cursor:pointer}
-.rid-hero.biru{display:flex;align-items:center;justify-content:space-between;gap:12px}.rid-cincin{width:78px;height:78px;border-radius:50%;flex:none;display:grid;place-content:center;text-align:center;background:conic-gradient(#a7f3d0 calc(var(--p)*1%),rgba(255,255,255,.2) 0);position:relative}.rid-cincin::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#174a6b}.rid-cincin b,.rid-cincin small{position:relative;color:#fff}.rid-cincin b{font-size:17px}.rid-cincin small{font-size:9.5px;opacity:.85}.rid-mini{width:56px;height:78px;margin:0 auto;border-radius:4px;background:#fff;border:1px solid #cbd5e1;box-shadow:0 3px 8px rgba(15,23,42,.1);position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px}.rid-mini.sampul{outline:1.5px solid #1F5A3D;outline-offset:-5px}.rid-mini i{width:22px;height:22px;border-radius:50%;background:radial-gradient(#facc15 45%,#dc2626 47%,#dc2626 60%,transparent 62%);margin:6px 0 4px}.rid-mini s{display:block;height:3px;width:100%;background:#cbd5e1;border-radius:2px}.rid-mini u{display:block;height:7px;width:80%;background:#E3EAE6;border:1px solid #1F5A3D}.rid-mini.profil::after,.rid-mini.ident::after{content:"";position:absolute;left:50%;top:55%;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#facc15 45%,#dc2626 47%,#dc2626 60%,transparent 62%);opacity:.18}.rid-mini.ident u{margin-top:auto;width:12px;height:16px;border:1px dashed #64748b;background:none;align-self:flex-start}.rid-panel{border:1.5px solid var(--border-soft,#e2e8f0);border-radius:16px;padding:12px 14px;margin-bottom:10px;background:var(--card-bg,#fff)}.rid-panel-j{font-weight:800;font-size:13.5px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.rid-panel-j small{font-weight:600;font-size:11.5px;color:var(--text-secondary)}.rid-cigrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.rid-ci{display:flex;flex-wrap:wrap;align-items:center;gap:6px;text-align:left;border:1.5px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:7px 10px;cursor:pointer;font:inherit}.rid-ci b{font-size:15px;color:#b45309;min-width:20px}.rid-ci span{font-size:12px;font-weight:700;flex:1}.rid-ci.w{border-color:#fca5a5;background:#fef2f2}.rid-ci.w b{color:#b91c1c}.rid-ci em{display:none;flex-basis:100%;font-style:normal;font-size:11px;line-height:1.5;color:var(--text-secondary)}.rid-ci.buka{grid-column:1/-1}.rid-ci.buka em{display:block}.rid-kaki{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:-1px;background:var(--card-bg,#fff);padding:10px 0 2px}@media(max-width:640px){.rid-hero.biru{flex-direction:column;align-items:flex-start}.rid-s{grid-template-columns:1fr}.rid-hal{grid-template-columns:1fr}}`;
-  document.head.appendChild(st);
 })();

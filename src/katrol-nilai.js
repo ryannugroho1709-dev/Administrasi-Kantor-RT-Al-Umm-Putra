@@ -70,7 +70,7 @@ function ktrOlah(n, info, cara, g) {
 
 // ── Tampilan ───────────────────────────────────────────────
 async function bukaKatrol(kelasId, semester, tahun) {
-  openModal(`<div class="ktr"><h3>⚖️ Penyesuaian Nilai</h3><div class="ktr-muat">Memuat nilai kelas…</div></div>`, { lebar: 760 });
+  const kelas = (LOOKUP.kelas || []).find((k) => k.id === kelasId), P = { kelasId, semester, tahun, kelas, siswa: [], rows: null, mapelId: null, cara: "adil", g: 3, manual: {} }; KTR.pilih = P; _knlGambar();
   try {
     const [siswa, rowsR] = await Promise.all([
       apiGetSiswaByKelas(kelasId),
@@ -78,13 +78,8 @@ async function bukaKatrol(kelasId, semester, tahun) {
       ktrMuat(),
     ]);
     if (rowsR.error) throw rowsR.error;
-    const kelas = (LOOKUP.kelas || []).find((k) => k.id === kelasId);
-    KTR.pilih = { kelasId, semester, tahun, kelas, siswa: siswa || [], rows: rowsR.data || [], mapelId: null, cara: "adil", g: 3, manual: {} };
-    _knlGambar();
-  } catch (e) {
-    console.error(e);
-    const el = document.querySelector(".ktr .ktr-muat"); if (el) el.textContent = "Gagal memuat: " + (e.message || e);
-  }
+    P.siswa = siswa || []; P.rows = rowsR.data || []; if (njAda("katrol") && KTR.pilih === P) _knlGambar();
+  } catch (e) { console.error(e); if (KTR.pilih === P) { toast(brT("njGagal", e.message || e), "err"); if (njAda("katrol")) closeModal(); } }
 }
 function _knlDataMapel(mapelId) {
   const P = KTR.pilih, kkm = kkmMapel(mapelId, P.kelasId);
@@ -101,29 +96,25 @@ function _knlSimpanan(mapelId) {
   return KTR.c[_knlKunci(P.tahun, P.semester, P.kelasId)]?.[mapelId] || null;
 }
 function _knlGambar() {
-  const P = KTR.pilih, e = escapeHtml;
+  const P = KTR.pilih, kpl = njKp("tukar", t("nhKat"), `${_njKls(P.kelas)} · ${escapeHtml(_nhPrd(P.semester, P.tahun))}`);
+  if (!P.rows) return njLukis("katrol", `<div class="ktr">${kpl}${loadingHTML()}</div>`);
   const mapelIds = [...new Set(P.rows.map((r) => r.mapel_id))];
   const mapel = mapelIds.map((id) => {
     const m = (LOOKUP.mapel || []).find((x) => x.id === id), d = _knlDataMapel(id), bawah = d.daftar.filter((x) => x.a != null && x.a < d.kkm).length;
     return { id, nama: m?.nama_mapel || "-", bawah, kkm: d.kkm, sudah: !!_knlSimpanan(id) };
   }).filter((m) => m.nama !== "-").sort((a, b) => b.bawah - a.bawah || a.nama.localeCompare(b.nama, "id"));
-  if (!P.mapelId) P.mapelId = (mapel.find((m) => m.bawah) || mapel[0])?.id || null;
-  const chip = (m) => `<button class="ktr-mp ${m.id === P.mapelId ? "on" : ""}" onclick="_knlPilihMapel('${m.id}')"><b>${e(m.nama)}</b><span>${m.bawah ? `${m.bawah} di bawah KKM ${m.kkm}` : `semua tuntas (KKM ${m.kkm})`}</span>${m.sudah ? `<i>✓ Disesuaikan</i>` : ""}</button>`;
-  const panel = document.querySelector(".ktr");
-  if (!panel) return;
-  panel.innerHTML = `<h3>⚖️ Penyesuaian Nilai</h3>
-    <p class="ktr-sub">${e(P.kelas?.nama_kelas || "")} · Semester ${e(P.semester)} ${e(P.tahun)}</p>
-    <div class="ktr-ket">Penyesuaian ditambahkan <b>sesudah</b> perhitungan bobot (UH, Tugas, UTS, UAS, Kehadiran), jadi persentase bobot tidak berubah. <b>Nilai asli tetap tersimpan</b> untuk evaluasi; yang masuk rapor = nilai asli + penyesuaian.</div>
-    ${mapel.length ? `<div class="ktr-mps">${mapel.map(chip).join("")}</div><div id="ktr-isi"></div>` : `<div class="ktr-kosong">Belum ada nilai mapel di kelas ini.</div>`}`;
+  if (!P.mapelId && mapel.length) _knlAmbil((mapel.find((m) => m.bawah) || mapel[0]).id);
+  const pil = (m) => `<button type="button" class="nj-pil" data-f="mp${m.id}" data-id="${m.id}" aria-pressed="${m.id === P.mapelId}" onclick="_knlPilihMapel('${m.id}')"><span><b>${_njMapel(m.nama)}</b><small>${m.bawah ? `${t("njPtBw")}: ${m.bawah}` : t("rjTuntas")}</small></span>${m.sudah ? `<span class="bd-cp bd-ok">✓</span>` : ""}</button>`;
+  njLukis("katrol", `<div class="ktr">${kpl}${mapel.length ? `<div class="rj-geser" data-gulir="mp" role="group" aria-label="${t("nhMapel")}">${mapel.map(pil).join("")}</div><div id="ktr-isi"></div>` : `<div class="empty-state"><b>${t("rjKt0")}</b></div>`}</div>`);
   if (mapel.length) _knlIsi();
 }
-function _knlPilihMapel(id) {
-  const P = KTR.pilih; P.mapelId = id; P.manual = {};
-  const ada = _knlSimpanan(id);
-  P.cara = ada?.cara || "adil"; P.g = ada?.g || 3;
+function _knlAmbil(id) {
+  const P = KTR.pilih, ada = ((P.mapelId = id), _knlSimpanan(id)); P.manual = {}; P.cara = ada?.cara || "adil"; P.g = ada?.g || 3;
   if (ada?.cara === "manual") Object.entries(ada.s || {}).forEach(([sid, x]) => { P.manual[sid] = x.d; });
-  document.querySelectorAll(".ktr-mp").forEach((b) => b.classList.toggle("on", b.getAttribute("onclick").includes(`'${id}'`)));
-  _knlIsi();
+}
+function _knlPilihMapel(id) {
+  const B = [...document.querySelectorAll(".ktr .nj-pil[data-id]")], i = (x) => B.findIndex((b) => b.dataset.id === x), arah = i(id) - i(KTR.pilih.mapelId); if (!arah) return;
+  B.forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === id)); gkGeser(() => [qs("ktr-isi")], () => { _knlAmbil(id); _knlIsi(); }, arah > 0 ? 1 : -1);
 }
 function _knlHitung() {
   const P = KTR.pilih, d = _knlDataMapel(P.mapelId);
@@ -139,78 +130,60 @@ function _knlHitung() {
 }
 function _knlIsi() {
   const P = KTR.pilih, e = escapeHtml, el = qs("ktr-isi"); if (!el || !P.mapelId) return;
-  const { kkm, hasil, info } = _knlHitung(), ada = hasil.filter((x) => x.a != null);
-  const lama = _knlSimpanan(P.mapelId);
+  const { hasil } = _knlHitung(), ada = hasil.filter((x) => x.a != null), lama = _knlSimpanan(P.mapelId), boleh = _knlBoleh(P.kelasId);
   const berubah = lama ? ada.filter((x) => lama.s?.[x.s.id] && Math.abs(Number(lama.s[x.s.id].a) - x.a) >= 0.1).length : 0;
-  const rata = (k) => ada.length ? (ada.reduce((s, x) => s + x[k], 0) / ada.length).toFixed(1) : "-";
-  const naik = ada.filter((x) => x.t > 0).length, tuntasA = ada.filter((x) => x.a >= kkm).length, tuntasN = ada.filter((x) => x.n >= kkm).length;
-  const cara = (k, l, ket) => `<label class="${P.cara === k ? "on" : ""}"><input type="radio" name="ktr-cara" value="${k}" ${P.cara === k ? "checked" : ""} onchange="KTR.pilih.cara=this.value;_knlIsi()"><b>${l}</b><span>${ket}</span></label>`;
-  el.innerHTML = `
-    <div class="ktr-cara">
-      ${cara("adil", "⚖️ Katrol Adil", "Disarankan · urutan santri tetap, yang tuntas sejak awal tetap di atas")}
-      ${cara("kkm", "⬆️ Naik ke KKM", "Yang di bawah KKM dibuat tepat KKM, lainnya tetap")}
-      ${cara("manual", "✍️ Isi Sendiri", "Tambahan diisi per santri")}
-    </div>
-    ${P.cara === "adil" ? `<div class="ktr-g">Selisih penghargaan untuk yang tuntas sejak awal: <input class="input" inputmode="numeric" value="${P.g}" oninput="KTR.pilih.g=Math.max(1,Math.min(10,parseInt(this.value)||3));_knlTabel()"> poin <small>(yang dikatrol mendapat ${kkm}–${kkm + Number(P.g) - 1}; yang sudah tuntas mulai ${kkm + Number(P.g)})</small></div>` : ""}
-    ${P.cara === "adil" && info.min >= kkm ? `<div class="ktr-info">Semua santri sudah tuntas, tidak ada yang perlu dikatrol.</div>` : ""}
-    ${berubah ? `<div class="ktr-warn">⚠️ Nilai asli ${berubah} santri berubah sejak penyesuaian terakhir (mis. sesudah remedial). Periksa lalu simpan ulang.</div>` : ""}
-    <div class="ktr-ring">
-      <div><b>${tuntasA} → ${tuntasN}</b><span>Tuntas (dari ${ada.length})</span></div>
-      <div><b>${naik}</b><span>Santri Disesuaikan</span></div>
-      <div><b>${rata("a")} → ${rata("n")}</b><span>Rata-rata Kelas</span></div>
-    </div>
-    ${lama ? `<div class="ktr-riwayat">🕓 Terakhir disimpan ${lama.oleh ? `oleh <b>${e(lama.oleh)}</b> ` : ""}${lama.t ? new Date(lama.t).toLocaleString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""} · cara: ${{ adil: "Katrol Adil", kkm: "Naik ke KKM", manual: "Isi Sendiri" }[lama.cara] || lama.cara}</div>` : ""}
-    ${hasil.some((x) => x.t > KTR_BESAR) ? `<div class="ktr-warn">⚠️ Ada santri yang naik lebih dari ${KTR_BESAR} poin (ditandai oranye). Nilai aslinya jauh di bawah KKM — pertimbangkan remedial lebih dulu.</div>` : ""}
-    <div id="ktr-tabel"></div>
-    <div class="ktr-tombol">
-      ${lama ? `<button class="btn btn-outline" id="ktr-hapus" onclick="_knlHapus(this)">🗑️ Hapus Penyesuaian</button>` : "<span></span>"}
-      <button class="btn btn-accent" id="ktr-simpan" onclick="_knlSimpan()">💾 Simpan Penyesuaian</button>
-    </div>`;
+  const cara = (k) => `<button type="button" class="nj-pil" data-f="cr${k}" aria-pressed="${P.cara === k}" onclick="_knlCara('${k}')"><span><b>${t("rjKc_" + k)}</b><small>${t("rjKk_" + k)}</small></span></button>`;
+  njTetap(el, `<div class="rj-3">${["adil", "kkm", "manual"].map(cara).join("")}</div>
+    ${P.cara === "adil" ? `<div class="rj-sl"><label for="ktr-g">${t("rjKg")}</label><input id="ktr-g" class="input" inputmode="numeric" value="${P.g}" oninput="KTR.pilih.g=Math.max(1,Math.min(10,parseInt(this.value)||3));_knlTabel()"><small id="ktr-gk"></small></div>` : ""}
+    <div id="ktr-pesan"></div>${berubah ? _nhPita("warn", brT("rjKtU", berubah)) : ""}
+    <dl class="nj-ang"><div><dt>${t("nhTuntas")}</dt><dd><b class="bd-a" id="kt-tt" data-angka></b> <small id="kt-ta"></small></dd></div><div><dt>${t("rjKtN")}</dt><dd><b class="bd-a" id="kt-nk" data-angka></b></dd></div><div><dt>${t("njRataK")}</dt><dd><b class="bd-a" id="kt-rt" data-angka></b> <small id="kt-ra"></small></dd></div></dl>
+    <div id="ktr-tabel" class="nh-gulir rj-kt"></div><p class="hr-ket">${t("rjKtK")}${lama ? ` ${brT("rjKtT", _njAksen(lama.oleh || "–"), lama.t ? new Date(lama.t).toLocaleString(brLokal(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "–")}` : ""}</p>
+    ${boleh ? `<div class="nj-kk">${lama ? `<button type="button" class="btn btn-outline" onclick="_knlHapus(this)">${t("rjKtH")}</button>` : ""}<button type="button" class="btn btn-accent" id="ktr-simpan" onclick="_knlSimpan()">${t("rjKtS")}</button></div>` : `<p class="hr-ket">${t("rjHakWali")}</p>`}`);
   _knlTabel();
 }
+function _knlCara(k) { const U = ["adil", "kkm", "manual"], d = U.indexOf(k) - U.indexOf(KTR.pilih.cara); if (!d) return; KTR.pilih.cara = k; _knlIsi(); }
 const KTR_BESAR = 15; // tambahan di atas ini ditandai untuk diperiksa
 const _knlAngka = (v) => (v == null ? "" : Number.isInteger(v) ? String(v) : Number(v).toFixed(1));
-function _knlTabel() {
-  const P = KTR.pilih, e = escapeHtml, el = qs("ktr-tabel"); if (!el) return;
-  const { kkm, hasil } = _knlHitung();
-  const status = (x) => x.a == null ? "" : x.a >= kkm ? (x.t > 0 ? '<span class="ktr-st ok">Tuntas</span>' : '<span class="ktr-st ok">Tuntas</span>')
-    : x.n >= kkm ? '<span class="ktr-st naik">Naik ke tuntas</span>' : '<span class="ktr-st bawah">Belum tuntas</span>';
-  el.innerHTML = `<div class="ktr-bungkus"><table class="ktr-tb"><colgroup><col style="width:44px"><col><col style="width:96px"><col style="width:110px"><col style="width:96px"><col style="width:128px"></colgroup>
-    <thead><tr><th class="c">No</th><th>Nama Santri</th><th class="c">Nilai Asli</th><th class="c">Penyesuaian</th><th class="c">Nilai Rapor</th><th class="c">Keterangan</th></tr></thead><tbody>
-    ${hasil.map((x, i) => `<tr class="${x.a != null && x.a < kkm ? "bawah" : ""}"><td class="c no">${i + 1}</td><td class="nm">${e(x.s.nama)}</td>
-      <td class="c asli">${x.a == null ? "<span class='ktr-abu'>–</span>" : _knlAngka(x.a)}</td>
-      <td class="c">${x.a == null ? "" : P.cara === "manual" ? `<input class="input ktr-in" inputmode="decimal" value="${P.manual[x.s.id] ?? ""}" placeholder="0" oninput="KTR.pilih.manual['${x.s.id}']=parseFloat(String(this.value).replace(',','.'))||0;_knlTabelAngka()">` : x.t > 0 ? `<b class="plus ${x.t > KTR_BESAR ? "besar" : ""}" ${x.t > KTR_BESAR ? 'title="Tambahan besar — periksa kembali"' : ""}>+${_knlAngka(x.t)}</b>` : "<span class='ktr-abu'>0</span>"}</td>
-      <td class="c rapor" data-n="${x.s.id}">${x.n == null ? "" : `<b>${_knlAngka(x.n)}</b>`}</td>
-      <td class="c">${status(x)}</td></tr>`).join("")}
-  </tbody></table></div>`;
+function _knlRingkas(hasil, kkm) {
+  const ada = hasil.filter((x) => x.a != null), rata = (k) => (ada.length ? (ada.reduce((s, x) => s + x[k], 0) / ada.length).toFixed(1) : "–"), isi = (id, v) => { const x = qs(id); if (x) x.textContent = v; }, G = Number(KTR.pilih.g), min = ada.length ? Math.min(...ada.map((x) => x.a)) : 0;
+  isi("kt-tt", ada.filter((x) => x.n >= kkm).length); isi("kt-ta", brT("rjKtD", ada.length, ada.filter((x) => x.a >= kkm).length)); isi("kt-nk", ada.filter((x) => x.t > 0).length); isi("kt-rt", rata("n")); isi("kt-ra", brT("rjKtR", rata("a"))); isi("ktr-gk", brT("rjKgk", kkm, kkm + G - 1, kkm + G));
+  const p = qs("ktr-pesan"); if (p) p.innerHTML = (KTR.pilih.cara === "adil" && ada.length && min >= kkm ? _nhPita("", t("rjKtB")) : "") + (hasil.some((x) => x.t > KTR_BESAR) ? _nhPita("warn", brT("rjKtJ", KTR_BESAR)) : "");
 }
-function _knlTabelAngka() { // isi sendiri: perbarui kolom nilai rapor tanpa menggambar ulang input
-  const { hasil } = _knlHitung();
-  hasil.forEach((x) => { const td = document.querySelector(`.ktr-tb td[data-n="${x.s.id}"]`); if (td && x.n != null) td.innerHTML = `<b>${_knlAngka(x.n)}</b>`; });
+const _knlSt = (x, kkm) => (x.a == null ? "" : x.a >= kkm ? `<span class="bd-cp bd-ok">${t("nhTuntas")}</span>` : x.n >= kkm ? `<span class="bd-cp bd-jr">${t("rjKtNt")}</span>` : `<span class="bd-cp bd-no">${t("nhKurang")}</span>`);
+function _knlTabel() {
+  const P = KTR.pilih, e = escapeHtml, el = qs("ktr-tabel"); if (!el) return; const { kkm, hasil } = _knlHitung(); _knlRingkas(hasil, kkm);
+  el.innerHTML = `<table class="nh-tb ktr-tb"><thead><tr><th class="nh-nm">${t("nhNama")}</th><th>${t("rjAsli")}</th><th>${t("rjTambah")}</th><th>${t("nhNRapor")}</th><th></th></tr></thead><tbody>
+    ${hasil.map((x, i) => `<tr><td class="nh-nm"><i>${i + 1}</i><b><bdi>${e(x.s.nama)}</bdi></b></td><td data-label="${t("rjAsli")}" class="${x.a != null && x.a < kkm ? "nj-merah" : ""}">${x.a == null ? "–" : _knlAngka(x.a)}</td>
+      <td data-label="${t("rjTambah")}">${x.a == null ? "–" : P.cara === "manual" ? `<input class="input" inputmode="decimal" value="${P.manual[x.s.id] ?? ""}" placeholder="0" aria-label="${t("rjTambah")}: ${e(x.s.nama)}" oninput="KTR.pilih.manual['${x.s.id}']=parseFloat(String(this.value).replace(',','.'))||0;_knlTabelAngka()">` : x.t > 0 ? `<b class="${x.t > KTR_BESAR ? "rj-bsr" : ""}">+${_knlAngka(x.t)}</b>` : "0"}</td>
+      <td data-label="${t("nhNRapor")}" data-n="${x.s.id}">${x.n == null ? "–" : `<b>${_knlAngka(x.n)}</b>`}</td><td class="rj-ktst" data-s="${x.s.id}">${_knlSt(x, kkm)}</td></tr>`).join("")}</tbody></table>`;
+}
+function _knlTabelAngka() { // isi sendiri: perbarui angka tanpa menggambar ulang kotaknya
+  const { hasil, kkm } = _knlHitung(); _knlRingkas(hasil, kkm);
+  hasil.forEach((x) => { const td = document.querySelector(`.ktr-tb td[data-n="${x.s.id}"]`); if (td && x.n != null) { td.innerHTML = `<b>${_knlAngka(x.n)}</b>`; td.nextElementSibling.innerHTML = _knlSt(x, kkm); } });
 }
 function _knlBoleh(kelasId) { return (typeof isAdmin === "function" && isAdmin()) || (typeof isKepsek === "function" && isKepsek()) || (typeof guruWaliKelasDari === "function" && guruWaliKelasDari(kelasId)?.id === STATE.guruId); }
 async function _knlSimpan() {
-  if (!_knlBoleh(KTR.pilih.kelasId)) { toast("Penyesuaian nilai hanya boleh oleh wali kelas ini, Kepala Sekolah, atau Admin", "err"); return; }
+  if (!_knlBoleh(KTR.pilih.kelasId)) { toast(t("rjHakWali"), "err"); return; }
   const P = KTR.pilih, tb = qs("ktr-simpan"), { hasil } = _knlHitung();
   const s = {}; hasil.forEach((x) => { if (x.a != null && x.t > 0) s[x.s.id] = { a: x.a, d: x.t }; });
-  tb.disabled = true; tb.textContent = "⏳ Menyimpan…";
+  tb.disabled = true; tb.textContent = t("njMenyimpan");
   try {
     const kunci = _knlKunci(P.tahun, P.semester, P.kelasId);
     const isi = { cara: P.cara, g: P.g, oleh: STATE.guruNama || "", t: new Date().toISOString(), s };
     // ganti seluruh data mapel ini: hapus dulu (null) lalu isi, agar santri yang tidak lagi disesuaikan ikut terhapus
     await _kvGabung(kunci, { [P.mapelId]: null });
     KTR.c[kunci] = await _kvGabung(kunci, { [P.mapelId]: isi });
-    toast(`✅ Penyesuaian ${Object.keys(s).length} santri disimpan`, "ok");
+    toast(brT("rjKtO", Object.keys(s).length), "ok");
     _knlGambar();
-  } catch (e) { console.error(e); toast("Gagal menyimpan: " + (e.message || e), "err"); tb.disabled = false; tb.textContent = "💾 Simpan Penyesuaian"; }
+  } catch (e) { console.error(e); toast(brT("njGagal", e.message || e), "err"); tb.disabled = false; tb.textContent = t("rjKtS"); }
 }
 async function _knlHapus(btn) {
-  if (!_knlBoleh(KTR.pilih.kelasId)) { toast("Hanya wali kelas ini, Kepala Sekolah, atau Admin", "err"); return; }
-  if (!btn.dataset.yakin) { btn.dataset.yakin = "1"; btn.textContent = "Ketuk sekali lagi untuk menghapus"; btn.classList.add("ktr-yakin"); return; }
+  if (!_knlBoleh(KTR.pilih.kelasId)) { toast(t("rjHakWali"), "err"); return; }
   const P = KTR.pilih, kunci = _knlKunci(P.tahun, P.semester, P.kelasId);
+  if (!(await konfirmasiTema(t("rjKtHT"), { judul: t("rjKtH"), teksYa: t("njHapus") }))) return;
   btn.disabled = true;
-  try { KTR.c[kunci] = await _kvGabung(kunci, { [P.mapelId]: null }); toast("Penyesuaian dihapus; rapor kembali memakai nilai asli", "ok"); P.cara = "adil"; _knlGambar(); }
-  catch (e) { toast("Gagal menghapus: " + (e.message || e), "err"); btn.disabled = false; }
+  try { KTR.c[kunci] = await _kvGabung(kunci, { [P.mapelId]: null }); toast(t("rjKtHO"), "ok"); P.cara = "adil"; P.manual = {}; if (njAda("katrol")) _knlGambar(); }
+  catch (e) { toast(brT("njGagal", e.message || e), "err"); btn.disabled = false; }
 }
 
 // Tombol di halaman Rapor Wali Kelas (grup "Isi Data")
@@ -229,35 +202,6 @@ async function _knlHapus(btn) {
   if (document.readyState !== "loading") amati.observe(document.body, { childList: true, subtree: true });
 })();
 
-(function () {
-  const css = `
-.ktr h3{margin:0}.ktr-sub{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
-.ktr-ket{font-size:12.5px;line-height:1.55;background:rgba(5,150,105,.07);border:1px solid rgba(5,150,105,.2);border-radius:12px;padding:10px 12px;margin-bottom:12px}
-.ktr-mps{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
-.ktr-mp{flex:0 0 auto;text-align:left;border:1.5px solid var(--border-soft,#e2e8f0);background:var(--card-bg,#fff);border-radius:12px;padding:8px 12px;cursor:pointer;min-width:150px}
-.ktr-mp b{display:block;font-size:13px}.ktr-mp span{font-size:11px;color:var(--text-secondary)}.ktr-mp i{display:block;font-style:normal;font-size:11px;color:#059669;font-weight:600}
-.ktr-mp.on{border-color:#059669;background:rgba(5,150,105,.08)}
-.ktr-cara{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
-.ktr-cara label{border:1.5px solid var(--border-soft,#e2e8f0);border-radius:12px;padding:8px 10px;cursor:pointer}
-.ktr-cara label.on{border-color:#059669;background:rgba(5,150,105,.08)}.ktr-cara input{display:none}
-.ktr-cara b{display:block;font-size:13px}.ktr-cara span{font-size:11px;color:var(--text-secondary);line-height:1.35}
-.ktr-g{font-size:12.5px;margin-bottom:10px}.ktr-g input{width:54px;display:inline-block;padding:4px 6px;text-align:center}.ktr-g small{color:var(--text-secondary)}
-.ktr-info{font-size:12.5px;color:#059669;margin-bottom:8px}.ktr-warn{font-size:12.5px;background:#FEF3C7;border-radius:10px;padding:8px 10px;margin-bottom:8px;color:#92400E}
-.ktr-ring{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
-.ktr-ring div{background:var(--bg-soft,#f8fafc);border-radius:12px;padding:8px;text-align:center}.ktr-ring b{display:block;font-size:16px}.ktr-ring span{font-size:11px;color:var(--text-secondary)}
-.ktr-bungkus{border:1px solid var(--border-soft,#e2e8f0);border-radius:12px;overflow:auto;max-height:52vh}
-.ktr-tb{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;table-layout:fixed;font-variant-numeric:tabular-nums}.ktr-tb th{position:sticky;top:0;z-index:1;background:var(--bg-soft,#f1f5f9);font-size:11.5px;font-weight:700;text-align:left;color:var(--text-secondary);padding:9px 10px;border-bottom:1px solid var(--border-soft,#e2e8f0)}
-.ktr-tb .c{text-align:center}.ktr-tb td.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ktr-tb td.no{color:var(--text-secondary)}.ktr-tb tbody tr:nth-child(even) td{background:rgba(148,163,184,.06)}
-.ktr-st{display:inline-block;font-size:10.5px;font-weight:700;border-radius:99px;padding:2px 8px;white-space:nowrap}.ktr-st.ok{background:#DCFCE7;color:#166534}.ktr-st.naik{background:#DBEAFE;color:#1E40AF}.ktr-st.bawah{background:#FEE2E2;color:#B91C1C}
-.ktr-tb .plus.besar{color:#C2410C;background:#FFEDD5;border-radius:6px;padding:1px 6px}.ktr-riwayat{font-size:11.5px;color:var(--text-secondary);margin:-2px 0 8px}
-.ktr-tb td{padding:8px 10px;border-bottom:1px solid var(--border-soft,#f1f5f9);vertical-align:middle}.ktr-tb .ang{text-align:center;white-space:nowrap}
-.ktr-tb tr.bawah td.asli{color:#DC2626;font-weight:700}.ktr-tb em{font-style:normal;font-size:10.5px;background:#FEE2E2;color:#B91C1C;border-radius:6px;padding:1px 5px}
-.ktr-tb .plus{color:#059669}.ktr-abu{color:var(--text-secondary);font-size:12px}.ktr-in{width:70px;padding:4px 6px;text-align:center;margin:0 auto;display:block}
-.ktr-tombol{display:flex;justify-content:space-between;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border-soft,#e2e8f0)}
-.ktr-yakin{border-color:#DC2626!important;color:#DC2626!important}.ktr-kosong,.ktr-muat{padding:20px;text-align:center;color:var(--text-secondary)}
-@media(max-width:600px){.ktr-tb colgroup col:nth-child(6){width:0}.ktr-tb th:nth-child(6),.ktr-tb td:nth-child(6){display:none}.ktr-tb colgroup col:nth-child(3),.ktr-tb colgroup col:nth-child(4),.ktr-tb colgroup col:nth-child(5){width:74px}.ktr-cara{grid-template-columns:1fr}.ktr-ring b{font-size:14px}}`;
-  const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
-})();
 
 // ============================================================
 //  NILAI MURNI — kumpulan nilai asli SEMUA mapel per kelas (sebelum penyesuaian),
@@ -265,7 +209,7 @@ async function _knlHapus(btn) {
 // ============================================================
 const NM = { d: null, lihat: "dua" };
 async function bukaNilaiMurni(kelasId, semester, tahun) {
-  openModal(`<div class="nm"><h3>📊 Nilai Murni</h3><div class="ktr-muat">Memuat nilai semua mapel…</div></div>`);
+  njLukis("murni", njKp("soal", t("nhMurni"), `${_njKls((LOOKUP.kelas || []).find((k) => k.id === kelasId))} · ${escapeHtml(_nhPrd(semester, tahun))}`) + loadingHTML());
   try {
     const [siswa, rowsR] = await Promise.all([
       apiGetSiswaByKelas(kelasId),
@@ -285,67 +229,52 @@ async function bukaNilaiMurni(kelasId, semester, tahun) {
       if (a > 0) sel[s.id + "|" + m.id] = { a: Math.round(a), n: Math.round(n) };
     }));
     NM.d = { kelasId, semester, tahun, kelas, siswa: siswa || [], mapel, sel };
-    _nmGambar();
-  } catch (e) { console.error(e); const el = document.querySelector(".nm .ktr-muat"); if (el) el.textContent = "Gagal memuat: " + (e.message || e); }
+    if (njAda("murni")) _nmGambar();
+  } catch (e) { console.error(e); toast(brT("njGagal", e.message || e), "err"); if (njAda("murni")) closeModal(); }
 }
 const _nmSingkat = (n) => { let k = String(n).replace(/\(.*?\)/g, "").replace(/^Bahasa\s+/i, "B. ").replace(/^Pendidikan\s+/i, "Pend. ").replace(/Ilmu Pengetahuan Alam/i, "IPA").replace(/Ilmu Pengetahuan Sosial/i, "IPS").trim(); return k.length <= 14 ? k : k.slice(0, 13) + "."; };
-function _nmGambar() {
-  const D = NM.d, e = escapeHtml, el = document.querySelector(".nm"); if (!el) return;
-  const dua = NM.lihat === "dua";
-  const rata = (arr) => (arr.length ? (arr.reduce((s, x) => s + x, 0) / arr.length).toFixed(1) : "-");
-  const adaKatrol = Object.values(D.sel).some((x) => x.n !== x.a);
-  const baris = D.siswa.map((s, i) => {
-    const nil = D.mapel.map((m) => D.sel[s.id + "|" + m.id]).filter(Boolean);
-    return `<tr><td class="nm-no">${i + 1}</td><td class="nm-nama"><a href="#" onclick="event.preventDefault();_nmSantri('${s.id}')">${e(s.nama)}</a></td>
-      ${D.mapel.map((m) => { const x = D.sel[s.id + "|" + m.id]; if (!x) return `<td class="nm-c kosong">–</td>`;
-        return `<td class="nm-c ${x.a < m.kkm ? "bawah" : ""}"><b>${x.a}</b>${dua && x.n !== x.a ? `<small>→ ${x.n}</small>` : ""}</td>`; }).join("")}
-      <td class="nm-c rt"><b>${rata(nil.map((x) => x.a))}</b>${dua && adaKatrol ? `<small>→ ${rata(nil.map((x) => x.n))}</small>` : ""}</td>
-      <td class="nm-c rt">${D.mapel.filter((m) => (D.sel[s.id + "|" + m.id]?.a ?? 999) < m.kkm).length || ""}</td></tr>`;
-  }).join("");
-  const kaki = `<tr class="nm-kaki"><td></td><td>Rata-rata Kelas</td>${D.mapel.map((m) => { const v = D.siswa.map((s) => D.sel[s.id + "|" + m.id]).filter(Boolean); return `<td class="nm-c"><b>${rata(v.map((x) => x.a))}</b></td>`; }).join("")}<td></td><td></td></tr>
-    <tr class="nm-kaki"><td></td><td>Di Bawah KKM</td>${D.mapel.map((m) => { const n = D.siswa.filter((s) => (D.sel[s.id + "|" + m.id]?.a ?? 999) < m.kkm).length; return `<td class="nm-c ${n ? "bawah" : ""}">${n || "✓"}</td>`; }).join("")}<td></td><td></td></tr>`;
-  el.innerHTML = `<h3>📊 Nilai Murni</h3>
-    <p class="ktr-sub">${e(D.kelas?.nama_kelas || "")} · Semester ${e(D.semester)} ${e(D.tahun)} · ${D.siswa.length} santri · ${D.mapel.length} mapel</p>
-    <div class="ktr-ket"><b>Nilai murni</b> = nilai asli hasil belajar santri (bobot UH, Tugas, UTS, UAS, Kehadiran) <b>sebelum</b> penyesuaian. Angka merah = di bawah KKM. ${adaKatrol ? "Angka kecil <b>→</b> = nilai rapor sesudah penyesuaian." : "Belum ada penyesuaian nilai di kelas ini."} Ketuk nama santri untuk kartu nilai dan cetak untuk orang tua.</div>
-    <div class="nm-alat">${adaKatrol ? `<div class="ujt-tab" style="margin:0;flex:1"><button class="${dua ? "on" : ""}" onclick="NM.lihat='dua';_nmGambar()">Murni &amp; Rapor</button><button class="${!dua ? "on" : ""}" onclick="NM.lihat='murni';_nmGambar()">Murni Saja</button></div>` : "<span></span>"}
-      <button class="btn btn-outline btn-sm" onclick="_nmCetak()">🖨️ Cetak Semua</button></div>
-    <div class="nm-bungkus"><table class="nm-tb"><thead><tr><th>No</th><th class="nm-nama">Nama Santri</th>${D.mapel.map((m) => `<th title="${e(m.nama)} · KKM ${m.kkm}">${e(_nmSingkat(m.nama))}<small>KKM ${m.kkm}</small></th>`).join("")}<th>Rata-rata</th><th title="Jumlah mapel di bawah KKM">&lt;KKM</th></tr></thead>
-    <tbody>${baris}${kaki}</tbody></table></div>`;
+const _nmKpl = (kanan) => { const D = NM.d; return njKp("soal", t("nhMurni"), `${_njKls(D.kelas)} · ${escapeHtml(_nhPrd(D.semester, D.tahun))}`, kanan); };
+function _nmGambar(arah) {
+  const D = NM.d, e = escapeHtml, dua = NM.lihat === "dua", adaKatrol = Object.values(D.sel).some((x) => x.n !== x.a);
+  const rata = (arr) => (arr.length ? (arr.reduce((s, x) => s + x, 0) / arr.length).toFixed(1) : "–"), S = (s, m) => D.sel[s.id + "|" + m.id], n2 = (x) => (dua && x.n !== x.a ? `<small>${x.n}</small>` : "");
+  const baris = D.siswa.map((s, i) => { const nil = D.mapel.map((m) => S(s, m)).filter(Boolean), bw = D.mapel.filter((m) => (S(s, m)?.a ?? 999) < m.kkm).length;
+    return `<tr><td class="nh-nm"><i>${i + 1}</i><button type="button" class="rj-nm" onclick="_nmSantri('${s.id}')"><bdi>${e(s.nama)}</bdi></button></td>${D.mapel.map((m) => { const x = S(s, m); return x ? `<td class="${x.a < m.kkm ? "nj-merah" : ""}"><b>${x.a}</b>${n2(x)}</td>` : `<td>–</td>`; }).join("")}<td><b>${rata(nil.map((x) => x.a))}</b>${dua && adaKatrol ? `<small>${rata(nil.map((x) => x.n))}</small>` : ""}</td><td>${bw || "–"}</td></tr>`; }).join("");
+  const kaki = (l, f) => `<tr class="rj-kaki"><td class="nh-nm"><b>${l}</b></td>${D.mapel.map((m) => `<td>${f(m)}</td>`).join("")}<td></td><td></td></tr>`;
+  const gb = () => njLukis("murni", `${_nmKpl(D.siswa.length && D.mapel.length ? `<button type="button" class="nh-kaca" onclick="_nmCetak()">${t("rjNmC")}</button>` : "")}${!D.mapel.length || !D.siswa.length ? `<div class="empty-state"><b>${t("rjKt0")}</b></div>` : `<p class="hr-ket">${t("rjNmK")}${adaKatrol && dua ? ` ${t("rjNmK2")}` : ""}</p>
+    ${adaKatrol ? `<div class="bd-pl nj-pl nj-tab" role="group"><button type="button" data-f="dua" aria-pressed="${dua}" onclick="NM.lihat='dua';_nmGambar()">${t("rjNmD")}</button><button type="button" data-f="murni" aria-pressed="${!dua}" onclick="NM.lihat='murni';_nmGambar()">${t("rjNmM")}</button></div>` : ""}
+    <div class="nh-gulir nj-tbl rj-nmt" data-gulir="nm" tabindex="0" role="region" aria-label="${t("nhMurni")}"><table class="nh-tb"><thead><tr><th class="nh-nm">${t("nhNama")}</th>${D.mapel.map((m) => `<th title="${e(m.nama)}">${e(_nmSingkat(m.nama))}<small>${brT("nhKkm", m.kkm)}</small></th>`).join("")}<th>${t("njRata")}</th><th>${t("nhKurang")}</th></tr></thead><tbody>${baris}${kaki(t("njRataK"), (m) => `<b>${rata(D.siswa.map((s) => S(s, m)).filter(Boolean).map((x) => x.a))}</b>`)}${kaki(t("nhKurang"), (m) => D.siswa.filter((s) => (S(s, m)?.a ?? 999) < m.kkm).length || "✓")}</tbody></table></div>`}`);
+  arah ? gkGeser(() => [document.querySelector('.nj[data-nj="murni"]')], gb, arah) : gb();
 }
 function _nmBarisSantri(sid) {
   const D = NM.d;
   return D.mapel.map((m) => ({ m, x: D.sel[sid + "|" + m.id] })).filter((o) => o.x);
 }
 function _nmSantri(sid) {
-  const D = NM.d, e = escapeHtml, s = D.siswa.find((x) => x.id === sid), el = document.querySelector(".nm"); if (!s || !el) return;
-  const L = _nmBarisSantri(sid), rata = (k) => (L.length ? (L.reduce((a, o) => a + o.x[k], 0) / L.length).toFixed(1) : "-");
-  el.innerHTML = `<button class="btn btn-ghost btn-sm" onclick="_nmGambar()">‹ Kembali ke Semua Santri</button>
-    <h3 style="margin-top:8px">${e(s.nama)}</h3><p class="ktr-sub">${e(D.kelas?.nama_kelas || "")} · Semester ${e(D.semester)} ${e(D.tahun)}</p>
-    <div class="ktr-ring"><div><b>${rata("a")}</b><span>Rata-rata Nilai Murni</span></div><div><b>${rata("n")}</b><span>Rata-rata Nilai Rapor</span></div><div><b>${L.filter((o) => o.x.a < o.m.kkm).length}</b><span>Mapel Di Bawah KKM</span></div></div>
-    <div class="ktr-bungkus"><table class="ktr-tb"><colgroup><col><col style="width:64px"><col style="width:120px"><col style="width:100px"><col style="width:96px"></colgroup><thead><tr><th>Mapel</th><th class="c">KKM</th><th class="c">Nilai Murni</th><th class="c">Penyesuaian</th><th class="c">Nilai Rapor</th></tr></thead><tbody>
-    ${L.map((o) => `<tr class="${o.x.a < o.m.kkm ? "bawah" : ""}"><td>${e(o.m.nama)}</td><td class="ang">${o.m.kkm}</td><td class="ang asli">${o.x.a}</td><td class="ang">${o.x.n > o.x.a ? `<b class="plus">+${o.x.n - o.x.a}</b>` : "<span class='ktr-abu'>0</span>"}</td><td class="ang"><b>${o.x.n}</b></td></tr>`).join("")}
-    </tbody></table></div>
-    <div class="ktr-tombol"><span></span><button class="btn btn-accent" onclick="_nmCetak('${sid}')">🖨️ Cetak untuk Orang Tua</button></div>`;
-  document.getElementById("modal-panel")?.scrollTo?.({ top: 0 });
+  const D = NM.d, s = D.siswa.find((x) => x.id === sid); if (!s) return;
+  const L = _nmBarisSantri(sid), rata = (k) => (L.length ? (L.reduce((a, o) => a + o.x[k], 0) / L.length).toFixed(1) : "–");
+  gkGeser(() => [document.querySelector('.nj[data-nj="murni"]')], () => { njLukis("murni", `${njKp("soal", _njAksen(s.nama), `${_njKls(D.kelas)} · ${escapeHtml(_nhPrd(D.semester, D.tahun))}`, `<button type="button" class="nh-kaca" onclick="_nmGambar(-1)">${t("njKembali")}</button>`)}
+    <dl class="nj-ang"><div><dt>${t("rjNmR")}</dt><dd><b class="bd-a">${rata("a")}</b></dd></div><div><dt>${t("nhNRapor")}</dt><dd><b class="bd-a">${rata("n")}</b></dd></div><div><dt>${t("nhKurang")}</dt><dd><b class="bd-a">${L.filter((o) => o.x.a < o.m.kkm).length}</b></dd></div></dl>
+    <div class="nh-gulir rj-kt"><table class="nh-tb"><thead><tr><th class="nh-nm">${t("nhMapel")}</th><th>KKM</th><th>${t("rjAsli")}</th><th>${t("rjTambah")}</th><th>${t("nhNRapor")}</th></tr></thead><tbody>${L.map((o) => `<tr><td class="nh-nm"><b>${_njMapel(o.m.nama)}</b></td><td data-label="KKM">${o.m.kkm}</td><td data-label="${t("rjAsli")}" class="${o.x.a < o.m.kkm ? "nj-merah" : ""}"><b>${o.x.a}</b></td><td data-label="${t("rjTambah")}">${o.x.n > o.x.a ? `+${o.x.n - o.x.a}` : "0"}</td><td data-label="${t("nhNRapor")}"><b>${o.x.n}</b></td></tr>`).join("")}</tbody></table></div>
+    <div class="nj-kk"><button type="button" class="btn btn-accent" onclick="_nmCetak('${sid}')">${t("rjNmO")}</button></div>`); qs("modal-panel").scrollTop = 0; }, 1);
 }
 // Cetak: semua santri (tabel kelas) atau satu santri (kartu untuk orang tua)
 function _nmCetak(sid) {
   const D = NM.d, e = escapeHtml, lembaga = STATE.pengaturan?.nama_pkbm || "PKBM Al Umm Barabai";
-  const kop = `<div class="kop"><b>${e(lembaga.toUpperCase())}</b><span>LAPORAN NILAI MURNI${sid ? " SANTRI" : ""}</span><small>${e(D.kelas?.nama_kelas || "")} · Semester ${e(D.semester)} · Tahun Ajaran ${e(D.tahun)}</small></div>`;
+  const kop = `<div class="kop"><b>${e(lembaga.toUpperCase())}</b><span>LAPORAN NILAI MURNI${sid ? " SISWA" : ""}</span><small>${e(D.kelas?.nama_kelas || "")} · Semester ${e(D.semester)} · Tahun Ajaran ${e(D.tahun)}</small></div>`;
   let isi;
   if (sid) {
     const s = D.siswa.find((x) => x.id === sid), L = _nmBarisSantri(sid);
-    isi = `<p>Nama Santri: <b>${e(s?.nama || "")}</b></p>
+    isi = `<p>Nama Siswa: <b>${e(s?.nama || "")}</b></p>
       <table><thead><tr><th>No</th><th>Mata Pelajaran</th><th>KKM</th><th>Nilai Murni</th><th>Penyesuaian</th><th>Nilai Rapor</th></tr></thead><tbody>
       ${L.map((o, i) => `<tr><td class="c">${i + 1}</td><td>${e(o.m.nama)}</td><td class="c">${o.m.kkm}</td><td class="c">${o.x.a}${o.x.a < o.m.kkm ? "*" : ""}</td><td class="c">${o.x.n > o.x.a ? "+" + (o.x.n - o.x.a) : "-"}</td><td class="c"><b>${o.x.n}</b></td></tr>`).join("")}
       </tbody></table>
       <p class="ket">Nilai murni adalah nilai asli hasil belajar ananda sebelum penyesuaian. Tanda * = di bawah KKM. Nilai rapor adalah nilai yang tercantum di rapor sesudah penyesuaian oleh sekolah.</p>`;
   } else {
-    isi = `<table><thead><tr><th>No</th><th>Nama Santri</th>${D.mapel.map((m) => `<th>${e(_nmSingkat(m.nama))}</th>`).join("")}</tr></thead><tbody>
+    isi = `<table><thead><tr><th>No</th><th>Nama Siswa</th>${D.mapel.map((m) => `<th>${e(_nmSingkat(m.nama))}</th>`).join("")}</tr></thead><tbody>
       ${D.siswa.map((s, i) => `<tr><td class="c">${i + 1}</td><td>${e(s.nama)}</td>${D.mapel.map((m) => { const x = D.sel[s.id + "|" + m.id]; return `<td class="c">${x ? x.a + (x.a < m.kkm ? "*" : "") : "-"}</td>`; }).join("")}</tr>`).join("")}
       </tbody></table><p class="ket">Nilai murni (sebelum penyesuaian). Tanda * = di bawah KKM.</p>`;
   }
-  const w = window.open("", "_blank"); if (!w) { toast("Izinkan jendela baru (pop-up) untuk mencetak", "err"); return; }
+  const w = window.open("", "_blank"); if (!w) { toast(t("njPop"), "err"); return; }
   w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Nilai Murni</title><style>
     @page{size:A4 ${sid ? "portrait" : "landscape"};margin:14mm}body{font-family:"Segoe UI",Arial,sans-serif;color:#1F2328;font-size:10.5pt}
     .kop{text-align:center;border-bottom:3px double #1F5A3D;padding-bottom:8px;margin-bottom:12px}.kop b{display:block;color:#1F5A3D;letter-spacing:2px;font-size:13pt}.kop span{display:block;font-weight:700;color:#1B2A41;font-size:12pt;margin-top:2px}.kop small{color:#5B6470}
@@ -364,18 +293,4 @@ function _nmCetak(sid) {
   });
   const mulai = () => amati.observe(document.body, { childList: true, subtree: true });
   if (document.readyState !== "loading") mulai(); else document.addEventListener("DOMContentLoaded", mulai);
-  const st = document.createElement("style");
-  st.textContent = `#modal-panel:has(.nm){max-width:min(1180px,96vw)}
-.nm-alat{display:flex;gap:8px;align-items:center;margin-bottom:10px}
-.nm-bungkus{overflow:auto;max-height:62vh;border:1px solid var(--border-soft,#e2e8f0);border-radius:12px}
-.nm-tb{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100%}
-.nm-tb th{position:sticky;top:0;background:var(--bg-soft,#f1f5f9);z-index:2;padding:6px 8px;font-size:11px;white-space:nowrap;text-align:center;border-bottom:1px solid var(--border-soft,#e2e8f0)}
-.nm-tb th small{display:block;font-weight:500;color:var(--text-secondary);font-size:10px}
-.nm-tb td{padding:5px 8px;border-bottom:1px solid var(--border-soft,#f1f5f9)}
-.nm-tb .nm-nama{position:sticky;left:0;background:var(--card-bg,#fff);z-index:1;text-align:left;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
-.nm-tb th.nm-nama{z-index:3;background:var(--bg-soft,#f1f5f9)}.nm-tb .nm-nama a{color:inherit;font-weight:600;text-decoration:none}.nm-tb .nm-nama a:hover{color:#059669}
-.nm-c{text-align:center;white-space:nowrap}.nm-c small{display:block;font-size:10px;color:#059669;font-weight:700}.nm-c.bawah b,.nm-c.bawah{color:#DC2626}.nm-c.kosong{color:var(--text-secondary)}
-.nm-c.rt{background:rgba(5,150,105,.05)}.nm-no{color:var(--text-secondary);text-align:center}
-.nm-kaki td{background:var(--bg-soft,#f8fafc);font-weight:700;font-size:11.5px}`;
-  document.head.appendChild(st);
 })();

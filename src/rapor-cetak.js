@@ -384,56 +384,50 @@ function _rcPeringkat(k) {
 // ── Jendela cetak: pilih santri dari semua kelas yang boleh dibuka ──
 const RCP = { pilih: new Set(), kelas: [], siswa: {}, saring: "" };
 async function bukaCetakRapor(prefix) {
-  const kelasId = qs(prefix + "-kelas")?.value; if (!kelasId) { toast("Pilih kelas dulu", "err"); return; }
+  const kelasId = qs(prefix + "-kelas")?.value; if (!kelasId) { toast(t("njPilihKls"), "err"); return; }
   const semester = qs(prefix + "-semester").value, tahun = qs(prefix + "-tahun").value;
   const siswaPilih = qs(prefix + "-siswa")?.value || (prefix === "rw" && RAPOR_WK_CACHE ? RAPOR_WK_CACHE.siswaList[RWK.idx]?.id : "");
-  await ensureLookups(); await _rcAmbilArab(true);
-  // Kelas yang boleh = pilihan kelas di halaman ini (wali kelas tetap hanya kelasnya)
-  const idBoleh = [...(qs(prefix + "-kelas")?.options || [])].map((o) => o.value).filter(Boolean);
-  RCP.kelas = (LOOKUP.kelas || []).filter((k) => idBoleh.includes(k.id)).sort((a, b) => (_rcAngkaKelas(a.nama_kelas) || 99) - (_rcAngkaKelas(b.nama_kelas) || 99) || String(a.nama_kelas).localeCompare(String(b.nama_kelas)));
-  if (!RCP.kelas.some((k) => k.id === kelasId)) RCP.kelas.unshift((LOOKUP.kelas || []).find((k) => k.id === kelasId) || { id: kelasId, nama_kelas: "" });
-  const daftar = await Promise.all(RCP.kelas.map((k) => apiGetSiswaByKelas(k.id).catch(() => [])));
-  RCP.siswa = {}; RCP.kelas.forEach((k, i) => { RCP.siswa[k.id] = daftar[i] || []; });
-  RCP.pilih = new Set(siswaPilih ? [siswaPilih] : (RCP.siswa[kelasId] || []).map((s) => s.id));
-  RCP.saring = kelasId;
-  openModal(`<h3>🖨️ Cetak Rapor — format sekolah</h3>
-    <div style="font-size:12px;color:var(--text-secondary);margin:-4px 0 12px">Semester ${escapeHtml(semester)} ${escapeHtml(tahun)} · kertas F4, siap cetak tanpa mengatur ulang.</div>
-    <div class="rc-pilih">
-      <label><input type="radio" name="rc-jenis" value="pkbm" ${prefix !== "rd" ? "checked" : ""}> 📘 <b>Rapor PKBM</b><span>Laporan Hasil Belajar</span></label>
-      <label><input type="radio" name="rc-jenis" value="diniyyah" ${prefix === "rd" ? "checked" : ""}> 📗 <b>Rapor Diniyyah</b><span>كشف الدرجات — full Arab</span></label>
-    </div>
-    <div class="field" style="margin-top:10px"><label class="form-label">Pilih Santri</label>
-      <div class="rcp-alat"><select id="rcp-kelas" class="input" onchange="RCP.saring=this.value;_rcpGambar()"><option value="">Semua Kelas</option>${RCP.kelas.map((k) => `<option value="${k.id}" ${k.id === kelasId ? "selected" : ""}>${escapeHtml(k.nama_kelas)}</option>`).join("")}</select>
-        <button class="btn btn-sm btn-outline" onclick="_rcpSemua(true)">Pilih Semua</button><button class="btn btn-sm btn-outline" onclick="_rcpSemua(false)">Kosongkan</button></div>
-      <div id="rcp-daftar" class="rcp-daftar"></div></div>
+  RCP.kelas = []; RCP.jenis = prefix === "rd" ? "diniyyah" : "pkbm"; RCP.semester = semester; RCP.tahun = tahun; RCP.saring = kelasId; RCP.sibuk = false; _rcpLukis();
+  try {
+    await ensureLookups(); await _rcAmbilArab(true);
+    // Kelas yang boleh = pilihan kelas di halaman ini (wali kelas tetap hanya kelasnya)
+    const idBoleh = [...(qs(prefix + "-kelas")?.options || [])].map((o) => o.value).filter(Boolean);
+    const K = (LOOKUP.kelas || []).filter((k) => idBoleh.includes(k.id)).sort((a, b) => (_rcAngkaKelas(a.nama_kelas) || 99) - (_rcAngkaKelas(b.nama_kelas) || 99) || String(a.nama_kelas).localeCompare(String(b.nama_kelas)));
+    if (!K.some((k) => k.id === kelasId)) K.unshift((LOOKUP.kelas || []).find((k) => k.id === kelasId) || { id: kelasId, nama_kelas: "" });
+    const daftar = await Promise.all(K.map((k) => apiGetSiswaByKelas(k.id).catch(() => [])));
+    RCP.siswa = {}; K.forEach((k, i) => { RCP.siswa[k.id] = daftar[i] || []; }); RCP.kelas = K;
+    RCP.pilih = new Set(siswaPilih ? [siswaPilih] : (RCP.siswa[kelasId] || []).map((s) => s.id));
+    if (njAda("cetak")) _rcpLukis();
+  } catch (e) { console.error(e); toast(brT("njGagal", e.message || e), "err"); if (njAda("cetak")) closeModal(); }
+}
+function _rcpLukis() {
+  const e = escapeHtml, K = RCP.kelas, pil = (k, a, b) => `<button type="button" class="nj-pil" data-f="jenis${k}" aria-pressed="${RCP.jenis === k}" onclick="RCP.jenis='${k}';_rcpLukis()"><span><b>${t(a)}</b><small>${t(b)}</small></span></button>`;
+  njLukis("cetak", `${njKp("piagam", t("nhCetak"), `${e(_nhPrd(RCP.semester, RCP.tahun))}. ${t("rjCtK")}`)}${!K.length ? loadingHTML() : `
+    <div class="rj-2">${pil("pkbm", "njPkbm", "rjCtP")}${pil("diniyyah", "rjCtDJ", "rjCtD")}</div>
+    <section class="bd-kt3"><h4>${t("nhSiswa")}</h4><div class="nj-tb"><select id="rcp-kelas" class="input" aria-label="${t("nhKelas")}" onchange="RCP.saring=this.value;gkGeser(()=>[qs('rcp-daftar')],_rcpGambar,1)"><option value="">${t("rjSmKls")}</option>${K.map((k) => `<option value="${k.id}" ${k.id === RCP.saring ? "selected" : ""}>${_njKls(k)}</option>`).join("")}</select><button type="button" class="btn btn-outline" data-f="semua" onclick="_rcpSemua(true)">${t("njPilihS")}</button><button type="button" class="btn btn-outline" data-f="kosong" onclick="_rcpSemua(false)">${t("njKosongkan")}</button></div>
+      <div id="rcp-daftar" class="rj-kls" data-gulir="daftar"></div></section>
     <div id="rcp-arab"></div>
-    <div style="display:flex;gap:8px;margin-top:12px">
-      <button class="btn btn-outline" style="flex:1" onclick="bukaDaftarNamaArab('santri')">🔤 Nama Arab</button>
-      <button class="btn btn-accent" style="flex:2" id="rc-ok">🖨️ Buat File Word</button></div>`);
-  _rcpGambar();
-  qs("rc-ok").onclick = async () => {
-    const jenis = document.querySelector('input[name="rc-jenis"]:checked').value;
-    if (!RCP.pilih.size) { toast("Pilih minimal satu santri", "err"); return; }
-    const tb = qs("rc-ok"); tb.disabled = true; tb.textContent = "⏳ Menyusun rapor…";
-    try {
-      const n = await _rcEksporPilihan(jenis, semester, tahun);
-      toast(`🖨️ Rapor ${n > 1 ? n + " santri " : ""}siap dicetak`, "ok"); closeModal();
-    } catch (e) { console.error(e); toast("Gagal membuat rapor: " + e.message, "err"); tb.disabled = false; tb.textContent = "🖨️ Buat File Word"; }
-  };
+    <div class="nj-kk"><button type="button" class="btn btn-outline" onclick="bukaDaftarNamaArab('santri')">${t("rjArab")}</button><button type="button" class="btn btn-accent" id="rc-ok" onclick="_rcpCetak()"></button></div>`}`);
+  if (K.length) _rcpGambar();
+}
+async function _rcpCetak() {
+  if (!RCP.pilih.size) { toast(t("njEkS0"), "err"); return; }
+  RCP.sibuk = true; const tb = qs("rc-ok"); tb.disabled = true; tb.textContent = t("rjSusun");
+  try { const n = await _rcEksporPilihan(RCP.jenis, RCP.semester, RCP.tahun); toast(brT("rjCtOk", n), "ok"); if (njAda("cetak")) closeModal(); }
+  catch (e) { console.error(e); toast(brT("njGagal", e.message || e), "err"); if (qs("rc-ok")) qs("rc-ok").disabled = false; }
+  RCP.sibuk = false; _rcpGambar();
 }
 function _rcpGambar() {
-  const e = escapeHtml, kls = RCP.kelas.filter((k) => !RCP.saring || k.id === RCP.saring);
-  const el = qs("rcp-daftar"); if (!el) return;
-  el.innerHTML = kls.map((k) => { const sw = RCP.siswa[k.id] || [], n = sw.filter((s) => RCP.pilih.has(s.id)).length;
-    return `<div class="rcp-kelas"><label class="rcp-judul"><input type="checkbox" ${sw.length && n === sw.length ? "checked" : ""} onchange="_rcpKelas('${k.id}',this.checked)"> <b>${e(k.nama_kelas)}</b><small>${n}/${sw.length} dipilih</small></label>
-      ${sw.map((s) => `<label class="rcp-santri"><input type="checkbox" ${RCP.pilih.has(s.id) ? "checked" : ""} onchange="_rcpSatu('${s.id}',this.checked)"> ${e(s.nama)}</label>`).join("") || `<div class="rcp-kosong">Belum ada santri.</div>`}</div>`; }).join("");
-  const semua = Object.values(RCP.siswa).flat().filter((s) => RCP.pilih.has(s.id)), tanpa = semua.filter((s) => !RC_ARAB.siswa[s.id]).length;
-  const tb = qs("rc-ok"); if (tb && !tb.disabled) tb.textContent = `🖨️ Buat File Word (${semua.length} santri)`;
-  const a = qs("rcp-arab"); if (a) a.innerHTML = tanpa ? `<div class="rc-catatan">🔤 ${tanpa} santri terpilih belum punya <b>nama Arab</b> — di rapor Diniyyah akan tertulis usulan otomatis. <a href="#" onclick="bukaDaftarNamaArab('santri');return false;">Lengkapi nama Arab</a></div>` : "";
+  const e = escapeHtml, kls = RCP.kelas.filter((k) => !RCP.saring || k.id === RCP.saring), el = qs("rcp-daftar"); if (!el) return;
+  njTetap(el, kls.map((k) => { const sw = RCP.siswa[k.id] || [], n = sw.filter((s) => RCP.pilih.has(s.id)).length;
+    return `<fieldset><legend><label class="rj-ck kpl"><input type="checkbox" data-f="k${k.id}" ${sw.length && n === sw.length ? "checked" : ""} ${sw.length ? "" : "disabled"} onchange="_rcpKelas('${k.id}',this.checked)"><b>${_njKls(k)}</b><small>${brT("njEkN", n, sw.length)}</small></label></legend>${sw.length ? `<div class="rj-cks">${sw.map((s) => `<label class="rj-ck"><input type="checkbox" data-f="s${s.id}" ${RCP.pilih.has(s.id) ? "checked" : ""} onchange="_rcpSatu('${s.id}',this.checked)"><bdi>${e(s.nama)}</bdi></label>`).join("")}</div>` : `<p class="hr-ket">${t("nhSiswa0")}</p>`}</fieldset>`; }).join(""));
+  const semua = Object.values(RCP.siswa).flat().filter((s) => RCP.pilih.has(s.id)), tanpa = semua.filter((s) => !RC_ARAB.siswa[s.id]).length, tb = qs("rc-ok");
+  if (tb && !RCP.sibuk) { tb.disabled = !semua.length; tb.textContent = semua.length ? brT("rjCtB", semua.length) : t("njEkS0"); }
+  const a = qs("rcp-arab"); if (a) a.innerHTML = tanpa && RCP.jenis === "diniyyah" ? _nhPita("warn", brT("rjCtA", tanpa), `<button type="button" class="btn btn-outline btn-sm" onclick="bukaDaftarNamaArab('santri')">${t("rjLengkapi")}</button>`) : "";
 }
 function _rcpSatu(id, on) { on ? RCP.pilih.add(id) : RCP.pilih.delete(id); _rcpGambar(); }
 function _rcpKelas(kid, on) { (RCP.siswa[kid] || []).forEach((s) => (on ? RCP.pilih.add(s.id) : RCP.pilih.delete(s.id))); _rcpGambar(); }
-function _rcpSemua(on) { RCP.kelas.filter((k) => !RCP.saring || k.id === RCP.saring).forEach((k) => _rcpKelas(k.id, on)); }
+function _rcpSemua(on) { RCP.kelas.filter((k) => !RCP.saring || k.id === RCP.saring).flatMap((k) => RCP.siswa[k.id] || []).forEach((s) => (on ? RCP.pilih.add(s.id) : RCP.pilih.delete(s.id))); _rcpGambar(); }
 // Satu file Word berisi santri terpilih dari beberapa kelas (urut kelas, lalu urutan di kelas). Peringkat tetap dihitung per kelas.
 async function _rcEksporPilihan(jenis, semester, tahun) {
   const kls = RCP.kelas.filter((k) => (RCP.siswa[k.id] || []).some((s) => RCP.pilih.has(s.id)));
@@ -454,31 +448,28 @@ async function _rcEksporPilihan(jenis, semester, tahun) {
 
 // ── Penyunting nama Arab (santri sekelas + wali kelas + mudir + mapel diniyyah) ──
 async function bukaNamaArab(kelasId) {
-  await ensureLookups(); await _rcAmbilArab(true);
-  const siswa = await apiGetSiswaByKelas(kelasId), wali = guruWaliKelasDari(kelasId);
-  const mapelD = (LOOKUP.mapel || []).filter((m) => m.masuk_diniyyah);
-  const baris = (id, label, nilai, latin, jenis) => `<div class="rc-arab-baris"><span>${escapeHtml(label)}</span>
-    <input class="input rc-arab" dir="rtl" data-jenis="${jenis}" data-id="${id}" data-latin="${escapeHtml(latin)}" value="${escapeHtml(nilai || "")}" placeholder="اكتب بالعربية">
-    <button type="button" title="Usulkan dari nama Latin" onclick="const i=this.previousElementSibling;i.value=_rcUsulArab(i.dataset.latin)">✨</button></div>`;
-  openModal(`<h3>🔤 Nama Arab untuk Rapor Diniyyah</h3>
-    <div style="font-size:12px;color:var(--text-secondary);margin:-4px 0 10px;line-height:1.6">Tekan ✨ untuk usulan otomatis dari nama Latin, lalu <b>periksa</b> — ejaan nama orang perlu dicek wali kelas.</div>
-    <button class="btn btn-sm rwk-b-ungu" onclick="qsa('.rc-arab').forEach(i=>{if(!i.value.trim()&&i.dataset.latin)i.value=_rcUsulArab(i.dataset.latin)})">✨ Isi usulan untuk yang masih kosong</button>
-    <div class="rwk-judul">👥 Santri</div>${siswa.map((s) => baris(s.id, s.nama, RC_ARAB.siswa[s.id], s.nama, "siswa")).join("")}
-    <div class="rwk-judul">👤 Penanda tangan</div>
-    ${wali ? baris(wali.id, `Wali kelas — ${wali.nama}`, RC_ARAB.guru[wali.id], wali.nama, "guru") : `<div style="font-size:12px;color:var(--bad)">Kelas ini belum punya wali kelas.</div>`}
-    ${baris("mudir", "Mudir (مدير المدرسة)", typeof _rcMudirAr === "function" && !_rcMudirAr({}).usul ? _rcMudirAr({}).teks : "", "", "mudir")}
-    ${baris("tempat", "Tempat terbit", RC_ARAB.tempat, "Barabai", "tempat")}
-    <details class="je-atur"><summary>📚 Nama Arab mapel diniyyah</summary>${mapelD.map((m) => baris(m.id, m.nama_mapel, RC_ARAB.mapel[m.id] || RC_MAPEL_AR[m.nama_mapel.toLowerCase()] || "", "", "mapel")).join("")}</details>
-    <button class="btn btn-accent" style="width:100%;margin-top:12px" id="rc-arab-ok">💾 Simpan</button>`, { lebar: true });
+  const kpl = njKp("mushaf", t("rjArJ"), t("rjArK")); njLukis("arab", kpl + loadingHTML());
+  let siswa; try { await ensureLookups(); await _rcAmbilArab(true); siswa = await apiGetSiswaByKelas(kelasId); } catch (e) { toast(brT("njGagal", e.message || e), "err"); if (njAda("arab")) closeModal(); return; }
+  if (!njAda("arab")) return;
+  const wali = guruWaliKelasDari(kelasId), mapelD = (LOOKUP.mapel || []).filter((m) => m.masuk_diniyyah);
+  const baris = (id, label, nilai, latin, jenis) => `<div class="rj-ar"><label for="ra-${jenis}-${id}">${label}</label><input id="ra-${jenis}-${id}" class="input rc-arab" dir="rtl" lang="ar" data-jenis="${jenis}" data-id="${id}" data-latin="${escapeHtml(latin)}" value="${escapeHtml(nilai || "")}"><button type="button" class="btn btn-outline" ${latin || jenis === "mudir" ? "" : "hidden"} onclick="const i=this.previousElementSibling;i.value=_rcUsulArab(i.dataset.latin)">${t("rjUsul")}</button></div>`;
+  const nm = (n, k) => `<bdi>${escapeHtml(n)}</bdi>${k ? `<small>${k}</small>` : ""}`;
+  njLukis("arab", `${kpl}<section class="bd-kt3"><h4>${t("nhSiswa")} · ${_njKls((LOOKUP.kelas || []).find((k) => k.id === kelasId))}<button type="button" class="btn btn-outline btn-sm" id="rc-arab-semua">${t("rjUsulS")}</button></h4><div class="rj-ars">${siswa.map((s) => baris(s.id, nm(s.nama), RC_ARAB.siswa[s.id], s.nama, "siswa")).join("") || `<p class="hr-ket">${t("nhSiswa0")}</p>`}</div></section>
+    <section class="bd-kt3"><h4>${t("rjTtd")}</h4><div class="rj-ars">${wali ? baris(wali.id, nm(wali.nama, t("njPtWl")), RC_ARAB.guru[wali.id], wali.nama, "guru") : `<p class="hr-ket nj-merah">${t("rjWali0")}</p>`}${baris("mudir", nm("", t("rjMudir")), typeof _rcMudirAr === "function" && !_rcMudirAr({}).usul ? _rcMudirAr({}).teks : "", "", "mudir")}${baris("tempat", nm("Barabai", t("rjTempat")), RC_ARAB.tempat, "Barabai", "tempat")}</div></section>
+    <details class="nj-lipat bd-kt3"><summary>${brT("rjArM", mapelD.length)}</summary><div class="rj-ars">${mapelD.map((m) => baris(m.id, nm(m.nama_mapel), RC_ARAB.mapel[m.id] || RC_MAPEL_AR[m.nama_mapel.toLowerCase()] || "", "", "mapel")).join("")}</div></details>
+    <div class="nj-kk"><button type="button" class="btn btn-outline" onclick="closeModal()">${t("njBatal")}</button><button type="button" class="btn btn-accent" id="rc-arab-ok">${t("njSimpan")}</button></div>`);
+  qs("rc-arab-semua").onclick = () => qsa(".rc-arab").forEach((i) => { if (!i.value.trim() && i.dataset.latin) i.value = _rcUsulArab(i.dataset.latin); });
   qs("rc-arab-ok").onclick = async () => {
-    const data = await _rcAmbilArab(true);
-    qsa(".rc-arab").forEach((i) => {
-      const v = i.value.trim(), j = i.dataset.jenis;
-      if (j === "mudir") { data.mudir = v; data.mudirLatin = typeof _namaPejabat === "function" ? _namaPejabat({}) : ""; } else if (j === "tempat") data.tempat = v || "بارابي";
-      else if (v) data[j][i.dataset.id] = v; else delete data[j][i.dataset.id];
-    });
-    try { await _kvSimpan("rapor:arab", data); RC_ARAB = data; toast("🔤 Nama Arab tersimpan", "ok"); closeModal(); }
-    catch (e) { toast("Gagal menyimpan: " + e.message, "err"); }
+    const tb = qs("rc-arab-ok"); tb.disabled = true;
+    try {
+      const data = await _rcAmbilArab(true);
+      qsa(".rc-arab").forEach((i) => {
+        const v = i.value.trim(), j = i.dataset.jenis;
+        if (j === "mudir") { data.mudir = v; data.mudirLatin = typeof _namaPejabat === "function" ? _namaPejabat({}) : ""; } else if (j === "tempat") data.tempat = v || "بارابي";
+        else if (v) data[j][i.dataset.id] = v; else delete data[j][i.dataset.id];
+      });
+      await _kvSimpan("rapor:arab", data); RC_ARAB = data; toast(t("rjArOk"), "ok"); closeModal();
+    } catch (e) { toast(brT("njGagal", e.message || e), "err"); tb.disabled = false; }
   };
 }
 
@@ -498,15 +489,15 @@ async function _rcEkspor(jenis, kelasId, semester, tahun, satu) {
 }
 // Tombol lama diarahkan ke format sekolah yang sama
 eksporRaporKelas = async function () {
-  const c = RAPOR_WK_CACHE; if (!c) { toast("Pilih kelas dulu", "err"); return; }
-  setGlobalLoading(true, "Menyusun rapor satu kelas…");
-  try { const n = await _rcEkspor("pkbm", c.kelasId, c.semester, c.tahun, ""); toast(`📄 Rapor ${n} santri siap (format sekolah)`, "ok"); }
-  catch (e) { console.error(e); toast("Gagal membuat rapor: " + e.message, "err"); } finally { setGlobalLoading(false); }
+  const c = RAPOR_WK_CACHE; if (!c) { toast(t("njPilihKls"), "err"); return; }
+  setGlobalLoading(true, t("rjSusun"));
+  try { const n = await _rcEkspor("pkbm", c.kelasId, c.semester, c.tahun, ""); toast(brT("rjCtOk", n), "ok"); }
+  catch (e) { console.error(e); toast(brT("njGagal", e.message), "err"); } finally { setGlobalLoading(false); }
 };
 async function _rcEksporSatu(prefix, jenis) {
-  const kelasId = qs(prefix + "-kelas")?.value, sid = qs(prefix + "-siswa")?.value; if (!kelasId || !sid) { toast("Pilih kelas dan santri dulu", "err"); return; }
-  setGlobalLoading(true, "Menyusun rapor…");
-  try { await _rcEkspor(jenis, kelasId, qs(prefix + "-semester").value, qs(prefix + "-tahun").value, sid); toast("📄 Rapor siap (format sekolah)", "ok"); }
-  catch (e) { console.error(e); toast("Gagal membuat rapor: " + e.message, "err"); } finally { setGlobalLoading(false); }
+  const kelasId = qs(prefix + "-kelas")?.value, sid = qs(prefix + "-siswa")?.value; if (!kelasId || !sid) { toast(t("nhPilihS"), "err"); return; }
+  setGlobalLoading(true, t("rjSusun"));
+  try { await _rcEkspor(jenis, kelasId, qs(prefix + "-semester").value, qs(prefix + "-tahun").value, sid); toast(brT("rjCtOk", 1), "ok"); }
+  catch (e) { console.error(e); toast(brT("njGagal", e.message), "err"); } finally { setGlobalLoading(false); }
 }
 eksporRaporUmum = function () { return _rcEksporSatu("ru", "pkbm"); };

@@ -10377,10 +10377,9 @@ async function nlPindahLama() {
   const sub = NILAI_STATE.sub; if (!sub || sub === "rekap") return;
   const daftar = (NILAI_STATE.asli || []).filter((r) => _nlLamaDari(r.nilai));
   if (!daftar.length) return;
-  if (!(await konfirmasiTema(`Pindahkan nilai lama ${daftar.length} santri ke mapel <b>${escapeHtml(sub)}</b>?
-Nilai mapel lain tidak berubah.`, { ikon: "📥", judul: "Pindahkan nilai lama", teksYa: "Pindahkan" }))) return;
+  if (!(await konfirmasiTema(brT("rjPlT", daftar.length, escapeHtml(sub)), { ikon: "📥", judul: t("rjPlJ"), teksYa: t("rjPlY") }))) return;
   try {
-    setGlobalLoading(true, "Memindahkan nilai lama…");
+    setGlobalLoading(true, t("rjPlM"));
     for (const r of daftar) {
       const { id, updated_at, mapel, siswa, ...sisa } = r.nilai;
       const row = { ...sisa };
@@ -10388,8 +10387,8 @@ Nilai mapel lain tidak berubah.`, { ikon: "📥", judul: "Pindahkan nilai lama",
       row.ada_uts = row.uts.length > 0 || !!r.nilai.ada_uts;
       await apiSimpanNilaiRapor(row);
     }
-    toast(`📥 Nilai lama ${daftar.length} santri dipindahkan ke ${sub}`, "ok");
-  } catch (e) { toast("Gagal memindahkan: " + e.message, "err"); }
+    toast(brT("rjPlO", daftar.length, sub), "ok");
+  } catch (e) { toast(brT("rjPlG", e.message), "err"); }
   finally { setGlobalLoading(false); }
   renderInputNilai();
 }
@@ -15926,15 +15925,15 @@ async function handleImportSiswa(evt) {
 <script src="src/jurnal-ekspor.js?v=7"></script>
 <script src="src/rapor-wk.js?v=13"></script>
 <script src="src/pantau-nilai.js?v=5"></script>
-<script src="src/rapor-susunan.js?v=5"></script>
+<script src="src/rapor-susunan.js?v=6"></script>
 <script src="src/ekskul-wk.js?v=5"></script>
-<script src="src/rapor-cetak.js?v=14"></script>
-<script src="src/rapor-diniyyah-ar.js?v=7"></script>
+<script src="src/rapor-cetak.js?v=15"></script>
+<script src="src/rapor-diniyyah-ar.js?v=8"></script>
 <script src="src/peringkat-kelas.js?v=3"></script>
 <script src="src/juara-umum.js?v=2"></script>
 <link rel="stylesheet" href="src/ppdb.css?v=3">
 <script src="src/ppdb.js?v=5"></script>
-<script src="src/nama-arab.js?v=2"></script>
+<script src="src/nama-arab.js?v=3"></script>
 <script src="src/rekap-hadir-cetak.js?v=1"></script>
 <script src="src/kelengkapan-nilai.js?v=6"></script>
 <script src="src/pengumuman.js?v=7"></script>
@@ -15968,9 +15967,9 @@ async function handleImportSiswa(evt) {
 <script src="src/jurnal-mengawas.js?v=9"></script>
 <script src="src/absen-mengawas.js?v=14"></script>
 <script src="src/ilustrasi.js?v=4"></script>
-<script src="src/rapor-wkx.js?v=10"></script>
-<script src="src/nilai-tambahan.js?v=3"></script>
-<script src="src/katrol-nilai.js?v=4"></script>
+<script src="src/rapor-wkx.js?v=11"></script>
+<script src="src/nilai-tambahan.js?v=4"></script>
+<script src="src/katrol-nilai.js?v=5"></script>
 <script src="src/ikon-wa.js?v=1"></script>
 <script src="src/izin-mengawas.js?v=2"></script>
 <script src="src/pantau-mengawas.js?v=3"></script>
@@ -16074,8 +16073,8 @@ async function handleImportSiswa(evt) {
 <script src="src/akun-data.js?v=2"></script>
 <script src="src/mapel-gabungan.js?v=3"></script>
 <script src="src/kurikulum-tingkat.js?v=4"></script>
-<script src="src/rapor-siap.js?v=3"></script>
-<script src="src/rapor-identitas.js?v=16"></script>
+<script src="src/rapor-siap.js?v=4"></script>
+<script src="src/rapor-identitas.js?v=17"></script>
 <script src="src/bank-soal.js?v=11"></script>
 <script src="src/gerak.js?v=3"></script>
 <link rel="stylesheet" href="src/ujian-tahfizh.css?v=3">
@@ -16105,10 +16104,12 @@ async function handleImportSiswa(evt) {
 <link rel="stylesheet" href="src/nilai-baru.css?v=1"/>
 <link rel="stylesheet" href="src/nilai-cepat.css?v=1"/>
 <link rel="stylesheet" href="src/nilai-jendela.css?v=1"/>
+<link rel="stylesheet" href="src/rapor-jendela.css?v=1"/>
 <script src="src/jendela-absen.js?v=1"></script>
 <script src="src/nilai-baru.js?v=2"></script>
 <script src="src/nilai-cepat.js?v=1"></script>
-<script src="src/nilai-jendela.js?v=1"></script>
+<script src="src/nilai-jendela.js?v=2"></script>
+<script src="src/rapor-jendela.js?v=1"></script>
 <link rel="stylesheet" href="src/hitung-ulang-nilai.css?v=1"/>
 <script src="src/hitung-ulang-nilai.js?v=1"></script>
 </body>

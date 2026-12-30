@@ -134,10 +134,10 @@ eksporRaporDiniyyah = function () { return _rcEksporSatu("rd", "diniyyah"); }; /
       const g = j === "guru" ? wali : (LOOKUP.guruAll || []).find((x) => x.nama === mudir);
       const usul = () => (j === "guru" ? _rcUsulArab(i.dataset.latin) : _rcSusunGuruAr(g, i.dataset.latin)); // wali: nama inti saja (awalan & gelar disusun otomatis)
       const b = i.nextElementSibling; if (b) b.onclick = () => { i.value = usul(); };
-      if (j === "mudir") { const lab = i.previousElementSibling; if (lab && mudir) lab.textContent = `Mudir (مدير المدرسة) — ${mudir}`; }
+      if (j === "mudir") { const lab = i.previousElementSibling; if (lab && mudir) lab.innerHTML = `<bdi>${escapeHtml(mudir)}</bdi><small>${t("rjMudir")}</small>`; }
       i.dataset.usulGuru = "1";
     });
-    const massal = document.querySelector(".rwk-b-ungu");
+    const massal = qs("rc-arab-semua");
     if (massal) massal.onclick = () => qsa(".rc-arab").forEach((i) => { if (i.value.trim() || !i.dataset.latin) return; const j = i.dataset.jenis;
       i.value = j === "mudir" ? _rcSusunGuruAr((LOOKUP.guruAll || []).find((x) => x.nama === mudir), i.dataset.latin) : _rcUsulArab(i.dataset.latin); });
   };
