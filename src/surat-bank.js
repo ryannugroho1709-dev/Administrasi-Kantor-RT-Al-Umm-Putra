@@ -154,7 +154,7 @@ async function sbkBuka() {
   if (!_sbkBoleh()) { toast(t("sbkHanya"), "warn"); return; }
   const sec = _rgBukaHal("pg-surat", t("sbkJudul"), typeof loadingHTML === "function" ? loadingHTML(t("sbkMemuat")) : `<div class="card">${_sbkE(t("sbkMemuat"))}</div>`);
   try {
-    const [r] = await Promise.all([supa.from("kuliah_pengaturan").select("nilai").eq("kunci", _sbkKunci).maybeSingle(), _sbkMuatPengurus()]);
+    const [r] = await Promise.all([supa.from("kuliah_pengaturan").select("nilai").eq("kunci", _sbkKunci).maybeSingle(), _sbkMuatPengurus(), typeof asrMuat === "function" ? asrMuat().catch(() => null) : null]);
     if (r.error) throw r.error;
     SBK.d = (r.data && r.data.nilai) || {};
   } catch (e) { sec.innerHTML = `<div class="card empty-state">${_sbkE(t("sbkGagal"))}: ${_sbkE(e.message || e)}<br><button class="btn btn-accent btn-sm" onclick="sbkBuka()">↻</button></div>`; return; }
@@ -182,6 +182,7 @@ function sbkGambar() {
       <div class="sbk-pilih">
         <button class="sbk-opsi" onclick="sbkForm('spes')"><span class="bd-ik3"><img src="assets/beranda/tukar.webp" alt=""></span><span><b>${_sbkE(t("sbkPakaiSpes"))}</b><small>${_sbkE(t("sbkPakaiSpesK"))}</small></span><em class="bd-cp">${_sbkE(t("sbkSpes"))}</em></button>
         <button class="sbk-opsi" onclick="sbkForm('wifi')"><span class="bd-ik3"><img src="assets/beranda/lonceng.webp" alt=""></span><span><b>${_sbkE(t("sbkPakaiWifi"))}</b><small>${_sbkE(t("sbkPakaiWifiK"))}</small></span><em class="bd-cp">${_sbkE(t("sbkWifi"))}</em></button>
+        ${typeof spdForm === "function" ? `<button class="sbk-opsi" onclick="spdForm()"><span class="bd-ik3"><img src="assets/beranda/topi.webp" alt=""></span><span><b>${_sbkE(t("asrJPindahan"))}</b><small>${_sbkE(t("asrJPindahanK"))}</small></span><em class="bd-cp">${_sbkE(t("asrSumberPindahan"))}</em></button>` : ""}
         <button class="sbk-opsi" onclick="sbkForm('buka')"><span class="bd-ik3"><img src="assets/beranda/kartu.webp" alt=""></span><span><b>${_sbkE(t("sbkPakaiBuka"))}</b><small>${_sbkE(t("sbkPakaiBukaK"))}</small></span><em class="bd-cp">${_sbkE(t("sbkBuka"))}</em></button>
       </div></section>
     ${_sbkKartuIzin()}${_sbkKartuSk()}
@@ -211,7 +212,7 @@ function _sbkSuratTerakhir(j) {
 function sbkForm(j, arsipId) {
   const ar = arsipId === "baru" ? null : arsipId ? _sbkArsipList().find((x) => x.id === arsipId) : _sbkSuratTerakhir(j);
   const d = ar && ar.d ? { ..._sbkIsi(), ...ar.d } : _sbkIsi();
-  const nomor = ar ? ar.nomor : _sbkNomorBaru(_sbkHariIni());
+  const nomor = ar ? ar.nomor : _sbkNomorBaru(_sbkHariIni(), j);
   const f = (k, lbl, opsi = "") => `<label class="field"><span class="form-label">${_sbkE(t(lbl))}</span><input class="input" id="sbk-${k}" value="${_sbkE(k in d && d[k] != null ? d[k] : "")}" ${opsi}></label>`;
   const tgl = (ar && ar.tgl) || _sbkHariIni();
   const wifi = j === "wifi", rows = (d.indihome || []).length ? d.indihome : [{ no: "", lokasi: "", lama: "" }];
@@ -479,7 +480,9 @@ function _sbkSkList() {
 }
 function _sbkSkJabatan(re) { const sk = _sbkSkList().find((x) => (x.susunan || []).some((o) => re.test(o.jabatan || ""))); return sk ? sk.nomor : ""; }
 const _sbkArsipList = () => Object.entries(((SBK.d || {}).arsip) || {}).filter(([, v]) => v).map(([id, v]) => ({ id, ...v })).sort((a, b) => String(b.tgl || "").localeCompare(String(a.tgl || "")) || String(b.t || "").localeCompare(String(a.t || "")));
-function _sbkNomorBaru(tgl) {
+// Nomor baku bersama Arsip Surat (src/arsip-surat.js): kode/urut/PKBM-AU/bulan/tahun, urut satu deret untuk semua surat keluar
+function _sbkNomorBaru(tgl, j) {
+  if (typeof asrNomorBaru === "function") return asrNomorBaru(asrKodeJenis(j || "buka"), tgl || _sbkHariIni());
   const iso = tgl || _sbkHariIni(), th = iso.slice(0, 4), bl = +iso.slice(5, 7) || 1;
   const urut = _sbkArsipList().filter((a) => String(a.nomor || "").endsWith("/" + th)).map((a) => parseInt(a.nomor, 10) || 0);
   return `${String((urut.length ? Math.max(...urut) : 0) + 1).padStart(3, "0")}/PKBM-AU/${SBK_ROMAWI[bl - 1]}/${th}`;
@@ -522,7 +525,7 @@ function _sbkKartuSk() {
 }
 function _sbkKartuArsip() {
   const L = _sbkArsipList();
-  return `<section class="bd-kt3 bd-k12"><div class="bd-hd"><span class="bd-ik3 sbk-ik"><img src="assets/beranda/amplop.webp" alt=""></span><h2>${_sbkE(t("sbkArsip"))}</h2><span class="bd-cp"><b>${L.length}</b> ${_sbkE(t("sbkSurat"))}</span></div>
+  return `<section class="bd-kt3 bd-k12"><div class="bd-hd"><span class="bd-ik3 sbk-ik"><img src="assets/beranda/amplop.webp" alt=""></span><h2>${_sbkE(t("sbkArsip"))}</h2><span class="bd-cp"><b>${L.length}</b> ${_sbkE(t("sbkSurat"))}</span>${typeof asrBuka === "function" ? `<button class="bd-tx" onclick="rgBukaPengelola('pg-arsip-surat')">${_sbkE(t("asrJudul"))} ›</button>` : ""}</div>
     ${L.length ? `<div class="sbk-gulir"><table class="simple-table sbk-tabel"><thead><tr><th>${_sbkE(t("sbkNomor"))}</th><th>${_sbkE(t("sbkTanggal"))}</th><th>${_sbkE(t("sbkPerihal"))}</th><th>${_sbkE(t("sbkOleh"))}</th><th></th></tr></thead>
       <tbody>${L.map((a) => `<tr><td class="sbk-no">${_sbkE(a.nomor || "–")}</td><td>${_sbkE(_sbkTglLayar(a.tgl))}</td><td>${_sbkE(a.perihal || "")}${a.diubah ? ` <span class="bd-cp">${_sbkE(t("sbkDiperbaiki"))}</span>` : ""}</td><td>${_sbkE(a.oleh || "")}</td>
         <td class="sbk-tb"><button class="btn btn-ghost btn-sm" onclick="sbkForm('${_sbkE(a.jenis)}','${_sbkE(a.id)}')">${_sbkE(t("sbkUbah"))}</button><button class="btn btn-outline btn-sm" onclick="sbkCetakUlang('${_sbkE(a.id)}')">${_sbkE(t("sbkCetakUlang"))}</button><button class="btn btn-ghost btn-sm" aria-label="${_sbkE(t("sbkHapus"))}" onclick="sbkHapusArsip('${_sbkE(a.id)}')">✕</button></td></tr>`).join("")}</tbody></table></div>`

@@ -317,6 +317,7 @@ const RG_IKON = {
   "pg-bosp": '<path d="M3 20.5h18"/><rect x="5" y="11" width="3" height="7" rx="1"/><rect x="10.5" y="5" width="3" height="13" rx="1"/><rect x="16" y="13.5" width="3" height="4.5" rx="1"/>',
   "pg-real": '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h4"/>',
   "pg-surat": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>',
+  "pg-arsip-surat": '<path d="M3 7.5h18v12a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5z"/><path d="M2 4h20v3.5H2z"/><path d="M9.5 12h5"/>',
   "pg-sarpras": '<rect x="3" y="4" width="18" height="5" rx="1.2"/><path d="M5 9v11h14V9"/><path d="M10 13h4"/>',
   "pg-tka": '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M5.8 16.2c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4"/><path d="M15 10h3.5M15 13.5h3.5"/>',
   "pg-ijazah": '<path d="M5 3h11l3 3v9"/><path d="M5 3v14h7"/><path d="M8 8h7M8 11.5h5"/><circle cx="16.5" cy="17" r="2.8"/><path d="m15 19.4-.6 2.6 2.1-1 2.1 1-.6-2.6"/>',
@@ -335,7 +336,7 @@ const RG_MENU_PENGELOLA = [
   { group: "Pengelola", items: [["pg-beranda", "", "Beranda Pengelola"]] },
   { group: "Data", items: [["pg-pd", "", "Peserta Didik"], ["pg-ptk", "", "Guru & PTK"]] },
   { group: "Keuangan", items: [["pg-bosp", "", "Rancangan BOSP (ARKAS)"], ["pg-real", "", "Realisasi BOSP"], ["pg-khonda", "", "Kebijakan Honda"]] },
-  { group: "Administrasi", items: [["pg-surat", "", "Surat Menyurat"], ["pg-sarpras", "", "Sarpras"], ["pg-tka", "", "TKA"], ["pg-ijazah", "", "Ijazah"]] },
+  { group: "Administrasi", items: [["pg-surat", "", "Surat Menyurat"], ["pg-arsip-surat", "", "Arsip Surat"], ["pg-sarpras", "", "Sarpras"], ["pg-tka", "", "TKA"], ["pg-ijazah", "", "Ijazah"]] },
   { group: "Pengelolaan", items: [["pg-kegiatan", "", "Kegiatan Pengelola"], ["pg-rapat", "", "Rapat & Notulen"], ["pg-akreditasi", "", "Akreditasi & Program"]] },
 ];
 const _rgSidebarAsli = renderSidebar;
