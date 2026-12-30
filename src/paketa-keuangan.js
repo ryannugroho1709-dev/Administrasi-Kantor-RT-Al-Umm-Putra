@@ -408,14 +408,71 @@ async function pkaHtmlLaporan() {
       ${sumber.map(([id, x]) => `<div class="pka-lb pka-sumber">${inp("sumberLain", id + ".ket", x.ket, "100%")}${inp("sumberLain", id + ".n", x.n, "130px", 1)}<button class="pka-x" onclick="pkaUbahKeu('sumberLain','${id}',null)">✕</button></div>`).join("")}
       <button class="btn btn-sm btn-ghost" onclick="pkaUbahKeu('sumberLain','s'+Date.now().toString(36)+'.ket','Dibayar dari sumber lain')" title="Bagian insentif yang dibayar dari sumber lain (mengurangi beban yayasan)">＋ Dibayar dari sumber lain</button>
       <div class="pka-lb besar"><span>Ditanggung Yayasan</span><b>${_pkaRp(H.yayasan)}<small>${H.persen.toLocaleString("id-ID", { maximumFractionDigits: 1 })}% dari insentif</small></b></div>
-    </div></div>`;
+    </div>${await _pkaKartuKas(H)}</div>`;
 }
 async function pkaUbahKeu(bagian, jalur, nilai, angka) {
   const [id, kolom] = String(jalur).split(".");
   const isi = { ...(PKA.keu[bagian] || {}) };
+  if (nilai === null && bagian === "sumberLain" && isi[id] && isi[id].kas) { const r = await supa.from("kas_transaksi").update({ dihapus: true, diubah_at: new Date().toISOString() }).eq("id", isi[id].kas); if (r.error) { toast("Gagal menghapus catatan kas: " + r.error.message, "err"); return; } }
   if (nilai === null) isi[id] = null; else isi[id] = { ...(isi[id] || {}), [kolom]: angka ? _pkaN(nilai) : nilai };
   try { await pkaSimpanKeu({ [bagian]: isi }); } catch (e) { toast("Gagal menyimpan: " + (e.message || e), "err"); }
   if (nilai === null) { const k = { ...PKA.keu[bagian] }; delete k[id]; PKA.keu[bagian] = k; }
+  pkaGambar();
+}
+
+// ════════════ 🏦 TRANSFER YAYASAN & UANG KAS PAKET A (29 Des 2026) ════════════
+// Uang kas Paket A dipisah per akun di Kas Bendahara (ruang A): Kas Daftar Ulang, Uang Kas Paket A, Cashback BOP.
+// Transfer yayasan dibulatkan (mis. kekurangan 15.837.100 → ditransfer 16.000.000); lebihnya dicatat masuk "Uang Kas Paket A".
+// Bila suatu bulan Uang Kas dipakai meringankan honor tutor → kas keluar + baris "Dibayar dari sumber lain" (mengurangi beban yayasan).
+const PKA_KAS = "Uang Kas Paket A";
+async function _pkaKasAkun() { const r = await supa.from("kas_akun").select("id,nama,saldo_awal").eq("aktif", true).eq("nama", PKA_KAS).maybeSingle(); if (r.error) throw r.error; return r.data; }
+async function _pkaKasKat(nama, jenis) { const r = await supa.from("kas_kategori").select("id").eq("nama", nama).eq("jenis", jenis).maybeSingle(); return r.data ? r.data.id : null; }
+async function _pkaKasSaldo(a) {
+  const r = await supa.from("kas_transaksi").select("jenis,nominal,akun_id,akun_tujuan_id").eq("dihapus", false).or(`akun_id.eq.${a.id},akun_tujuan_id.eq.${a.id}`); if (r.error) throw r.error;
+  return (r.data || []).reduce((s, x) => s + (x.jenis === "masuk" ? 1 : x.jenis === "keluar" ? -1 : x.akun_tujuan_id === a.id ? 1 : -1) * Number(x.nominal || 0), Number(a.saldo_awal) || 0);
+}
+const _pkaTglBulan = (ym) => { const hari = typeof tanggalISO === "function" ? tanggalISO() : new Date().toISOString().slice(0, 10); if (hari.slice(0, 7) === ym) return hari; const [t, m] = ym.split("-").map(Number); return `${ym}-${String(new Date(t, m, 0).getDate()).padStart(2, "0")}`; };
+async function _pkaKasTulis(lama, jenis, nominal, katNama, ket) {
+  const a = await _pkaKasAkun(); if (!a) throw new Error(`Akun "${PKA_KAS}" belum ada di Kas Bendahara`);
+  if (lama && lama.id) { const r = await supa.from("kas_transaksi").update({ nominal, keterangan: ket, diubah_at: new Date().toISOString() }).eq("id", lama.id).select("id,nomor_bukti"); if (r.error) throw r.error; return r.data[0]; }
+  const tanggal = _pkaTglBulan(PKA.ym), ym = tanggal.slice(0, 7), [t, m] = ym.split("-").map(Number);
+  const c = await supa.from("kas_transaksi").select("id", { count: "exact", head: true }).eq("jenis", jenis).gte("tanggal", ym + "-01").lte("tanggal", `${ym}-${new Date(t, m, 0).getDate()}`);
+  const row = { jenis, tanggal, nominal, akun_id: a.id, akun_tujuan_id: null, kategori_id: await _pkaKasKat(katNama, jenis), pihak: null, keterangan: ket, metode: "Tunai", dicatat_oleh: STATE.guruId || null, dihapus: false,
+    nomor_bukti: `${jenis === "masuk" ? "KM" : "KK"}/${ym.replace("-", "")}/${String((c.count || 0) + 1).padStart(3, "0")}` };
+  const r = await supa.from("kas_transaksi").insert(row).select("id,nomor_bukti"); if (r.error) throw r.error; return r.data[0];
+}
+async function _pkaKartuKas(H) {
+  let a = null, saldo = null, galat = ""; try { a = await _pkaKasAkun(); if (a) saldo = await _pkaKasSaldo(a); } catch (e) { galat = e.message || String(e); }
+  const tf = Number(PKA.keu.transfer) || 0, saran = Math.ceil(H.yayasan / 1e6) * 1e6, lebih = tf - H.yayasan, km = PKA.keu.kasMasuk || null, boleh = pkaBoleh();
+  const perlu = tf && lebih > 0 && (!km || Number(km.n) !== lebih);
+  return `<div class="card pka-hasil"><div class="pka-bag">🏦 Transfer Yayasan & Uang Kas</div>
+    <div class="pka-lb"><span>Kekurangan yang ditanggung yayasan</span><b>${_pkaRp(H.yayasan)}</b></div>
+    <div class="pka-lb"><span>Transfer yayasan sebenarnya <small>boleh dibulatkan, lebihnya masuk ${PKA_KAS}</small></span><span><input class="input" style="width:150px" inputmode="numeric" value="${tf ? tf.toLocaleString("id-ID") : ""}" placeholder="${saran.toLocaleString("id-ID")}" ${boleh ? "" : "disabled"} oninput="this.value=formatRibuan(this.value)" onchange="pkaTransfer(this.value)"></span></div>
+    ${boleh && H.yayasan && tf !== saran ? `<div class="pka-lb"><span></span><button class="btn btn-sm btn-outline" onclick="pkaTransfer('${saran}')">Bulatkan ke ${_pkaRp(saran)}</button></div>` : ""}
+    ${tf ? `<div class="pka-lb ${lebih < 0 ? "merah" : ""}"><span>${lebih >= 0 ? `Lebih transfer → masuk ${PKA_KAS}` : "Transfer kurang dari kekurangan"}</span><b>${_pkaRp(Math.abs(lebih))}</b></div>` : ""}
+    ${km && km.id ? `<div class="pka-lb"><span>Sudah tercatat di Kas Bendahara <small>${escapeHtml(km.no || "")} · ${_pkaRp(km.n)}</small></span><b class="hijau">✓</b></div>` : ""}
+    ${boleh && perlu ? `<div class="pka-lb"><span></span><button class="btn btn-sm btn-accent" onclick="pkaCatatLebih(this)">${km && km.id ? "Perbarui Catatan di Uang Kas" : "Catat ke Uang Kas"}</button></div>` : ""}
+    <div class="pka-lb tot"><span>Saldo ${PKA_KAS} <small>${galat ? escapeHtml(galat) : a ? "dari Kas Bendahara" : "akun belum dibuat di Kas Bendahara"}</small></span><b>${saldo == null ? "–" : "Rp " + Math.round(saldo).toLocaleString("id-ID")}</b></div>
+    ${boleh && a ? `<div class="pka-lb"><span><small>Uang kas bisa dipakai meringankan honor tutor; beban yayasan bulan ini ikut berkurang.</small></span><button class="btn btn-sm btn-outline" onclick="pkaAmbilKas(${saldo || 0})">Pakai Uang Kas untuk Honor</button></div>` : ""}
+  </div>`;
+}
+async function pkaTransfer(v) { try { await pkaSimpanKeu({ transfer: _pkaN(v) || null }); } catch (e) { toast("Gagal menyimpan: " + (e.message || e), "err"); } pkaGambar(); }
+async function pkaCatatLebih(btn) {
+  const H = await pkaHitungBulan(PKA.ym), tf = Number(PKA.keu.transfer) || 0, lebih = tf - H.yayasan; if (lebih <= 0) return;
+  if (btn) btn.disabled = true;
+  try {
+    const x = await _pkaKasTulis(PKA.keu.kasMasuk, "masuk", lebih, "Pembulatan Transfer Yayasan", `Lebih pembulatan transfer yayasan untuk insentif ${_pkaNamaBln(PKA.ym)} (transfer ${_pkaRp(tf)}, kekurangan ${_pkaRp(H.yayasan)})`);
+    await pkaSimpanKeu({ kasMasuk: { id: x.id, n: lebih, no: x.nomor_bukti } }); toast(`✓ ${_pkaRp(lebih)} masuk ${PKA_KAS}`, "ok");
+  } catch (e) { toast("Gagal mencatat: " + (e.message || e), "err"); }
+  pkaGambar();
+}
+async function pkaAmbilKas(saldo) {
+  const v = _pkaN(await promptTema(`Nominal dari ${PKA_KAS} (saldo ${_pkaRp(saldo)})`, "", { judul: "Pakai Uang Kas untuk Honor" })); if (!v) return;
+  if (v > saldo && !(await konfirmasiTema(`Nominal ${_pkaRp(v)} lebih besar dari saldo ${_pkaRp(saldo)}. Tetap catat?`, { judul: "Saldo tidak cukup", teksYa: "Tetap catat" }))) return;
+  try {
+    const x = await _pkaKasTulis(null, "keluar", v, "Bantuan Honor Tutor", `Meringankan honor tutor ${_pkaNamaBln(PKA.ym)} (mengurangi talangan yayasan)`), id = "s" + Date.now().toString(36);
+    await pkaSimpanKeu({ sumberLain: { ...(PKA.keu.sumberLain || {}), [id]: { ket: `Dari ${PKA_KAS} (${x.nomor_bukti})`, n: v, kas: x.id } } }); toast(`✓ ${_pkaRp(v)} dari ${PKA_KAS} dicatat`, "ok");
+  } catch (e) { toast("Gagal mencatat: " + (e.message || e), "err"); }
   pkaGambar();
 }
 

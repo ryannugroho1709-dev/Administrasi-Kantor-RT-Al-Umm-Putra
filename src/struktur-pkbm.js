@@ -13,8 +13,8 @@ Object.assign(I18N.id, {
   spbTtd: "Tanda tangan Kepala PKBM", spbIkut: "Jabatan yang ikut dicetak", spbBelum: "belum ditetapkan", spbMemuat: "Memuat struktur…",
   spbGagal: "Gagal memuat struktur", spbUbah: "Ubah petugas & susunan di Kantor", spbUbahK: "Petugas tiap jabatan dan atasannya diatur di Kantor › Direktori › Struktur.",
   spbMembuat: "Menyiapkan berkas…", spbJadi: "Berkas diunduh", spbPopup: "Izinkan jendela baru (pop-up) untuk mencetak", spbOrang: "orang", spbJabatan: "jabatan",
-  spbUlang: "Muat ulang",
-  spbP_yayasan: "Ketua Yayasan", spbP_kepala: "Kepala PKBM", spbP_sekretaris: "Sekretaris", spbP_bendahara: "Bendahara", spbP_dapodik: "Operator Dapodik",
+  spbUlang: "Muat ulang", spbAturTtd: "Tanda Tangan & Stempel", spbTtdBelum: "Tanda tangan atau cap stempel Kepala PKBM belum ada. Atur lewat tombol Tanda Tangan & Stempel.",
+  spbP_yayasan: "Ketua Yayasan", spbP_kepala: "Kepala PKBM", spbP_sekretaris: "Sekretaris", spbP_bendahara: "Bendahara & Admin ARKAS", spbP_dapodik: "Operator Dapodik",
   spbP_penyA: "Penyelenggara Paket A", spbP_penyPa: "Penyelenggara Paket B & C Putra", spbP_penyPi: "Penyelenggara Paket B & C Putri",
   spbP_adminA: "Admin Paket A", spbP_adminPa: "Admin Putra", spbP_adminPi: "Admin Putri", spbP_it: "Tim IT", spbP_desain: "Tim Desain & Konten",
 });
@@ -24,8 +24,8 @@ Object.assign(I18N.en, {
   spbTtd: "PKBM Head signature", spbIkut: "Positions to print", spbBelum: "not assigned", spbMemuat: "Loading chart…",
   spbGagal: "Failed to load chart", spbUbah: "Change staff & structure in Office", spbUbahK: "Staff for each position and their superiors are set in Office › Directory › Structure.",
   spbMembuat: "Preparing file…", spbJadi: "File downloaded", spbPopup: "Allow pop-up windows to print", spbOrang: "people", spbJabatan: "positions",
-  spbUlang: "Reload",
-  spbP_yayasan: "Foundation Chair", spbP_kepala: "PKBM Head", spbP_sekretaris: "Secretary", spbP_bendahara: "Treasurer", spbP_dapodik: "Dapodik Operator",
+  spbUlang: "Reload", spbAturTtd: "Signature & Stamp", spbTtdBelum: "The PKBM Head's signature or stamp is not set yet. Use the Signature & Stamp button.",
+  spbP_yayasan: "Foundation Chair", spbP_kepala: "PKBM Head", spbP_sekretaris: "Secretary", spbP_bendahara: "Treasurer & ARKAS Admin", spbP_dapodik: "Dapodik Operator",
   spbP_penyA: "Package A Coordinator", spbP_penyPa: "Package B & C Coordinator (Boys)", spbP_penyPi: "Package B & C Coordinator (Girls)",
   spbP_adminA: "Package A Admin", spbP_adminPa: "Boys' Admin", spbP_adminPi: "Girls' Admin", spbP_it: "IT Team", spbP_desain: "Design & Content Team",
 });
@@ -35,15 +35,15 @@ Object.assign(I18N.ar, {
   spbTtd: "توقيع رئيس المركز", spbIkut: "المناصب المطبوعة", spbBelum: "لم يُعيَّن", spbMemuat: "جارٍ تحميل الهيكل…",
   spbGagal: "فشل تحميل الهيكل", spbUbah: "تغيير الموظفين والهيكل في المكتب", spbUbahK: "يُحدَّد موظفو كل منصب ورؤساؤهم في المكتب › الدليل › الهيكل.",
   spbMembuat: "جارٍ تجهيز الملف…", spbJadi: "تم تنزيل الملف", spbPopup: "اسمح بالنوافذ المنبثقة للطباعة", spbOrang: "أشخاص", spbJabatan: "مناصب",
-  spbUlang: "إعادة التحميل",
-  spbP_yayasan: "رئيس المؤسسة", spbP_kepala: "رئيس المركز", spbP_sekretaris: "السكرتير", spbP_bendahara: "أمين الصندوق", spbP_dapodik: "مشغّل داپوديك",
+  spbUlang: "إعادة التحميل", spbAturTtd: "التوقيع والختم", spbTtdBelum: "لم يُضف توقيع رئيس المركز أو ختمه بعد. استخدم زر التوقيع والختم.",
+  spbP_yayasan: "رئيس المؤسسة", spbP_kepala: "رئيس المركز", spbP_sekretaris: "السكرتير", spbP_bendahara: "أمين الصندوق ومسؤول ARKAS", spbP_dapodik: "مشغّل داپوديك",
   spbP_penyA: "منسق الحزمة أ", spbP_penyPa: "منسق الحزمتين ب وج (بنين)", spbP_penyPi: "منسق الحزمتين ب وج (بنات)",
   spbP_adminA: "مسؤول الحزمة أ", spbP_adminPa: "مسؤول البنين", spbP_adminPi: "مسؤولة البنات", spbP_it: "فريق التقنية", spbP_desain: "فريق التصميم والمحتوى",
 });
 
 // nama jabatan di dokumen resmi (bahasa Indonesia)
 const SPB_DOK = {
-  yayasan: "Ketua Yayasan", kepala: "Kepala PKBM", sekretaris: "Sekretaris", bendahara: "Bendahara", dapodik: "Operator Dapodik",
+  yayasan: "Ketua Yayasan", kepala: "Kepala PKBM", sekretaris: "Sekretaris", bendahara: "Bendahara & Admin ARKAS", dapodik: "Operator Dapodik",
   "peny-A": "Penyelenggara Paket A", "peny-Pa": "Penyelenggara Paket B & C Putra", "peny-Pi": "Penyelenggara Paket B & C Putri",
   "admin-A": "Admin Paket A", "admin-Pa": "Admin Putra", "admin-Pi": "Admin Putri", it: "Tim IT", desain: "Tim Desain & Konten",
 };
@@ -76,6 +76,8 @@ async function spbBuka(muatUlang) {
   try {
     if (typeof _ktMuatStaf !== "function") throw new Error("kantor.js");
     if (muatUlang || !(KT.guru || []).length) await _ktMuatStaf();
+    if (muatUlang) SPB.ttd = undefined;
+    await _spbSiapTtd();
   } catch (e) {
     sec.innerHTML = `<div class="card empty-state"><b>${_spbE(t("spbGagal"))}</b><br>${_spbE(e.message || e)}<br><button class="btn btn-accent btn-sm" onclick="spbBuka(true)">${_spbE(t("spbUlang"))}</button></div>`; return;
   }
@@ -93,7 +95,7 @@ function spbGambar() {
     <section class="bd-kt3 bd-k12 spb-hero"><div class="spb-hero-isi"><span class="bd-ik3"><img src="assets/beranda/papan.webp" alt=""></span>
       <div><h2>${_spbE(t("spbJudul"))}</h2><p>${_spbE(t("spbSub"))}</p></div>
       <div class="spb-hero-angka"><span><b>${terisi}</b> ${_spbE(t("spbJabatan"))}</span><span><b>${orang}</b> ${_spbE(t("spbOrang"))}</span></div></div>
-      <div class="spb-aksi"><button class="bd-t3 em" onclick="spbCetak()">${_spbE(t("spbCetak"))}</button><button class="bd-t3 pt" onclick="spbUnduh('pdf')">${_spbE(t("spbPdf"))}</button><button class="bd-t3 pt" onclick="spbUnduh('png')">${_spbE(t("spbPng"))}</button></div></section>
+      <div class="spb-aksi"><button class="bd-t3 em" onclick="spbCetak()">${_spbE(t("spbCetak"))}</button><button class="bd-t3 pt" onclick="spbUnduh('pdf')">${_spbE(t("spbPdf"))}</button><button class="bd-t3 pt" onclick="spbUnduh('png')">${_spbE(t("spbPng"))}</button>${typeof ksAturTtd === "function" ? `<button class="bd-t3 pt" onclick="spbAturTtd()">${_spbE(t("spbAturTtd"))}</button>` : ""}</div></section>
     <section class="bd-kt3 bd-k12"><div class="bd-hd"><h2>${_spbE(t("spbBagan"))}</h2><button class="bd-tx" onclick="spbBuka(true)">${_spbE(t("spbUlang"))}</button></div>
       <div class="spb-gulir"><ul class="spb-pohon">${akar.map(cabang).join("")}</ul></div></section>
     <section class="bd-kt3 bd-k7"><div class="bd-hd"><h2>${_spbE(t("spbIkut"))}</h2></div>
@@ -122,6 +124,7 @@ function _spbLembar() {
   const kotak = (k) => { const n = _spbNama(k); return `<div class="kt ${k === "kepala" || k === "yayasan" ? "utama" : ""}"><div class="jb">${E(SPB_DOK[k] || k)}</div>${n.length ? n.map((x) => `<div class="nm">${E(x)}</div>`).join("") : `<div class="nm kosong">………………………</div>`}</div>`; };
   const cabang = (k) => `<li>${kotak(k)}${(anak[k] || []).length ? `<ul>${anak[k].map(cabang).join("")}</ul>` : ""}</li>`;
   const kepala = _spbNama("kepala")[0] || "";
+  const td = SPB.ttd || {}, tdImg = td.ttd && td.ttd.img, tdCap = td.cap && td.cap.img;
   const tgl = new Date((typeof tanggalISO === "function" ? tanggalISO() : new Date().toISOString().slice(0, 10)) + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
   const css = `.spb-lb{box-sizing:border-box;font-family:"Times New Roman",Times,serif;color:#000;background:#fff}.spb-lb *{box-sizing:border-box}
 .spb-lb .kop{display:grid;grid-template-columns:22mm 1fr 22mm;align-items:center;gap:3mm}.spb-lb .kop img{width:20mm;height:20mm;object-fit:contain}
@@ -140,31 +143,42 @@ function _spbLembar() {
 .spb-lb .kt .jb{background:${w.lembut};color:${w.tua};font-weight:bold;font-size:9.5pt;padding:1.2mm 2mm;border-bottom:1pt solid ${w.tua};line-height:1.2}
 .spb-lb .kt .nm{font-size:10pt;padding:1.2mm 2mm;line-height:1.25}.spb-lb .kt .nm+.nm{border-top:.6pt dashed #999}.spb-lb .kt .kosong{color:#777}
 .spb-lb .kt.utama{min-width:52mm;max-width:64mm}.spb-lb .kt.utama .jb{background:${w.tua};color:#fff;font-size:10.5pt}.spb-lb .kt.utama .nm{font-weight:bold;font-size:11pt}
-.spb-lb .ttd{display:flex;justify-content:flex-end;margin-top:8mm;font-size:11.5pt;page-break-inside:avoid}.spb-lb .ttd>div{text-align:center;min-width:70mm}.spb-lb .ttd .ruang{height:20mm}`;
+.spb-lb .ttd{display:flex;justify-content:flex-end;margin-top:8mm;font-size:11.5pt;page-break-inside:avoid}.spb-lb .ttd>div{text-align:center;min-width:70mm}.spb-lb .ttd .ruang{height:24mm;position:relative}.spb-lb .ttd .cap{position:absolute;left:0;top:-4mm;height:30mm;opacity:.9}.spb-lb .ttd .tt{position:absolute;left:50%;top:0;transform:translateX(-35%);height:23mm;max-width:62mm}`;
   const html = `<div class="spb-lb">
     <div class="kop">${logo ? `<img src="${E(logo)}" alt="" crossorigin="anonymous">` : "<div></div>"}<div class="tx"><div class="a">${E(lembaga)}</div>
       ${K.izin || K.npsn ? `<div class="b">${E(K.izin || "")}${K.npsn ? ` &nbsp;·&nbsp; NPSN : ${E(K.npsn)}` : ""}</div>` : ""}<div class="c">${E(K.alamat || "")}</div>${K.alamat2 ? `<div class="c">${E(K.alamat2)}</div>` : ""}</div><div></div></div>
     <div class="garis"></div>
     <h1>STRUKTUR ORGANISASI ${E(lembaga)}</h1><div class="th">${o.tahun ? `Tahun Pelajaran ${E(o.tahun)}` : "&nbsp;"}</div>
     <ul class="pohon">${akar.map(cabang).join("")}</ul>
-    ${o.ttd ? `<div class="ttd"><div>Barabai, ${E(tgl)}<br>Kepala ${E(lembaga)},<div class="ruang"></div><b><u>${kepala ? E(kepala) : "……………………………"}</u></b></div></div>` : ""}
+    ${o.ttd ? `<div class="ttd"><div>Barabai, ${E(tgl)}<br>Kepala ${E(lembaga)},<div class="ruang">${tdCap ? `<img class="cap" src="${tdCap}" alt="">` : ""}${tdImg ? `<img class="tt" src="${tdImg}" alt="">` : ""}</div><b><u>${kepala ? E(kepala) : "……………………………"}</u></b></div></div>` : ""}
   </div>`;
   return { css, html, judul: `Struktur Organisasi ${lembaga}` };
 }
+// tanda tangan & cap stempel Kepala PKBM: sumber yang sama dengan Kantor › Struktur (kantor-struktur.js, kv bosp:kantor:ttd)
+async function _spbSiapTtd() {
+  if (SPB.ttd !== undefined) return SPB.ttd;
+  try { SPB.ttd = typeof _ksAmbilTtd === "function" ? await _ksAmbilTtd() : null; } catch (e) { SPB.ttd = null; }
+  return SPB.ttd;
+}
+function _spbPesanTtd() { const td = SPB.ttd || {}; if (_spbOpsi().ttd && (!td.ttd || !td.cap)) toast(t("spbTtdBelum"), "warn"); }
+function spbAturTtd() { if (typeof ksAturTtd === "function") ksAturTtd(); }
 const _spbUkuran = () => (_spbOpsi().kertas === "A4" ? { w: 297, h: 210 } : { w: 330, h: 215 });
-function spbCetak() {
-  const L = _spbLembar(), u = _spbUkuran();
+async function spbCetak() {
   const w = window.open("", "_blank"); if (!w) { toast(t("spbPopup"), "err"); return; }
+  if ((!(KT.guru || []).length) && typeof _ktMuatStaf === "function") { try { await _ktMuatStaf(); } catch (e) {} }
+  await _spbSiapTtd(); _spbPesanTtd();
+  const L = _spbLembar(), u = _spbUkuran();
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${_spbE(L.judul)}</title><style>
-    @page{size:${u.w}mm ${u.h}mm;margin:10mm 12mm}body{margin:0}${L.css}
+    @page{size:${u.w}mm ${u.h}mm;margin:0}body{margin:0;padding:10mm 12mm}${L.css}
     .tombol{position:fixed;top:8px;right:8px}.tombol button{font:14px sans-serif;padding:8px 14px;border-radius:8px;border:1px solid #888;background:#fff;cursor:pointer}@media print{.tombol{display:none}}
   </style></head><body><div class="tombol"><button onclick="print()">🖨️ Cetak</button></div>${L.html}
   <script>// kecilkan bagan bila lebih lebar dari kertas
-  addEventListener("load",function(){var p=document.querySelector(".pohon"),b=document.body.clientWidth;if(p&&p.scrollWidth>b){p.style.zoom=(b/p.scrollWidth).toFixed(3);}});<\/script></body></html>`);
+  addEventListener("load",function(){var p=document.querySelector(".pohon"),cs=getComputedStyle(document.body),b=document.body.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);if(p&&p.scrollWidth>b){p.style.zoom=(b/p.scrollWidth).toFixed(3);}});<\/script></body></html>`);
   w.document.close();
 }
 async function spbUnduh(jenis) {
   if (typeof html2canvas !== "function" || (jenis === "pdf" && !(window.jspdf && window.jspdf.jsPDF))) { spbCetak(); return; }
+  await _spbSiapTtd(); _spbPesanTtd();
   const L = _spbLembar(), u = _spbUkuran(), px = 4; // 4 px per mm ≈ 100 dpi, skala 2 → ±200 dpi
   toast(t("spbMembuat"), "info");
   const wadah = document.createElement("div");

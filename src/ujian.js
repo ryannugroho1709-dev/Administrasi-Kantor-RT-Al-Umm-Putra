@@ -838,14 +838,14 @@ async function ujKirimRapor(jenis = "uh", ke = null, sub = null) {
     for (const r of siap) {
       const lama = (data.find((d) => d.siswa.id === r.siswa_id) || {}).nilai;
       const isi = lama ? milikSub(lama[kolom]).map((x) => ({ ...x })) : [];
-      while (isi.length <= idx) isi.push({ nama: namaIsi(isi.length), nilai: 0, ...(sub ? { sub } : {}) });
+      while (isi.length <= idx) isi.push({ nama: namaIsi(isi.length), nilai: null, ...(sub ? { sub } : {}) });
       isi[idx] = { nama: isi[idx].nama || namaIsi(idx), nilai: Math.round(Number(r.nilai_akhir)), ...(sub ? { sub } : {}) };
       if (sub && lama) isi.unshift(...(lama[kolom] || []).filter((x) => !(x && x.sub === sub)));
       let row;
       if (lama) { const { id, updated_at, mapel, ...sisa } = lama; row = { ...sisa, [kolom]: isi }; }
       else row = {
         siswa_id: r.siswa_id, mapel_id: b.mapel_id, kelas_id: s.kelas_id, guru_id: STATE.guruId || s.guru_id || null,
-        semester: sem.semester, tahun_ajaran: sem.ta, ulangan_harian: [], tugas: [{ nama: "Tugas 1", nilai: 0 }], ada_uts: false, uts: [], uas: [{ nama: "UAS", nilai: 0 }],
+        semester: sem.semester, tahun_ajaran: sem.ta, ulangan_harian: [], tugas: [{ nama: "Tugas 1", nilai: null }], ada_uts: false, uts: [], uas: [{ nama: "UAS", nilai: null }],
         nilai_kehadiran: null, capaian_pembelajaran: "", diisi_oleh: "guru", [kolom]: isi,
       };
       if (kolom === "uts") row.ada_uts = true;

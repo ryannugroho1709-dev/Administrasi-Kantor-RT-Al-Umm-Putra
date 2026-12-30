@@ -76,12 +76,11 @@ async function unduhLegerNilai() {
     const p2 = STATE.pengaturan || {}, P = polaNilai(p.mapelId), subs = typeof subMapel === "function" ? subMapel(p.mapelId) : [];
     const grupList = subs.length ? subs : [null], namaMapel = _lgNamaMapel(p.mapelId);
     const garis = { top: { style: "thin", color: { argb: "FFCCCCCC" } }, bottom: { style: "thin", color: { argb: "FFCCCCCC" } }, left: { style: "thin", color: { argb: "FFCCCCCC" } }, right: { style: "thin", color: { argb: "FFCCCCCC" } } };
-    const thn = new Date().getFullYear();
     for (const kelasId of kelasIds) {
       const data = await apiGetNilaiRaporByKelasMapel(kelasId, p.mapelId, p.semester, p.tahun);
       // kehadiran: nilai tersimpan, atau dihitung seperti di Input Nilai
       const hadir = {};
-      if (P.pakai.kehadiran !== false) await Promise.all(data.map(async ({ siswa, nilai }) => { hadir[siswa.id] = typeof nilai?.nilai_kehadiran === "number" ? nilai.nilai_kehadiran : await apiHitungNilaiKehadiran(siswa.id, `${thn}-01-01`, tanggalISO()).catch(() => null); }));
+      if (P.pakai.kehadiran !== false) await Promise.all(data.map(async ({ siswa, nilai }) => { hadir[siswa.id] = typeof nilai?.nilai_kehadiran === "number" ? nilai.nilai_kehadiran : await apiNilaiKehadiranSemester(siswa.id, p.semester, p.tahun).catch(() => null); }));
       // kolom per grup (mapel / sub-mapel)
       const lens = (n, sub) => (n ? (sub ? lensaSub(n, sub) : n) : null);
       const kolom = [["ID", 1, null], ["No", 5, null], ["NIS", 12, null], ["Nama Siswa", 30, null]];

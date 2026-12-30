@@ -48,7 +48,7 @@ function hdGambar() {
   const tab = [["p", "Data Penerima", 0], ["c", "Antrean Calon", antre.length], ["m", "Mutasi Penerima", 0], ["b", "BPJS & Surat", konf.length]];
   sec.innerHTML = `<div class="dn">
     <header class="dn-hero">${_dnSvg(DN_IKON.honda)}<div><h2>Honda</h2><p>Data penerima insentif Dinas Pendidikan, disusun sama seperti SIMANTIF.</p></div>
-      <div class="dn-aksi"><a class="dn-b emas" href="${DN_ALAMAT.simantif}" target="_blank" rel="noopener">Buka SIMANTIF</a></div></header>
+      <div class="dn-aksi">${STATE.ruang === "Pg" && typeof khdBuka === "function" ? `<button class="dn-b" onclick="khdBuka()">${t("khdJudul")}</button>` : ""}<a class="dn-b emas" href="${DN_ALAMAT.simantif}" target="_blank" rel="noopener">Buka SIMANTIF</a></div></header>
     ${!ada ? `<div class="dn-pesan bahaya">Data Honda belum bisa dibuka: ${_dnE(DN_ISI.galat)} <button class="dn-b kecil" onclick="hdBuka()">Coba lagi</button></div>` : `
     ${DN_ISI.galat ? `<div class="dn-pesan bahaya">${_dnE(DN_ISI.galat)}</div>` : ""}
     <div class="dn-angka"><div class="inti"><span>Penerima aktif</span><b>${aktif.length} orang</b><small>${kurang ? kurang + " orang datanya belum lengkap" : "Semua data lengkap"}</small></div>

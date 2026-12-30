@@ -321,6 +321,7 @@ const RG_IKON = {
   "pg-tka": '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M5.8 16.2c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4"/><path d="M15 10h3.5M15 13.5h3.5"/>',
   "pg-ijazah": '<path d="M5 3h11l3 3v9"/><path d="M5 3v14h7"/><path d="M8 8h7M8 11.5h5"/><circle cx="16.5" cy="17" r="2.8"/><path d="m15 19.4-.6 2.6 2.1-1 2.1 1-.6-2.6"/>',
   "pg-kegiatan": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7.5 14.5h3"/>',
+  "pg-khonda": '<path d="M12 3 4 6.5v5c0 4.6 3.4 8.3 8 9.5 4.6-1.2 8-4.9 8-9.5v-5z"/><path d="M14.5 9.2c-.5-.8-1.4-1.2-2.5-1.2-1.4 0-2.5.8-2.5 1.9 0 2.6 5 1.4 5 4.1 0 1.1-1.1 2-2.5 2-1.1 0-2.1-.5-2.6-1.3M12 6.8V8M12 16v1.2"/>',
   "pg-rapat": '<path d="M4 5h16v10H10l-4.5 4V15H4z"/><path d="M8 9h8M8 11.8h5"/>',
   "pg-akreditasi": '<circle cx="12" cy="9" r="5.5"/><path d="m9 13.8-1.2 7.2 4.2-2 4.2 2-1.2-7.2"/>',
   "pg-total": '<path d="M12 3 21 8l-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/>',
@@ -333,7 +334,7 @@ const rgSvg = (k, kelas = "ikon-garis") => `<svg class="${kelas}" viewBox="0 0 2
 const RG_MENU_PENGELOLA = [
   { group: "Pengelola", items: [["pg-beranda", "", "Beranda Pengelola"]] },
   { group: "Data", items: [["pg-pd", "", "Peserta Didik"], ["pg-ptk", "", "Guru & PTK"]] },
-  { group: "Keuangan", items: [["pg-bosp", "", "Rancangan BOSP (ARKAS)"], ["pg-real", "", "Realisasi BOSP"]] },
+  { group: "Keuangan", items: [["pg-bosp", "", "Rancangan BOSP (ARKAS)"], ["pg-real", "", "Realisasi BOSP"], ["pg-khonda", "", "Kebijakan Honda"]] },
   { group: "Administrasi", items: [["pg-surat", "", "Surat Menyurat"], ["pg-sarpras", "", "Sarpras"], ["pg-tka", "", "TKA"], ["pg-ijazah", "", "Ijazah"]] },
   { group: "Pengelolaan", items: [["pg-kegiatan", "", "Kegiatan Pengelola"], ["pg-rapat", "", "Rapat & Notulen"], ["pg-akreditasi", "", "Akreditasi & Program"]] },
 ];
@@ -451,6 +452,7 @@ async function rgBukaPengelola(key = "pg-beranda") {
         <div class="rg-tutor"><b>${G[r.id] || 0}</b> tutor${Gjuga[r.id] ? ` <em>· ${Gjuga[r.id]} guru jenjang lain juga mengajar di sini</em>` : ""}</div></div>`).join("")}
         <div class="card rg-angka" style="--rw:#b45309"><span class="rg-judul-angka"><i class="rg-ikon-bulat">${rgSvg("pg-total", "")}</i>Jumlah Seluruhnya</span><b>${jenjang.reduce((a, r) => a + (S[r.id] || 0), 0)}</b><small>peserta didik aktif PKBM</small>
           <div class="rg-tutor"><b>${jenjang.reduce((a, r) => a + (G[r.id] || 0), 0)}</b> tutor${belum ? ` <em>· ${belum} guru belum ditentukan ruang utamanya</em>` : ""}</div></div></div>
+      ${typeof sbkKartuRekening === "function" ? `${typeof _sbkGaya === "function" ? (_sbkGaya(), "") : ""}<div class="card rg-rek" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center"><div style="flex:1 1 220px"><h3 style="margin:0 0 4px">${escapeHtml(t("sbkRekJudul"))}</h3><p class="rg-ket" style="margin:0">${escapeHtml(SBK_REKENING.bank)} · ${escapeHtml(SBK_REKENING.nama)} · ${escapeHtml(t("sbkNpwpJudul"))}</p></div><div class="sbk-kartu2" style="flex:1 1 560px">${sbkKartuRekening()}${typeof sbkKartuNpwp === "function" ? sbkKartuNpwp() : ""}</div></div>` : ""}
       <div class="card"><h3 style="margin-top:0">Modul Pengelola</h3><div class="rg-modul">${RG_MENU_PENGELOLA.slice(1).flatMap((g) => g.items).map(([k, , n]) => `<span>${rgSvg(k, "")}${n}</span>`).join("")}</div>
       <p class="rg-ket">Modul di atas dibangun bertahap. Rancangan BOSP menunggu juknis dan kode rekening ARKAS.</p></div>`;
   } catch (e) { sec.innerHTML = `<div class="card">Gagal memuat rangkuman: ${escapeHtml(e.message)}</div>`; }
