@@ -1,12 +1,15 @@
 // ============================================================
-//  KAS — CATAT LEWAT TELEGRAM (khusus ruang B&C Putra, Admin & Bendahara)
+//  KAS — CATAT LEWAT TELEGRAM (ruang B&C Putra dan Paket A, Admin & Bendahara)
 //  Bot-nya di functions/api/telegram.js (Cloudflare). Di sini: kartu di tab Atur untuk
 //  menyambungkan / memutus akun Telegram. Data di kv "kas:telegram":
 //    bot (username), c:<chatId> = orang tersambung, k:<kode> = kode sambung (15 menit).
 // ============================================================
 const KTG = { kv: null };
 const _ktgBoleh = () => (typeof isAdmin === "function" && isAdmin()) || (typeof isBendahara === "function" && isBendahara());
-const _ktgRuangOk = () => typeof STATE === "undefined" || !STATE.ruang || STATE.ruang === "Pa";
+// Bot per lembaga: Putra → /api/telegram (TG_TOKEN, GEMINI_KEY); Paket A → /api/telegram-a (TG_TOKEN_A, GEMINI_KEY_A)
+const _KTG_BOT = { Pa: { jalur: "/api/telegram", akhiran: "" }, A: { jalur: "/api/telegram-a", akhiran: "_A" } };
+const _ktgBot = () => _KTG_BOT[(typeof STATE !== "undefined" && STATE.ruang) || "Pa"] || _KTG_BOT.Pa;
+const _ktgRuangOk = () => typeof STATE === "undefined" || !STATE.ruang || !!_KTG_BOT[STATE.ruang];
 
 async function _ktgMuat() { KTG.kv = (await _kvAmbil("kas:telegram", {})) || {}; return KTG.kv; }
 function _ktgKartuHtml() {
@@ -26,7 +29,7 @@ function _ktgIsi() {
     <div class="ktg-aksi">
       ${kv.bot ? `<button type="button" class="btn btn-accent" onclick="ktgSambung()">${saya ? "➕ Sambungkan HP Lain" : "🔗 Sambungkan Telegram Saya"}</button>` : ""}
       <button type="button" class="btn btn-ghost" onclick="ktgPanduan()">📘 ${kv.bot ? "Panduan & Cara Pakai" : "Cara Memasang Bot"}</button>
-      ${isAdmin() ? `<a class="btn btn-ghost" href="${location.origin}/api/telegram?pasang=1" target="_blank" rel="noopener">🔧 ${kv.bot ? "Periksa Bot" : "Pasang Bot"}</a>` : ""}
+      ${isAdmin() ? `<a class="btn btn-ghost" href="${location.origin}${_ktgBot().jalur}?pasang=1" target="_blank" rel="noopener">🔧 ${kv.bot ? "Periksa Bot" : "Pasang Bot"}</a>` : ""}
     </div>`;
 }
 async function _ktgSegarkan() { try { await _ktgMuat(); } catch (e) { KTG.kv = {}; } const el = qs("ktg-kartu"); if (el) el.innerHTML = _ktgIsi(); }
@@ -64,13 +67,14 @@ function ktgPanduan() {
       <li>Banyak baris dalam satu pesan = banyak transaksi sekaligus</li>
       <li><code>#bank</code> → dicatat di rekening bank (bawaan <b>Kas Tunai</b>)</li>
       <li>📷 <b>Foto bukti transfer / nota</b> + keterangan di caption (mis. <code>Bayar jahit 300</code>) → langsung tercatat beserta buktinya. Tanpa caption, bot menanyakan nominalnya.</li>
+      <li>🧠 <b>Tulis bebas</b> juga bisa (bila AI aktif): <code>kemarin bensin 30rb sama parkir 2rb</code>, <code>tadi salah, aqua 25rb bukan 20</code>, <code>berapa belanja makan bulan ini?</code> — hasilnya diperiksa dulu, dan bot mengingat koreksi Anda.</li>
       <li>Tiap catatan ada tombol <b>↩️ Batalkan</b> & <b>⇄ Jadikan Masuk/Keluar</b>. Perintah: <code>/saldo</code>, <code>/bulanini</code></li>
     </ul>
     ${bot ? "" : `<h4>Memasang bot (sekali saja, ± 20 menit, gratis)</h4>
     <ol>
       <li><b>Buat bot</b>: di Telegram cari <b>@BotFather</b> → kirim <code>/newbot</code> → beri nama & username (berakhiran <code>bot</code>) → salin <b>kode bot</b>. Jangan dibagikan ke siapa pun.</li>
       <li><b>Skrip Google Drive</b>: dari akun Google bendahara buka <b>script.google.com</b> → Proyek baru → tempel isi berkas <code>apps-script/kas-bendahara/Kode.gs</code> → ganti <code>KUNCI</code> dengan kata rahasia buatan sendiri → Layanan (+) <b>Drive API</b> → jalankan <b>izinkanSekali</b> → Terapkan sebagai <b>Aplikasi web</b> (Jalankan sebagai: Saya · Akses: Siapa saja) → salin URL-nya.</li>
-      <li><b>Cloudflare</b> → Workers & Pages → aplikasigurukelasrtputra → Settings → Variables and Secrets → tambah <code>TG_TOKEN</code> (kode bot), <code>KAS_KUNCI</code> (kata rahasia), <code>KAS_DRIVE_URL</code> (URL skrip) → Save → Deployments → Retry deployment.</li>
+      <li><b>Cloudflare</b> → Workers & Pages → aplikasigurukelasrtputra → Settings → Variables and Secrets → tambah <code>TG_TOKEN${_ktgBot().akhiran}</code> (kode bot) dan <code>GEMINI_KEY${_ktgBot().akhiran}</code> (kunci AI dari aistudio.google.com, akun Google tersendiri), <code>KAS_KUNCI</code> (kata rahasia), <code>KAS_DRIVE_URL</code> (URL skrip) → Save → Deployments → Retry deployment.</li>
       <li>Admin tekan <b>🔧 Pasang Bot</b> di kartu ini, lalu <b>Sambungkan Telegram Saya</b>.</li>
     </ol>
     <p style="font-size:12px;color:var(--text-secondary)">Panduan lengkap bergambar: berkas <code>apps-script/kas-bendahara/PANDUAN.md</code>.</p>`}
