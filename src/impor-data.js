@@ -413,7 +413,7 @@ async function _impSimpan() {
     } else {
       for (const b of B) {
         let id = b.lama && b.lama.id;
-        if (!id) { const r = await supa.from("guru").insert(b.data).select("id"); if (r.error) { gagal.push(b.nama + ": " + r.error.message); continue; } id = r.data[0].id; baru++; }
+        if (!id) { const r = await supa.from("guru").insert(typeof ggBaruAktif === "function" ? ggBaruAktif(b.data) : { status_aktif: true, ...b.data }).select("id"); if (r.error) { gagal.push(b.nama + ": " + r.error.message); continue; } id = r.data[0].id; baru++; }
         else { const p = Object.fromEntries(b.ubah.map((u) => [u.f, b.data[u.f]])); if (Object.keys(p).length) { const r = await supa.from("guru").update(p).eq("id", id); if (r.error) { gagal.push(b.nama + ": " + r.error.message); continue; } } ubah++; }
         if (b.pend.length) { await supa.from("guru_pendidikan").delete().eq("guru_id", id); await supa.from("guru_pendidikan").insert(b.pend.map((p, i) => ({ guru_id: id, ...p, urutan: i }))); }
       }

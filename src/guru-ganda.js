@@ -68,11 +68,25 @@ function _ggTampil(cocok) {
   return true;
 }
 
+// Guru baru wajib berstatus aktif: kolom status_aktif di database tidak punya nilai bawaan,
+// sehingga guru baru tersimpan berstatus kosong dan tidak tampil di daftar (lalu ditambah ulang → ganda).
+function ggBaruAktif(row) {
+  if (!row || row.id) return row;
+  const isi = { ...row };
+  if (isi.status_aktif == null) isi.status_aktif = true;
+  if (!isi.ruang_utama && STATE.ruang && STATE.ruang !== "Pg") isi.ruang_utama = STATE.ruang;
+  return isi;
+}
+if (typeof apiImportGuruBulk === "function") {
+  const _ggBulkAsli = apiImportGuruBulk;
+  apiImportGuruBulk = (rows) => _ggBulkAsli((rows || []).map(ggBaruAktif));
+}
+
 // Database menolak nama/NIK ganda (SQL PKBM 18): ganti pesan teknis dengan kalimat jelas
 if (typeof apiSimpanGuru === "function") {
   const _ggApiAsli = apiSimpanGuru;
   apiSimpanGuru = async function (row) {
-    try { return await _ggApiAsli(row); }
+    try { return await _ggApiAsli(ggBaruAktif(row)); }
     catch (e) {
       const m = String((e && e.message) || "");
       if (m.includes("guru_nama_unik")) throw new Error(t("ggTolakNama"));
