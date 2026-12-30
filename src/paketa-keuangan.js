@@ -81,11 +81,13 @@ async function pkaBuka(tab) {
   // di halaman Insentif Guru (ruang Paket A) tampil menyatu; selain itu sebagai layar penuh
   const semat = document.getElementById("pka-sematan");
   if (semat && semat.offsetParent !== null) {
+    PKA.mode = "guru";
     if (!semat.querySelector("#pka-isi")) semat.innerHTML = `<div class="pka-kepala semat"><b>🧾 Insentif Tutor & Keuangan Paket A</b><input type="month" id="pka-bulan" class="input" onchange="PKA.ym=this.value;pkaGambar(true)"></div>
       <div class="pka-tab" id="pka-tab"></div><div class="pka-isi" id="pka-isi"></div>`;
     qs("pka-bulan").value = PKA.ym;
     await pkaGambar(true); return;
   }
+  PKA.mode = "semua";
   let el = document.getElementById("pka-layar");
   if (!el) {
     el = document.createElement("div"); el.id = "pka-layar";
@@ -100,11 +102,16 @@ function pkaTutup() { document.getElementById("pka-layar")?.remove(); }
 async function pkaGambar(muat) {
   const isi = qs("pka-isi"); if (!isi) return;
   if (muat) { isi.innerHTML = loadingHTML(); try { await pkaMuat(PKA.ym); } catch (e) { isi.innerHTML = `<div class="card empty-state">Gagal memuat: ${escapeHtml(e.message || e)}</div>`; return; } }
-  const T = [["insentif", "💵 Insentif Tutor"], ["spp", "🎓 SPP"], ["laporan", "📒 Laporan Bulanan"], ["yayasan", "🏛️ Beban Yayasan"], ["atur", "⚙️ Pengaturan"]];
+  // Paket A punya dua menu keuangan: Insentif Guru (tabel, SPP, pengaturan) dan Insentif & Yayasan (src/paketa-gabungan.js)
+  const T = PKA.mode === "gab" ? [["ringkas", "📊 " + t("pkgTabRingkas")], ["laporan", "📒 " + t("pkgTabUang")], ["yayasan", "🏛️ " + t("pkgTabTren")]]
+    : PKA.mode === "guru" ? [["insentif", "💵 Insentif Tutor"], ["spp", "🎓 SPP"], ["atur", "⚙️ Pengaturan"]]
+    : [["insentif", "💵 Insentif Tutor"], ["spp", "🎓 SPP"], ["laporan", "📒 Laporan Bulanan"], ["yayasan", "🏛️ Beban Yayasan"], ["atur", "⚙️ Pengaturan"]];
+  if (!T.some(([k]) => k === PKA.tab)) PKA.tab = T[0][0];
   qs("pka-tab").innerHTML = T.map(([k, l]) => `<button class="${PKA.tab === k ? "on" : ""}" onclick="PKA.tab='${k}';pkaGambar()">${l}</button>`).join("");
   if (PKA.tab === "insentif") isi.innerHTML = pkaHtmlInsentif();
   else if (PKA.tab === "spp") isi.innerHTML = await pkaHtmlSpp();
   else if (PKA.tab === "laporan") isi.innerHTML = await pkaHtmlLaporan();
+  else if (PKA.tab === "ringkas") isi.innerHTML = await pkgHtmlRingkas();
   else if (PKA.tab === "yayasan") { isi.innerHTML = loadingHTML(); isi.innerHTML = await pkaHtmlYayasan(); if (qs("ims2-kurva")) ims2KurvaHidup(); }
   else isi.innerHTML = pkaHtmlAtur();
 }
@@ -442,6 +449,7 @@ async function _pkaKasTulis(lama, jenis, nominal, katNama, ket) {
   const r = await supa.from("kas_transaksi").insert(row).select("id,nomor_bukti"); if (r.error) throw r.error; return r.data[0];
 }
 async function _pkaKartuKas(H) {
+  if (PKA.mode === "gab") return ""; // di menu Insentif & Yayasan, transfer & Uang Kas tampil di tab Ringkasan
   let a = null, saldo = null, galat = ""; try { a = await _pkaKasAkun(); if (a) saldo = await _pkaKasSaldo(a); } catch (e) { galat = e.message || String(e); }
   const tf = Number(PKA.keu.transfer) || 0, saran = Math.ceil(H.yayasan / 1e6) * 1e6, lebih = tf - H.yayasan, km = PKA.keu.kasMasuk || null, boleh = pkaBoleh();
   const perlu = tf && lebih > 0 && (!km || Number(km.n) !== lebih);

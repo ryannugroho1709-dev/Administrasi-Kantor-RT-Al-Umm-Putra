@@ -64,6 +64,7 @@
   ["smM_rg-santri", "Halaman Ujian Siswa", "Student Exam Page", "صفحة اختبار الطلاب"],
   ["smM_rg-atur", "Pengaturan Ruang", "Unit Settings", "إعدادات القسم"],
   ["smM_honda", "Honda (SIMANTIF)", "Honda (SIMANTIF)", "الحوافز المحلية (SIMANTIF)"],
+  ["smM_pka-gabungan", "Insentif & Yayasan", "Incentives & Foundation", "الحوافز ودعم المؤسسة"],
   ["smM_pajak-makan", "Pajak Makanan", "Food Tax", "ضريبة الطعام"],
   ["smM_ujian-tahfizh", "Ujian Tahfizh", "Tahfizh Exam", "اختبار التحفيظ"],
   ["smM_nilai-quran", "Nilai & Rapor Qur'an", "Qur'an Grades & Report", "درجات القرآن وتقريره"],
