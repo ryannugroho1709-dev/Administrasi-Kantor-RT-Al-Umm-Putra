@@ -16,7 +16,7 @@ const CF_KATA_MENU = {
   "portal-santri": "portal santri siswa akun pin", "rangkuman-santri": "rangkuman santri siswa", "survei-wali": "portal wali santri siswa orang tua survei",
   dashboard: "beranda dasbor halaman utama ringkasan", "absensi-guru": "absen masuk pulang kehadiran guru tutor presensi selfie lokasi", monitor: "pantau kelas berjalan monitoring hari ini",
   "rekap-siswa": "rekap kehadiran santri siswa persen alpha izin sakit", "riwayat-absen": "riwayat absen alpha klarifikasi terlambat tukar jam izin", "jurnal-guru": "jurnal mengajar materi kelas absensi santri",
-  jadwal: "jadwal pelajaran roster jam mengajar mapel kelas", kurikulum: "kurikulum capaian pembelajaran cp", silabus: "silabus atp alur tujuan pembelajaran", "modul-ajar": "modul ajar rpp unduh perangkat ajar",
+  jadwal: "jadwal pelajaran roster jam mengajar mapel kelas", kurikulum: "kurikulum capaian pembelajaran cp", silabus: "silabus atp alur tujuan pembelajaran peta mengajar dokumen cp-atp cetak word excel impor realisasi laporan tertinggal materi pindahan", "modul-ajar": "modul ajar rpp unduh perangkat ajar",
   kaldik: "kalender akademik agenda libur ujian kegiatan tanggal", ujian: "ujian online bank soal latihan token cbt", "jadwal-ujian": "jadwal ujian pengawas uas uts sumatif pas pat tahfizh",
   "kop-soal": "kop soal kepala soal word cetak naskah", "input-nilai": "input nilai rapor harian uh tugas tempel nilai", "rapor-umum": "rapor umum cetak raport nilai mapel umum",
   "rapor-diniyyah": "rapor diniyyah raport diniyah pesantren", rapor: "rapor wali kelas catatan wali sikap ekskul kenaikan", "bop-laporan": "laporan bop bosp spj", "bop-data": "data bop bosp anggaran",

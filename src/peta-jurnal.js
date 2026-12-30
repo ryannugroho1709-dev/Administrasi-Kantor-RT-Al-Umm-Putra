@@ -69,7 +69,7 @@ async function _pjSimpan(s) {
     await _kvGabung(`paham:${s.th}:${s.sem}:${s.k}`, isi);
     if (!s.ulang) return;
     const kunci = `peta:${s.th}:${s.sem}:${s.k}`, p = ((await _kvAmbil(kunci, {})) || {})[s.m]; if (!p || !p.tgl) return;
-    const g = _pjGeser(p.tgl, s.tgl, s.d.map((x) => x.id)); await _kvGabung(kunci, { [s.m]: { tgl: g.tgl } });
+    const g = _pjGeser(p.tgl, s.tgl, s.d.map((x) => x.id)); await _kvGabung(kunci, { [s.m]: { tgl: g.tgl, ...(p.rk ? {} : { rk: { ...prlRk(null, p.tgl, "draf"), buku: p.buku || "" } }) } });
     const nama = g.jatuh.map((id) => (p.tp.find((x) => x.id === id) || {}).j).filter(Boolean);
     toast(nama.length ? brT("ijGeserSisa", nama.join(", ")) : t("ijGeser"), nama.length ? "warn" : "ok");
   } catch (e) { console.error(e); toast(brT("ijCekGagal", e.message || e), "err"); }

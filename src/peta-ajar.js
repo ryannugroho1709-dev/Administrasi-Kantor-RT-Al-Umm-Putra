@@ -6,10 +6,10 @@
 //  • Paket A & Putri memakai kalender Putra selama kalendernya sendiri masih kosong (arahan pengguna 27 Des 2026).
 //  • Mapel diniyah: TP ditulis guru / diisi setelah kitabnya ada — aplikasi tidak mengarang isinya.
 //  Data (kuliah_pengaturan, per ruang):
-//    "peta:<TP>:<sem>:<kelasId>"  → { [mapelId]: { buku, tp:[{id,no,j,t,n,el,cp,bg,pr,als,bk}], tgl:{kunciTanggal:[tpId]|["uh"]|["cad"]}, status, oleh, t, catatan, log } }
+//    "peta:<TP>:<sem>:<kelasId>"  → { [mapelId]: { buku, tp:[{id,no,j,t,n,el,cp,bg,pr,als,bk}], tgl:{kunciTanggal:[tpId]|["uh"]|["cad"]}, rk:{tgl,buku,t,s} (rencana terkunci, peta-realisasi.js), status, oleh, t, catatan, log } }
 //    "paham:<TP>:<sem>:<kelasId>" → { "<mapelId>|<tpId>": { belum:[siswaId], jml, pct, tgl, oleh, lanjut, t } }
 // ============================================================
-const PA = { ruang: "", pengelola: false, th: "", sem: "", mode: "", kls: "", saring: "saya", kelas: [], mapel: [], guru: [], jadwal: [], kaldik: [], atur: {}, pinjam: false, peta: {}, paham: {}, jurnal: [], ed: null, langkah: 1, kotor: false, wadah: null, memuat: false, urut: 0 };
+const PA = { ruang: "", pengelola: false, th: "", sem: "", mode: "", kls: "", saring: "saya", kelas: [], mapel: [], guru: [], jadwal: [], kaldik: [], atur: {}, pinjam: false, peta: {}, paham: {}, jurnal: [], real: {}, pantau: "", ed: null, langkah: 1, kotor: false, wadah: null, memuat: false, urut: 0 };
 const PA_RUANG = {
   A: { nama: "Paket A", warna: "#0f6b55", tua: "#06382c", ket: "Setara SD · kelas 1–6. Tekanan pada membaca, menulis, dan berhitung.", paham: "😊 Paham", belum: "🌱 Perlu dibimbing" },
   Pa: { nama: "Paket B & C Putra", warna: "#1d4ed8", tua: "#0b1f4d", ket: "Setara SMP & SMA · kelas 7–12.", paham: "Paham", belum: "Belum paham" },
@@ -128,11 +128,13 @@ async function _paMuat() {
 }
 async function _paMuatPantau() {
   const r = _paKonteks("", () => _spRentang(PA.sem));
-  const [ph, jr] = await Promise.all([
+  const [ph, jr, rl] = await Promise.all([
     _paDb("kuliah_pengaturan", "kunci,nilai").like("kunci", `paham:${PA.th}:${PA.sem}:%`),
     r.awal ? _paSemua(() => _paDb("jurnal_kelas", "id,tanggal,kelas_id,mapel_id,materi_pokok").gte("tanggal", r.awal).lte("tanggal", r.akhir || "2999-12-31").order("id")) : [],
+    _paDb("kuliah_pengaturan", "kunci,nilai").like("kunci", `realisasi:${PA.th}:${PA.sem}:%`),
   ]);
   PA.paham = Object.fromEntries(_paData(ph).map((x) => [x.kunci.split(":")[3], x.nilai || {}])); PA.jurnal = jr;
+  PA.real = Object.fromEntries(_paData(rl).map((x) => [x.kunci.split(":")[3], x.nilai || {}]));
 }
 // pinjam perhitungan Silabus & Prosem (rentang, libur, pertemuan) untuk data Peta, lalu kembalikan keadaannya
 function _paKonteks(kelasId, fn) {
@@ -199,7 +201,7 @@ const _paBolehSusun = (k, m) => !PA.pengelola && !STATE.modeLihat && (_spBoleh()
 function paBuka(wadah, opsi = {}) {
   PA.wadah = wadah; PA.pengelola = !!opsi.pengelola;
   const ruang = PA.pengelola ? (["A", "Pa", "Pi"].includes(PA.ruang) ? PA.ruang : "Pa") : STATE.ruang;
-  if (PA.ruang !== ruang) { PA.ed = null; PA.kotor = false; PA.kls = ""; PA.peta = {}; PA.paham = {}; }
+  if (PA.ruang !== ruang) { PA.ed = null; PA.kotor = false; PA.kls = ""; PA.peta = {}; PA.paham = {}; PA.real = {}; }
   PA.ruang = ruang;
   if (!PA.th) { // Desember sudah saatnya menyiapkan semester genap
     const d = new Date(), y = d.getFullYear(), b = d.getMonth();
@@ -269,11 +271,12 @@ async function paSunting(kelasId, mapelId) {
   try {
     if (!ada) { PA.ed.tp = await _paDraf(kelasId, mapelId); if (PA.ed && PA.ed.tp.length) { _paOtomatis(); PA.kotor = false; } }
     const r = await _paDb("kuliah_pengaturan", "nilai").eq("kunci", `paham:${PA.th}:${PA.sem}:${kelasId}`); PA.paham[kelasId] = ((_paData(r)[0] || {}).nilai) || {};
+    if (!STATE.modeLihat) await prlMuatAsal().catch((e) => console.warn("Materi pindahan:", e)); if (PA.ed) PA.kotor = false;
   } catch (e) { toast("Gagal menyiapkan: " + (e.message || e), "err"); }
   _paGambar(); if (PA.wadah) PA.wadah.scrollIntoView({ block: "start" });
 }
 async function paTutup() { if (await _paAman()) { PA.ed = null; _paGambar(); } }
-function paLangkah(n) { PA.langkah = n; _paGambar(); }
+function paLangkah(n) { if (n === 4) return prlLangkah(); PA.langkah = n; _paGambar(); }
 function _paOtomatis(hanyaDepan) {
   const E = PA.ed, s = _paPertemuan(E.k, E.m).slot, ini = _spHariIni();
   const slot = hanyaDepan ? s.filter((x) => x.d >= ini) : s, selesai = hanyaDepan ? _paSelesai(E.k, E.m) : new Set();
@@ -287,18 +290,18 @@ function _paHtmlSunting() {
   const inti = r.pakai.filter((x) => x.pr === "inti").length, butuh = inti * 2 + (r.pakai.length - inti);
   return `<div class="pa-kepala"><button class="pa-balik" onclick="paTutup()">← Kembali</button><div><small>${_paE(kl.nama_kelas)} · ${_paPaket(t)} · Fase ${_paFase(t)} · Semester ${_paSemNm()} ${PA.th}</small><h3>${_paE(mp.nama_mapel)}${_paTka(E.k, E.m) ? ` <i class="pa-tka">🎓 Mapel TKA</i>` : ""}</h3></div><em style="--sw:${st[1]}">${st[0]}</em></div>
     ${p && p.status === "kembali" && p.catatan ? `<div class="pa-info kurang">↩️ <b>Catatan pemeriksa:</b> ${_paE(p.catatan)}</div>` : ""}
-    <div class="pa-langkah">${[[1, "Pilih Materi"], [2, "Kalender Pertemuan"], [3, "Periksa & Ajukan"]].map(([n, l]) => `<button class="${n === PA.langkah ? "on" : ""}" onclick="paLangkah(${n})"><b>${n}</b>${l}</button>`).join("")}</div>
-    <div class="pa-meter"><span><b>${r.s.slot.length}</b> pertemuan</span><span><b>${r.pakai.length}</b> TP dipakai (${inti} inti)</span><span><b>${r.lewati.length}</b> dilewati</span><span class="${butuh > r.s.slot.length ? "kurang" : "cukup"}">${butuh > r.s.slot.length ? `Ideal ${butuh} pertemuan: padatkan atau lewati sebagian` : "Waktu cukup"}</span></div>
-    ${PA.langkah === 1 ? _paHtmlMateri(boleh) : PA.langkah === 2 ? _paHtmlKalender(r, boleh) : _paHtmlAjukan(r, boleh, p, stK)}
-    ${boleh ? `<div class="pa-bawah">${PA.kotor || E.baru ? `<span>${E.baru ? "Belum disimpan" : "Ada perubahan yang belum disimpan"}</span>` : `<span class="ok">✓ Tersimpan</span>`}<button class="btn btn-outline" onclick="paSimpan('draf')">Simpan Draf</button>${PA.langkah < 3 ? `<button class="btn btn-accent" onclick="paLangkah(${PA.langkah + 1})">Lanjut →</button>` : ""}</div>` : ""}`;
+    <div class="pa-langkah ${E.baru ? "" : "empat"}">${[[1, "Pilih Materi"], [2, "Kalender Pertemuan"], [3, "Periksa & Ajukan"], ...(E.baru ? [] : [[4, prlLabel()]])].map(([n, l]) => `<button class="${n === PA.langkah ? "on" : ""}" onclick="paLangkah(${n})"><b>${n}</b>${l}</button>`).join("")}</div>
+    ${PA.langkah === 4 ? "" : `<div class="pa-meter"><span><b>${r.s.slot.length}</b> pertemuan</span><span><b>${r.pakai.length}</b> TP dipakai (${inti} inti)</span><span><b>${r.lewati.length}</b> dilewati</span><span class="${butuh > r.s.slot.length ? "kurang" : "cukup"}">${butuh > r.s.slot.length ? `Ideal ${butuh} pertemuan: padatkan atau lewati sebagian` : "Waktu cukup"}</span></div>`}
+    ${PA.langkah === 4 ? prlHtml() : PA.langkah === 1 ? prlHtmlAsal(boleh) + _paHtmlMateri(boleh) : PA.langkah === 2 ? _paHtmlKalender(r, boleh) : _paHtmlAjukan(r, boleh, p, stK)}
+    ${boleh && PA.langkah !== 4 ? `<div class="pa-bawah">${PA.kotor || E.baru ? `<span>${E.baru ? "Belum disimpan" : "Ada perubahan yang belum disimpan"}</span>` : `<span class="ok">✓ Tersimpan</span>`}<button class="btn btn-outline" onclick="paSimpan('draf')">Simpan Draf</button>${PA.langkah < 3 ? `<button class="btn btn-accent" onclick="paLangkah(${PA.langkah + 1})">Lanjut →</button>` : ""}</div>` : ""}`;
 }
 function _paHtmlMateri(boleh) {
   const E = PA.ed, t = _paTingkat(_paKelas(E.k).nama_kelas), bg = _paBagian(_paMapel(E.m), t);
   const baris = E.tp.map((x, i) => `<div class="pa-tp ${x.pr}"><div class="pa-tp-no">${_paE(x.no)}${_paHtmlFlip(x, i, boleh)}</div><div class="pa-tp-isi">${x.bg ? `<small>${_paE(x.bg)}</small>` : ""}<b>${_paE(x.j)}</b><p>${_paE(x.t)}</p>
-      ${x.n ? `<p class="pa-num">🔢 ${_paE(x.n)}</p>` : ""}${x.pr === "lewati" ? `<input class="input" ${boleh ? "" : "disabled"} placeholder="Alasan dilewati, mis. sudah dibahas di semester lalu" value="${_paE(x.als)}" oninput="PA.ed.tp[${i}].als=this.value;PA.kotor=true">` : ""}<div id="pa-bk-${i}">${_paHtmlTanpaBuku(x, i, boleh)}</div></div>
+      ${x.n ? `<p class="pa-num">🔢 ${_paE(x.n)}</p>` : ""}${x.hl ? `<p class="pa-num">Hal. ${_paE(x.hl)}</p>` : ""}${x.pr === "lewati" ? `<input class="input" ${boleh ? "" : "disabled"} placeholder="Alasan dilewati, mis. sudah dibahas di semester lalu" value="${_paE(x.als)}" oninput="PA.ed.tp[${i}].als=this.value;PA.kotor=true">` : ""}<div id="pa-bk-${i}">${_paHtmlTanpaBuku(x, i, boleh)}</div></div>
       <div class="pa-pr">${Object.entries(PA_PR).map(([k, v]) => `<button ${boleh ? "" : "disabled"} title="${v[2]}" class="${x.pr === k ? "on" : ""}" style="--sw:${v[1]}" onclick="paPr(${i},'${k}')">${v[0]}</button>`).join("")}${boleh ? `<button class="pa-kecil" onclick="paUbahTp(${i})" title="Ubah">✏️</button>` : ""}</div></div>`).join("");
   return `<div class="pa-ket">Tentukan mana yang <b>Inti</b>, mana yang <b>Ringkas</b>, dan mana yang <b>Lewati</b>.${bg.length && E.baru && E.tp.length ? " Daftar ini draf lembaga yang disusun dari CP 2025; bebas diubah." : ""}</div>
-    <div class="pa-alat">${boleh ? `<button class="btn btn-sm btn-ghost" onclick="paUbahTp(-1)">+ Tambah TP</button><button class="btn btn-sm btn-ghost" onclick="paTempel()">📋 Tempel Daftar</button><button class="btn btn-sm btn-ghost" onclick="paSalin()">📑 Salin dari Peta Lain</button>` : ""}${[...new Map(bg.filter((b) => b.cp).map((b) => [b.cp, b])).values()].map((b) => `<button class="btn btn-sm btn-ghost" onclick="paLihatCp('${b.cp}','${_paFase(t)}')">🎯 CP Resmi${bg.length > 1 ? " " + b.nama : ""}</button>`).join("")}</div>
+    <div class="pa-alat">${boleh ? `<button class="btn btn-sm btn-ghost" onclick="paUbahTp(-1)">+ Tambah TP</button><button class="btn btn-sm btn-ghost" onclick="paTempel()">📋 Tempel Daftar</button><button class="btn btn-sm btn-ghost" onclick="paSalin()">📑 Salin dari Peta Lain</button>` : ""}${[...new Map(bg.filter((b) => b.cp).map((b) => [b.cp, b])).values()].map((b) => `<button class="btn btn-sm btn-ghost" onclick="paLihatCp('${b.cp}','${_paFase(t)}')">🎯 CP Resmi${bg.length > 1 ? " " + b.nama : ""}</button>`).join("")}${dkpTombolHTML()}</div>
     ${E.tp.length ? `<div class="pa-buku"><label><span>📘 Buku yang dipakai</span><input class="input" ${boleh ? "" : "disabled"} maxlength="120" placeholder="Judul buku dan penerbitnya" value="${_paE(E.buku)}" oninput="PA.ed.buku=this.value;PA.kotor=true"></label><p>Klik ikon di kiri tiap materi: <b class="hijau">✓</b> ada di buku, klik lagi <b class="merah">✕</b> tidak ada. <span id="pa-bk-jml" aria-live="polite">${_paTeksBuku(E.tp)}</span></p></div>` : ""}
     <div class="pa-tplist">${baris || `<div class="pa-kosong">${bg.length ? "Belum ada TP untuk semester ini." : "Mapel diniyah belum punya draf karena kitabnya belum diunggah."} ${boleh ? "Tulis sendiri lewat <b>Tempel Daftar</b> (satu baris satu target), atau salin dari peta lain." : ""}</div>`}</div>`;
 }
@@ -395,7 +398,7 @@ function _paHtmlAjukan(r, boleh, p, stK) {
       <div class="pa-alat">${boleh && ["kosong", "draf", "kembali"].includes(stK) || (boleh && kunci) ? `<button class="btn btn-accent" ${masalah.length ? "disabled" : ""} onclick="paSimpan('usulan')">📤 Ajukan ke Penyelenggara</button>` : ""}
         ${bolehPeriksa ? `<button class="btn btn-accent" onclick="paStatus('diperiksa')">✓ Sudah Diperiksa</button>` : ""}${bolehSah ? `<button class="btn btn-accent" onclick="paStatus('disahkan')">🖋️ Sahkan</button>` : ""}
         ${bolehPeriksa || bolehSah ? `<button class="btn btn-outline" onclick="paKembalikan()">↩️ Kembalikan</button>` : ""}
-        ${p && !kunci ? `<button class="btn btn-ghost" onclick="paCetak('${E.k}','${E.m}')">🖨️ Cetak</button>` : ""}</div></div>
+        ${p && !kunci ? `${dkpTombolHTML()}` : ""}</div></div>
     <div class="pa-kotak"><h4>Perjalanan Peta</h4><ol class="pa-jalan">${[["Lembaga menyiapkan draf", true], ["Guru memilih dan mengajukan", ["usulan", "diperiksa", "disahkan"].includes(stK)], ["Penyelenggara memeriksa", ["diperiksa", "disahkan"].includes(stK)], ["Kepala PKBM mengesahkan", stK === "disahkan"]].map(([l, ok]) => `<li class="${ok ? "ok" : ""}">${l}</li>`).join("")}</ol>
       ${((p && p.log) || []).slice(-6).reverse().map((x) => `<small class="pa-log">${new Date(x.t).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })} · ${_paE((PA_STATUS[x.s] || [x.s])[0])} · ${_paE(String(x.o || "").split(",")[0])}</small>`).join("")}</div></div>`;
 }
@@ -414,8 +417,10 @@ async function paSimpan(status) {
   }
   const tgl = Object.fromEntries(Object.entries(E.tgl).filter(([k, v]) => (v || []).length && (kunci.has(k) || k.slice(0, 10) < ini)));
   const log = lama.status === status ? lama.log || [] : [...(lama.log || []), { s: status, o: STATE.guruNama || "", t: Date.now() }].slice(-20);
+  // td = tanggal dokumen (dokumen-atp.js): ikut berubah hanya bila isinya berubah
+  const buku = String(E.buku || "").trim(), urutKunci = (x) => Object.entries(x).filter(([, v]) => v != null && v !== "").sort(), isiDok = (tp, g, b) => JSON.stringify([(tp || []).map(urutKunci), Object.entries(g || {}).sort(), b || ""]), td = status === "disahkan" && lama.rk ? lama.td || lama.t : isiDok(E.tp, tgl, buku) === isiDok(lama.tp, lama.tgl, lama.buku) ? lama.td || lama.t || Date.now() : Date.now();
   try {
-    await _paTulis(E.k, E.m, { tp: E.tp, tgl, buku: String(E.buku || "").trim(), status, oleh: lama.status === status && status === "disahkan" ? lama.oleh || "" : STATE.guruNama || "", t: Date.now(), catatan: status === "usulan" ? "" : lama.catatan || "", log });
+    await _paTulis(E.k, E.m, { tp: E.tp, tgl, buku, td, ...(lama.rk && lama.rk.s !== "sah" ? { rk: { ...prlRk(lama, tgl, "draf"), buku } } : {}), status, oleh: lama.status === status && status === "disahkan" ? lama.oleh || "" : STATE.guruNama || "", t: Date.now(), catatan: status === "usulan" ? "" : lama.catatan || "", log });
     if (typeof _rgLog === "function") _rgLog("peta-" + status, { kelas: _paKelas(E.k).nama_kelas, mapel: _paMapel(E.m).nama_mapel });
     E.baru = false; E.tgl = tgl; PA.kotor = false; toast(status === "usulan" ? "Peta diajukan ke penyelenggara" : "Peta tersimpan", "ok"); paSegar();
   } catch (e) { toast("Gagal menyimpan: " + (e.message || e), "err"); }
@@ -424,7 +429,7 @@ async function paStatus(status, catatan = "") {
   const E = PA.ed, lama = (PA.peta[E.k] || {})[E.m]; if (!lama) return; if (status === "diperiksa" ? !_paPeny() : status === "disahkan" ? !_paKepala() : !(_paPeny() || _paKepala())) return;
   if (status === "disahkan" && !(await konfirmasiTema(`Sahkan peta ${_paE(_paMapel(E.m).nama_mapel)} ${_paE(_paKelas(E.k).nama_kelas)} semester ${_paSemNm()} ${PA.th}?`, { judul: "Sahkan Kurikulum", teksOk: "Sahkan" }))) return;
   try {
-    await _paTulis(E.k, E.m, { status, catatan, sah: status === "disahkan" ? { o: STATE.guruNama || "", t: Date.now() } : null, log: [...(lama.log || []), { s: status, o: STATE.guruNama || "", t: Date.now() }].slice(-20) });
+    await _paTulis(E.k, E.m, { status, catatan, ...(status === "disahkan" ? { rk: prlRk(lama, lama.tgl, "sah") } : {}), sah: status === "disahkan" ? { o: STATE.guruNama || "", t: Date.now() } : null, log: [...(lama.log || []), { s: status, o: STATE.guruNama || "", t: Date.now() }].slice(-20) });
     if (typeof _rgLog === "function") _rgLog("peta-" + status, { kelas: _paKelas(E.k).nama_kelas, mapel: _paMapel(E.m).nama_mapel });
     toast(PA_STATUS[status][0], "ok"); paSegar();
   } catch (e) { toast("Gagal: " + (e.message || e), "err"); }
@@ -452,42 +457,30 @@ function paPakaiSalin(i) {
 
 // ── Pantauan Kepala PKBM ──
 function _paBarisPantau() {
-  const ini = _spHariIni();
   return _paPasangan().map((x) => {
-    const p = (PA.peta[x.k] || {})[x.m], r = _paRingkas(x.k, x.m, p), jr = PA.jurnal.filter((j) => j.kelas_id === x.k && j.mapel_id === x.m), rencana = r.s.slot.filter((z) => z.d <= ini);
-    const no = new Set(jr.flatMap((j) => _paNoJurnal(j.materi_pokok))), diajar = r.pakai.filter((t) => no.has(String(t.no)));
-    const target = new Set(rencana.filter((z) => z.d < ini).flatMap((z) => ((p && p.tgl) || {})[z.k] || []));
+    const p = (PA.peta[x.k] || {})[x.m], r = _paRingkas(x.k, x.m, p), jr = PA.jurnal.filter((j) => j.kelas_id === x.k && j.mapel_id === x.m);
     const cek = r.pakai.map((t) => (PA.paham[x.k] || {})[`${x.m}|${t.id}`]).filter((c) => c && c.pct != null);
-    return { ...x, p, r, st: _paStatus(p), bk: _paHitungBuku(p && p.tp), jr, rencana, diajar, telat: r.pakai.filter((t) => target.has(t.id) && !no.has(String(t.no))), paham: cek.length ? Math.round(cek.reduce((a, c) => a + c.pct, 0) / cek.length) : null, rendah: cek.filter((c) => c.pct < PA_BATAS).length };
+    return { ...x, p, r, st: _paStatus(p), bk: _paHitungBuku(p && p.tp), jr, paham: cek.length ? Math.round(cek.reduce((a, c) => a + c.pct, 0) / cek.length) : null };
   });
 }
 function _paHtmlPantau() {
   const semua = _paBarisPantau(), d = PA.kls ? semua.filter((x) => x.k === PA.kls) : semua, n = (...s) => d.filter((x) => s.includes(x.st)).length;
+  if (prlPantauMode() === "realisasi") return `${_paInfoSem()}${prlHtmlSaring()}<div class="prl-pantau">${prlHtmlPantau(d)}</div>`;
   const tanpa = {}; d.forEach((x) => ((x.p && x.p.tp) || []).filter((t) => _paBk(t) === "tidak").forEach((t) => { const k = `${_paMapel(x.m).nama_mapel} · ${t.j}`; (tanpa[k] = tanpa[k] || []).push(`${_paKelas(x.k).nama_kelas}${t.pr === "lewati" ? " (dilewati)" : " (sumber lain)"}`); }));
   const lewat = {}, dipakai = {}; d.forEach((x) => (x.p ? x.p.tp || [] : []).forEach((t) => { const o = t.pr === "lewati" ? lewat : dipakai, k = `${_paMapel(x.m).nama_mapel} · ${t.j}`; (o[k] = o[k] || []).push(_paKelas(x.k).nama_kelas + (t.als ? ` (${t.als})` : "")); }));
   const top = (o) => Object.entries(o).sort((a, b) => b[1].length - a[1].length).slice(0, 12);
-  return `${_paInfoSem()}<div class="pa-ubin">${[["Mapel × Kelas", d.length, "#334155"], ["Belum Disusun", n("kosong", "draf", "kembali"), "#dc2626"], ["Menunggu Diperiksa", n("usulan"), "#2563eb"], ["Menunggu Pengesahan", n("diperiksa"), "#d97706"], ["Disahkan", n("disahkan"), "#16a34a"], ["Selesai Dicek dengan Buku", d.filter((x) => x.bk.jml && x.bk.cek === x.bk.jml).length, "#0f766e"]].map(([l, v, w]) => `<div style="--sw:${w}"><b>${v}</b><span>${l}</span></div>`).join("")}</div>
-    <div class="pa-saring"><button class="${PA.kls ? "" : "on"}" onclick="paPilih('kls','')">Semua Kelas</button>${PA.kelas.map((k) => `<button class="${k.id === PA.kls ? "on" : ""}" onclick="paPilih('kls','${k.id}')">${_paE(k.nama_kelas)}</button>`).join("")}<button class="pa-kanan" onclick="paCetak('${PA.kls}')">🖨️ Buku Kurikulum</button></div>
-    <div class="pa-tabel"><table><thead><tr><th>Kelas</th><th>Mapel & Guru</th><th>Status</th><th>Cek Buku</th><th>Elemen CP</th><th>TP Diajarkan</th><th>Pertemuan</th><th>Rata-rata Paham</th><th></th></tr></thead><tbody>${d.map((x) => { const st = PA_STATUS[x.st], jp = x.r.pakai.length; return `<tr><td>${_paE(_paKelas(x.k).nama_kelas)}</td><td><b>${_paE(_paMapel(x.m).nama_mapel)}</b><small>${_paE([...x.g].map(_paGuru).filter(Boolean).join(", ") || "—")}</small></td><td><em style="--sw:${st[1]}">${st[0]}</em></td>
-      <td>${x.bk.jml ? `<b class="${x.bk.cek === x.bk.jml ? "hijau" : ""}">${x.bk.cek}/${x.bk.jml}</b>${x.bk.tidak ? `<small class="merah">${x.bk.tidak} tidak ada di buku</small>` : ""}${x.p.buku ? `<small>${_paE(x.p.buku)}</small>` : ""}` : "Belum mulai"}</td><td>${x.r.elSemua ? `${x.r.elPakai}/${x.r.elSemua}` : "—"}</td><td>${jp ? `<div class="pa-bar"><i style="width:${Math.round((x.diajar.length / jp) * 100)}%"></i></div>${x.diajar.length}/${jp}${x.telat.length ? `<small class="merah">${x.telat.length} terlewat jadwal</small>` : ""}` : "—"}</td><td>${x.jr.length}/${x.rencana.length}<small>dari ${x.r.s.slot.length}</small></td>
-      <td>${x.paham == null ? "—" : `<b class="${x.paham < PA_BATAS ? "merah" : "hijau"}">${x.paham}%</b>${x.rendah ? `<small>${x.rendah} TP di bawah ${PA_BATAS}%</small>` : ""}`}</td><td>${x.p ? `<button class="btn btn-sm btn-ghost" onclick="paTinjau('${x.k}','${x.m}')">Buka</button>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="9">Belum ada jadwal pelajaran.</td></tr>`}</tbody></table></div>
-    <div class="pa-ajukan"><div class="pa-kotak"><h4>✅ Paling Banyak Dipakai</h4>${top(dipakai).map(([k, v]) => `<p>${_paE(k)} <small>${v.length} kelas</small></p>`).join("") || "<p>Belum ada peta tersimpan.</p>"}</div><div class="pa-kotak"><h4>⏭️ Sering Dilewati</h4>${top(lewat).map(([k, v]) => `<p>${_paE(k)} <small>${_paE(v.join(", "))}</small></p>`).join("") || "<p>Belum ada TP yang dilewati.</p>"}</div><div class="pa-kotak"><h4>📕 Tidak Ada di Buku</h4>${top(tanpa).map(([k, v]) => `<p>${_paE(k)} <small>${_paE(v.join(", "))}</small></p>`).join("") || "<p>Belum ada materi yang ditandai.</p>"}</div></div>`;
+  return `${_paInfoSem()}${prlHtmlSaring()}<div class="prl-pantau"><div class="pa-ubin">${[["Mapel × Kelas", d.length, "#334155"], ["Belum Disusun", n("kosong", "draf", "kembali"), "#dc2626"], ["Menunggu Diperiksa", n("usulan"), "#2563eb"], ["Menunggu Pengesahan", n("diperiksa"), "#d97706"], ["Disahkan", n("disahkan"), "#16a34a"], ["Selesai Dicek dengan Buku", d.filter((x) => x.bk.jml && x.bk.cek === x.bk.jml).length, "#0f766e"]].map(([l, v, w]) => `<div style="--sw:${w}"><b>${v}</b><span>${l}</span></div>`).join("")}</div>
+    <div class="pa-tabel"><table><thead><tr><th>Kelas</th><th>Mapel & Guru</th><th>Status</th><th>Cek Buku</th><th>Elemen CP</th><th></th></tr></thead><tbody>${d.map((x) => { const st = PA_STATUS[x.st]; return `<tr><td>${_paE(_paKelas(x.k).nama_kelas)}</td><td><b>${_paE(_paMapel(x.m).nama_mapel)}</b><small>${_paE([...x.g].map(_paGuru).filter(Boolean).join(", ") || "—")}</small></td><td><em style="--sw:${st[1]}">${st[0]}</em></td>
+      <td>${x.bk.jml ? `<b class="${x.bk.cek === x.bk.jml ? "hijau" : ""}">${x.bk.cek}/${x.bk.jml}</b>${x.bk.tidak ? `<small class="merah">${x.bk.tidak} tidak ada di buku</small>` : ""}${x.p.buku ? `<small>${_paE(x.p.buku)}</small>` : ""}` : "Belum mulai"}</td><td>${x.r.elSemua ? `${x.r.elPakai}/${x.r.elSemua}` : "—"}</td><td>${x.p ? `<button class="btn btn-sm btn-ghost" onclick="paTinjau('${x.k}','${x.m}')">Buka</button>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="6">Belum ada jadwal pelajaran.</td></tr>`}</tbody></table></div>
+    <div class="pa-ajukan"><div class="pa-kotak"><h4>✅ Paling Banyak Dipakai</h4>${top(dipakai).map(([k, v]) => `<p>${_paE(k)} <small>${v.length} kelas</small></p>`).join("") || "<p>Belum ada peta tersimpan.</p>"}</div><div class="pa-kotak"><h4>⏭️ Sering Dilewati</h4>${top(lewat).map(([k, v]) => `<p>${_paE(k)} <small>${_paE(v.join(", "))}</small></p>`).join("") || "<p>Belum ada TP yang dilewati.</p>"}</div><div class="pa-kotak"><h4>📕 Tidak Ada di Buku</h4>${top(tanpa).map(([k, v]) => `<p>${_paE(k)} <small>${_paE(v.join(", "))}</small></p>`).join("") || "<p>Belum ada materi yang ditandai.</p>"}</div></div></div>`;
 }
 async function paTinjau(k, m) { await paSunting(k, m); PA.langkah = 3; _paGambar(); }
 
 // ── Cetak: satu mapel, satu kelas, atau satu jenjang ──
 function paCetak(kelasId, mapelId) {
-  const d = _paPasangan().filter((x) => (!kelasId || x.k === kelasId) && (!mapelId || x.m === mapelId) && _paStatus((PA.peta[x.k] || {})[x.m]) !== "kosong"); if (!d.length) { toast("Belum ada peta tersimpan untuk dicetak", "warn"); return; }
-  const w = window.open("", "_blank"); if (!w) { toast("Izinkan jendela baru untuk mencetak", "err"); return; }
-  const isi = d.map((x) => {
-    const p = PA.peta[x.k][x.m], r = _paRingkas(x.k, x.m, p), t = _paTingkat(_paKelas(x.k).nama_kelas), tgl = (id) => r.s.slot.filter((s) => (p.tgl[s.k] || []).includes(id)).map((s) => _spTgl(s.d)).join(", ");
-    return `<section><h2>${_paE(_paMapel(x.m).nama_mapel)} — ${_paE(_paKelas(x.k).nama_kelas)}</h2><p>${_paPaket(t)} · Fase ${_paFase(t)} · Tutor: ${_paE([...x.g].map(_paGuru).filter(Boolean).join(", ") || "—")} · ${r.s.slot.length} pertemuan${p.buku ? ` · Buku: ${_paE(p.buku)}` : ""} · Status: ${PA_STATUS[_paStatus(p)][0]}${p.sah && p.status === "disahkan" ? ` oleh ${_paE(String(p.sah.o))}, ${new Date(p.sah.t).toLocaleDateString("id-ID", { dateStyle: "long" })}` : ""}</p>
-      <table><thead><tr><th>No</th><th>Materi</th><th>Tujuan Pembelajaran</th><th>Kedalaman</th><th>Tanggal</th></tr></thead><tbody>${r.pakai.map((z) => `<tr><td>${_paE(z.no)}</td><td><b>${_paE(z.j)}</b>${z.bg ? `<br><small>${_paE(z.bg)}</small>` : ""}</td><td>${_paE(z.t)}</td><td>${PA_PR[z.pr][0]}</td><td>${tgl(z.id) || "—"}</td></tr>`).join("")}</tbody></table>
-      ${r.lewati.length ? `<p><b>Tidak dipakai semester ini:</b> ${r.lewati.map((z) => `${_paE(z.j)}${z.als ? ` (${_paE(z.als)})` : ""}`).join("; ")}</p>` : ""}</section>`; }).join("");
-  const judul = mapelId ? "PETA MENGAJAR" : "BUKU KURIKULUM", nm = PA_RUANG[PA.ruang].nama;
-  w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${judul} ${_paE(nm)}</title><style>body{font-family:Arial,sans-serif;font-size:11px;color:#111;margin:14mm}header{text-align:center;border-bottom:3px double #111;padding-bottom:8px}h1{font-size:17px;margin:0}h2{font-size:13px;margin:16px 0 2px}table{width:100%;border-collapse:collapse;margin:4px 0}th,td{border:1px solid #666;padding:4px;vertical-align:top;text-align:left}th{background:#eee}tr{break-inside:avoid}h2,h2+p{break-after:avoid}footer{display:flex;justify-content:space-between;margin-top:34px;text-align:center;break-inside:avoid}footer div{width:40%}footer u{display:block;margin-top:56px;text-decoration:none;border-top:1px solid #111}</style></head><body>
-    <header><h1>${judul}</h1><p>PKBM Al-Umm Barabai · ${_paE(nm)}${kelasId ? " · " + _paE(_paKelas(kelasId).nama_kelas) : ""}<br>Semester ${_paSemNm()} Tahun Pelajaran ${PA.th} · Acuan mapel umum: CP 2025 (Kepka BSKAP 046/H/KR/2025)</p></header>${isi}
-    <footer><div>Penyelenggara<u>&nbsp;</u></div><div>Kepala PKBM<u>&nbsp;</u></div></footer><script>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close();
+  // peta yang sedang dibuka dicetak apa adanya di layar; tampilannya di src/dokumen-atp.js
+  const E = PA.ed, d = _paPasangan().filter((x) => (!kelasId || x.k === kelasId) && (!mapelId || x.m === mapelId)).map((x) => ({ k: x.k, m: x.m, p: E && E.k === x.k && E.m === x.m && (PA.kotor || E.baru) ? E : (PA.peta[x.k] || {})[x.m] })).filter((x) => x.p && (x.p.tp || []).length);
+  if (!d.length) { toast(t("dkpKosong"), "warn"); return; } dkpCetak(d);
 }
 
 // ── Pemasangan: tab pertama di halaman Silabus & menu Pengelola ──
