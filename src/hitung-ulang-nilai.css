@@ -1,0 +1,15 @@
+/* Kehadiran per semester (hu). Pasangan: hitung-ulang-nilai.js */
+.hu{display:block}
+.hu-rk{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 12px;border:1px solid var(--border-soft);border-radius:14px;background:linear-gradient(180deg,var(--surface),var(--nl));box-shadow:var(--tl-shadow-sm)}
+.hu-rk div{padding:9px 14px}.hu-rk div+div{border-inline-start:1px solid var(--border-soft)}.hu-rk dt{font-size:12px;color:var(--text-secondary)}.hu-rk dd{margin:2px 0 0;font-size:24px}
+.hu-tab{margin-bottom:10px}.hu .hu-tab button{flex:1;min-height:44px}.hu-tab small{font-variant-numeric:tabular-nums;opacity:.8}
+#hu-daftar{max-height:44vh;overflow-y:auto;overscroll-behavior:contain;padding:2px}
+.hu-kls{margin-bottom:9px;border:1px solid var(--border-soft);border-radius:14px;background:linear-gradient(180deg,var(--surface),var(--nl))}
+.hu-kls summary{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 14px;cursor:pointer;font-size:14px}.hu-kls summary::before{content:"";width:7px;height:7px;flex:none;border:solid var(--emas-tua);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .25s var(--tl-ease)}[dir=rtl] .hu-kls summary::before{transform:rotate(135deg)}.hu-kls[open] summary::before{transform:rotate(45deg)!important}.hu-kls summary .bd-cp{margin-inline-start:auto}
+.hu-sw{padding:10px 14px;border-top:1px solid var(--border-soft)}.hu-sw p{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;margin:0 0 7px;font-size:13.5px}.hu-sw p small{font-size:12px;color:var(--text-secondary)}
+.hu-sw ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin:0 0 6px;padding:0;list-style:none}
+.hu-sw li{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;padding:7px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--border-soft);font-size:12.5px}.hu-sw li span{flex:1;min-width:0;overflow-wrap:anywhere}.hu-sw :is(s,li b){font-variant-numeric:tabular-nums}.hu-sw s{color:var(--text-secondary)}.hu-sw li b{font-size:14px}.hu-sw em{flex:1 0 100%;font-style:normal;font-size:12px;color:var(--text-secondary)}
+.hu-sw .turun{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--surface))}.hu-sw .naik{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--surface))}
+.hu-kaki{display:flex;gap:10px;margin-top:12px}.hu-kaki .btn{flex:1;min-height:44px}
+@media(max-width:860px){.hu-rk div{padding:9px 10px}.hu-sw ul{grid-template-columns:1fr}#hu-daftar{max-height:none;overflow:visible}.hu-kaki{position:sticky;bottom:0;padding:8px 0;background:var(--surface)}}
+html[dir=rtl] .hu :is(dt,small,em,li,button,summary){font-size:14px}

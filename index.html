@@ -78,7 +78,7 @@ function _logoAwal(){try{return localStorage.getItem("logoSekolahUrl")||"assets/
 <!-- pdf.js — hanya dipakai fitur "Ambil sampul dari halaman pertama PDF" di Modul Ajar (render page 1 ke canvas) -->
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script>if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";</script>
-<script src="src/api.js?v=40"></script>
+<script src="src/api.js?v=41"></script>
 <script>
 // ── Override apiPerbaikanAbsenAdmin: pakai RPC SECURITY DEFINER (bypass RLS) ──
 // Blok ini di index.html mengoverride versi dari api.js agar pasti termuat,
@@ -10438,7 +10438,7 @@ function _simpanIsianTabelKeState() {
       uts: kumpul(".nilai-uts").length ? kumpul(".nilai-uts") : (row.nilai?.uts || []),
       uas: NILAI_STATE.pola?.pakai.uas === false ? (row.nilai?.uas || []) : kumpul(".nilai-uas"),
       capaian_pembelajaran: tr.querySelector(".nilai-cp")?.value || "",
-      nilai_kehadiran: NILAI_STATE.kehadiranMap[tr.dataset.siswa] ?? row.nilai?.nilai_kehadiran ?? null,
+      nilai_kehadiran: NILAI_STATE.kehadiranMap[tr.dataset.siswa] !== undefined ? NILAI_STATE.kehadiranMap[tr.dataset.siswa] : row.nilai?.nilai_kehadiran ?? null,
     };
   });
 }
@@ -10453,16 +10453,17 @@ async function simpanSemuaNilai() {
       const siswaId = tr.getAttribute("data-siswa");
       // komponen yang disembunyikan pola penilaian (mis. UH/Tugas pada mapel "UAS + Kehadiran") tidak dihapus
       const lama = NILAI_STATE.rows.find((r) => r.siswa.id === siswaId)?.nilai || {}, pk = NILAI_STATE.pola?.pakai || { uh: true, tugas: true, uas: true };
-      const ulanganHarian = pk.uh ? NILAI_STATE.kolomUH.map((k) => ({ nama: k, nilai: Number(tr.querySelector(`.nilai-uh[data-kolom="${k}"]`)?.value) || 0 })) : (lama.ulangan_harian || []);
-      const tugas = pk.tugas ? NILAI_STATE.kolomTugas.map((k) => ({ nama: k, nilai: Number(tr.querySelector(`.nilai-tugas[data-kolom="${k}"]`)?.value) || 0 })) : (lama.tugas || []);
-      const uts = NILAI_STATE.adaUTS ? [{ nama: "UTS", nilai: Number(tr.querySelector(".nilai-uts")?.value) || 0 }] : [];
-      const uas = pk.uas ? [{ nama: "UAS", nilai: Number(tr.querySelector(".nilai-uas")?.value) || 0 }] : (lama.uas || []);
+      const angka = (i) => (!i || i.value === "" ? null : Number(i.value) || 0); // kotak kosong disimpan kosong (null), bukan 0
+      const ulanganHarian = pk.uh ? NILAI_STATE.kolomUH.map((k) => ({ nama: k, nilai: angka(tr.querySelector(`.nilai-uh[data-kolom="${k}"]`)) })) : (lama.ulangan_harian || []);
+      const tugas = pk.tugas ? NILAI_STATE.kolomTugas.map((k) => ({ nama: k, nilai: angka(tr.querySelector(`.nilai-tugas[data-kolom="${k}"]`)) })) : (lama.tugas || []);
+      const uts = NILAI_STATE.adaUTS ? [{ nama: "UTS", nilai: angka(tr.querySelector(".nilai-uts")) }] : [];
+      const uas = pk.uas ? [{ nama: "UAS", nilai: angka(tr.querySelector(".nilai-uas")) }] : (lama.uas || []);
       const cp = tr.querySelector(".nilai-cp")?.value || "";
       const row = {
         siswa_id: siswaId, mapel_id: mapelId, kelas_id: kelasId, guru_id: guruId,
         semester, tahun_ajaran: tahun,
         ulangan_harian: ulanganHarian, tugas, ada_uts: NILAI_STATE.adaUTS, uts, uas,
-        nilai_kehadiran: NILAI_STATE.kehadiranMap[siswaId] ?? lama.nilai_kehadiran ?? null,
+        nilai_kehadiran: NILAI_STATE.kehadiranMap[siswaId] !== undefined ? NILAI_STATE.kehadiranMap[siswaId] : lama.nilai_kehadiran ?? null,
         capaian_pembelajaran: cp,
         diisi_oleh: "guru",
       };
@@ -10985,7 +10986,7 @@ async function renderRaporWaliKelas() {
             <thead><tr><th>Mapel</th><th data-i18n="kkmLabel">KKM</th><th data-i18n="nilaiLabel">Nilai</th><th data-i18n="cpLabel">CP</th></tr></thead>
             <tbody>${nilaiBerGuru.map((n) => {
               const na = hitungNilaiAkhir(n);
-              return `<tr><td>${escapeHtml(n.mapel?.nama_mapel)}</td><td>${kkmMapel(n.mapel_id ? { ...(n.mapel || {}), id: n.mapel_id } : n.mapel, n.kelas_id)}</td><td>${na ? na.nilaiAkhir : "-"}</td><td>${n.capaian_pembelajaran || "-"}</td></tr>`;
+              return `<tr><td>${escapeHtml(n.mapel?.nama_mapel)}</td><td>${kkmMapel(n.mapel_id ? { ...(n.mapel || {}), id: n.mapel_id } : n.mapel, n.kelas_id)}</td><td>${na?.nilaiAkhir ?? "-"}</td><td>${n.capaian_pembelajaran || "-"}</td></tr>`;
             }).join("") || `<tr><td colspan="4" style="text-align:center;color:var(--text-secondary);">Belum ada nilai.</td></tr>`}</tbody>
           </table>
 
@@ -11109,7 +11110,7 @@ async function simpanNilaiTanpaGuru(siswaId, mapelId) {
     await apiSimpanNilaiRapor({
       siswa_id: siswaId, mapel_id: mapelId, kelas_id: RAPOR_WK_CACHE.kelasId,
       semester: RAPOR_WK_CACHE.semester, tahun_ajaran: RAPOR_WK_CACHE.tahun,
-      uas: [{ nama: "Nilai", nilai: Number(nilaiInput.value) || 0 }],
+      uas: [{ nama: "Nilai", nilai: nilaiInput.value === "" ? null : Number(nilaiInput.value) || 0 }],
       capaian_pembelajaran: cpInput.value.trim() || "",
       diisi_oleh: "wali_kelas",
     });
@@ -11181,7 +11182,7 @@ async function eksporRaporKelas() {
     const catatanSiswa = c.catatanSemua.find((cc) => cc.siswa_id === s.id) || {};
     const tableRows = nilaiSiswa.map((n) => {
       const na = hitungNilaiAkhir(n);
-      return `<tr><td>${escapeHtml(n.mapel?.nama_mapel)}</td><td>${kkmMapel(n.mapel_id ? { ...(n.mapel || {}), id: n.mapel_id } : n.mapel, n.kelas_id)}</td><td>${na ? na.nilaiAkhir : "-"}</td><td>${n.capaian_pembelajaran || "-"}</td></tr>`;
+      return `<tr><td>${escapeHtml(n.mapel?.nama_mapel)}</td><td>${kkmMapel(n.mapel_id ? { ...(n.mapel || {}), id: n.mapel_id } : n.mapel, n.kelas_id)}</td><td>${na?.nilaiAkhir ?? "-"}</td><td>${n.capaian_pembelajaran || "-"}</td></tr>`;
     }).join("") || `<tr><td colspan="4">Belum ada nilai.</td></tr>`;
     const ekskulRows = ekskulSiswa.map((e) => `<tr><td>${e.nama_ekstrakurikuler}</td><td>${escapeHtml(e.keterangan || "-")}</td></tr>`).join("") || `<tr><td colspan="2">-</td></tr>`;
     return `<h3>${escapeHtml(s.nama)}</h3>
@@ -15944,12 +15945,12 @@ async function handleImportSiswa(evt) {
 <link rel="stylesheet" href="src/rumus.css?v=1">
 <script src="src/rumus.js?v=1"></script>
 <script src="src/nilai-uraian.js?v=2"></script>
-<script src="src/ujian.js?v=42"></script>
+<script src="src/ujian.js?v=43"></script>
 <script src="src/ujian-editor.js?v=21"></script>
 <script src="src/koreksi-plus.js?v=1"></script>
 <script src="src/jurnal-otomatis.js?v=7"></script>
 <script src="src/hp.js?v=9"></script>
-<script src="src/leger-nilai.js?v=7"></script>
+<script src="src/leger-nilai.js?v=8"></script>
 <script src="src/stempel.js?v=3"></script>
 <script src="src/jadwal-ujian.js?v=34"></script>
 <script src="src/hari-aktif.js?v=1"></script>
@@ -16104,7 +16105,9 @@ async function handleImportSiswa(evt) {
 <link rel="stylesheet" href="src/nilai-baru.css?v=1"/>
 <link rel="stylesheet" href="src/nilai-cepat.css?v=1"/>
 <script src="src/jendela-absen.js?v=1"></script>
-<script src="src/nilai-baru.js?v=1"></script>
+<script src="src/nilai-baru.js?v=2"></script>
 <script src="src/nilai-cepat.js?v=1"></script>
+<link rel="stylesheet" href="src/hitung-ulang-nilai.css?v=1"/>
+<script src="src/hitung-ulang-nilai.js?v=1"></script>
 </body>
 </html>

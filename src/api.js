@@ -1161,13 +1161,17 @@ function hitungNilaiAkhir(nilaiRow) {
     subs.forEach((s) => { perSub[s] = hitungNilaiAkhir(lensaSub(nilaiRow, s)); });
     const ada = subs.filter((s) => perSub[s] && perSub[s].nilaiAkhir > 0);
     const rata = (key) => { const v = ada.map((s) => perSub[s][key]).filter((x) => x > 0); return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : 0; };
-    return { rataUH: rata("rataUH"), rataTugas: rata("rataTugas"), rataUTS: rata("rataUTS") || null, rataUAS: rata("rataUAS"), nilaiAkhir: rata("nilaiAkhir"), perSub, gabungan: true };
+    return { rataUH: rata("rataUH"), rataTugas: rata("rataTugas"), rataUTS: rata("rataUTS") || null, rataUAS: rata("rataUAS"), nilaiAkhir: rata("nilaiAkhir") || null, perSub, gabungan: true };
   }
   const rataUH = hitungTotalKomponen(nilaiRow.ulangan_harian);
   const rataTugas = hitungTotalKomponen(nilaiRow.tugas);
   const pola = nilaiRow.mapel_id ? polaNilai(nilaiRow.mapel_id) : null;
   const rataUTS = nilaiRow.ada_uts || pola?.pakai.utsWajib ? hitungTotalKomponen(nilaiRow.uts) : null;
   const rataUAS = hitungTotalKomponen(nilaiRow.uas);
+  // Kehadiran hanya pelengkap: siswa yang belum punya nilai sama sekali tidak mendapat nilai akhir (dulu bisa 93 dari hadir saja).
+  // _lama: cara lama, hanya untuk membandingkan di src/hitung-ulang-nilai.js
+  const adaNilai = rataUH > 0 || rataTugas > 0 || rataUTS > 0 || rataUAS > 0;
+  if (!adaNilai && !nilaiRow._lama) return { rataUH, rataTugas, rataUTS, rataUAS, nilaiAkhir: null, deteksi: null };
   const kehadiran = typeof nilaiRow.nilai_kehadiran === "number" ? nilaiRow.nilai_kehadiran : null;
   if (pola && pola.pola === "satu") {
     const v = rataUAS || rataUTS || rataUH || rataTugas || 0;
@@ -1193,8 +1197,8 @@ function hitungNilaiAkhir(nilaiRow) {
     add(rataUH, b.uh); add(rataTugas, b.tugas);
     if (adaUTS) add(rataUTS, b.uts);
     add(rataUAS, b.uas);
-    if (kehadiran !== null) add(kehadiran, b.kehadiran);
-    nilaiAkhir = totalBobot > 0 ? Math.round((total / totalBobot) * 10) / 10 : 0;
+    if (kehadiran !== null && (totalBobot > 0 || nilaiRow._lama)) add(kehadiran, b.kehadiran);
+    nilaiAkhir = totalBobot > 0 ? Math.round((total / totalBobot) * 10) / 10 : null;
   } else {
     const komponen = [rataUH, rataTugas, rataUAS];
     if (adaUTS) komponen.push(rataUTS);
@@ -1210,7 +1214,7 @@ async function apiHitungNilaiKehadiran(siswaId, dari, sampai) {
     const rekap = unwrap(
       await supa.from("rekap_kehadiran_harian_siswa").select("status_harian").eq("siswa_id", siswaId).gte("tanggal", dari).lte("tanggal", sampai)
     );
-    if (!rekap.length) return 100;
+    if (!rekap.length) return null; // belum ada catatan kehadiran: tidak ikut dihitung (dulu dianggap 100)
     // ✅ Hadir: Termasuk record dengan status "Selesai" DAN status "Hadir Bersyarat"
     const hadir = rekap.filter((r) => r.status_harian === "hadir" || r.status_harian === "hadir_bersyarat").length;
     // ✅ Alpha: Hanya menghitung record yang eksplisit bertipe "Alpha" / "Tanpa Keterangan"
@@ -1222,6 +1226,16 @@ async function apiHitungNilaiKehadiran(siswaId, dari, sampai) {
   } catch (e) {
     throw new Error(_pesanErrorRamah(e) || e.message);
   }
+}
+
+// Kehadiran untuk rapor: hanya hari di dalam semester yang dipilih, sampai hari ini
+function rentangHadirSemester(semester, tahunAjaran) {
+  const { dari, sampai } = _rentangSemesterTahunAjaran(semester, tahunAjaran), kini = tanggalISO();
+  return { dari, sampai: sampai < kini ? sampai : kini };
+}
+async function apiNilaiKehadiranSemester(siswaId, semester, tahunAjaran) {
+  const { dari, sampai } = rentangHadirSemester(semester, tahunAjaran);
+  return dari > sampai ? null : apiHitungNilaiKehadiran(siswaId, dari, sampai);
 }
 
 // ── RAPOR GABUNGAN PER SISWA (dipakai Rapor Umum, Diniyyah, Fitur Rapor Wali Kelas) ──
