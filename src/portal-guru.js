@@ -96,7 +96,7 @@ function keluarGuru() { try { sessionStorage.removeItem("ps:guru"); } catch (e) 
 
 // ── buka fitur yang dipilih di menu Murojaah Guru (aplikasi guru) ──
 function bukaFiturGuru(b) {
-  const lain = { setor: () => bukaSetor(), teknik: () => bukaTeknikHafal(), metode: () => bukaMetode(), papan: () => bukaKlasemenGuru(), mutabaah: () => bukaMutabaah(), doa: () => bukaDoa(), dzikir: () => bukaDzikir(), oba: () => bukaOba() };
+  const lain = { setor: () => bukaSetor(), teknik: () => bukaTeknikHafal(), metode: () => bukaMetode(), papan: () => bukaKlasemenGuru(), mutabaah: () => bukaMutabaah(), doa: () => bukaDoa(), dzikir: () => bukaDzikir(), oba: () => bukaOba(), game: () => bukaGameAlumm() };
   if (lain[b]) return lain[b]();
   if (["harian", "pilihan", "ujian", "ziyadah"].includes(b)) { G.bagian = b; lsP.set("ps:bagian", b); return bukaMurojaah(); }
   if (b && MODE[b] && !["harian", "duel", "ujian", "ulang", "ziyadah"].includes(b)) { G.bagian = "pilihan"; lsP.set("ps:bagian", "pilihan"); G.mode = b; lsP.set("ps:modePil", b); return bukaMurojaah(); }

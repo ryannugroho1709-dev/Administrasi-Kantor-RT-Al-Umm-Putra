@@ -69,6 +69,18 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 @media(max-height:680px) and (max-width:700px){#isi-soal{max-height:23vh}#pilih button{min-height:46px;font-size:15px}}
 @media(max-height:500px) and (min-width:600px){#atas{position:absolute;left:calc(12px + env(safe-area-inset-left));width:50%}#soal,#bawah{width:46%;margin-right:0}#soal{padding:8px 12px}#soal p{font-size:16px}#isi-soal{max-height:26vh}#nav button{min-height:36px}#pilih{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#pilih button{min-height:44px;padding-block:4px;font-size:15px}.utama{min-height:44px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#sasaran{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none}#sasaran i{position:absolute;left:calc(var(--r,30px)*-1);top:calc(var(--r,30px)*-1);width:calc(var(--r,30px)*2);height:calc(var(--r,30px)*2);border-radius:50%;border:3px solid var(--bola);box-shadow:0 0 0 2px rgba(5,24,28,.55),inset 0 0 0 2px rgba(5,24,28,.4)}#sasaran i::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--bola);box-shadow:0 0 0 2px rgba(5,24,28,.6)}
+#sasaran.luar i{border-color:var(--gagal)}#sasaran.luar i::after{background:var(--gagal)}#sasaran.jaga i{border-color:var(--gol);background:rgba(61,220,132,.2)}#sasaran.jaga i::after{background:var(--gol)}
+#petunjuk{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border-radius:12px;background:rgba(5,24,28,.86);font-weight:700;text-align:center;pointer-events:none}
+#skor:has(span){flex-wrap:nowrap;flex:none}#skor:has(span) i{flex:none}#skor:has(span) b{white-space:nowrap;margin-inline:4px}#skor>span{font-weight:700;font-size:15px}
+.tingkat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}.tingkat button{display:flex;align-items:center;gap:9px;min-height:46px;padding:4px 10px 4px 5px;border-radius:12px;background:#0d343a;font-weight:700;text-align:left}.tingkat i{flex:none;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:#1c4b52;color:#fff;font:800 20px/1 "Barlow Condensed",sans-serif}.tingkat button:last-child{grid-column:1/-1}.tingkat [aria-pressed=true]{background:var(--putih);color:#0b2b31}
+#m-main,#m-keluar{display:block;width:100%}#m-keluar{margin-top:8px;min-height:46px;font-size:18px;background:rgba(255,255,255,.14);color:#fff}
+@media(min-width:620px){.tingkat{grid-template-columns:repeat(4,minmax(0,1fr))}.tingkat button:last-child{grid-column:auto}}
+@media(max-width:480px){#skor:has(span){gap:2.5px;padding-inline:7px}#skor:has(span){flex-wrap:nowrap}#skor:has(span) i{width:8px;height:8px;flex:none}#skor:has(span) b{white-space:nowrap}#skor>span{font-size:12.5px;margin-inline:1px}#skor:has(span)~.bulat{flex:none}}
+#menu:has(.tingkat){align-items:flex-start;background:linear-gradient(0deg,#071d22 46%,rgba(7,29,34,.8) 64%,transparent 84%)}#menu:has(.tingkat)>div{margin-top:auto}
+@media(max-height:500px){#menu:has(.tingkat) h1{font-size:40px}#menu:has(.tingkat) p{font-size:15px;margin:4px 0 8px}.tingkat button{min-height:40px}.tingkat i{width:30px;height:30px}.tingkat{margin-bottom:8px}#m-main{min-height:46px}#m-keluar{min-height:40px;margin-top:6px}}
+@media(max-width:350px){#skor>span{display:none}}
+@media(max-height:350px){#menu:has(.tingkat) #m-ket{display:none}.tingkat button{min-height:38px}}
 </style>
 </head>
 <body>
@@ -80,6 +92,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="bidik"></div>
   <div id="bawah"><div id="pilih" role="radiogroup" aria-label="Pilihan jawaban"></div><button class="utama" id="tendang" disabled>Pilih jawaban dulu</button><div id="nav" hidden><button id="n-mundur">Sebelumnya</button><button id="n-ragu" aria-pressed="false">Ragu-ragu</button><button id="n-lewat">Berikutnya</button></div></div>
 </div>
+<div id="sasaran" hidden aria-hidden="true"><i></i></div><div id="petunjuk" role="status" hidden></div>
 <div id="kilat"></div>
 <div id="seru" class="besar" role="status" hidden></div>
 <div id="ulas" hidden><div><b id="u-j"></b><p id="u-p"></p></div><button class="utama" id="lanjut">Lanjut</button></div>
@@ -90,6 +103,6 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="hasil" class="layar" hidden><div id="h-isi"></div></div>
 <script src="src/tanda-game.js?v=1" data-bawah="#atas>*,#soal"></script>
 <script src="assets/vendor/three-r128.min.js"></script>
-<script src="src/pinalti3d.js?v=3"></script>
+<script src="src/pinalti3d.js?v=4"></script>
 </body>
 </html>

@@ -78,7 +78,7 @@ function ttVoli() {
   if ($p("tt-voli")) return; ttPutus(); const e = document.createElement("div"); e.id = "tt-voli"; e.style.cssText = "position:fixed;inset:0;z-index:45;background:#071d22";
   const tutup = () => { clearTimeout(t); window.VOLI_DATA = null; e.remove(); document.documentElement.style.overflow = ""; }, ganti = () => { if (!e.isConnected) return; tutup(); lsP.set("ps:tt:g", "lama"); toastP("Voli belum bisa dibuka di HP ini. Coba game yang satunya."); bukaTantang(); }, t = setTimeout(ganti, 25000);
   window.VOLI_DATA = { jenis: ttPutri() ? "putri" : "putra", juz: ttJuz(), juzBaru: (j) => lsP.set("ps:tt:juz", j), siap: () => clearTimeout(t), biasa: ganti, keluar() { tutup(); bukaTantang(); } };
-  e.innerHTML = `<iframe src="voli3d.html" title="Voli Sambung Ayat" allow="autoplay" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>`; document.body.appendChild(e); document.documentElement.style.overflow = "hidden";
+  e.innerHTML = `<iframe src="voli3d.html" title="Voli Sambung Ayat" allow="autoplay; fullscreen" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>`; document.body.appendChild(e); document.documentElement.style.overflow = "hidden";
 }
 async function ttJk(k) { try { await kirim("jk", { jk: k }); P.data.santri.jk = k; } catch (e) { return toastP(e.message); } bukaTantang(); }
 function ttKeluar() { ttPutus(); keluarGame(); }
