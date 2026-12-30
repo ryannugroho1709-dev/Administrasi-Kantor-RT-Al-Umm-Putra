@@ -5,6 +5,7 @@
 //    rahasia  : benar/salah tidak ditampilkan. Kiper diam dan bola hilang di jalan, sehingga gerak tidak membocorkan apa pun.
 //    nav      : dikendalikan induk (lanjut, mundur, ragu, daftar, sisa) dan dibuka per soal lewat window.PINALTI.buka(i, pilihan, ragu)
 //    jawab(i, n, detik), selesai(jawaban), ulang(), tutup(), keluar(), siap(), biasa()
+//    murni    : adu penalti lawan COM tanpa soal (Game Al-Umm). Membidik dan menepis dengan jari; { murni: true, keluar() }
 //    adu      : hanya panggung (Tantang Teman, src/portal-tantang.js). Soal & skor milik induk; hasil tendangan ditentukan induk lewat PINALTI.adu.tembak()
 //  Tokoh tanpa wajah, berpeci, baju dan celana panjang. Bentuk, gambar, dan suara dibuat kode.
 // ============================================================
@@ -21,6 +22,7 @@ const SOAL = LUAR.soal || [
   { topik: "Matematika", t: "Benar atau salah: tiga perempat dari 80 adalah 60.", o: ["Benar", "Salah"], b: 0, p: "80 ÷ 4 = 20, lalu 20 × 3 = 60." },
   { topik: "Bahasa Inggris", t: "Apa bahasa Inggris dari \"sekolah\"?", o: ["Market", "House", "Garden", "Hospital", "School"], b: 4, p: "School artinya sekolah." },
 ];
+const MURNI = !!LUAR.murni && !LUAR.soal;
 const M = SOAL.length, aman = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])), arab = (h) => h.replace(/[\u0600-\u06ff][\u0600-\u06ff\s]*/g, (a) => `<span class="ar">${a.trim()}</span> `), teks = (s) => arab(aman(s)), isiT = (s, x) => (s.h ? x : teks(x)), hrf = (s, n) => (s.hr || HURUF)[n];
 const lin = (a, b, k) => a + (b - a) * k, jepit = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), halus = (k) => (k = jepit(k), k * k * (3 - 2 * k));
 
@@ -180,15 +182,16 @@ function tendang() {
 function catat(n) { S.jawab[S.i] = { n, benar: n === SOAL[S.i].b }; gambarSkor(); }
 function seru(a, b, w) { const e = $("seru"); e.hidden = true; void e.offsetWidth; e.style.color = w; e.innerHTML = aman(a) + (b ? `<small>${aman(b)}</small>` : ""); e.hidden = false; }
 function sampai() { // bola tiba di gawang
-  S.f = "hasil"; S.t = 0; catat(S.pilih);
-  if (S.benar) { bunyi.jaring(); sorakSuara(.34, 2.2); heboh = 1; lekuk = .85; lekukX = S.sasar.x; lekukY = S.sasar.y; taburKertas(S.sasar.x * .5, 2.6, S.jaga ? 9 : 1.5); if (S.jaga) seru("Kebobolan!", "", "#ffb4a2"); else seru("GOL!", "", "#ffd23f"); nanti(() => { S.rayakan = 1; S.t = 0; $("seru").hidden = true; }, TENANG ? 200 : 1500); nanti(ulas, TENANG ? 900 : 3300); }
+  S.f = "hasil"; S.t = 0; if (MURNI) murniCatat(); else catat(S.pilih);
+  if (S.luput) { sorakSuara(.12, .8); seru("Melenceng!", "Bola di luar gawang", "#ffffff"); nanti(ulas, TENANG ? 700 : 2000); }
+  else if (S.benar) { bunyi.jaring(); sorakSuara(.34, 2.2); heboh = 1; lekuk = .85; lekukX = S.sasar.x; lekukY = S.sasar.y; taburKertas(S.sasar.x * .5, 2.6, S.jaga ? 9 : 1.5); if (S.jaga) seru("Kebobolan!", "", "#ffb4a2"); else seru("GOL!", "", "#ffd23f"); nanti(() => { S.rayakan = 1; S.t = 0; $("seru").hidden = true; }, TENANG ? 200 : 1500); nanti(ulas, TENANG ? 900 : 3300); }
   else if (S.jaga) { bunyi.tangkap(); sorakSuara(.34, 2.6); heboh = 1; seru("Kamu tangkap!", "", "#ffd23f"); nanti(() => { $("seru").hidden = true; S.angkat = 1; S.t = 0; }, TENANG ? 300 : 1500); nanti(ulas, TENANG ? 1200 : 3900); }
   else { bunyi.tangkap(); sorakSuara(.1, .5); seru("Ditangkap!", "", "#ffffff"); nanti(ulas, TENANG ? 700 : 2300); }
 }
 function tersimpan() { S.f = "hasil"; S.t = 0; $("kilat").style.opacity = 1; catat(S.pilih); nanti(() => { siapkanPosisi(); S.f = "tunggu"; $("kilat").style.opacity = 0; seru("Tersimpan", `Jawaban ${S.i + 1} dari ${M}`, "#ffffff"); }, 260); nanti(maju, LUAR.nav ? 900 : 1500); }
 function lewati() { if (S.rahasia && (S.f === "lari" || S.f === "terbang")) tersimpan(); } // ketuk layar = langsung ke soal berikutnya
 function habis() { if (LUAR.adu) return; S.f = "tunggu"; ["soal", "bidik", "bawah", "waktu"].forEach((q) => ($(q).hidden = true)); ukur(); S.benar = false; S.pilih = -1; if (LUAR.jawab) LUAR.jawab(S.i, -1, DETIK); catat(-1); bunyi.peluit(); seru("Waktu habis", "", "#ffffff"); if (S.rahasia) nanti(maju, 1400); else nanti(ulas, 1100); }
-function ulas() { if (LUAR.adu) return LUAR.usai(); const s = SOAL[S.i]; $("seru").hidden = true; $("u-j").innerHTML = S.benar ? "Benar, " + isiT(s, s.o[s.b]) : `Jawaban yang benar: ${hrf(s, s.b)}. ` + isiT(s, s.o[s.b]); $("u-p").innerHTML = teks(s.p || ""); $("lanjut").textContent = S.i + 1 < M ? "Lanjut" : "Lihat hasil"; $("ulas").hidden = false; }
+function ulas() { if (MURNI) return murniLanjut(); if (LUAR.adu) return LUAR.usai(); const s = SOAL[S.i]; $("seru").hidden = true; $("u-j").innerHTML = S.benar ? "Benar, " + isiT(s, s.o[s.b]) : `Jawaban yang benar: ${hrf(s, s.b)}. ` + isiT(s, s.o[s.b]); $("u-p").innerHTML = teks(s.p || ""); $("lanjut").textContent = S.i + 1 < M ? "Lanjut" : "Lihat hasil"; $("ulas").hidden = false; }
 function maju() { if (LUAR.nav) return LUAR.lanjut(S.i); S.i++; tampilSoal(); }
 function tamat() {
   bersihJam(); S.f = "menu"; siapkanPosisi(); $("hud").hidden = $("ulas").hidden = $("seru").hidden = true; ukur(); const g = S.jawab.filter((x) => x.benar).length, d = Math.round((Date.now() - S.mulai) / 1000);
@@ -197,7 +200,7 @@ function tamat() {
     : `<h2>${g === M ? "Sempurna, barakallahu fiik!" : g >= M * .7 ? "Bagus sekali!" : "Ayo latihan lagi"}</h2><div class="angka"><div><b>${g}</b><span>gol dari ${M}</span></div><div><b>${Math.round(g / M * 100)}</b><span>nilai</span></div><div><b>${Math.floor(d / 60)}:${String(d % 60).padStart(2, "0")}</b><span>lama main</span></div></div>${LUAR.tutup ? tombol : ""}<ol>${SOAL.map((s, i) => { const j = S.jawab[i]; return `<li class="${j.benar ? "b" : ""}"><i></i><div><b>${isiT(s, s.t)}</b><span>${j.benar ? "Benar: " : j.n < 0 ? "Tidak dijawab. Yang benar: " : `Kamu pilih ${isiT(s, s.o[j.n])}. Yang benar: `}${isiT(s, s.o[s.b])}${s.p && LUAR.tutup ? `<br>${teks(s.p)}` : ""}</span></div></li>`; }).join("")}</ol>${LUAR.tutup ? "" : tombol}`;
   $("hasil").hidden = false; $("hasil").scrollTop = 0; if (LUAR.selesai) Promise.resolve(LUAR.selesai(S.jawab.map((x) => x.n))).then((r) => { const e = $("h-poin"); if (e && r) e.textContent = r.galat ? "Poin belum tersimpan: " + r.galat : `Dapat ${r.poin} poin. Total ${r.total} poin, ${r.streak} hari beruntun.`; }); if (!S.rahasia && g >= M * .7) { heboh = 1; sorakSuara(.25, 2); }
 }
-function keMenu() { bersihJam(); S.f = "menu"; siapkanPosisi(); $("hud").hidden = $("ulas").hidden = $("seru").hidden = $("hasil").hidden = true; $("kilat").style.opacity = 0; $("menu").hidden = false; ukur(); }
+function keMenu() { if (MURNI) murniBersih(); bersihJam(); S.f = "menu"; siapkanPosisi(); $("hud").hidden = $("ulas").hidden = $("seru").hidden = $("hasil").hidden = true; $("kilat").style.opacity = 0; $("menu").hidden = false; ukur(); }
 
 // ───── gerak tokoh ─────
 // Setiap gerak punya ancang-ancang, puncak, lalu sisa gerak. Sendi menyusul sasarannya dengan halus (kaku = 1 berarti langsung).
@@ -246,9 +249,9 @@ const RATA = { ancang: .5, lari: .95, ayun: .3, terbang: .6 }; let langkahK = 0,
 function langkah(dt, t) {
   uT.value = t; heboh = Math.max(0, heboh - dt * .28); uH.value += (heboh - uH.value) * susul(dt, 6); guncang *= Math.exp(-7 * dt); if (lekuk > .002) { lekuk *= Math.pow(.16, dt); gerakJaring(t); }
   if (S.f === "akhir") return adeganAkhir(dt, t);
-  if (S.f === "menu" || S.f === "tunggu" || S.f === "bidik") { diam(pemain, t, 0, dt); diam(kiper, t + 1, true, dt); if (S.f === "bidik" && LUAR.nav) { const n = LUAR.sisa(), w = $("waktu"), q = n == null ? "" : `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`; if (w.textContent !== q || !q) { w.textContent = q; w.style.visibility = q ? "" : "hidden"; w.classList.toggle("gawat", n != null && n <= 60); } return; } if (S.f === "bidik" && !document.hidden) { S.sisa -= dt; const w = $("waktu"), n = Math.ceil(Math.max(0, S.sisa)); if (w.textContent !== String(n)) w.textContent = n; w.classList.toggle("gawat", n <= 10); if (S.sisa <= 0) habis(); } return; }
+  if (S.f === "menu" || S.f === "tunggu" || S.f === "bidik") { diam(pemain, t, 0, dt); diam(kiper, t + 1, true, dt); if (MURNI) { if (S.f === "bidik") murniLangkah(dt, t); return; } if (S.f === "bidik" && LUAR.nav) { const n = LUAR.sisa(), w = $("waktu"), q = n == null ? "" : `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`; if (w.textContent !== q || !q) { w.textContent = q; w.style.visibility = q ? "" : "hidden"; w.classList.toggle("gawat", n != null && n <= 60); } return; } if (S.f === "bidik" && !document.hidden) { S.sisa -= dt; const w = $("waktu"), n = Math.ceil(Math.max(0, S.sisa)); if (w.textContent !== String(n)) w.textContent = n; w.classList.toggle("gawat", n <= 10); if (S.sisa <= 0) habis(); } return; }
   if (S.f === "lari") {
-    if (LUAR.nav) dt *= 1.45; S.t += dt; diam(kiper, t + 1, true, dt); const q = S.t - RATA.ancang, e = jepit(q / RATA.lari), v = S.t - RATA.ancang - RATA.lari;
+    if (LUAR.nav) dt *= 1.45; if (MURNI) murniLangkah(dt, t); S.t += dt; diam(kiper, t + 1, true, dt); const q = S.t - RATA.ancang, e = jepit(q / RATA.lari), v = S.t - RATA.ancang - RATA.lari;
     if (q < 0) { const k = halus(S.t / RATA.ancang); sendi(pemain, { t: [lin(.915, .85, k), lin(.05, -.12, k), -.1 * k, 0], ki: [.35 * k, -.06], "ki.s": [.55 * k + .06], ka: [-.42 * k, .08], "ka.s": [.6 * k + .1], ti: [-.7 * k, -.25], ta: [.75 * k, .28], "ti.s": [-1.2 * k - .3], "ta.s": [-1.1 * k - .3], h: [.2 * k, 0] }, susul(dt, 11)); pemain.g.position.z = 13.7 + .16 * k; return; } // menarik badan ke belakang dulu
     const maju = Math.pow(e, 1.35); pemain.g.position.set(lin(-1.15, -.17, maju), 0, lin(13.86, 11.2, maju)); pemain.g.rotation.y = Math.PI - lin(.38, .16, maju);
     if (v < 0) { const f = Math.pow(e, 1.15) * 15.7, n = Math.floor(f / Math.PI + .5); if (n > langkahK) { langkahK = n; bunyi.kres(); cipratan(pemain.g.position.x, pemain.g.position.z, 3, .4, .6); } lari(pemain, f, dt); }
@@ -256,12 +259,13 @@ function langkah(dt, t) {
   }
   if (S.ayun) { S.ayun += dt * 3; if (!S.rayakan) { if (S.ayun < 2.1) pose(pemain, TENDANG, S.ayun, susul(dt, 30)); else diam(pemain, t, 0, dt * .5); } }
   if (S.f === "terbang") {
-    const k0 = S.t / RATA.terbang; S.t += dt * (TENANG || S.rahasia || k0 < .45 ? 1 : .48); const k = jepit(S.t / RATA.terbang), h = Math.max(0, 1 - k * 9) * .28; bola.position.set(lin(0, S.sasar.x, k) + Math.sin(k * Math.PI) * S.sasar.x * .12, lin(.15, S.sasar.y, k) + Math.sin(k * Math.PI) * .4, lin(11, S.rahasia || S.benar ? 0 : .42, k)); bola.scale.set(1 + h * .5, 1 + h * .5, 1 - h); bola.rotation.x -= dt * 15; bola.rotation.y += dt * 5; if (S.rahasia) diam(kiper, t + 1, true, dt); else terkam(jepit((k - .02) / .96), 0); jejak.unshift(bola.position.clone()); jejak.length = Math.min(jejak.length, 30);
+    if (MURNI) murniLangkah(dt, t); const k0 = S.t / RATA.terbang; S.t += dt * (MURNI && S.jaga ? murniLaju() : TENANG || S.rahasia || k0 < .45 ? 1 : .48); const k = jepit(S.t / RATA.terbang), h = Math.max(0, 1 - k * 9) * .28; bola.position.set(lin(0, S.sasar.x, k) + Math.sin(k * Math.PI) * S.sasar.x * .12, lin(.15, S.sasar.y, k) + Math.sin(k * Math.PI) * .4, lin(11, S.rahasia || S.benar || S.luput ? 0 : .42, k)); bola.scale.set(1 + h * .5, 1 + h * .5, 1 - h); if (MURNI && S.jaga) bola.scale.setScalar(1.5); bola.rotation.x -= dt * 15; bola.rotation.y += dt * 5; if (S.rahasia) diam(kiper, t + 1, true, dt); else terkam(jepit((k - .02) / .96), 0); jejak.unshift(bola.position.clone()); jejak.length = Math.min(jejak.length, 30);
     if (S.rahasia && k > .5) return tersimpan(); if (k >= 1) sampai(); return;
   }
   S.t += dt; S.sejak = (S.sejak || 0) + dt; jejak.pop(); jejak.pop(); if (S.rahasia) return; // hasil
   const jt = S.sejak * 3.1; if (jt >= 1 && !S.gedebuk) { S.gedebuk = 1; bunyi.jatuh(); cipratan(kiper.g.position.x + Math.sign(S.tuju[0]) * .9, .5, 12, .3, .8); guncang = Math.max(guncang, TENANG ? 0 : .04); }
-  if (S.benar) { terkam(1, jt, 0); if (jt > 1.6) kiper.kepala.rotation.x += (.5 - kiper.kepala.rotation.x) * susul(dt, 5);
+  if (S.luput) { terkam(1, jt, 0); const s = S.sejak; bola.position.set(S.sasar.x * (1 + s * .5), Math.max(.15, S.sasar.y + s * 1.2 - 4.9 * s * s), -s * 9); bola.scale.set(1, 1, 1); if (S.ayun > 2.1) sendi(pemain, { t: [.89, .22, 0, 0], h: [.62, 0] }, susul(dt, 5)); }
+  else if (S.benar) { terkam(1, jt, 0); if (jt > 1.6) kiper.kepala.rotation.x += (.5 - kiper.kepala.rotation.x) * susul(dt, 5);
     const s = S.sejak; if (s < .16) bola.position.set(S.sasar.x, S.sasar.y, lin(0, -1.75, s / .16)); else { const j = s - .16, y = S.sasar.y - 4.9 * j * j, n = Math.sqrt(Math.max(0, S.sasar.y - .15) / 4.9), p = j - n; bola.position.y = y > .15 ? y : .15 + Math.abs(Math.sin(Math.min(9.4, p * 7))) * .22 * Math.exp(-p * 3.2); bola.position.z = Math.min(-.9, -1.75 + j * .55); bola.rotation.x += dt * 5 * Math.exp(-j); } bola.scale.set(1, 1, 1); if (S.rayakan) rayakan(S.t, dt); }
   else if (S.angkat) { angkatBola(dt, t); sendi(pemain, { t: [.89, .22, 0, 0], h: [.62, 0] }, susul(dt, 5)); }
   else { const p = jepit((S.sejak - .5) / .55); terkam(1, jt, p); bola.position.copy(diSarung(p)); bola.scale.set(1, 1, 1); if (S.ayun > 2.1) sendi(pemain, { t: [.89, .22, 0, 0], h: [.62, 0], ti: [.1, -.5], ta: [.1, .5], "ti.s": [-1.5], "ta.s": [-1.5] }, susul(dt, 5)); }
@@ -275,6 +279,52 @@ const RAYA = [ // jongkok kecil, lalu mengepalkan tangan dua kali
   [1.9, { ta: [-2, .24], "ta.s": [-1.45], ti: [-.25, -.32], "ti.s": [-1.6], ki: [-.05, -.14], "ki.s": [.1], ka: [-.05, .15], "ka.s": [.1], t: [.915, -.03, -.04, 0], h: [-.1, 0] }]];
 function rayakan(t, dt) { if (pemain.ta.u.geometry !== KEPAL) pemain.ta.u.geometry = pemain.ti.u.geometry = KEPAL; pose(pemain, RAYA, Math.min(t, 1.9), susul(dt, 20)); if (t > 1.9) pemain.tubuh.position.y = .915 + Math.sin(t * 3) * .006; }
 
+// ───── murni game: adu penalti lawan COM, 5 kali bergantian. Menyerang: geser untuk membidik, lepas untuk menendang. Menjaga: geser sarung tangan ke arah bola ─────
+const MLEVEL = [ // nama, peluang COM menebak arah, jangkauan kiper COM, goyang bidikan, laju bola COM, jangkauan sarung tanganku, detik membidik
+  ["Beginner", .3, .8, .1, .34, 1.15, 12], ["Amateur", .36, .88, .16, .4, 1.05, 11], ["Regular", .43, .96, .22, .47, .95, 10], ["Professional", .5, 1.03, .28, .55, .87, 9], ["Top Player", .57, 1.1, .34, .64, .8, 8], ["Superstar", .64, 1.17, .4, .74, .73, 7], ["Legend", .7, 1.24, .47, .85, .66, 6]];
+const MR = { lv: 0, aku: [], com: [], giliran: 0, x: 0, y: 1.2, pegang: false, kunci: {}, akhir: false }, mL = () => MLEVEL[MR.lv], murniLaju = () => mL()[4], sinar = new T.Raycaster(), bidang = new T.Plane(new T.Vector3(0, 0, 1), 0), titikM = new T.Vector3();
+const golM = (l) => l.filter((x) => x).length, petunjuk = (t) => { const e = $("petunjuk"); e.hidden = !t; if (e.textContent !== t) e.textContent = t; };
+function murniMenu() {
+  $("menu").querySelector("h1").textContent = "Pinalti Al-Umm"; $("m-ket").textContent = "Adu penalti lawan COM, 5 kali bergantian. Geser jari untuk membidik, lepas untuk menendang. Saat menjaga gawang, geser sarung tangan ke arah bola.";
+  const m = $("menu").querySelector(".mode"); m.className = "tingkat"; m.setAttribute("role", "group"); m.setAttribute("aria-label", "Level lawan"); m.innerHTML = MLEVEL.map((l, i) => `<button data-lv="${i}" aria-pressed="${i === MR.lv}"><i>${i + 1}</i>${l[0]}</button>`).join("");
+  m.onclick = (e) => { const b = e.target.closest("[data-lv]"); if (!b) return; MR.lv = +b.dataset.lv; [...m.children].forEach((x) => x.setAttribute("aria-pressed", x === b)); };
+  const k = $("menu").querySelector(".kecil"); k.outerHTML = `<button class="utama" id="m-main">Main</button>${LUAR.keluar ? `<button class="utama kedua" id="m-keluar">Kembali ke Portal</button>` : ""}`; $("m-main").onclick = murniMulai; if (LUAR.keluar) $("m-keluar").onclick = () => LUAR.keluar(); $("b-henti").onclick = keMenu;
+}
+function murniMulai() { bersihJam(); mulaiSuara(); Object.assign(MR, { aku: [], com: [], giliran: 0, akhir: false }); Object.assign(S, { rahasia: false, jaga: false, mulai: Date.now() }); $("menu").hidden = $("hasil").hidden = true; $("hud").hidden = false; ["soal", "bidik", "bawah", "waktu"].forEach((x) => ($(x).hidden = true)); murniGiliran(); }
+function murniBersih() { $("sasaran").hidden = true; petunjuk(""); S.jaga = false; S.luput = false; MR.pegang = false; jaring.forEach((j) => (j.m.opacity = 1)); }
+function murniSkor() { const n = Math.max(5, MR.aku.length + (S.jaga ? 0 : 1), MR.com.length), d = (l, kini) => Array.from({ length: n }, (_, i) => `<i class="${i < l.length ? (l[i] ? "gol" : "gagal") : i === l.length && kini ? "kini" : ""}"></i>`).slice(Math.max(0, n - 5)).join(""); $("skor").innerHTML = `<span>Kamu</span>${d(MR.aku, !S.jaga)}<b>${golM(MR.aku)} : ${golM(MR.com)}</b>${d(MR.com, S.jaga)}<span>COM</span>`; $("skor").setAttribute("aria-label", `Kamu ${golM(MR.aku)}, COM ${golM(MR.com)}`); }
+function murniGiliran() {
+  bersihJam(); const j = MR.giliran % 2 === 1; siapkanPosisi(); Object.assign(S, { f: "bidik", t: 0, i: 0, jaga: j, luput: false, benar: false, sasar: null, tuju: [0, .9] }); $("seru").hidden = true; jaring.forEach((q) => (q.m.opacity = j ? .38 : 1)); Object.assign(MR, { x: 0, y: 1.2, sisa: mL()[6], pegang: false, pernah: false, tunggu: j ? 1.5 : 0 }); $("sasaran").className = j ? "jaga" : ""; $("sasaran").hidden = false; murniSkor(); bunyi.peluit(); petunjuk(j ? "Kamu kiper. Geser sarung tangan ke arah bola" : "Geser untuk membidik, lepas untuk menendang"); ukur();
+}
+function murniTembak() { // tendanganku: bidikan bergoyang, jadi makin ke pojok makin berisiko
+  if (S.f !== "bidik" || S.jaga) return; const L = mL(), x = MR.gx, y = MR.gy, luput = Math.abs(x) > LB - .12 || y > TG - .1; S.sasar = new T.Vector3(x, Math.max(.15, y), 0);
+  const tebak = Math.random() < L[1], kx = tebak ? jepit(x + (Math.random() - .5) * 2.4, -2.9, 2.9) : [-2.4, 0, 2.4][(Math.random() * 3) | 0], ky = tebak ? jepit(y + (Math.random() - .5), .3, 2.1) : .4 + Math.random() * 1.5, d = Math.hypot(kx - x, ky - y), tahan = !luput && d < L[2] * (1 - .32 * Math.abs(x) / LB);
+  S.luput = luput; S.benar = !luput && !tahan; S.tuju = tahan ? [x, Math.max(.3, y)] : d < 1.1 && !luput ? [kx + (kx >= x ? .9 : -.9), ky] : [kx, ky]; S.f = "lari"; S.t = 0; $("sasaran").hidden = true; petunjuk(""); sorakSuara(.004, 1.3); ukur();
+}
+function murniLangkah(dt, t) {
+  const L = mL(), e = $("sasaran"); for (const k in MR.kunci) { const v = { ArrowLeft: [S.jaga ? 1 : -1, 0], ArrowRight: [S.jaga ? -1 : 1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[k]; MR.x = jepit(MR.x + v[0] * 4.2 * dt, -LB - .5, LB + .5); MR.y = jepit(MR.y + v[1] * 3 * dt, .15, TG + .5); }
+  if (S.jaga) {
+    if (S.f === "bidik") { MR.tunggu -= dt; if (MR.tunggu <= 0) { const s = Math.random() < .5 ? -1 : 1, pojok = Math.random() < .55 + MR.lv * .06, x = Math.random() < .14 ? (Math.random() - .5) * 1.2 : s * (pojok ? 2.2 + Math.random() * .95 : 1 + Math.random() * 1.2); S.sasar = new T.Vector3(x, .3 + Math.random() * 1.75, 0); S.benar = true; S.f = "lari"; S.t = 0; sorakSuara(.004, 1.3); } }
+    MR.gx = jepit(MR.x, -3.2, 3.2); MR.gy = jepit(MR.y, .3, 2.15);
+    if (S.f === "terbang") { const k = S.t / RATA.terbang; if (k < .72) { const c = susul(dt, 16); S.tuju[0] += (MR.gx - S.tuju[0]) * c; S.tuju[1] += (MR.gy - S.tuju[1]) * c; petunjuk("Tepis bolanya!"); } else if (!MR.putus) { MR.putus = true; const kena = Math.hypot(MR.gx - S.sasar.x, (MR.gy - S.sasar.y) * .85) < L[5]; S.benar = !kena; if (kena) S.tuju = [S.sasar.x, S.sasar.y]; e.hidden = true; petunjuk(""); } } else MR.putus = false;
+  } else if (S.f === "bidik") {
+    if (MR.pernah) MR.sisa -= dt; const g = L[3] * (.5 + Math.min(1.6, (L[6] - MR.sisa) * .45)); MR.gx = MR.x + Math.sin(t * 2.7) * g + Math.sin(t * 5.1) * g * .35; MR.gy = Math.max(.15, MR.y + Math.cos(t * 3.3) * g * .7); if (MR.pernah && MR.sisa <= 0) { MR.pegang = false; return murniTembak(); }
+  } else return;
+  if (e.hidden) return; kam.updateMatrixWorld(); titikM.set(MR.gx, MR.gy, 0).project(kam); e.style.transform = `translate(${(titikM.x + 1) / 2 * innerWidth}px,${(1 - titikM.y) / 2 * innerHeight}px)`; const h = vt.set(MR.gx, MR.gy + (S.jaga ? L[5] : .34), 0).project(kam).y - titikM.y, r = Math.max(18, Math.abs(h) * innerHeight / 2); e.style.setProperty("--r", r + "px"); e.classList.toggle("luar", !S.jaga && (Math.abs(MR.gx) > LB - .12 || MR.gy > TG - .1));
+}
+function murniCatat() { (S.jaga ? MR.com : MR.aku).push(S.benar ? 1 : 0); murniSkor(); }
+function murniSelesai() { const a = golM(MR.aku), c = golM(MR.com), na = MR.aku.length, nc = MR.com.length; if (na <= 5 && nc <= 5) return a > c + (5 - nc) || c > a + (5 - na) || (na === 5 && nc === 5 && a !== c); return na === nc && a !== c; }
+function murniLanjut() {
+  if (!murniSelesai()) { MR.giliran++; if (MR.giliran >= 10 && MR.giliran % 2 === 0) { siapkanPosisi(); S.jaga = false; S.f = "tunggu"; seru("Gol Penentu!", "Siapa gagal lebih dulu, kalah", "#ffd23f"); return nanti(murniGiliran, 1500); } return murniGiliran(); }
+  const m = golM(MR.aku) > golM(MR.com); murniBersih(); $("hud").hidden = true; window.PINALTI.adu.akhir(m ? 1 : -1); seru(m ? "Kamu Menang!" : "Kamu Kalah", `${golM(MR.aku)} : ${golM(MR.com)}`, m ? "#ffd23f" : "#ffb4a2");
+  nanti(() => { $("seru").hidden = true; const d = Math.round((Date.now() - S.mulai) / 1000), naik = m && MR.lv < 6; $("h-isi").innerHTML = `<h2>${m ? "Kamu Menang!" : "Kamu Kalah"}</h2><p>${m ? "Tendangan dan tepisan yang bagus!" : "Coba lagi. Jangan membidik terlalu lama, bidikannya makin goyang."} Lawan COM ${mL()[0]}.</p><div class="angka"><div><b>${golM(MR.aku)} : ${golM(MR.com)}</b><span>skor</span></div><div><b>${MR.com.length - golM(MR.com)}</b><span>tepisan</span></div><div><b>${Math.floor(d / 60)}:${String(d % 60).padStart(2, "0")}</b><span>lama main</span></div></div><div class="baris"><button class="utama" id="h-lagi">${naik ? "Lanjut ke " + MLEVEL[MR.lv + 1][0] : "Main lagi"}</button><button class="utama kedua" data-menu>Ganti level</button></div>`; $("h-lagi").onclick = () => { if (naik) $("menu").querySelector(`[data-lv="${MR.lv + 1}"]`).click(); murniMulai(); }; $("hasil").hidden = false; }, 4200);
+}
+if (MURNI) {
+  const ke = (e) => { const c = kam; sinar.setFromCamera({ x: e.clientX / innerWidth * 2 - 1, y: 1 - e.clientY / innerHeight * 2 }, c); if (!sinar.ray.intersectPlane(bidang, titikM)) return; MR.x = jepit(titikM.x, -LB - .6, LB + .6); MR.y = jepit(titikM.y + (e.pointerType === "touch" ? .5 : 0), .15, TG + .6); }, k = $("layar");
+  k.addEventListener("pointerdown", (e) => { if ($("sasaran").hidden) return; MR.pegang = e.pointerId; MR.pernah = true; ke(e); try { k.setPointerCapture(e.pointerId); } catch (x) {} }); k.addEventListener("pointermove", (e) => { if (MR.pegang === e.pointerId || (e.pointerType === "mouse" && !$("sasaran").hidden)) ke(e); }); k.addEventListener("pointerup", (e) => { if (MR.pegang !== e.pointerId) return; MR.pegang = false; if (!S.jaga) murniTembak(); }); k.addEventListener("pointercancel", () => (MR.pegang = false)); k.style.touchAction = "none";
+  addEventListener("keydown", (e) => { if ($("sasaran").hidden) return; if (/^Arrow/.test(e.key)) { e.preventDefault(); MR.kunci[e.key] = 1; MR.pernah = true; } else if ((e.key === " " || e.key === "Enter") && !e.repeat && !S.jaga) { e.preventDefault(); murniTembak(); } }); addEventListener("keyup", (e) => delete MR.kunci[e.key]); addEventListener("blur", () => (MR.kunci = {}));
+}
+
 // ───── kamera ─────
 const kp = new T.Vector3(0, 3, 19), kt = new T.Vector3(0, 1.4, 0), lp = kp.clone(), ltt = kt.clone(); let geserX = 0, geserY = 0, mauX = 0, mauY = 0;
 function ukur() {
@@ -285,6 +335,7 @@ function kamera(dt, t) {
   const w = innerWidth, h = innerHeight, tegak = w < h; let f;
   // dari sisi kiper: kamera di belakang gawang, menghadap penendang
   if (S.f === "akhir") { const k = halus(jepit(S.t / 5)); if (S.akhir < 0) { kp.set(lin(1.1, .75, k), lin(1.35, 1.05, k), lin(13.6, 12.7, k)); kt.set(lin(.1, .28, k), .82, 9); } else { kp.set(lin(-.9, .4, k), 1.2, lin(13.4, 12.8, k)); kt.set(0, 1.12, 9); } f = tegak ? 50 : 36; }
+  else if (MURNI && S.jaga && (S.f === "bidik" || S.f === "lari" || S.f === "terbang")) { const z = 8.4; kp.set(0, 2.4, -z); kt.set(0, 1.25, 0); f = Math.max(32, Math.min(84, 2 * Math.atan(4.15 / z / (w / h)) * 57.3)); } // gawang terlihat utuh dan kamera diam selama menepis
   else if (S.angkat) { const x = S.tuju[0] * .45; kp.set(x + .55 - Math.min(S.t, 3) * .12, 1.15, 4.6 - Math.min(S.t, 3) * .1); kt.set(x, 1.3, .8); f = tegak ? 54 : 42; }
   else if (S.jaga && S.f === "hasil") { kp.set(S.tuju[0] * .35, 1.75, tegak ? -6.4 : -5); kt.set(S.tuju[0] * .62, .95, 2.2); f = tegak ? 60 : 46; }
   else if (S.jaga && S.f === "terbang") { const k = halus(S.t / RATA.terbang / .7); kp.set(lin(1.7, S.tuju[0] * .3, k), 1.75, tegak ? -6.4 : -5); kt.set(S.tuju[0] * .55 * k, 1.15, 3); f = tegak ? 60 : 46; }
@@ -298,7 +349,7 @@ function kamera(dt, t) {
   else { kp.set(.6, 2, 20); kt.set(.1, 1.2, 0); f = tegak ? 2 * Math.atan(Math.tan(.238) / (w / h)) * 57.3 : 35; f = Math.min(f, 62); }
   const adegan = S.f === "akhir" ? "a" + S.akhir : S.angkat ? "k" : S.rayakan ? (S.jaga ? "j" : "r") : S.jaga ? "j" : "", c = adegan !== S.dulu && (adegan || S.dulu !== "r") ? 1 : 1 - Math.pow(.004, dt); S.dulu = adegan; lp.lerp(kp, c); ltt.lerp(kt, c); kam.fov += (f - kam.fov) * c; const c2 = 1 - Math.pow(.002, dt); geserX += (mauX - geserX) * c2; geserY += (mauY - geserY) * c2;
   kam.position.copy(lp); if (guncang > .002) { kam.position.x += Math.sin(t * 71) * guncang; kam.position.y += Math.cos(t * 63) * guncang; } kam.lookAt(ltt); if (Math.abs(geserX) + Math.abs(geserY) > .5) kam.setViewOffset(w, h, geserX, geserY, w, h); else kam.clearViewOffset(); kam.updateProjectionMatrix();
-  if (S.f === "bidik") { kam.updateMatrixWorld(); const q = TITIK[SOAL[S.i].o.length]; [...$("bidik").children].forEach((b, n) => { vt.set(q[n][0], q[n][1], 0).project(kam); b.style.left = (vt.x + 1) / 2 * w + "px"; b.style.top = (1 - vt.y) / 2 * h + "px"; }); }
+  if (S.f === "bidik" && !MURNI) { kam.updateMatrixWorld(); const q = TITIK[SOAL[S.i].o.length]; [...$("bidik").children].forEach((b, n) => { vt.set(q[n][0], q[n][1], 0).project(kam); b.style.left = (vt.x + 1) / 2 * w + "px"; b.style.top = (1 - vt.y) / 2 * h + "px"; }); }
 }
 
 // ───── putaran dan mutu otomatis ─────
@@ -334,23 +385,23 @@ $("tendang").onclick = tendang; $("lanjut").onclick = maju; $("b-henti").onclick
 $("menu").addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (b) mulai(b.dataset.mode); }); $("hasil").addEventListener("click", (e) => { const u = e.target.closest("[data-ulang]"), l = e.target.closest("[data-luar]"); if (l) return LUAR[l.dataset.luar](); if (u) mulai(u.dataset.ulang); else if (e.target.closest("[data-menu]")) keMenu(); });
 addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return; const k = e.key.toUpperCase();
-  if (e.key === "Enter") { if (document.activeElement && document.activeElement.closest("#menu,#hasil,#atas,#nav")) return; if (S.f === "bidik") { const a = document.activeElement; if (S.pilih < 0 && a && a.closest("#pilih")) return; e.preventDefault(); tendang(); } else if (!$("ulas").hidden) { e.preventDefault(); maju(); } else if (!$("menu").hidden) mulai("latihan"); else lewati(); return; }
+  if (MURNI) return; if (e.key === "Enter") { if (document.activeElement && document.activeElement.closest("#menu,#hasil,#atas,#nav")) return; if (S.f === "bidik") { const a = document.activeElement; if (S.pilih < 0 && a && a.closest("#pilih")) return; e.preventDefault(); tendang(); } else if (!$("ulas").hidden) { e.preventDefault(); maju(); } else if (!$("menu").hidden) mulai("latihan"); else lewati(); return; }
   if (S.f !== "bidik") return; const n = SOAL[S.i].o.length, h = HURUF.indexOf(k); if (k.length === 1 && h >= 0) return pilih(h); if (/^[1-5]$/.test(k)) return pilih(+k - 1);
   if (/^ARROW/.test(k)) { e.preventDefault(); pilih((S.pilih + (/RIGHT|DOWN/.test(k) ? 1 : -1) + n) % n); }
 });
 addEventListener("resize", ukur);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(ukur);
 tulisSuara(); pasangMutu(HP ? 1 : 2); siapkanPosisi(); requestAnimationFrame(putaran);
-if (/^localhost$/.test(location.hostname)) window.UJI = { siap: performance.now(), jam: (v) => { waktu = v; }, langkah, kiper, bola, S, SOAL, pilih, tendang, maju, mulai, kam, info: () => R.info.render, mutu: () => mutu, pasangMutu, bingkai: (dt) => { waktu += dt; bingkai(dt); }, R, dunia };
+if (/^localhost$/.test(location.hostname)) window.UJI = { MR, murniMulai, bidikTitik: (x, y) => { MR.x = x; MR.y = y; }, murniTembak, siap: performance.now(), jam: (v) => { waktu = v; }, langkah, kiper, bola, S, SOAL, pilih, tendang, maju, mulai, kam, info: () => R.info.render, mutu: () => mutu, pasangMutu, bingkai: (dt) => { waktu += dt; bingkai(dt); }, R, dunia };
 addEventListener("pointerdown", () => { if (AC && AC.state === "suspended") AC.resume(); }); $("layar").addEventListener("pointerdown", lewati);
 $("layar").addEventListener("webglcontextlost", () => { if (LUAR.biasa) LUAR.biasa(); });
-$("tunggu").hidden = true; $("menu").hidden = !!LUAR.soal;
+$("tunggu").hidden = true; if (MURNI) murniMenu(); $("menu").hidden = !!LUAR.soal;
 if (LUAR.soal) {
   if (LUAR.css) document.head.insertAdjacentHTML("beforeend", LUAR.css);
   if (LUAR.nav) { $("nav").hidden = $("b-daftar").hidden = false; $("n-mundur").onclick = () => LUAR.mundur(S.i); $("n-lewat").onclick = () => LUAR.lanjut(S.i); $("b-daftar").onclick = () => LUAR.daftar(); $("n-ragu").onclick = () => tandaRagu(LUAR.ragu(S.i)); }
   if (LUAR.rahasia) ["copy", "cut", "contextmenu", "dragstart"].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault()));
   try { window.mediaGagal = parent.mediaGagal; window.perbesar = parent.perbesar; } catch (e) {}
   if (LUAR.adu) { const e = document.querySelector(".tanda-alumm"); if (e) e.remove(); window.PINALTI.adu.diam(0); } else if (!LUAR.nav) mulai(LUAR.rahasia ? "ujian" : "latihan"); else S.rahasia = true;
-  if (LUAR.siap) requestAnimationFrame(() => LUAR.siap());
 }
+if (LUAR.siap) requestAnimationFrame(() => LUAR.siap());
 }

@@ -26,6 +26,7 @@ const CF_KATA_MENU = {
 };
 // ── fitur di dalam halaman (letaknya ditulis lengkap) ──
 const CF_FITUR = [
+  { j: "Game Al-Umm", i: "🎮", l: "Murojaah Guru › Game Al-Umm", k: "game permainan main voli pinalti lentera negeri bilangan kartu surat", m: "murojaah-guru", s: () => true, a: () => bukaMurojaahGuru("game") },
   { j: "Cap Stempel di PDF", i: "🔵", l: "Jadwal Ujian › ✏️ Susun › ✍️ Tanda Tangan › Cap Stempel", k: "stempel cap logo stempel basah tanda tangan pdf", m: "jadwal-ujian", s: _cfAturUjian, a: () => juTandaTangan() },
   { j: "Tanda Tangan Penyelenggara", i: "✍️", l: "Jadwal Ujian › ✏️ Susun › ✍️ Tanda Tangan", k: "tanda tangan ttd paraf signature kepala sekolah penyelenggara", m: "jadwal-ujian", s: _cfAturUjian, a: () => juTandaTangan() },
   { j: "Pindah / Tukar Jadwal Ujian", i: "↔️", l: "Jadwal Ujian › ✏️ Susun › tekan lama mapel / ↔️ Pindah/Tukar", k: "tukar jam pindah jadwal geser seret drag ujian sesi", m: "jadwal-ujian", s: _cfAturUjian, a: async () => { await _cfEditorUjian(); toast("Tekan lama mapel lalu geser, atau ketuk ↔️ Pindah/Tukar di selnya", "info"); } },
