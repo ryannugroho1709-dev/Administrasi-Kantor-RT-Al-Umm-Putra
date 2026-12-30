@@ -230,7 +230,7 @@ const KT_BERKAS = [
   ["👤", "Data Guru", "data-guru"], ["🎓", "Data Siswa", "data-siswa"], ["🗓️", "Jadwal Pelajaran", "jadwal"], ["📅", "Kalender Akademik", "kaldik"],
   ["📓", "Jurnal & Absensi Tutor", "riwayat-absen"], ["📝", "Ujian & Bank Soal", "ujian"], ["🧾", "Kop Soal", "kop-soal"], ["✍️", "Input Nilai", "input-nilai"],
   ["🗂️", "Rapor", "rapor"], ["📖", "Modul Ajar", "modul-ajar"], ["💼", "Kas Bendahara", "kas"], ["💵", "Insentif", "insentif"],
-  ["🕌", "Insentif Musyrif", "insentif-musyrif"], ["📒", "Kertas Kerja BOSP", "fn:bspBukaKK"], ["🗂️", "Draft RKAS", "fn:rkBuka"], ["🧑‍💼", "Perizinan", "kepsek"], ["📊", "Laporan Kinerja", "laporan-kinerja"],
+  ["🕌", "Insentif Musyrif", "insentif-musyrif"], ["📒", "Kertas Kerja BOSP", "fn:bspBukaKK"], ["🗂️", "Draft RKAS", "fn:rkBuka"], ["🧑‍💼", "Perizinan", "kepsek"], ["📊", "Insentif Gabungan", "laporan-kinerja"],
 ];
 const KT_BERKAS_PG = [["📒", "Rancangan BOSP (ARKAS)", "pg:pg-bosp"], ["🗂️", "Draft RKAS Jenjang", "pg:pg-rkas"], ["💳", "Pantau Realisasi Jenjang", "pg:pg-rkas-real"], ["👤", "Data Guru", "data-guru"], ["🎓", "Data Siswa", "data-siswa"]];
 function ktArsip(sisi, ruang) {

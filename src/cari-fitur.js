@@ -20,7 +20,7 @@ const CF_KATA_MENU = {
   kaldik: "kalender akademik agenda libur ujian kegiatan tanggal", ujian: "ujian online bank soal latihan token cbt", "jadwal-ujian": "jadwal ujian pengawas uas uts sumatif pas pat tahfizh",
   "kop-soal": "kop soal kepala soal word cetak naskah", "input-nilai": "input nilai rapor harian uh tugas tempel nilai", "rapor-umum": "rapor umum cetak raport nilai mapel umum",
   "rapor-diniyyah": "rapor diniyyah raport diniyah pesantren", rapor: "rapor wali kelas catatan wali sikap ekskul kenaikan", "bop-laporan": "laporan bop bosp spj", "bop-data": "data bop bosp anggaran",
-  kas: "kas bendahara uang masuk keluar transaksi saldo bku", insentif: "insentif honor gaji slip gaji tutor", "insentif-musyrif": "insentif musyrif honor musyrif asrama", "laporan-kinerja": "laporan kinerja guru tutor capaian",
+  kas: "kas bendahara uang masuk keluar transaksi saldo bku", insentif: "insentif honor gaji slip gaji tutor", "insentif-musyrif": "insentif musyrif honor musyrif asrama", "laporan-kinerja": "insentif gabungan guru musyrif laporan kinerja tutor capaian slip",
   kepsek: "perizinan izin sakit persetujuan kepala sekolah penyelenggara tukar jam antrian", "data-guru": "data guru tutor ptk pegawai jabatan biodata", "data-siswa": "data siswa santri peserta didik biodata nisn nik mutasi",
   "riwayat-terhapus": "riwayat terhapus sampah pulihkan hapus restore", pengaturan: "pengaturan sekolah kop logo nama lembaga tahun ajaran", "bel-sekolah": "bel sekolah jam bel suara", kuliah: "kuliah kampus s1 s2 tugas kuliah",
 };
