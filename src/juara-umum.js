@@ -18,13 +18,13 @@ async function bukaJuaraSemuaKelas(prefix) {
   try {
     const hasil = [];
     for (const kl of kelas) {
-      const k = await _rcKonteks(kl.id, semester, tahun);
+      const k = prkKonteks(await _rcKonteks(kl.id, semester, tahun));
       const pkbm = k.siswa.map((s) => { const d = _rcDataPkbm(k, s), semua = [...d.u, ...d.p], isi = semua.filter((x) => typeof x.nilai === "number");
-        return { s, k: kl, j: isi.reduce((a, x) => a + x.nilai, 0), n: isi.length, t: semua.length }; });
+        return { s, k: kl, j: isi.reduce((a, x) => a + x.nilai, 0), n: isi.length, t: semua.length, v: semua.map((x) => [x.mapel, typeof x.nilai === "number"]) }; });
       const pr = _rcPeringkat(k);
       const din = k.siswa.map((s) => { const d = _rcDataDiniyyah(k, s, pr).d, isi = d.filter((x) => x.v != null);
-        return { s, k: kl, j: isi.reduce((a, x) => a + x.v, 0), n: isi.length, t: d.length, r: pr[s.id] }; });
-      hasil.push({ kelas: kl, pkbm: _prkUrut(pkbm), din: _prkUrut(din, true) });
+        return { s, k: kl, j: isi.reduce((a, x) => a + x.v, 0), n: isi.length, t: d.length, r: pr[s.id], v: d.map((x) => [x.latin || x.mapel, x.v != null]) }; });
+      hasil.push({ kelas: kl, pkbm: _prkUrut(pkbm, false, k.arsip), din: _prkUrut(din, true, k.arsip) });
       const p = qs("ju-proses"); if (p) { p.textContent = brT("njHitungN", hasil.length, kelas.length); qs("ju-bar").style.width = (hasil.length / kelas.length) * 100 + "%"; }
     }
     _JU = { hasil, semester, tahun, jenis: prefix === "rd" ? "din" : "pkbm", ruang: STATE.ruang };
@@ -32,10 +32,10 @@ async function bukaJuaraSemuaKelas(prefix) {
   } catch (e) { console.error(e); toast(brT("njRkG", e.message), "err"); closeModal(); }
 }
 
-// Juara umum: semua siswa satu paket diurutkan dari rata-rata (nilai sama = peringkat sama)
+// Juara umum: siswa satu paket yang nilainya lengkap, diurutkan dari rata-rata (nilai sama = peringkat sama)
 function _juUmum(jenis) {
   const per = {};
-  _JU.hasil.forEach((h) => { const p = _juPaket(h.kelas); (per[p] ||= []).push(...h[jenis].filter((x) => x.n > 0).map((x) => ({ ...x, rataU: Math.round((x.j / x.n) * 100) / 100 }))); });
+  _JU.hasil.forEach((h) => { const p = _juPaket(h.kelas); (per[p] ||= []).push(...h[jenis].filter((x) => x.n > 0 && !x.krg).map((x) => ({ ...x, rataU: Math.round((x.j / x.n) * 100) / 100 }))); });
   Object.values(per).forEach((arr) => {
     arr.sort((a, b) => b.rataU - a.rataU || a.s.nama.localeCompare(b.s.nama, "id"));
     arr.forEach((x, i) => { x.rankU = i > 0 && arr[i - 1].rataU === x.rataU ? arr[i - 1].rankU : i + 1; });
@@ -52,13 +52,14 @@ function _juTampil() {
 function _juGanti(jenis, b) { _JU.jenis = jenis; b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); qs("prk-isi").innerHTML = _juIsi(); }
 function _juIsi() {
   const J = _JU, jenis = J.jenis, umum = _juUmum(jenis), jml = (f) => J.hasil.reduce((a, h) => a + h[jenis].filter(f).length, 0);
-  const brs = (r, x, kecil, nilai) => `<div class="nj-jr1 r${r}"><i data-angka-diam>${r}</i><span><b>${_njAksen(x.s.nama)}</b><small>${kecil}</small> ${_prkKrg(x)}</span><b class="nj-rk-n">${_prkF(nilai)}</b></div>`, kosong = `<p class="hr-ket">${t("njRk0")}</p>`;
-  return `${_prkAwas(jml((x) => x.n > 0 && x.n < x.t), jml((x) => x.n === 0))}
-    <div class="nj-ju">${Object.keys(umum).sort().map((p) => `<section class="bd-kt3 nj-emas"><h4>${brT("njJuU", _njAksen(p))} <span class="bd-cp">${brT("njNSiswa", umum[p].length)}</span></h4>${umum[p].filter((x) => x.rankU <= 3).map((x) => brs(x.rankU, x, _njKls(x.k), x.rataU)).join("") || kosong}</section>`).join("")}</div>
+  const brs = (r, x, kecil, nilai) => `<div class="nj-jr1 r${r}"><i data-angka-diam>${r}</i><span><b>${_njAksen(x.s.nama)}</b><small>${kecil}</small> ${_prkKrg(x)}</span><b class="nj-rk-n">${_prkF(nilai)}</b></div>`, kosong = (L) => `<p class="hr-ket">${t(L.some((x) => x.n) ? "njRkBl" : "njRk0")}</p>`, sePaket = (p) => J.hasil.filter((h) => _juPaket(h.kelas) === p).flatMap((h) => h[jenis]);
+  return `${prkArsip(J.semester, J.tahun) ? _prkArsipK() : _prkAwas(jml((x) => x.krg), jml((x) => x.n === 0))}
+    <div class="nj-ju">${Object.keys(umum).sort().map((p) => `<section class="bd-kt3 nj-emas"><h4>${brT("njJuU", _njAksen(p))} <span class="bd-cp">${brT("njNSiswa", umum[p].length)}</span></h4>${umum[p].filter((x) => x.rankU <= 3).map((x) => brs(x.rankU, x, _njKls(x.k), x.rataU)).join("") || kosong(sePaket(p))}</section>`).join("")}</div>
     <p class="hr-ket">${t("njJuUK")}</p><h4 class="hr-h4">${t("njJuK")}</h4>
-    <div class="nj-ju">${J.hasil.map((h) => `<section class="bd-kt3"><h4>${_njKls(h.kelas)} <span class="bd-cp">${_njE(_juPaket(h.kelas))}</span></h4>${h[jenis].filter((x) => x.rank && x.rank <= 3).map((x) => brs(x.rank, x, brT("njJml", _prkJ(x.j)), x.rata)).join("") || kosong}</section>`).join("")}</div><p class="hr-ket">${t("njRkUr")}</p>`;
+    <div class="nj-ju">${J.hasil.map((h) => `<section class="bd-kt3"><h4>${_njKls(h.kelas)} <span class="bd-cp">${_njE(_juPaket(h.kelas))}</span></h4>${h[jenis].filter((x) => x.rank && x.rank <= 3).map((x) => brs(x.rank, x, brT("njJml", _prkJ(x.j)), x.rata)).join("") || kosong(h[jenis])}</section>`).join("")}</div><p class="hr-ket">${t("njRkUr")}</p>`;
 }
 
+const _juKosong = (L) => (L.some((x) => x.n) ? "Nilai belum lengkap" : "Belum ada nilai"); // teks salinan dan cetakan
 // Teks polos tanpa emoji (WhatsApp komputer menampilkan emoji sebagai kotak)
 function _juSalin() {
   const J = _JU, jenis = J.jenis, umum = _juUmum(jenis), f = _prkF;
@@ -72,7 +73,7 @@ function _juSalin() {
   J.hasil.forEach((h) => {
     baris.push("", `_${_prkKelas(h.kelas)}_`);
     const top = h[jenis].filter((x) => x.rank && x.rank <= 3);
-    if (!top.length) baris.push("Belum ada nilai");
+    if (!top.length) baris.push(_juKosong(h[jenis]));
     top.forEach((x) => baris.push(`${x.rank}. ${x.s.nama} - rata-rata ${f(x.rata)} (jumlah ${String(Math.round(x.j * 10) / 10).replace(".", ",")})`));
   });
   const teks = typeof waAmanKomputer === "function" ? waAmanKomputer(baris.join("\n")) : baris.join("\n");
@@ -86,10 +87,10 @@ function _juCetak() {
   const lembaga = J.ruang === "Pa" ? "RUMAH TAHFIZH AL UMM PUTRA BARABAI" : "PKBM AL UMM BARABAI";
   const tabel = (kepala, isi) => `<table><thead><tr>${kepala.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${isi}</tbody></table>`;
   const umumHtml = Object.keys(umum).sort().map((p) => `<section><h3>Juara Umum ${E(p)}${_juSetara[p] ? ` <span>(${E(_juSetara[p])})</span>` : ""}</h3>
-    ${tabel(["Juara", "Nama Siswa", "Kelas", "Rata-rata"], umum[p].filter((x) => x.rankU <= 3).map((x) => `<tr class="r${x.rankU}"><td class="c"><b>${x.rankU}</b></td><td>${E(x.s.nama)}${x.n < x.t ? ` <i>(${x.n}/${x.t} mapel)</i>` : ""}</td><td class="c">${E(_prkKelas(x.k))}</td><td class="c">${f(x.rataU)}</td></tr>`).join("") || `<tr><td colspan="4" class="c">Belum ada nilai</td></tr>`)}</section>`).join("");
+    ${tabel(["Juara", "Nama Siswa", "Kelas", "Rata-rata"], umum[p].filter((x) => x.rankU <= 3).map((x) => `<tr class="r${x.rankU}"><td class="c"><b>${x.rankU}</b></td><td>${E(x.s.nama)}${x.n < x.t ? ` <i>(${x.n}/${x.t} mapel)</i>` : ""}</td><td class="c">${E(_prkKelas(x.k))}</td><td class="c">${f(x.rataU)}</td></tr>`).join("") || `<tr><td colspan="4" class="c">${_juKosong(J.hasil.filter((h) => _juPaket(h.kelas) === p).flatMap((h) => h[jenis]))}</td></tr>`)}</section>`).join("");
   const kelasHtml = tabel(["Kelas", "Juara", "Nama Siswa", "Jumlah", "Rata-rata"], J.hasil.map((h) => {
     const top = h[jenis].filter((x) => x.rank && x.rank <= 3);
-    if (!top.length) return `<tr><td class="c"><b>${E(_prkKelas(h.kelas))}</b></td><td colspan="4" class="c">Belum ada nilai</td></tr>`;
+    if (!top.length) return `<tr><td class="c"><b>${E(_prkKelas(h.kelas))}</b></td><td colspan="4" class="c">${_juKosong(h[jenis])}</td></tr>`;
     return top.map((x, i) => `<tr class="r${x.rank}">${i === 0 ? `<td class="c k" rowspan="${top.length}"><b>${E(_prkKelas(h.kelas))}</b></td>` : ""}<td class="c"><b>${x.rank}</b></td><td>${E(x.s.nama)}${x.n < x.t ? ` <i>(${x.n}/${x.t} mapel)</i>` : ""}</td><td class="c">${String(Math.round(x.j * 10) / 10).replace(".", ",")}</td><td class="c">${f(x.rata)}</td></tr>`).join(""); }).join(""));
   const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Juara Kelas & Juara Umum ${E(J.semester)} ${E(J.tahun)}</title><style>
 @page{size:A4;margin:14mm 14mm 16mm}*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Arial,sans-serif;color:#1F2328;font-size:10.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -104,7 +105,7 @@ td.k{background:#fff}tr.r1 td:not(.k){font-weight:700}.ket{margin-top:12px;font-
 </style></head><body><div class="alat"><button onclick="print()">🖨️ Cetak / Simpan PDF</button><span>Kertas A4, skala 100%</span></div><div class="isi">
 <header class="kop"><img src="${logo}" alt=""><div><div class="l">${E(lembaga)}</div><h1>Juara Kelas & Juara Umum</h1><p>Rapor ${jenis === "pkbm" ? "PKBM" : "Diniyyah"} · Semester ${E(J.semester)} ${E(J.tahun)}</p></div></header>
 ${umumHtml}<section><h3>Juara Kelas</h3>${kelasHtml}</section>
-<p class="ket">Juara kelas diurutkan dari jumlah nilai di kelasnya. Juara umum diurutkan dari rata-rata nilai seluruh siswa satu paket. Nilai sama mendapat peringkat sama. Tulisan miring = nilai mapel belum lengkap.</p></div></body></html>`;
+<p class="ket">Juara kelas diurutkan dari jumlah nilai di kelasnya. Juara umum diurutkan dari rata-rata nilai siswa satu paket. Nilai sama mendapat peringkat sama. ${prkArsip(J.semester, J.tahun) ? "Tulisan miring = nilai mapel belum lengkap." : "Siswa yang nilainya belum lengkap tidak diikutkan. Tulisan miring = ada mapel yang belum dinilai untuk seluruh kelas."}</p></div></body></html>`;
   const w = window.open("", "_blank"); if (!w) { toast(t("njPop"), "err"); return; }
   w.document.open(); w.document.write(html); w.document.close();
 }

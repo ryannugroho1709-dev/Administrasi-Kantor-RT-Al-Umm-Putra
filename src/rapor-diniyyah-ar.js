@@ -62,11 +62,14 @@ function _rcMapelDiniyyah(kelas, dipakai, nilaiKelas) {
 }
 const _rcAr = (v) => (v === "-" || v == null ? "-" : _rcAngkaArab(v));
 
-// Peringkat kelas: jumlah nilai mapel diniyyah kelas itu (nilai sama → peringkat sama)
+// Peringkat kelas: jumlah nilai mapel diniyyah kelas itu (nilai sama → peringkat sama).
+// Siswa yang nilainya belum lengkap tidak diberi peringkat ("-"); mapel yang belum dinilai untuk seluruh kelas tidak dihitung kurang (sama dengan _prkUrut)
 _rcPeringkat = function (k) {
-  const ids = new Set(_rcMapelDiniyyah(k.kelas, k.susunan?.dipakai, k.nilai).map((m) => m.id));
-  const total = k.siswa.map((s) => ({ id: s.id, j: k.nilai.filter((n) => n.siswa_id === s.id && ids.has(n.mapel_id)).reduce((a, n) => a + (_rcNA(n) || 0), 0) }));
-  const urut = total.filter((x) => x.j > 0).sort((a, b) => b.j - a.j), out = {};
+  k = prkKonteks(k); // semester arsip: aturan lama, tidak berubah
+  const ids = _rcMapelDiniyyah(k.kelas, k.susunan?.dipakai, k.nilai).map((m) => m.id);
+  const total = k.siswa.map((s) => { const v = ids.map((id) => _rcNA(k.nilai.find((n) => n.siswa_id === s.id && n.mapel_id === id))); return { id: s.id, v, j: v.reduce((a, x) => a + (x || 0), 0) }; });
+  const pakai = ids.map((_, i) => total.some((x) => x.v[i] != null)), lengkap = (x) => k.arsip || x.v.every((v, i) => v != null || !pakai[i]);
+  const urut = total.filter((x) => x.j > 0 && lengkap(x)).sort((a, b) => b.j - a.j), out = {};
   urut.forEach((x, i) => { out[x.id] = i > 0 && urut[i - 1].j === x.j ? out[urut[i - 1].id] : i + 1; });
   return out;
 };
