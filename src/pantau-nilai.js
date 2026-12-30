@@ -100,9 +100,9 @@ function _pnlGambar() {
 }
 function pnlSalinWa(kelasId) {
   const d = PNL.data[kelasId]; if (!d) return;
-  const per = {}; d.mapel.filter((m) => m.lengkap < d.siswa.length).forEach((m) => { const g = _pnlNamaGuru(m.guru); (per[g] = per[g] || []).push(`- ${m.nama}: ${m.wajib.filter((k) => m.belum[k]).map((k) => `${_pnlLabelK(k)} belum ${m.belum[k]} santri`).join(", ")}`); });
+  const per = {}; d.mapel.filter((m) => m.lengkap < d.siswa.length).forEach((m) => { const g = _pnlNamaGuru(m.guru); (per[g] = per[g] || []).push(`- ${m.nama}: ${m.wajib.filter((k) => m.belum[k]).map((k) => `${_pnlLabelK(k)} belum ${m.belum[k]} siswa`).join(", ")}`); });
   const isi = Object.entries(per).map(([g, L]) => `*${g}*\n${L.join("\n")}`).join("\n\n");
   const teks = isi ? `*Pengingat Input Nilai ${d.kelas.nama_kelas}*\nSemester ${PNL.semester} ${PNL.tahun}\n\nAssalamu'alaikum. Berikut nilai yang belum lengkap:\n\n${isi}\n\nMohon dilengkapi di menu Input Nilai. Jazakumullahu khairan.` : `*${d.kelas.nama_kelas}*: semua nilai sudah lengkap.`;
-  const t = typeof waAmanKomputer === "function" ? waAmanKomputer(teks) : teks;
-  navigator.clipboard.writeText(t).then(() => toast("Tersalin, tinggal tempel di WhatsApp", "ok"), () => toast("Gagal menyalin", "err"));
+  const waTeks = typeof waAmanKomputer === "function" ? waAmanKomputer(teks) : teks;
+  njSalin(waTeks);
 }

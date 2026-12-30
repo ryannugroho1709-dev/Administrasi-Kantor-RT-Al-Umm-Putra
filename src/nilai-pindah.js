@@ -1,7 +1,7 @@
 // ============================================================
-//  ⇄ PINDAH NILAI — pindahkan satu kolom nilai dari Tugas ke Ulangan Harian (atau sebaliknya) untuk semua santri,
+//  ⇄ PINDAH NILAI — pindahkan satu kolom nilai dari Tugas ke Ulangan Harian (atau sebaliknya) untuk semua siswa,
 //  mis. nilai UH yang terlanjur diketik di kolom Tugas. Isian yang belum disimpan ikut terbawa (_simpanIsianTabelKeState),
-//  hasilnya ditandai "belum disimpan" → guru tinggal tekan 💾 Simpan. Nilai antar SEMESTER tidak pernah dipindah di sini.
+//  hasilnya ditandai "belum disimpan" → guru tinggal tekan Simpan Nilai. Nilai antar SEMESTER tidak pernah dipindah di sini.
 // ============================================================
 const NLP = { dari: "", ke: "", timpa: false, nolKosong: true };
 const _NLP_GRUP = { uh: { kunci: "ulangan_harian", label: "Ulangan Harian", pendek: "UH", kolom: "kolomUH" }, tugas: { kunci: "tugas", label: "Tugas", pendek: "Tugas", kolom: "kolomTugas" } };
@@ -30,27 +30,25 @@ function _nlpGambar() {
   const tujuan = kol.filter((k) => k.g === gTujuan);
   const idBaru = gTujuan + "|__baru__";
   if (!NLP.ke || !(NLP.ke === idBaru || tujuan.some((k) => k.id === NLP.ke))) NLP.ke = (tujuan.find((k) => !k.isi) || {}).id || idBaru;
-  // pratinjau
-  let pindah = 0, lewat = 0;
+  let pindah = 0, lewat = 0; const contoh = [];
   const [, namaKe] = NLP.ke.split("|");
   if (dari) NILAI_STATE.rows.forEach((r) => {
     const s = _nlpAmbil(r, dari.g, dari.nama); if (_nlpKosong(s)) return;
-    const t = namaKe === "__baru__" ? null : _nlpAmbil(r, gTujuan, namaKe);
-    if (!_nlpKosong(t) && !NLP.timpa) lewat++; else pindah++;
+    const l = namaKe === "__baru__" ? null : _nlpAmbil(r, gTujuan, namaKe);
+    if (!_nlpKosong(l) && !NLP.timpa) lewat++; else { pindah++; if (contoh.length < 4) contoh.push([r.siswa?.nama || "", s.nilai, _nlpKosong(l) ? null : l.nilai]); }
   });
-  const opsi = (k) => `<option value="${escapeHtml(k.id)}" ${k.id === NLP.dari || k.id === NLP.ke ? "selected" : ""}>${escapeHtml(k.label)} · ${escapeHtml(k.nama)} (${k.isi} terisi)</option>`;
-  openModal(`<h3>⇄ Pindah Nilai</h3>
-    <div style="font-size:12px;color:var(--text-secondary);margin:-6px 0 12px">Pindahkan satu kolom nilai untuk <b>semua santri</b>, mis. nilai Ulangan Harian yang terlanjur diketik di kolom Tugas. Setelah dipindah, tekan <b>💾 Simpan</b>.</div>
-    <div class="nlp-baris">
-      <label class="nlp-kotak"><span>Dari</span><select class="input" onchange="NLP.dari=this.value;NLP.ke='';_nlpGambar()">${kol.map(opsi).join("")}</select></label>
-      <div class="nlp-panah">➜</div>
-      <label class="nlp-kotak"><span>Ke ${escapeHtml(_NLP_GRUP[gTujuan].label)}</span><select class="input" onchange="NLP.ke=this.value;_nlpGambar()">${tujuan.map(opsi).join("")}<option value="${idBaru}" ${NLP.ke === idBaru ? "selected" : ""}>＋ Kolom ${escapeHtml(_NLP_GRUP[gTujuan].pendek)} baru (${escapeHtml(_NLP_GRUP[gTujuan].label)} ${(NILAI_STATE[_NLP_GRUP[gTujuan].kolom] || []).length + 1})</option></select></label>
-    </div>
-    <label class="nlp-cek"><input type="checkbox" ${NLP.nolKosong ? "checked" : ""} onchange="NLP.nolKosong=this.checked;_nlpGambar()"> Nilai <b>0</b> dianggap kosong (mis. kolom UH yang diisi 0 semua)</label>
-    <label class="nlp-cek"><input type="checkbox" ${NLP.timpa ? "checked" : ""} onchange="NLP.timpa=this.checked;_nlpGambar()"> Timpa nilai yang sudah ada di kolom tujuan</label>
-    <div class="nlp-info">${dari ? `✅ <b>${pindah}</b> nilai dipindah${lewat ? ` · ⚠️ <b>${lewat}</b> dilewati karena kolom tujuan sudah berisi (centang <i>Timpa</i> bila memang ingin diganti)` : ""}. Kolom asal dikosongkan.` : "Belum ada kolom nilai."}</div>
-    <div style="display:flex;gap:10px;margin-top:12px"><button class="btn btn-outline" style="flex:1" onclick="closeModal()">Batal</button><button class="btn btn-accent" style="flex:2" ${dari && pindah ? "" : "disabled"} onclick="nlpJalankan()">⇄ Pindahkan ${pindah} Nilai</button></div>`);
+  const nama = (k) => { const i = kol.filter((x) => x.g === k.g).indexOf(k) + 1; return `<b>${brT(k.g === "uh" ? "nhUhN" : "nhTgN", i)}</b>${/^(ulangan harian|tugas) \d+$/i.test(k.nama) ? "" : `<small>${_njAksen(k.nama)}</small>`}`; };
+  const pil = (k, sisi) => `<button type="button" class="nj-pil" data-f="${sisi}${_njE(k.id)}" data-id="${_njE(k.id)}" aria-pressed="${NLP[sisi] === k.id}" onclick="_nlpPilih('${sisi}',this.dataset.id)"><span>${nama(k)}</span><em class="bd-cp">${k.isi ? brT("njIsiN", k.isi) : t("njKosongK")}</em></button>`;
+  njLukis("pindah", njKp("tukar", t("njPdJ"), t("njPdK")) + `
+    <div class="nj-pd"><section class="bd-kt3"><h4>${t("njDari")}</h4>${kol.map((k) => pil(k, "dari")).join("") || `<p class="hr-ket">${t("njPd0")}</p>`}</section>
+      <span class="nj-panah" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span>
+      <section class="bd-kt3"><h4>${brT("njKe", t(gTujuan === "uh" ? "nhUh" : "nhTugas").toLowerCase())}</h4><div id="nj-pd-b">${tujuan.map((k) => pil(k, "ke")).join("")}<button type="button" class="nj-pil nj-pil-b" data-f="kebaru" aria-pressed="${NLP.ke === idBaru}" onclick="_nlpPilih('ke','${idBaru}')"><span><b>${t("njKolBaru")}</b><small>${brT(gTujuan === "uh" ? "nhUhN" : "nhTgN", tujuan.length + 1)}</small></span></button></div></section></div>
+    <div class="nj-2">${njCek("nlp-nol", t("njNol"), t("njNolK"), NLP.nolKosong, "NLP.nolKosong=this.checked;_nlpGambar()")}${njCek("nlp-timpa", t("njTimpa"), t("njTimpaK"), NLP.timpa, "NLP.timpa=this.checked;_nlpGambar()")}</div>
+    ${contoh.length ? `<ul class="nj-cth">${contoh.map(([n, v, l]) => `<li><span>${_njAksen(n)}</span>${l == null ? "" : `<s>${_njE(l)}</s>`}<b>${_njE(v)}</b></li>`).join("")}</ul>` : ""}
+    <p class="hr-ket">${lewat ? `<b>${brT("njLewat", lewat)}</b> ` : ""}${pindah ? t("njAsal") : lewat ? "" : t("njPd0")}</p>
+    <div class="nj-kk"><button type="button" class="btn btn-outline" onclick="closeModal()">${t("njBatal")}</button><button type="button" class="btn btn-accent" id="nj-pd-ok" ${dari && pindah ? "" : "disabled"} onclick="nlpJalankan()">${brT("njPdT", pindah)}</button></div>`);
 }
+function _nlpPilih(sisi, id) { if (NLP[sisi] === id) return; const g = NLP.dari.split("|")[0]; NLP[sisi] = id; if (sisi === "dari") NLP.ke = ""; const ganti = sisi === "dari" && id.split("|")[0] !== g; if (ganti) gkGeser(() => [qs("nj-pd-b")], _nlpGambar, 1); else _nlpGambar(); }
 async function nlpJalankan() {
   const kol = _nlpKolom(), dari = kol.find((k) => k.id === NLP.dari); if (!dari) return;
   const gTujuan = dari.g === "uh" ? "tugas" : "uh", GT = _NLP_GRUP[gTujuan], GS = _NLP_GRUP[dari.g];
@@ -70,13 +68,5 @@ async function nlpJalankan() {
   closeModal();
   await gambarTabelNilai();
   _tandaiNilaiBelumDisimpan();
-  toast(`⇄ ${n} nilai dipindah ke ${namaKe}. Tekan 💾 Simpan.`, "ok");
+  toast(brT("njPdOk", n), "ok");
 }
-(function () {
-  const s = document.createElement("style");
-  s.textContent = `.nlp-baris{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.nlp-kotak{flex:1;min-width:200px;display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}
-  .nlp-panah{font-size:22px;color:var(--accent);padding-bottom:8px}.nlp-cek{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12.5px}
-  .nlp-info{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--accent-soft);font-size:12.5px}
-  @media (max-width:640px){.nlp-panah{width:100%;text-align:center;padding:0;transform:rotate(90deg)}}`;
-  document.head.appendChild(s);
-})();

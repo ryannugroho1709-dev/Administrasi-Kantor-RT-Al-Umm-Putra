@@ -49,19 +49,6 @@ function mgTebakSub(teks, subs) {
     NC.mgTakJelas = (rows || []).filter((r) => r.materi_pokok && !mgTebakSub(r.materi_pokok, subs)).length;
     return asli(milik, "");
   };
-  // keterangan di jendela CP Otomatis
-  const gambar = _ncGambarModal;
-  _ncGambarModal = function () {
-    const h = gambar.apply(this, arguments);
-    const sub = typeof _ncSub === "function" ? _ncSub() : "";
-    const box = document.querySelector(".nc-chip-baris, .nc-kosong");
-    if (sub && box && !document.querySelector(".mg-ket")) {
-      const d = document.createElement("div"); d.className = "mg-ket";
-      d.innerHTML = `📚 Hanya materi jurnal <b>${escapeHtml(sub)}</b> yang dipakai.${NC.mgTakJelas ? ` <b>${NC.mgTakJelas} jurnal</b> belum jelas mapelnya — buka <b>Lihat &amp; Perbaiki Jurnal</b> lalu awali materinya dengan nama mapel, mis. <i>${escapeHtml(sub)}: Interaksi Sosial</i>.` : ""}`;
-      box.before(d);
-    }
-    return h;
-  };
 })();
 
 // ── Form Jurnal: pilih mapel yang diajar hari ini (wajib untuk mapel gabungan) ──

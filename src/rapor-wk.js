@@ -205,130 +205,95 @@ async function bukaEkskulMassal(prefix) {
 
 // ── Pengaturan penilaian: bobot nilai akhir + POLA per mapel + KKM per mapel × kelas (Admin & Kepala Sekolah) ──
 const _ppAngkaKelas = (k) => String(k?.nama_kelas || "").replace(/^\s*kelas\s+/i, "").trim();
+const PP_K = { uh: "nhUh", tugas: "nhTugas", uts: "nhUts", uas: "nhUas", kehadiran: "njHadirB" };
+// Kelompok bobot: [kode, judul, [awalan id, dengan UTS?, bagian, tempat simpan]]
+const PP_G = [["njBSt", [["tu", 0, ["uh", "tugas", "uas", "kehadiran"]], ["du", 1, ["uh", "tugas", "uts", "uas", "kehadiran"]]]], ["njBTg", [["ts", 0, ["tugas", "uas", "kehadiran"]], ["td", 1, ["tugas", "uts", "uas", "kehadiran"]]]], ["njBUj", [["us", 0, ["uas", "kehadiran"]], ["ud", 1, ["uts", "uas", "kehadiran"]]]]];
+const _ppSaran = (p) => ({ tu: BOBOT_STANDAR_BAWAAN.tanpa_uts, du: BOBOT_STANDAR_BAWAAN.dengan_uts, ts: BOBOT_TUGAS_BAWAAN.tanpa_uts, td: BOBOT_TUGAS_BAWAAN.dengan_uts, us: BOBOT_UJIAN_BAWAAN.tanpa_uts, ud: BOBOT_UJIAN_BAWAAN.dengan_uts })[p];
+const _ppIsi = (kunci, id, isi, cls) => `<div class="nj-bi">${kunci.map((k) => `<label class="nj-k-${k}"><span>${t(PP_K[k])}</span><input ${id ? `id="pp-${id}-${k}"` : ""} data-k="${k}" type="number" inputmode="numeric" min="0" max="100" class="input ${cls}" value="${isi?.[k] ?? 0}" oninput="_ppTotalBaris(this)"></label>`).join("")}</div>`;
 async function bukaPengaturanPenilaian(tabAwal) {
-  if (!_rwkBolehAtur()) { toast("Hanya Admin atau Kepala Sekolah", "err"); return; }
+  if (!_rwkBolehAtur()) { toast(t("njBbHak"), "err"); return; }
   await ensureLookups();
-  const cfg = STATE.pengaturan?.bobot_nilai || {};
-  const tu = cfg.tanpa_uts || BOBOT_STANDAR_BAWAAN.tanpa_uts, du = cfg.dengan_uts || BOBOT_STANDAR_BAWAAN.dengan_uts;
+  const cfg = STATE.pengaturan?.bobot_nilai || {}, E = escapeHtml;
   const us = cfg.ujian_saja || BOBOT_UJIAN_BAWAAN, ts = cfg.tugas_saja || BOBOT_TUGAS_BAWAAN;
-  const isian = (id, v, cls = "pp-bobot") => `<input id="${id}" type="number" min="0" max="100" class="input ${cls}" value="${v ?? 0}" oninput="_ppTotal()">`;
-  const grup = (judul, ket, pre, o, kunci) => `<div class="pp-grup"><b>${judul}</b> <small class="pp-ket">${ket}</small><div class="pp-baris">${kunci.map(([k, l]) => `<label>${l}${isian(`pp-${pre}-${k}`, o[k])}</label>`).join("")}</div><div class="pp-total" id="pp-${pre}-total"></div></div>`;
-  const kkmKelas = cfg.kkm_kelas || {}, model = cfg.model_mapel || {};
-  const kelasUrut = (LOOKUP.kelas || []).slice().sort((a, c) => (parseInt(String(a.nama_kelas).match(/\d+/)?.[0] || "99", 10)) - (parseInt(String(c.nama_kelas).match(/\d+/)?.[0] || "99", 10)));
+  const B = { tu: cfg.tanpa_uts || BOBOT_STANDAR_BAWAAN.tanpa_uts, du: cfg.dengan_uts || BOBOT_STANDAR_BAWAAN.dengan_uts, us: us.tanpa_uts, ud: us.dengan_uts, ts: ts.tanpa_uts, td: ts.dengan_uts };
+  const kkmKelas = cfg.kkm_kelas || {}, model = cfg.model_mapel || {}, angka = (k) => parseInt(String(k.nama_kelas).match(/\d+/)?.[0] || "99", 10);
+  const kelas = (LOOKUP.kelas || []).slice().sort((a, c) => angka(a) - angka(c));
   const mapel = (LOOKUP.mapel || []).slice().sort((a, b2) => (a.masuk_diniyyah - b2.masuk_diniyyah) || a.nama_mapel.localeCompare(b2.nama_mapel, "id"));
-  const K = [["uh", "UH"], ["tugas", "Tugas"], ["uts", "UTS"], ["uas", "UAS"], ["kehadiran", "Hadir"]];
-  const barisPola = (m) => {
-    const p = polaNilai(m.id).pola, bb = model[m.id]?.bobot || { uh: 20, tugas: 20, uts: 0, uas: 50, kehadiran: 10 };
-    return `<div class="pp2-pola ${p === "khusus" ? "khusus" : ""}" data-id="${m.id}">
-      <div class="pp2-pola-nama"><b>${escapeHtml(m.nama_mapel)}</b><small>${m.masuk_diniyyah ? "diniyyah" : "umum"}</small></div>
-      <div class="pp2-seg">${Object.entries(POLA_NILAI).map(([k, v]) => `<label title="${escapeHtml(v.ket)}"><input type="radio" name="pp-pola-${m.id}" value="${k}" ${p === k ? "checked" : ""} onchange="this.closest('.pp2-pola').classList.toggle('khusus',this.value==='khusus')"><span>${v.ikon} ${v.label}</span></label>`).join("")}</div>
-      ${/[/(]/.test(m.nama_mapel) ? `<div class="pp2-pisah">🔀 Dipisah jadi: <input class="input pp-sub" data-id="${m.id}" value="${escapeHtml(subMapel(m.id).join(", "))}" placeholder="mis. Geografi, Sosiologi, Ekonomi (kosong = tidak dipisah)"><small>Input Nilai & jadwal ujian dipisah per mapel ini; nilai rapor = rata-ratanya.</small></div>` : ""}
-      <div class="pp2-khusus">${K.map(([k, l]) => `<label>${l}<input type="number" min="0" max="100" class="input pp-kh" data-k="${k}" value="${bb[k] ?? 0}" oninput="_ppTotalKhusus(this)"></label>`).join("")}<span class="pp-total pp-kh-total"></span></div>
-    </div>`;
-  };
-  openModal(`<div class="pp2">
-    <h3>⚖️ Pengaturan Penilaian</h3>
-    <div class="pp2-sub">Berlaku untuk semua guru, Input Nilai, dan rapor. Bisa diubah Admin & Kepala Sekolah.</div>
-    <div class="pp2-tab">
-      <button data-t="bobot" onclick="_ppTab('bobot')">⚖️ Bobot</button>
-      <button data-t="pola" onclick="_ppTab('pola')">🧩 Pola tiap mapel</button>
-      <button data-t="kkm" onclick="_ppTab('kkm')">🎯 KKM per kelas</button>
-      <button onclick="closeModal();setTimeout(bukaSusunanRapor,150)">🧾 Susunan Rapor</button>
+  const jenis = (m) => `<small>${t(m.masuk_diniyyah ? "njDin" : "njUmum")}</small>`;
+  const kartu = PP_G.map(([jdl, L]) => `<section class="bd-kt3"><h4>${t(jdl)}</h4>${L.map(([p, u, K]) => `<div class="nj-bb" data-p="${p}"><div class="nj-bb-h"><b>${t(u ? "njDenganU" : "njTanpaU")}</b><span class="bd-cp nj-tot" role="status"></span><button type="button" class="bd-tx" onclick="_ppPakaiSaran('${p}')">${t("njSaran")}</button></div><div class="nj-bar" aria-hidden="true">${K.map((k) => `<i class="nj-k-${k}"></i>`).join("")}</div>${_ppIsi(K, p, B[p], "pp-bobot")}</div>`).join("")}</section>`).join("");
+  const barisPola = (m) => { const p = polaNilai(m.id).pola, bb = model[m.id]?.bobot || { uh: 20, tugas: 20, uts: 0, uas: 50, kehadiran: 10 };
+    return `<div class="njp-pola ${p === "khusus" ? "khusus" : ""}" data-id="${m.id}"><div class="nj-po"><span><b>${E(m.nama_mapel)}</b>${jenis(m)}</span><select class="input" aria-label="${E(m.nama_mapel)}" onchange="this.closest('.njp-pola').classList.toggle('khusus',this.value==='khusus')">${Object.keys(POLA_NILAI).map((k) => `<option value="${k}" ${p === k ? "selected" : ""}>${t("njPo_" + k)}</option>`).join("")}</select></div>
+      ${/[/(]/.test(m.nama_mapel) ? `<label class="nj-pis"><span>${t("njPisah")}</span><input class="input pp-sub" data-id="${m.id}" value="${E(subMapel(m.id).join(", "))}" placeholder="${t("njPisahPh")}"></label>` : ""}
+      <div class="njp-khusus nj-bb"><div class="nj-bb-h"><span class="bd-cp nj-tot" role="status"></span></div><div class="nj-bar" aria-hidden="true">${Object.keys(PP_K).map((k) => `<i class="nj-k-${k}"></i>`).join("")}</div>${_ppIsi(Object.keys(PP_K), "", bb, "pp-kh")}</div></div>`; };
+  const kls = (k) => E(_ppAngkaKelas(k)), kotak = (i) => `type="number" inputmode="numeric" min="0" max="100" data-kol="${i}"`;
+  const kkm = `<div class="nj-kkm" data-aktif="0"><table class="nh-tb"><thead><tr><th class="nh-nm">${t("nhMapel")}</th><th data-kol="0">${t("njSemua")}</th>${kelas.map((k, i) => `<th data-kol="${i + 1}">${brT("njKlsN", kls(k))}</th>`).join("")}</tr></thead><tbody>${mapel.map((m) => { const kk = kkmKelas[m.id] || {}, u = m.kkm ?? 70;
+    return `<tr><td class="nh-nm">${E(m.nama_mapel)}</td><td data-kol="0"><input ${kotak(0)} class="input pp-kkm" data-id="${m.id}" data-awal="${u}" value="${u}" aria-label="${E(m.nama_mapel)}" oninput="_ppKkmUmum(this)"></td>${kelas.map((k, i) => `<td data-kol="${i + 1}"><input ${kotak(i + 1)} class="input pp-kkm-k ${kk[k.id] != null ? "beda" : ""}" data-mapel="${m.id}" data-kelas="${k.id}" value="${kk[k.id] ?? ""}" placeholder="${u}" aria-label="${E(m.nama_mapel)}, ${brT("njKlsN", kls(k))}" oninput="this.classList.toggle('beda',this.value!=='')"></td>`).join("")}</tr>`; }).join("")}</tbody></table></div>`;
+  const tab = tabAwal || "bobot", TB = [["bobot", "njTBobot"], ["pola", "njTPola"], ["kkm", "njTKkm"]];
+  openModal(`<div class="bd nj" data-nj="bobot">${njKp("nota", t("njBbJ"), t("njBbK"), `<button type="button" class="nh-kaca" onclick="closeModal();setTimeout(bukaSusunanRapor,150)">${t("nhSus")}</button>`)}
+    <div class="bd-pl nj-pl nj-tab njp-tab" data-gk-isi="#nj-bb-isi">${TB.map(([k, l]) => `<button type="button" data-t="${k}" aria-pressed="false" onclick="_ppTab('${k}')">${t(l)}</button>`).join("")}</div>
+    <div id="nj-bb-isi">
+      <div class="njp-panel" data-p="bobot"><p class="hr-ket">${t("njBbKet")}</p><div class="nj-3">${kartu}</div></div>
+      <div class="njp-panel" data-p="pola"><div class="nj-alat"><p class="hr-ket">${t("njPoK")}</p><button type="button" class="btn btn-outline" onclick="_ppUsulPola()">${t("njPoSatu")}</button></div><div class="nj-pol">${mapel.map(barisPola).join("")}</div></div>
+      <div class="njp-panel" data-p="kkm"><div class="nj-alat"><p class="hr-ket">${t("njKkmK")}</p><span class="nj-isik"><label for="pp-kol">${t("njIsiKol")}</label><select id="pp-kol" class="input" onchange="_ppKolom()"><option value="0">${t("njSemua")}</option>${kelas.map((k, i) => `<option value="${i + 1}">${brT("njKlsN", kls(k))}</option>`).join("")}</select><input id="pp-kkm-semua" type="number" inputmode="numeric" min="0" max="100" class="input" value="70" aria-label="${t("njTKkm")}"><button type="button" class="btn btn-outline" onclick="_ppIsiKolom()">${t("njTerap")}</button></span></div>${kkm}</div>
     </div>
-    <div class="pp2-panel" data-p="bobot">
-      ${grup("📚 Standar — tanpa UTS", "UH + Tugas + UAS + Kehadiran", "tu", tu, [["uh", "Ulangan Harian"], ["tugas", "Tugas"], ["uas", "UAS"], ["kehadiran", "Kehadiran"]])}
-      ${grup("📚 Standar — dengan UTS", "bila guru mencentang UTS", "du", du, [["uh", "Ulangan Harian"], ["tugas", "Tugas"], ["uts", "UTS"], ["uas", "UAS"], ["kehadiran", "Kehadiran"]])}
-      ${grup("📝 UAS + Kehadiran — tanpa UTS", "mapel tanpa ulangan harian & tugas", "us", us.tanpa_uts || {}, [["uas", "UAS"], ["kehadiran", "Kehadiran"]])}
-      ${grup("📝 UAS + Kehadiran — dengan UTS", "mapel tanpa UH & tugas, ada UTS", "ud", us.dengan_uts || {}, [["uts", "UTS"], ["uas", "UAS"], ["kehadiran", "Kehadiran"]])}
-      ${grup("📒 Tugas + UAS + Kehadiran — tanpa UTS", "tanpa ulangan harian, ada tugas", "ts", ts.tanpa_uts || {}, [["tugas", "Tugas"], ["uas", "UAS"], ["kehadiran", "Kehadiran"]])}
-      ${grup("📒 Tugas + UTS + UAS + Kehadiran", "tanpa ulangan harian, ada tugas & UTS", "td", ts.dengan_uts || {}, [["tugas", "Tugas"], ["uts", "UTS"], ["uas", "UAS"], ["kehadiran", "Kehadiran"]])}
-      <div class="pp2-saran">💡 <b>Saran bobot yang adil</b> (bawaan aplikasi, bisa diubah): ujian akhir (UAS) selalu paling besar karena mengukur seluruh materi semester; tugas/ulangan mengukur proses; kehadiran 10–20% supaya rajin hadir dihargai tetapi tidak menutupi nilai belajar.
-        <table><tr><th>Pola</th><th>UH</th><th>Tugas</th><th>UTS</th><th>UAS</th><th>Hadir</th></tr>
-        <tr><td>Standar + UTS</td><td>25</td><td>15</td><td>20</td><td>30</td><td>10</td></tr>
-        <tr><td>Tugas + UTS + UAS</td><td>–</td><td>25</td><td>25</td><td>35</td><td>15</td></tr>
-        <tr><td>Tugas + UAS</td><td>–</td><td>35</td><td>–</td><td>50</td><td>15</td></tr>
-        <tr><td>UTS + UAS</td><td>–</td><td>–</td><td>30</td><td>50</td><td>20</td></tr>
-        <tr><td>UAS saja</td><td>–</td><td>–</td><td>–</td><td>80</td><td>20</td></tr></table></div>
-      <div class="pp2-catatan">🤖 <b>Otomatis</b> (bawaan): bila guru mengisi UH → bobot <b>Standar</b>; bila tidak ada UH tapi ada Tugas → bobot <b>Tugas + UTS/UAS + Kehadiran</b>; bila hanya UAS/UTS (+ kehadiran) → bobot <b>UAS + Kehadiran</b>. Dideteksi per santri, jadi Antum cukup mengatur bobotnya di sini.<br>⭐ <b>Satu nilai</b> (ekskul, muhadhoroh) tidak memakai bobot — nilai akhir = nilai yang diisi guru. 🎛️ <b>Atur sendiri</b> diatur di tab <b>Pola tiap mapel</b>. Komponen yang belum diisi guru tidak ikut dihitung (bobotnya dibagi ke komponen lain).</div>
-    </div>
-    <div class="pp2-panel" data-p="pola">
-      <div class="pp2-alat"><span>🤖 <b>Otomatis</b> = pola dipilih sendiri dari nilai yang diisi guru (cocok sementara pola belum diseragamkan). Pilih pola lain bila ingin dikunci.</span>
-        <button class="btn btn-ghost btn-sm" onclick="_ppUsulPola()">✨ Ekskul & muhadhoroh = satu nilai</button></div>
-      <div class="pp2-pola-daftar">${mapel.map(barisPola).join("")}</div>
-    </div>
-    <div class="pp2-panel" data-p="kkm">
-      <div class="pp2-alat"><span>Kolom <b>Semua</b> = KKM umum mapel. Isi kotak kelas bila kelas itu berbeda; kosong = ikut KKM umum. Kotak di judul kolom mengisi satu kolom sekaligus.</span>
-        <span class="pp2-semua">Semua mapel jadi <input id="pp-kkm-semua" type="number" class="input" value="70"><button class="btn btn-ghost btn-sm" onclick="qsa('.pp-kkm').forEach(i=>{i.value=qs('pp-kkm-semua').value;_ppKkmUmum(i)})">Terapkan</button></span></div>
-      <div class="pp2-kkm-wadah"><table class="pp2-kkm"><thead><tr><th class="pp2-kkm-nama">Mapel</th><th>Semua</th>${kelasUrut.map((k) => `<th>Kls ${escapeHtml(_ppAngkaKelas(k))}<input type="number" min="0" max="100" class="input pp-kol" placeholder="isi" title="Isi seluruh kolom kelas ini (kosongkan lalu Enter = ikut umum)" onchange="qsa('.pp-kkm-k[data-kelas=&quot;${k.id}&quot;]').forEach(i=>i.value=this.value);this.value=''"></th>`).join("")}</tr></thead>
-        <tbody>${mapel.map((m) => { const kk = kkmKelas[m.id] || {}; return `<tr><td class="pp2-kkm-nama">${escapeHtml(m.nama_mapel)}</td>
-          <td><input type="number" min="0" max="100" class="input pp-kkm" data-id="${m.id}" data-awal="${m.kkm ?? 70}" value="${m.kkm ?? 70}" oninput="_ppKkmUmum(this)"></td>
-          ${kelasUrut.map((k) => `<td><input type="number" min="0" max="100" class="input pp-kkm-k ${kk[k.id] != null ? "beda" : ""}" data-mapel="${m.id}" data-kelas="${k.id}" value="${kk[k.id] ?? ""}" placeholder="${m.kkm ?? 70}" oninput="this.classList.toggle('beda',this.value!=='')"></td>`).join("")}</tr>`; }).join("")}</tbody></table></div>
-    </div>
-    <div class="pp2-kaki"><button class="btn btn-accent" id="pp-ok">💾 Simpan pengaturan penilaian</button></div></div>`, { lebar: true });
-  _ppTab(tabAwal || "bobot"); _ppTotal(); qsa(".pp2-khusus .pp-kh").forEach((i, x) => { if (x % 5 === 0) _ppTotalKhusus(i); });
-  qs("pp-ok").onclick = async () => {
-    const g = (id) => Number(qs(id)?.value) || 0;
-    const tuB = { uh: g("pp-tu-uh"), tugas: g("pp-tu-tugas"), uas: g("pp-tu-uas"), kehadiran: g("pp-tu-kehadiran") };
-    const duB = { uh: g("pp-du-uh"), tugas: g("pp-du-tugas"), uts: g("pp-du-uts"), uas: g("pp-du-uas"), kehadiran: g("pp-du-kehadiran") };
-    const usB = { tanpa_uts: { uas: g("pp-us-uas"), kehadiran: g("pp-us-kehadiran") }, dengan_uts: { uts: g("pp-ud-uts"), uas: g("pp-ud-uas"), kehadiran: g("pp-ud-kehadiran") } };
-    const tsB = { tanpa_uts: { tugas: g("pp-ts-tugas"), uas: g("pp-ts-uas"), kehadiran: g("pp-ts-kehadiran") }, dengan_uts: { tugas: g("pp-td-tugas"), uts: g("pp-td-uts"), uas: g("pp-td-uas"), kehadiran: g("pp-td-kehadiran") } };
-    const jml = (o) => Object.values(o).reduce((a, x) => a + x, 0);
-    if ([tuB, duB, usB.tanpa_uts, usB.dengan_uts, tsB.tanpa_uts, tsB.dengan_uts].some((o) => jml(o) !== 100)) { _ppTab("bobot"); toast("Tiap kelompok bobot harus berjumlah tepat 100%", "err"); return; }
-    // pola per mapel
-    const modelBaru = {}; let salahKhusus = null;
-    qsa(".pp2-pola").forEach((el) => {
-      const pola = el.querySelector("input[type=radio]:checked")?.value || "otomatis", id = el.dataset.id;
-      if (pola === "khusus") {
-        const bb = {}; el.querySelectorAll(".pp-kh").forEach((i) => { bb[i.dataset.k] = Number(i.value) || 0; });
-        if (jml(bb) !== 100) salahKhusus = salahKhusus || el.querySelector("b").textContent;
-        modelBaru[id] = { pola, bobot: bb };
-      } else if (pola !== "otomatis" || _RE_SATU_NILAI.test(el.querySelector("b").textContent)) modelBaru[id] = { pola };
-    });
-    if (salahKhusus) { _ppTab("pola"); toast(`Bobot "Atur sendiri" ${salahKhusus} harus berjumlah 100%`, "err"); return; }
-    const tb = qs("pp-ok"); tb.disabled = true; tb.textContent = "Menyimpan…";
-    try {
-      // KKM khusus per kelas (hanya yang diisi & berbeda dari KKM umum mapelnya)
-      const kkmBaru = {};
-      qsa(".pp-kkm-k").forEach((i) => { const v = i.value === "" ? null : Number(i.value); const umum = Number(qs(`.pp-kkm[data-id="${i.dataset.mapel}"]`)?.value);
-        if (v != null && v >= 0 && v <= 100 && v !== umum) (kkmBaru[i.dataset.mapel] = kkmBaru[i.dataset.mapel] || {})[i.dataset.kelas] = v; });
-      const subBaru = { ...(cfg.sub_mapel || {}) };
-      qsa(".pp-sub").forEach((i) => { subBaru[i.dataset.id] = i.value.split(/[,;]/).map((s) => s.trim()).filter(Boolean); if (subBaru[i.dataset.id].length < 2) subBaru[i.dataset.id] = []; });
-      const bobotBaru = { ...cfg, tanpa_uts: tuB, dengan_uts: duB, ujian_saja: usB, tugas_saja: tsB, model_mapel: modelBaru, kkm_kelas: kkmBaru, sub_mapel: subBaru };
-      const upd = await apiSimpanPengaturanSekolah({ bobot_nilai: bobotBaru });
-      STATE.pengaturan = { ...STATE.pengaturan, bobot_nilai: upd?.bobot_nilai || bobotBaru };
-      let n = 0;
-      for (const i of qsa(".pp-kkm")) {
-        const v = Number(i.value); if (!(v >= 0 && v <= 100) || String(v) === i.dataset.awal) continue;
-        unwrap(await supa.from("mapel").update({ kkm: v }).eq("id", i.dataset.id));
-        const m = LOOKUP.mapel.find((x) => x.id === i.dataset.id); if (m) m.kkm = v; n++;
-      }
-      const nKelas = Object.values(kkmBaru).reduce((a, o) => a + Object.keys(o).length, 0);
-      toast(`⚖️ Tersimpan · ${Object.keys(modelBaru).length} mapel berpola tetap${n ? ` · KKM ${n} mapel` : ""}${nKelas ? ` · ${nKelas} KKM per kelas` : ""}`, "ok"); closeModal();
-      if (STATE.currentPage === "input-nilai" && typeof renderInputNilai === "function") renderInputNilai();
-      if (STATE.currentPage === "rapor") renderRaporWaliKelas();
-    } catch (e) { toast("Gagal menyimpan: " + e.message, "err"); tb.disabled = false; tb.textContent = "💾 Simpan pengaturan penilaian"; }
-  };
+    <div class="nj-kk"><button type="button" class="btn btn-outline" onclick="closeModal()">${t("njBatal")}</button><button type="button" class="btn btn-accent" id="pp-ok" onclick="_ppSimpan()">${t("njBbSimpan")}</button></div></div>`, { lebar: true });
+  _ppTab(tab); _ppKolom(); qsa(".nj-bb").forEach(_ppJumlah);
 }
-function _ppTab(t) {
-  qsa(".pp2-tab button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-  qsa(".pp2-panel").forEach((p) => { p.hidden = p.dataset.p !== t; });
+async function _ppSimpan() {
+  const cfg = STATE.pengaturan?.bobot_nilai || {}, g = (p) => Object.fromEntries(PP_G.flatMap((x) => x[1]).find((x) => x[0] === p)[2].map((k) => [k, Number(qs(`pp-${p}-${k}`)?.value) || 0]));
+  const tuB = g("tu"), duB = g("du"), usB = { tanpa_uts: g("us"), dengan_uts: g("ud") }, tsB = { tanpa_uts: g("ts"), dengan_uts: g("td") };
+  const jml = (o) => Object.values(o).reduce((a, x) => a + x, 0), salah = (el) => { el?.scrollIntoView({ block: "center" }); el?.querySelector("input")?.focus({ preventScroll: true }); };
+  if ([tuB, duB, usB.tanpa_uts, usB.dengan_uts, tsB.tanpa_uts, tsB.dengan_uts].some((o) => jml(o) !== 100)) { _ppTab("bobot"); salah(document.querySelector('.njp-panel[data-p="bobot"] .nj-bb.salah')); toast(t("njBb100"), "err"); return; }
+  // cara tiap mapel
+  const modelBaru = {}; let salahKhusus = null;
+  qsa(".njp-pola").forEach((el) => {
+    const pola = el.querySelector("select").value || "otomatis", id = el.dataset.id;
+    if (pola === "khusus") {
+      const bb = {}; el.querySelectorAll(".pp-kh").forEach((i) => { bb[i.dataset.k] = Number(i.value) || 0; });
+      if (jml(bb) !== 100) salahKhusus = salahKhusus || el;
+      modelBaru[id] = { pola, bobot: bb };
+    } else if (pola !== "otomatis" || _RE_SATU_NILAI.test(el.querySelector("b").textContent)) modelBaru[id] = { pola };
+  });
+  if (salahKhusus) { _ppTab("pola"); salah(salahKhusus.querySelector(".nj-bb")); toast(brT("njBbKh", salahKhusus.querySelector("b").textContent), "err"); return; }
+  const tb = qs("pp-ok"); tb.disabled = true; tb.textContent = t("njMenyimpan");
+  try {
+    // KKM khusus per kelas (hanya yang diisi & berbeda dari KKM umum mapelnya)
+    const kkmBaru = {};
+    qsa(".pp-kkm-k").forEach((i) => { const v = i.value === "" ? null : Number(i.value); const umum = Number(document.querySelector(`.pp-kkm[data-id="${i.dataset.mapel}"]`)?.value);
+      if (v != null && v >= 0 && v <= 100 && v !== umum) (kkmBaru[i.dataset.mapel] = kkmBaru[i.dataset.mapel] || {})[i.dataset.kelas] = v; });
+    const subBaru = { ...(cfg.sub_mapel || {}) };
+    qsa(".pp-sub").forEach((i) => { subBaru[i.dataset.id] = i.value.split(/[,;]/).map((s) => s.trim()).filter(Boolean); if (subBaru[i.dataset.id].length < 2) subBaru[i.dataset.id] = []; });
+    const bobotBaru = { ...cfg, tanpa_uts: tuB, dengan_uts: duB, ujian_saja: usB, tugas_saja: tsB, model_mapel: modelBaru, kkm_kelas: kkmBaru, sub_mapel: subBaru };
+    const upd = await apiSimpanPengaturanSekolah({ bobot_nilai: bobotBaru });
+    STATE.pengaturan = { ...STATE.pengaturan, bobot_nilai: upd?.bobot_nilai || bobotBaru };
+    for (const i of qsa(".pp-kkm")) {
+      const v = Number(i.value); if (!(v >= 0 && v <= 100) || String(v) === i.dataset.awal) continue;
+      unwrap(await supa.from("mapel").update({ kkm: v }).eq("id", i.dataset.id));
+      const m = LOOKUP.mapel.find((x) => x.id === i.dataset.id); if (m) m.kkm = v;
+    }
+    toast(t("njBbOk"), "ok"); closeModal();
+    if (STATE.currentPage === "input-nilai" && typeof renderInputNilai === "function") renderInputNilai();
+    if (STATE.currentPage === "rapor") renderRaporWaliKelas();
+  } catch (e) { toast(brT("njGagal", e.message), "err"); tb.disabled = false; tb.textContent = t("njBbSimpan"); }
+}
+function _ppTab(k) {
+  qsa(".njp-tab button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.t === k));
+  qsa(".njp-panel").forEach((p) => { p.hidden = p.dataset.p !== k; });
 }
 function _ppKkmUmum(i) { qsa(`.pp-kkm-k[data-mapel="${i.dataset.id}"]`).forEach((x) => { x.placeholder = i.value || 70; }); }
+function _ppKolom() { document.querySelector(".nj-kkm").dataset.aktif = qs("pp-kol").value; const n = Number(qs("pp-kol").value); qsa(".nj-kkm [data-kol]").forEach((x) => x.classList.toggle("on", Number(x.dataset.kol) === n)); }
+function _ppIsiKolom() { const n = qs("pp-kol").value, v = qs("pp-kkm-semua").value; qsa(`.nj-kkm input[data-kol="${n}"]`).forEach((i) => { i.value = v; i.dispatchEvent(new Event("input")); }); }
+function _ppPakaiSaran(p) { const s = _ppSaran(p); Object.keys(s).forEach((k) => { const i = qs(`pp-${p}-${k}`); if (i) i.value = s[k]; }); _ppJumlah(document.querySelector(`.nj-bb[data-p="${p}"]`)); }
 function _ppUsulPola() {
   let n = 0;
-  qsa(".pp2-pola").forEach((el) => { if (_RE_SATU_NILAI.test(el.querySelector("b").textContent)) { const r = el.querySelector('input[value="satu"]'); if (r && !r.checked) { r.checked = true; el.classList.remove("khusus"); n++; } } });
-  toast(n ? `${n} mapel diubah ke "Satu nilai" — tekan Simpan` : "Sudah sesuai", "ok");
+  qsa(".njp-pola").forEach((el) => { const s = el.querySelector("select"); if (_RE_SATU_NILAI.test(el.querySelector("b").textContent) && s.value !== "satu") { s.value = "satu"; s.dispatchEvent(new Event("change", { bubbles: true })); n++; } });
+  toast(n ? brT("njPoSatuN", n) : t("njPoSatu0"), "ok");
 }
-function _ppTotalKhusus(i) {
-  const w = i.closest(".pp2-khusus"); if (!w) return;
-  const t = [...w.querySelectorAll(".pp-kh")].reduce((a, x) => a + (Number(x.value) || 0), 0), el = w.querySelector(".pp-kh-total");
-  el.textContent = `Total ${t}%${t === 100 ? " ✓" : ""}`; el.style.color = t === 100 ? "#047857" : "#b91c1c";
-}
-function _ppTotal() {
-  [["tu", ["uh", "tugas", "uas", "kehadiran"]], ["du", ["uh", "tugas", "uts", "uas", "kehadiran"]], ["us", ["uas", "kehadiran"]], ["ud", ["uts", "uas", "kehadiran"]], ["ts", ["tugas", "uas", "kehadiran"]], ["td", ["tugas", "uts", "uas", "kehadiran"]]].forEach(([p, k]) => {
-    const t = k.reduce((a, x) => a + (Number(qs(`pp-${p}-${x}`)?.value) || 0), 0), el = qs(`pp-${p}-total`);
-    if (el) { el.textContent = `Total ${t}%${t === 100 ? " ✓" : " — harus 100%"}`; el.style.color = t === 100 ? "#047857" : "#b91c1c"; }
-  });
+const _ppTotalBaris = (i) => _ppJumlah(i.closest(".nj-bb"));
+function _ppJumlah(w) {
+  const I = [...w.querySelectorAll("input[data-k]")], n = I.reduce((a, x) => a + (Number(x.value) || 0), 0), el = w.querySelector(".nj-tot");
+  I.forEach((x) => { const s = w.querySelector(`.nj-bar .nj-k-${x.dataset.k}`), v = Number(x.value) || 0; s.style.flexGrow = v; s.hidden = !v; });
+  el.textContent = n === 100 ? t("njPas") : n < 100 ? brT("njKurangP", 100 - n) : brT("njLebihP", n - 100); el.className = `bd-cp nj-tot ${n === 100 ? "bd-ok" : "bd-no"}`; w.classList.toggle("salah", n !== 100);
 }
 // tombol lama "⚖️ Bobot" di Input Nilai diarahkan ke pengaturan gabungan ini
 bukaModalBobotNilai = bukaPengaturanPenilaian;

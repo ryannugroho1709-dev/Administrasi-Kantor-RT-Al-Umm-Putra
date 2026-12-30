@@ -285,83 +285,80 @@ async function bukaCPOtomatis() {
 function _ncGambarModal(baru) {
   if (!baru) _ncAmbilIsian();
   const m = (LOOKUP.mapel || []).find((x) => x.id === qs("nl-mapel").value), kl = (LOOKUP.kelas || []).find((x) => x.id === qs("nl-kelas").value);
-  const sub = _ncSub(), lihat = NC.hak === "lihat", T = NC.tpl, b = T.batas || [90, 80], e = _ncE;
-  const jumlah = { sb: 0, b: 0, c: 0 }; qsa("#input-nilai-table tbody tr").forEach((tr) => { const k = _ncKat(Number(tr.dataset.akhir)); if (k) jumlah[k]++; });
-  const rentang = { sb: `≥ ${b[0]}`, b: `${b[1]} – ${b[0] - 0.1}`, c: `< ${b[1]}` };
-  const buang = new Set(T.abaikan);
-  const chip = NC.tema.map((t, i) => { const off = buang.has(_ncKunciTema(t)); return `<button type="button" class="nc-chip ${off ? "mati" : "pakai"}" ${lihat ? "disabled" : ""} onclick="_ncTogelTema(${i})" title="${off ? "Tidak dipakai — ketuk untuk memakai" : "Dipakai di CP — ketuk untuk membuang"}">${off ? "○" : "✓"} ${e(t)}</button>`; }).join("");
-  const tambahan = T.tambahan.map((t, i) => `<span class="nc-chip tambah">➕ ${e(t)}${lihat ? "" : `<button type="button" onclick="_ncHapusTambahan(${i})" title="Hapus">×</button>`}</span>`).join("");
-  const jurnal = (NC.jurnal || []).map((j, i) => `<div class="nc-jr"><span>${new Date(j.tanggal + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</span>
-      ${lihat ? `<em>${e(j.materi_pokok || "-")}</em>` : `<input class="input" value="${e(j.materi_pokok || "")}" data-i="${i}" onchange="_ncUbahJurnal(${i},this)"><b class="nc-jr-st" id="nc-jr-${i}"></b>`}</div>`).join("");
-  const kartu = Object.entries(NC_KAT).map(([k, v]) => `<div class="nc-kartu" style="--w:${v.warna};--l:${v.latar}">
-      <div class="nc-kartu-h"><span class="nc-ikon">${v.ikon}</span><div><b>${v.label}</b><small>Nilai ${rentang[k]} · ${jumlah[k]} santri</small></div></div>
-      <textarea id="nc-${k}" class="input" rows="4" ${lihat ? "readonly" : ""} placeholder="${_ncTemaDipakai().length ? "" : "Belum ada materi — pilih/tambah materi dulu atau tulis sendiri"}">${e(T[k] || "")}</textarea></div>`).join("");
-  openModal(`<div class="nc">
-    <div class="nc-hero"><div><span class="nc-pil-kecil">🎯 CP Otomatis</span><h3>${e(sub || m?.nama_mapel || "")}${sub ? `<small> bagian ${e(m?.nama_mapel || "")}</small>` : ""}</h3>
-      <p>${e(kl?.nama_kelas || "")} · ${e(qs("nl-semester").value)} ${e(qs("nl-tahun").value)} · ${NC.draf ? "usulan otomatis (belum disimpan)" : "tersimpan"}</p></div></div>
-    <div class="nc-jenis"><b>Jenis CP</b>${Object.entries(NC_JENIS).map(([k, l]) => `<button type="button" class="${T.jenis === k ? "on" : ""}" ${lihat ? "disabled" : ""} onclick="_ncPilihJenis('${k}')">${l}</button>`).join("")}
-      <small>${T.jenis === "praktik" ? "Kalimat: terampil / mempraktikkan (mis. olahraga, tahsin, khat, TIK)" : T.jenis === "campuran" ? "Kalimat: memahami sekaligus mempraktikkan (mis. tajwid, bahasa)" : "Kalimat: memahami / menjelaskan / menerapkan"}</small></div>
-    <div class="nc-tema"><b>📚 Materi untuk CP</b> <small>ketuk untuk memilih / membuang</small>
-      ${NC.tema.length ? `<div class="nc-chip-baris">${chip}</div>` : `<div class="nc-kosong">Belum ada materi dari jurnal semester ini. Tambahkan materi di bawah atau tulis CP sendiri — tidak dikarang.</div>`}
-      <div class="nc-chip-baris">${tambahan}</div>
-      ${lihat ? "" : `<div class="nc-tambah"><input id="nc-tambah" class="input" placeholder="Tambah materi yang belum sempat disampaikan tetapi wajib ada di CP" onkeydown="if(event.key==='Enter'){event.preventDefault();_ncTambahMateri()}"><button class="btn btn-sm btn-accent" onclick="_ncTambahMateri()">＋ Tambah</button></div>`}
-      ${NC.jurnal?.length ? `<details class="nc-jurnal"><summary>📝 Lihat & Perbaiki Jurnal (${NC.jurnal.length} pertemuan)</summary><div class="nc-jr-daftar">${jurnal}</div>${lihat ? "" : `<small>Perbaikan tersimpan langsung ke jurnal mengajar. Setelah itu tekan ✨ Susun Ulang.</small>`}</details>` : ""}
-    </div>
-    <div class="nc-batas">Batas kategori: Sangat Baik ≥ <input id="nc-b0" type="number" class="input" value="${b[0]}" ${lihat ? "disabled" : ""}> · Baik ≥ <input id="nc-b1" type="number" class="input" value="${b[1]}" ${lihat ? "disabled" : ""}> · di bawahnya Cukup</div>
-    <div class="nc-grid">${kartu}</div>
-    ${lihat ? `<div class="nc-ket">👁️ Mode Lihat — hanya guru pengampu yang bisa mengubah.</div>` : `<div class="nc-aksi">
-      <button class="btn btn-outline" onclick="_ncSusunUlang()">✨ Susun Ulang dari Materi Terpilih</button>
-      <button class="btn btn-accent" onclick="_ncSimpanTpl()">💾 Simpan & Terapkan ke Santri</button></div>
-    <div class="nc-ket">Diterapkan ke santri yang CP-nya masih otomatis/kosong. CP yang sudah diubah sendiri oleh guru tidak disentuh.</div>`}
-  </div>`, { lebar: true });
+  const sub = _ncSub(), lihat = NC.hak === "lihat", T = NC.tpl, b = T.batas || [90, 80], e = _ncE, buka = document.querySelector(".nc-jurnal")?.open;
+  const buang = new Set(T.abaikan), mati = lihat ? "disabled" : "";
+  const chip = NC.tema.map((x, i) => { const off = buang.has(_ncKunciTema(x)); return `<button type="button" class="nj-chip" data-f="tema${i}" ${mati} aria-pressed="${!off}" onclick="_ncTogelTema(${i})"><bdi>${e(x)}</bdi></button>`; }).join("")
+    + T.tambahan.map((x, i) => `<button type="button" class="nj-chip nj-chip-t" ${mati} aria-label="${e(brT("njLepas", x))}" onclick="_ncHapusTambahan(${i})"><bdi>${e(x)}</bdi>${lihat ? "" : "<i>×</i>"}</button>`).join("");
+  const jurnal = (NC.jurnal || []).map((j, i) => `<label class="nj-jr"><span>${new Date(j.tanggal + "T00:00:00").toLocaleDateString(brLokal(), { day: "numeric", month: "short" })}</span>
+      ${lihat ? `<em>${e(j.materi_pokok || "-")}</em>` : `<input class="input" id="nc-ji-${i}" value="${e(j.materi_pokok || "")}" onchange="_ncUbahJurnal(${i},this)"><b id="nc-jr-${i}" aria-live="polite"></b>`}</label>`).join("");
+  const kal = [["sb", "nhSb"], ["b", "nhB"], ["c", "nhC"]].map(([k, l]) => `<div class="nj-kal nj-${k}"><label for="nc-${k}"><b>${t(l)}</b><small id="nc-r-${k}"></small></label><textarea dir="auto" id="nc-${k}" class="input" rows="3" ${lihat ? "readonly" : ""} placeholder="${t("njCpPh")}">${e(T[k] || "")}</textarea></div>`).join("");
+  const batas = (id, l, v) => `<label>${brT("njMulai", t(l))}<input id="${id}" type="number" inputmode="numeric" min="1" max="100" class="input" value="${v}" ${mati} oninput="_ncSkala()"></label>`;
+  njLukis("capaian", njKp("jurnal", t("njCpJ"), `<bdi>${e(sub || m?.nama_mapel || "")}</bdi> · ${_njKls(kl)} · ${e(_nhPrd(qs("nl-semester").value, qs("nl-tahun").value))}`, `<span class="nj-cap">${t(NC.draf ? "njUsulan" : "njTersimpan")}</span>`) + `
+    <div class="nj-cp"><div class="nj-kol">
+      <section class="bd-kt3"><h4>${t("njMateri")}</h4><p class="hr-ket">${sub ? `${brT("njMg", `<b>${e(sub)}</b>`)} ${NC.mgTakJelas ? brT("njMgK", NC.mgTakJelas, e(sub)) : ""}` : t(NC.tema.length || !NC.jurnal ? "njMateriK" : "njMateri0")}</p>
+        ${chip ? `<div class="nj-chips" data-gulir="materi">${chip}</div>` : ""}
+        ${lihat ? "" : `<div class="nj-tb"><input id="nc-tambah" class="input" aria-label="${t("njTambahPh")}" placeholder="${t("njTambahPh")}" onkeydown="if(event.key==='Enter'){event.preventDefault();_ncTambahMateri()}"><button type="button" class="btn btn-outline" onclick="_ncTambahMateri()">${t("njTambah")}</button></div>`}
+        ${jurnal ? `<details class="nj-lipat nc-jurnal"${buka ? " open" : ""}><summary>${brT("njJurnal", NC.jurnal.length)}</summary>${lihat ? "" : `<p class="hr-ket">${t("njJurnalK")}</p>`}<div class="nj-jrd" data-gulir="jurnal">${jurnal}</div></details>` : ""}</section>
+      <section class="bd-kt3"><h4>${t("njGaya")}</h4><div class="bd-pl nj-pl">${Object.keys(NC_JENIS).map((k) => `<button type="button" data-f="gaya${k}" ${mati} aria-pressed="${T.jenis === k}" onclick="_ncPilihJenis('${k}',this)">${t("njG_" + k)}</button>`).join("")}</div>
+        <p class="hr-ket" id="nc-gaya-k">${t("njGk_" + (T.jenis || "paham"))}</p>${lihat ? "" : `<button type="button" class="btn btn-outline nj-lebar" onclick="_ncSusunUlang()">${t("njSusun")}</button>`}</section></div>
+      <section class="bd-kt3"><h4>${t("njKalimat")}</h4><div class="nj-skala" id="nc-skala" aria-hidden="true">${["c", "b", "sb"].map((k) => `<span class="nj-${k}"><b></b></span>`).join("")}</div>
+        <div class="nj-bts">${batas("nc-b1", "nhB", b[1])}${batas("nc-b0", "nhSb", b[0])}</div>${kal}</section></div>
+    ${lihat ? `<p class="hr-ket">${t("nhLihat")}</p>` : `<p class="hr-ket">${t("njCpK")}</p><div class="nj-kk"><button type="button" class="btn btn-outline" onclick="closeModal()">${t("njBatal")}</button><button type="button" class="btn btn-accent" onclick="_ncSimpanTpl()">${t("njCpSimpan")}</button></div>`}`);
+  _ncSkala();
+}
+// Mistar batas nilai: lebar tiap bagian dan jumlah siswanya mengikuti batas yang sedang diketik
+function _ncSkala() {
+  const b0 = Number(qs("nc-b0").value) || 90, b1 = Number(qs("nc-b1").value) || 80, N = { sb: 0, b: 0, c: 0 }; qsa("#input-nilai-table tbody tr").forEach((tr) => { const n = Number(tr.dataset.akhir); if (n > 0) N[n >= b0 ? "sb" : n >= b1 ? "b" : "c"]++; });
+  const L = { sb: 100 - b0, b: b0 - b1, c: b1 - 50 }, R = { sb: `${b0}–100`, b: `${b1}–${b0 - 1}`, c: `< ${b1}` };
+  Object.keys(N).forEach((k) => { const s = qs("nc-skala").querySelector(".nj-" + k); s.style.flexGrow = Math.max(9, L[k]); s.firstChild.textContent = N[k]; qs("nc-r-" + k).innerHTML = `<bdi>${R[k]}</bdi> · ${brT("njNSiswa", N[k])}`; });
 }
 function _ncTogelTema(i) {
   const k = _ncKunciTema(NC.tema[i]), s = new Set(NC.tpl.abaikan || []);
   s.has(k) ? s.delete(k) : s.add(k); NC.tpl.abaikan = [...s]; _ncGambarModal();
 }
 function _ncTambahMateri() {
-  const v = (qs("nc-tambah")?.value || "").trim(); if (v.length < 3) { toast("Tulis materinya dulu", "err"); return; }
-  NC.tpl.tambahan = [...new Set([...(NC.tpl.tambahan || []), v])]; _ncGambarModal();
+  const v = (qs("nc-tambah")?.value || "").trim(); if (v.length < 3) { toast(t("njMateriP"), "err"); return; }
+  NC.tpl.tambahan = [...new Set([...(NC.tpl.tambahan || []), v])]; _ncGambarModal(); qs("nc-tambah").focus();
 }
 function _ncHapusTambahan(i) { NC.tpl.tambahan.splice(i, 1); _ncGambarModal(); }
-function _ncPilihJenis(j) { NC.tpl.jenis = j; _ncGambarModal(); toast(`Jenis CP: ${NC_JENIS[j]} — tekan ✨ Susun Ulang untuk memakai kalimatnya`, "info"); }
+function _ncPilihJenis(j, b) { NC.tpl.jenis = j; b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); qs("nc-gaya-k").textContent = t("njGk_" + j); }
 async function _ncUbahJurnal(i, el) {
   const j = NC.jurnal[i], v = el.value.trim(), st = qs("nc-jr-" + i);
   if (!j || v === (j.materi_pokok || "")) return;
-  if (v.length < 3) { toast("Materi terlalu pendek", "err"); el.value = j.materi_pokok || ""; return; }
+  if (v.length < 3) { toast(t("njMateriP"), "err"); el.value = j.materi_pokok || ""; return; }
   try {
     if (st) st.textContent = "…";
     const { error } = await supa.from("jurnal_kelas").update({ materi_pokok: v }).eq("id", j.id);
     if (error) throw error;
     j.materi_pokok = v; if (st) st.textContent = "✓";
     const sub = _ncSub(); NC.tema = _ncTemaDari(NC.jurnal, sub);
-    _ncGambarModal(); qs("input-nilai-table") && document.querySelector(".nc-jurnal")?.setAttribute("open", "");
-  } catch (e) { if (st) st.textContent = "✕"; toast("Gagal memperbaiki jurnal: " + (e.message || e), "err"); }
+    _ncGambarModal();
+  } catch (e) { if (st) st.textContent = "✕"; toast(brT("njGagal", e.message || e), "err"); }
 }
 function _ncSusunUlang() {
   _ncAmbilIsian();
   const tema = _ncTemaDipakai();
-  if (!tema.length) { toast("Pilih atau tambahkan materi dulu", "err"); return; }
+  if (!tema.length) { toast(t("njMateriW"), "err"); return; }
   const s = _ncSusunJenis(tema, NC.tpl.jenis || "paham");
   ["sb", "b", "c"].forEach((k) => { NC.tpl[k] = s[k]; });
   _ncGambarModal(true);
-  toast("✨ Disusun ulang dari materi terpilih — periksa lalu Simpan", "info");
+  toast(t("njSusunOk"), "info");
 }
 async function _ncSimpanTpl() {
   const isi = { sb: qs("nc-sb").value.trim(), b: qs("nc-b").value.trim(), c: qs("nc-c").value.trim() };
   const b0 = Number(qs("nc-b0").value) || 90, b1 = Number(qs("nc-b1").value) || 80;
-  if (b1 >= b0) { toast("Batas Baik harus lebih kecil dari Sangat Baik", "err"); return; }
+  if (b1 >= b0) { toast(t("njCpBatas"), "err"); return; }
   const lama = NC.tplTersimpan || {}, riwayat = [...new Set([...(NC.tpl.riwayat || []), lama.sb, lama.b, lama.c].filter((x) => x && !Object.values(isi).includes(x)))].slice(-15);
   const [kv, kunci] = NC.kunci.split("#");
   const simpan = { ...isi, batas: [b0, b1], riwayat, jenis: NC.tpl.jenis || "paham", abaikan: NC.tpl.abaikan || [], tambahan: NC.tpl.tambahan || [], oleh: STATE.guruNama || "", t: Date.now() };
   try {
-    setGlobalLoading(true, "Menyimpan CP…");
+    setGlobalLoading(true, t("njMenyimpan"));
     await _kvGabung(kv, { [kunci]: simpan });
     NC.tpl = { ...simpan }; NC.tplTersimpan = { ...simpan }; NC.draf = false;
     let n = 0; qsa("#input-nilai-table tbody tr").forEach((tr) => { const v = (tr.querySelector(".nilai-cp")?.value || "").trim(); if (!v || riwayat.includes(v) || Object.values(isi).includes(v)) tr.dataset.cpAuto = "1"; if (_ncTerapkanBaris(tr)) n++; _perbaruiTombolCP(tr); });
     closeModal(); if (n) _tandaiNilaiBelumDisimpan();
-    toast(`🎯 CP tersimpan${n ? ` · ${n} santri diperbarui — tekan 💾 Simpan nilai` : ""}`, "ok");
-  } catch (e) { toast("Gagal menyimpan CP: " + (e.message || e), "err"); }
+    toast(n ? brT("njCpOkN", n) : t("njCpOk"), "ok");
+  } catch (e) { toast(brT("njGagal", e.message || e), "err"); }
   finally { setGlobalLoading(false); }
 }
 

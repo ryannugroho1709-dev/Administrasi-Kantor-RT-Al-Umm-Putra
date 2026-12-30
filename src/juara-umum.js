@@ -8,13 +8,13 @@ const _juSetara = { "Paket A": "Setara SD", "Paket B": "Setara SMP", "Paket C": 
 
 async function bukaJuaraSemuaKelas(prefix) {
   const semester = qs(prefix + "-semester")?.value, tahun = qs(prefix + "-tahun")?.value;
-  if (!semester || !tahun) { toast("Pilih semester & tahun dulu", "err"); return; }
+  if (!semester || !tahun) { toast(t("njSm0"), "err"); return; }
   await ensureLookups();
   const idBoleh = [...(qs(prefix + "-kelas")?.options || [])].map((o) => o.value).filter(Boolean);
   const kelas = (LOOKUP.kelas || []).filter((k) => idBoleh.includes(k.id))
     .sort((a, b) => (_rcAngkaKelas(a.nama_kelas) || 99) - (_rcAngkaKelas(b.nama_kelas) || 99) || String(a.nama_kelas).localeCompare(String(b.nama_kelas)));
-  if (!kelas.length) { toast("Belum ada kelas", "err"); return; }
-  openModal(`<div class="prk ju"><div class="prk-hero"><div class="prk-h-teks"><span class="prk-pil">🏅 Juara Semua Kelas</span><h2>Menghitung nilai…</h2><p id="ju-proses">0 dari ${kelas.length} kelas</p></div></div><div class="prk-badan"><div class="prk-muat"><i></i><i></i><i></i></div></div></div>`, { lebar: true });
+  if (!kelas.length) { toast(t("njKls0"), "err"); return; }
+  njLukis("juara", njKp("piagam", t("njJuJ"), `<span id="ju-proses">${brT("njHitungN", 0, kelas.length)}</span>`) + `<div class="bd-tr nj-maju"><i id="ju-bar" style="width:0"></i></div>`);
   try {
     const hasil = [];
     for (const kl of kelas) {
@@ -25,14 +25,14 @@ async function bukaJuaraSemuaKelas(prefix) {
       const din = k.siswa.map((s) => { const d = _rcDataDiniyyah(k, s, pr).d, isi = d.filter((x) => x.v != null);
         return { s, k: kl, j: isi.reduce((a, x) => a + x.v, 0), n: isi.length, t: d.length, r: pr[s.id] }; });
       hasil.push({ kelas: kl, pkbm: _prkUrut(pkbm), din: _prkUrut(din, true) });
-      const p = qs("ju-proses"); if (p) p.textContent = `${hasil.length} dari ${kelas.length} kelas`;
+      const p = qs("ju-proses"); if (p) { p.textContent = brT("njHitungN", hasil.length, kelas.length); qs("ju-bar").style.width = (hasil.length / kelas.length) * 100 + "%"; }
     }
     _JU = { hasil, semester, tahun, jenis: prefix === "rd" ? "din" : "pkbm", ruang: STATE.ruang };
     _juTampil();
-  } catch (e) { console.error(e); toast("Gagal menghitung juara: " + e.message, "err"); closeModal(); }
+  } catch (e) { console.error(e); toast(brT("njRkG", e.message), "err"); closeModal(); }
 }
 
-// Juara umum: semua santri satu paket diurutkan dari rata-rata (nilai sama = peringkat sama)
+// Juara umum: semua siswa satu paket diurutkan dari rata-rata (nilai sama = peringkat sama)
 function _juUmum(jenis) {
   const per = {};
   _JU.hasil.forEach((h) => { const p = _juPaket(h.kelas); (per[p] ||= []).push(...h[jenis].filter((x) => x.n > 0).map((x) => ({ ...x, rataU: Math.round((x.j / x.n) * 100) / 100 }))); });
@@ -42,32 +42,21 @@ function _juUmum(jenis) {
   });
   return per;
 }
-const _juMedali = (r) => ["🥇", "🥈", "🥉"][r - 1] || r;
 
 function _juTampil() {
-  const J = _JU, e = escapeHtml, f = _prkF, jenis = J.jenis, umum = _juUmum(jenis);
-  const kurangTotal = J.hasil.reduce((a, h) => a + h[jenis].filter((x) => x.n > 0 && x.n < x.t).length, 0);
-  const kosongTotal = J.hasil.reduce((a, h) => a + h[jenis].filter((x) => x.n === 0).length, 0);
-  const kartuUmum = Object.keys(umum).sort().map((p) => {
-    const top = umum[p].filter((x) => x.rankU <= 3);
-    return `<div class="ju-umum"><div class="ju-umum-kepala"><b>🏆 Juara Umum ${e(p)}</b><small>${e(_juSetara[p] || "")} · ${umum[p].length} santri</small></div>
-      ${top.map((x) => `<div class="ju-u-baris r${x.rankU}"><span class="ju-m">${_juMedali(x.rankU)}</span><div><b>${e(x.s.nama)}</b><small>${e(_prkKelas(x.k))}${x.n < x.t ? ` · <span class="kuning">${x.n}/${x.t} mapel</span>` : ""}</small></div><em>${f(x.rataU)}<small>rata-rata</small></em></div>`).join("") || `<div class="prk-kosong">Belum ada nilai.</div>`}</div>`; }).join("");
-  const kartuKelas = J.hasil.map((h) => {
-    const top = h[jenis].filter((x) => x.rank && x.rank <= 3);
-    return `<div class="ju-kelas"><div class="ju-k-kepala"><b>${e(_prkKelas(h.kelas))}</b><small>${e(_juPaket(h.kelas))}</small></div>
-      ${top.map((x) => `<div class="ju-k-baris r${x.rank}"><span class="ju-m">${_juMedali(x.rank)}</span><div><b>${e(x.s.nama)}</b><small>Jumlah ${String(Math.round(x.j * 10) / 10).replace(".", ",")}${x.n < x.t ? ` · <span class="kuning">${x.n}/${x.t} mapel</span>` : ""}</small></div><em>${f(x.rata)}</em></div>`).join("") || `<div class="ju-k-kosong">Belum ada nilai</div>`}</div>`; }).join("");
-  openModal(`<div class="prk ju">
-    <div class="prk-hero"><i class="prk-kilau a"></i><i class="prk-kilau b"></i>
-      <div class="prk-h-teks"><span class="prk-pil">🏅 Juara Semua Kelas</span><h2>Juara Kelas & Juara Umum</h2><p>Semester ${e(J.semester)} ${e(J.tahun)}</p></div>
-      <div class="prk-ringkas"><div><b>${J.hasil.length}</b><small>Kelas</small></div><div><b>${Object.keys(umum).length}</b><small>Paket</small></div></div></div>
-    <div class="prk-badan">
-      <div class="prk-seg"><button class="${jenis === "pkbm" ? "on" : ""}" onclick="_JU.jenis='pkbm';_juTampil()">📘 Rapor PKBM</button><button class="${jenis === "din" ? "on" : ""}" onclick="_JU.jenis='din';_juTampil()">📗 Rapor Diniyyah</button></div>
-      <div class="prk-info-pita">Juara kelas: urutan jumlah nilai di kelasnya (sama dengan Peringkat Kelas). Juara umum: urutan <b>rata-rata</b> semua santri satu paket, karena jumlah mapel tiap kelas bisa berbeda. Nilai sama = peringkat sama.</div>
-      ${kurangTotal || kosongTotal ? `<div class="prk-peringatan">⚠️ ${kurangTotal ? `${kurangTotal} santri nilainya belum lengkap (tanda kuning)` : ""}${kurangTotal && kosongTotal ? " · " : ""}${kosongTotal ? `${kosongTotal} santri belum ada nilai` : ""} — lengkapi dulu sebelum mengumumkan juara.</div>` : ""}
-      <div class="ju-judul">Juara Umum</div><div class="ju-umum-grid">${kartuUmum}</div>
-      <div class="ju-judul">Juara Kelas</div><div class="ju-kelas-grid">${kartuKelas}</div>
-      <div class="prk-bawah"><button class="btn btn-outline" onclick="_juSalin()">📋 Salin Teks</button><button class="btn btn-outline" onclick="_juCetak()">🖨️ Cetak</button><button class="btn btn-accent" onclick="closeModal()">Selesai</button></div>
-    </div></div>`, { lebar: true });
+  const J = _JU;
+  njLukis("juara", `${njKp("piagam", t("njJuJ"), _njE(_nhPrd(J.semester, J.tahun)), `<div class="nj-ak"><span><b class="bd-a">${J.hasil.length}</b><small>${t("nhKelas")}</small></span></div>`)}
+    ${_prkJenis(J.jenis, "_juGanti")}<div id="prk-isi">${_juIsi()}</div>
+    <div class="nj-kk"><button type="button" class="btn btn-outline" onclick="_juSalin()">${t("njSalin")}</button><button type="button" class="btn btn-accent" onclick="_juCetak()">${t("njCetak")}</button></div>`);
+}
+function _juGanti(jenis, b) { _JU.jenis = jenis; b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); qs("prk-isi").innerHTML = _juIsi(); }
+function _juIsi() {
+  const J = _JU, jenis = J.jenis, umum = _juUmum(jenis), jml = (f) => J.hasil.reduce((a, h) => a + h[jenis].filter(f).length, 0);
+  const brs = (r, x, kecil, nilai) => `<div class="nj-jr1 r${r}"><i data-angka-diam>${r}</i><span><b>${_njAksen(x.s.nama)}</b><small>${kecil}</small> ${_prkKrg(x)}</span><b class="nj-rk-n">${_prkF(nilai)}</b></div>`, kosong = `<p class="hr-ket">${t("njRk0")}</p>`;
+  return `${_prkAwas(jml((x) => x.n > 0 && x.n < x.t), jml((x) => x.n === 0))}
+    <div class="nj-ju">${Object.keys(umum).sort().map((p) => `<section class="bd-kt3 nj-emas"><h4>${brT("njJuU", _njAksen(p))} <span class="bd-cp">${brT("njNSiswa", umum[p].length)}</span></h4>${umum[p].filter((x) => x.rankU <= 3).map((x) => brs(x.rankU, x, _njKls(x.k), x.rataU)).join("") || kosong}</section>`).join("")}</div>
+    <p class="hr-ket">${t("njJuUK")}</p><h4 class="hr-h4">${t("njJuK")}</h4>
+    <div class="nj-ju">${J.hasil.map((h) => `<section class="bd-kt3"><h4>${_njKls(h.kelas)} <span class="bd-cp">${_njE(_juPaket(h.kelas))}</span></h4>${h[jenis].filter((x) => x.rank && x.rank <= 3).map((x) => brs(x.rank, x, brT("njJml", _prkJ(x.j)), x.rata)).join("") || kosong}</section>`).join("")}</div><p class="hr-ket">${t("njRkUr")}</p>`;
 }
 
 // Teks polos tanpa emoji (WhatsApp komputer menampilkan emoji sebagai kotak)
@@ -87,7 +76,7 @@ function _juSalin() {
     top.forEach((x) => baris.push(`${x.rank}. ${x.s.nama} - rata-rata ${f(x.rata)} (jumlah ${String(Math.round(x.j * 10) / 10).replace(".", ",")})`));
   });
   const teks = typeof waAmanKomputer === "function" ? waAmanKomputer(baris.join("\n")) : baris.join("\n");
-  navigator.clipboard.writeText(teks).then(() => toast("Tersalin, tinggal tempel", "ok"), () => toast("Gagal menyalin", "err"));
+  njSalin(teks);
 }
 
 // Cetak A4: kop lembaga, juara umum per paket, lalu tabel juara kelas
@@ -97,8 +86,8 @@ function _juCetak() {
   const lembaga = J.ruang === "Pa" ? "RUMAH TAHFIZH AL UMM PUTRA BARABAI" : "PKBM AL UMM BARABAI";
   const tabel = (kepala, isi) => `<table><thead><tr>${kepala.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${isi}</tbody></table>`;
   const umumHtml = Object.keys(umum).sort().map((p) => `<section><h3>Juara Umum ${E(p)}${_juSetara[p] ? ` <span>(${E(_juSetara[p])})</span>` : ""}</h3>
-    ${tabel(["Juara", "Nama Santri", "Kelas", "Rata-rata"], umum[p].filter((x) => x.rankU <= 3).map((x) => `<tr class="r${x.rankU}"><td class="c"><b>${x.rankU}</b></td><td>${E(x.s.nama)}${x.n < x.t ? ` <i>(${x.n}/${x.t} mapel)</i>` : ""}</td><td class="c">${E(_prkKelas(x.k))}</td><td class="c">${f(x.rataU)}</td></tr>`).join("") || `<tr><td colspan="4" class="c">Belum ada nilai</td></tr>`)}</section>`).join("");
-  const kelasHtml = tabel(["Kelas", "Juara", "Nama Santri", "Jumlah", "Rata-rata"], J.hasil.map((h) => {
+    ${tabel(["Juara", "Nama Siswa", "Kelas", "Rata-rata"], umum[p].filter((x) => x.rankU <= 3).map((x) => `<tr class="r${x.rankU}"><td class="c"><b>${x.rankU}</b></td><td>${E(x.s.nama)}${x.n < x.t ? ` <i>(${x.n}/${x.t} mapel)</i>` : ""}</td><td class="c">${E(_prkKelas(x.k))}</td><td class="c">${f(x.rataU)}</td></tr>`).join("") || `<tr><td colspan="4" class="c">Belum ada nilai</td></tr>`)}</section>`).join("");
+  const kelasHtml = tabel(["Kelas", "Juara", "Nama Siswa", "Jumlah", "Rata-rata"], J.hasil.map((h) => {
     const top = h[jenis].filter((x) => x.rank && x.rank <= 3);
     if (!top.length) return `<tr><td class="c"><b>${E(_prkKelas(h.kelas))}</b></td><td colspan="4" class="c">Belum ada nilai</td></tr>`;
     return top.map((x, i) => `<tr class="r${x.rank}">${i === 0 ? `<td class="c k" rowspan="${top.length}"><b>${E(_prkKelas(h.kelas))}</b></td>` : ""}<td class="c"><b>${x.rank}</b></td><td>${E(x.s.nama)}${x.n < x.t ? ` <i>(${x.n}/${x.t} mapel)</i>` : ""}</td><td class="c">${String(Math.round(x.j * 10) / 10).replace(".", ",")}</td><td class="c">${f(x.rata)}</td></tr>`).join(""); }).join(""));
@@ -115,36 +104,8 @@ td.k{background:#fff}tr.r1 td:not(.k){font-weight:700}.ket{margin-top:12px;font-
 </style></head><body><div class="alat"><button onclick="print()">🖨️ Cetak / Simpan PDF</button><span>Kertas A4, skala 100%</span></div><div class="isi">
 <header class="kop"><img src="${logo}" alt=""><div><div class="l">${E(lembaga)}</div><h1>Juara Kelas & Juara Umum</h1><p>Rapor ${jenis === "pkbm" ? "PKBM" : "Diniyyah"} · Semester ${E(J.semester)} ${E(J.tahun)}</p></div></header>
 ${umumHtml}<section><h3>Juara Kelas</h3>${kelasHtml}</section>
-<p class="ket">Juara kelas diurutkan dari jumlah nilai di kelasnya. Juara umum diurutkan dari rata-rata nilai seluruh santri satu paket. Nilai sama mendapat peringkat sama. Tulisan miring = nilai mapel belum lengkap.</p></div></body></html>`;
-  const w = window.open("", "_blank"); if (!w) { toast("Jendela baru diblokir browser — izinkan pop-up", "err"); return; }
+<p class="ket">Juara kelas diurutkan dari jumlah nilai di kelasnya. Juara umum diurutkan dari rata-rata nilai seluruh siswa satu paket. Nilai sama mendapat peringkat sama. Tulisan miring = nilai mapel belum lengkap.</p></div></body></html>`;
+  const w = window.open("", "_blank"); if (!w) { toast(t("njPop"), "err"); return; }
   w.document.open(); w.document.write(html); w.document.close();
 }
 
-// Tombol "Semua Kelas" di jendela Peringkat Kelas (hanya bila pengguna boleh melihat lebih dari satu kelas)
-(function () {
-  const asli = bukaPeringkatKelas;
-  bukaPeringkatKelas = async function (prefix) { window._juPrefix = prefix; return asli.apply(this, arguments); };
-  const tampil = _prkTampil;
-  _prkTampil = function () {
-    const r = tampil.apply(this, arguments);
-    const p = window._juPrefix || "rw", n = [...(qs(p + "-kelas")?.options || [])].filter((o) => o.value).length, bawah = document.querySelector(".prk:not(.ju) .prk-bawah");
-    if (bawah && n > 1 && !bawah.querySelector(".ju-btn")) { const b = document.createElement("button"); b.className = "btn btn-outline ju-btn"; b.textContent = "🏅 Juara Semua Kelas"; b.onclick = () => bukaJuaraSemuaKelas(p); bawah.prepend(b); }
-    return r;
-  };
-  const css = `
-#modal-panel:has(.ju) .prk-bawah{flex-wrap:wrap}
-.ju-judul{font-weight:900;font-size:13px;color:#1E1B4B;margin:16px 2px 8px;text-transform:uppercase;letter-spacing:.6px}
-.ju-umum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
-.ju-umum{background:#fff;border-radius:16px;padding:12px;box-shadow:0 10px 24px -18px rgba(15,23,42,.6);border:1px solid #FDE68A}
-.ju-umum-kepala{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:8px}.ju-umum-kepala b{font-size:14px;color:#B45309}.ju-umum-kepala small{font-size:11px;color:#64748B}
-.ju-u-baris,.ju-k-baris{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px}.ju-u-baris+.ju-u-baris,.ju-k-baris+.ju-k-baris{margin-top:4px}
-.ju-u-baris.r1,.ju-k-baris.r1{background:linear-gradient(90deg,#FEF3C7,#fff)}.ju-u-baris.r2,.ju-k-baris.r2{background:linear-gradient(90deg,#F1F5F9,#fff)}.ju-u-baris.r3,.ju-k-baris.r3{background:linear-gradient(90deg,#FFEDD5,#fff)}
-.ju-m{font-size:20px;width:26px;text-align:center;flex-shrink:0}.ju-u-baris div,.ju-k-baris div{flex:1;min-width:0}.ju-u-baris b,.ju-k-baris b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ju-u-baris small,.ju-k-baris small{font-size:11px;color:#64748B}.ju .kuning{background:#FEF9C3;color:#854D0E;border-radius:6px;padding:0 5px}
-.ju-u-baris em,.ju-k-baris em{font-style:normal;font-weight:900;font-size:16px;color:#1E1B4B;text-align:right;flex-shrink:0}.ju-u-baris em small{display:block;font-size:9px;font-weight:600;color:#94A3B8;text-transform:uppercase}
-.ju-kelas-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
-.ju-kelas{background:#fff;border-radius:16px;padding:10px 12px;border:1px solid rgba(15,23,42,.07);box-shadow:0 8px 20px -18px rgba(15,23,42,.6)}
-.ju-k-kepala{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.ju-k-kepala b{font-size:14px;color:#4338CA}.ju-k-kepala small{font-size:11px;color:#64748B}
-.ju-k-kosong{font-size:12px;color:#94A3B8;padding:8px}`;
-  const s = document.createElement("style"); s.textContent = css; document.head.appendChild(s);
-})();
