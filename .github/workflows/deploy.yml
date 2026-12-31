@@ -23,3 +23,22 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy . --project-name=aplikasigurukelasrtputra --branch=main --commit-dirty=true
+
+      # ── Demo: kode sama, database demo (pkbm-alumm-demo.pages.dev). Gagal di sini tidak mengganggu aplikasi asli.
+      - name: Buat proyek demo (sekali saja; bila sudah ada, dilewati)
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create pkbm-alumm-demo --production-branch=main
+      - name: Setelan demo (DEMO=1 → fungsi memakai database demo)
+        run: |
+          printf 'name = "pkbm-alumm-demo"\npages_build_output_dir = "."\ncompatibility_date = "2024-09-23"\n\n[vars]\nDEMO = "1"\n' > wrangler.toml
+      - name: Deploy demo
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy . --project-name=pkbm-alumm-demo --branch=main --commit-dirty=true
