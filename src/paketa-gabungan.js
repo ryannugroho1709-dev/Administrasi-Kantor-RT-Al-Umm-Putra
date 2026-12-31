@@ -282,7 +282,10 @@ async function pkgCetak() {
     const H = await pkaHitungBulan(PKA.ym); let daftar = []; try { daftar = await pkgKasDaftar(); } catch (e) {}
     const S = pkgKeadaan(H, daftar), D = await pkgTren(H);
     let kepala = "", bendahara = "";
-    try { if (typeof _ktMuatStaf === "function" && typeof KT !== "undefined" && !(KT.guru || []).length) await _ktMuatStaf(); if (typeof _sbkNamaPeran === "function") { kepala = _sbkNamaPeran("kepala"); bendahara = _sbkNamaPeran("bendahara"); } } catch (e) {}
+    try { if (typeof _ktMuatStaf === "function" && typeof KT !== "undefined" && !(KT.guru || []).length) await _ktMuatStaf(); if (typeof _sbkNamaPeran === "function") { kepala = _sbkNamaPeran("kepala"); } } catch (e) {}
+    // bendahara jenjang = Data Guru ruang ini berjabatan Bendahara (Paket A: Listi). Bukan bendahara PKBM (hanya untuk BOP),
+    // dan bukan pengaturan kop (nama_bendahara di sana milik Putra).
+    try { bendahara = (typeof _guruDenganJabatan === "function" && _guruDenganJabatan("bendahara")?.nama) || ""; } catch (e) {}
     w.document.open(); w.document.write(pkgHtmlLaporan(H, S, D, { kepala, bendahara })); w.document.close();
   } catch (e) { w.document.body.innerHTML = `<p style="font:16px sans-serif;padding:30px;color:#b91c1c">${escapeHtml(t("pkgGagal") + " " + (e.message || e))}</p>`; }
 }
@@ -393,6 +396,8 @@ table.d.jab{table-layout:fixed}table.d.jab tr.lanjut td{border-top:0}table.d.jab
 .kg-no{flex:none;width:7mm;height:7mm;border-radius:50%;background:${W.tua};color:#fff;display:grid;place-items:center;font-size:9.5pt;font-weight:700}
 .kg table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.kg td{padding:.8mm 0;vertical-align:top}.kg td.r{text-align:end;white-space:nowrap;padding-inline-start:2mm}.kg td small{display:block;font-size:9.5pt;color:#555;line-height:1.35}
 .kg tr.kg-t td{border-top:2px solid #111;padding-top:1.5mm;font-weight:800;font-size:12pt}.kg-ket{margin-top:1.5mm;font-size:9.5pt;color:#444;font-style:italic}
+.lamp{break-before:page;margin-top:2mm;padding-top:6mm;border-top:3px double ;text-align:center}.lamp-j{font-size:20pt;font-weight:800;letter-spacing:.2em;color:}.lamp .sub{margin:1mm 0 0}
+ screen{.lamp{margin-top:14mm}}
 .catat{margin:0;padding-inline-start:6mm}.catat li{margin:1mm 0}
 @media print{html{background:#fff}.alat{display:none}.kertas{margin:0;box-shadow:none;width:auto}}
 </style></head><body>
@@ -401,8 +406,9 @@ table.d.jab{table-layout:fixed}table.d.jab tr.lanjut td{border-top:0}table.d.jab
 <div class="kop"><img src="assets/logo-pkbm-256.png" alt=""><div><div class="s">Pusat Kegiatan Belajar Masyarakat</div><div class="a">${E(K.lembaga)}</div><div class="b">${E(K.izin)}${K.npsn ? " · NPSN: " + E(K.npsn) : ""}</div><div class="c">${E(K.alamat)}${K.alamat2 ? ", " + E(K.alamat2.split(" · ")[0]) : ""}</div></div></div>
 <h1>LAPORAN KEUANGAN DAN INSENTIF GURU PAKET A</h1><p class="sub">Bulan ${E(bln)}</p>
 <div class="baca"><b>Cara membaca laporan ini</b>
-  <p>Cukup baca <b>Ringkasan</b> di halaman ini untuk mengetahui besar bantuan yayasan bulan ini. Bagian berikutnya berisi rinciannya:</p>
-  <ol><li>Sebelum dan sesudah dibulatkan</li><li>Uang masuk</li><li>Uang keluar</li><li>Perhitungan bantuan yayasan</li><li>Rekap insentif guru</li><li>Rincian tunjangan jabatan</li><li>Rincian penghasilan setiap guru</li>${catatan ? "<li>Catatan perubahan bulan ini</li>" : ""}${D.length ? "<li>Persen dibantu yayasan per bulan</li>" : ""}</ol>
+  <p>Cukup baca <b>Ringkasan</b> di halaman ini untuk mengetahui besar bantuan yayasan bulan ini. Laporan utama selesai sampai tanda tangan:</p>
+  <ol><li>Sebelum dan sesudah dibulatkan</li><li>Uang masuk</li><li>Uang keluar</li><li>Perhitungan bantuan yayasan</li>${D.length ? "<li>Persen dibantu yayasan per bulan</li>" : ""}</ol>
+  <p><b>Lampiran</b> sesudah tanda tangan berisi rincian untuk diperiksa bila perlu: rekap insentif, tunjangan per jabatan, penghasilan setiap guru${catatan ? ", dan catatan perubahan" : ""}.</p>
 </div>
 
 <h2>Ringkasan</h2>
@@ -447,29 +453,7 @@ table.d.jab{table-layout:fixed}table.d.jab tr.lanjut td{border-top:0}table.d.jab
   <tr><td>Pembulatan ${S.cara === "atas" ? "ke atas" : "ke bawah"}<small>${S.cara === "atas" ? "lebihnya masuk" : "kurangnya diambil dari"} ${E(nmKas)}</small></td><td class="r">${S.n ? (S.cara === "atas" ? "+ " : "− ") + rp(Math.abs(S.n)) : "–"}</td></tr>
   <tr class="hasil"><td>Transfer yayasan (sesudah dibulatkan)</td><td class="r">${rp(S.tf)}</td></tr></tbody></table>
 
-<h2>5. Rekap Insentif Guru</h2>
-<p class="cat">Angka dalam Rupiah. Gaji = gaji pokok + tunjangan kinerja. Tunjangan = tunjangan jabatan (rinciannya di bagian 6), transport, kebersihan, ekskul, dan tambahan lain. Honor jam = jam mengajar, mapel agama, dan menggantikan. Potongan = sanksi ketidakhadiran. Rincian setiap guru ada di bagian 7.</p>
-
-<table class="d guru"><colgroup><col style="width:8mm"><col><col style="width:24mm"><col style="width:23mm"><col style="width:22mm"><col style="width:20mm"><col style="width:25mm"></colgroup><thead><tr><th>No</th><th>Nama dan Jabatan</th><th class="r">Gaji</th><th class="r">Tunjangan</th><th class="r">Honor jam</th><th class="r">Potongan</th><th class="r">Diterima</th></tr></thead><tbody>
-  ${barisGuru}
-  <tr class="jml"><td colspan="2">Jumlah (${rows.length} orang)</td><td class="r">${ang(tot.gaji)}</td><td class="r">${ang(tot.tunj)}</td><td class="r">${ang(tot.jam)}</td><td class="r">${tot.pot ? "− " + ang(tot.pot) : "–"}</td><td class="r">${ang(tot.total)}</td></tr></tbody></table>
-<table class="d" style="margin-top:3mm"><thead><tr><th>Kelompok pegawai</th><th class="r">Orang</th><th class="r">Jumlah insentif</th></tr></thead><tbody>
-  ${Object.values(perStatus).map((x) => `<tr><td>${E(x.nama)}</td><td class="r">${x.n}</td><td class="r">${rp(x.total)}</td></tr>`).join("")}</tbody></table>
-
-<h2>6. Rincian Tunjangan Jabatan</h2>
-<p class="cat">Setiap jabatan tambahan ditulis satu per satu. Guru yang memegang lebih dari satu jabatan diberi nomor 1, 2, 3, lalu jumlahnya.</p>
-${barisJab ? `<table class="d jab"><colgroup><col style="width:8mm"><col style="width:52mm"><col><col style="width:27mm"></colgroup><thead><tr><th>No</th><th>Nama guru</th><th>Jabatan tambahan</th><th class="r">Tunjangan</th></tr></thead><tbody>
-  ${barisJab}
-  <tr class="jml"><td colspan="3">Jumlah tunjangan jabatan (${noJ} orang)</td><td class="r">${ang(totJab)}</td></tr></tbody></table>
-${belumRinci ? `<p class="cat awas">Ada ${belumRinci} guru dengan jabatan gabungan yang nominal per jabatannya belum dibakukan. Yang tercatat baru jumlahnya.</p>` : ""}` : `<p>Tidak ada tunjangan jabatan bulan ini.</p>`}
-
-<h2>7. Rincian Penghasilan Setiap Guru</h2>
-<p class="cat">Asal setiap rupiah yang diterima guru, dari gaji pokok sampai potongan.</p>
-<div class="kgs">${kartuGuru}</div>
-
-${catatan ? `<h2>8. Catatan Perubahan Bulan Ini</h2><ul class="catat">${catatan}</ul>` : ""}
-
-${D.length ? `<h2>${catatan ? 9 : 8}. Persen Dibantu Yayasan per Bulan</h2>
+${D.length ? `<h2>5. Persen Dibantu Yayasan per Bulan</h2>
 <p class="cat">Target: persen bantuan yayasan makin kecil setiap bulan dan setiap tahun.</p>
 <table class="d"><thead><tr><th>Bulan</th><th class="r">Insentif</th><th class="r">Bantuan yayasan</th><th class="r">Persen</th><th>Dibanding bulan sebelumnya</th></tr></thead><tbody>
   ${D.slice(-12).map((x, j, A) => { const p = A[j - 1], v = x.ym === H.ym ? pYay : x.persen, d = p ? v - p.persen : null, yay = x.ym === H.ym ? Math.max(0, S.cara === "atas" ? S.K : S.bawah) : x.yayasan;
@@ -477,7 +461,31 @@ ${D.length ? `<h2>${catatan ? 9 : 8}. Persen Dibantu Yayasan per Bulan</h2>
 
 <div class="ttd"><div class="tg">Barabai, ${E(hari)}</div>
   <div>Mengetahui,<br>Kepala PKBM<div class="nm">${ttd.kepala ? E(ttd.kepala) : "(.................................)"}</div></div>
-  <div>Dibuat oleh,<br>Bendahara<div class="nm">${ttd.bendahara ? E(ttd.bendahara) : "(.................................)"}</div></div></div>
+  <div>Dibuat oleh,<br>Bendahara Paket A<div class="nm">${ttd.bendahara ? E(ttd.bendahara) : "(.................................)"}</div></div></div>
+
+<div class="lamp"><div class="lamp-j">LAMPIRAN</div><p class="sub">Rincian Laporan Keuangan dan Insentif Guru Paket A · Bulan ${E(bln)}</p><p class="cat" style="text-align:center">Lampiran ini berisi bukti dan rincian angka di halaman utama, untuk diperiksa bila diperlukan.</p></div>
+
+<h2>Lampiran 1. Rekap Insentif Guru</h2>
+<p class="cat">Angka dalam Rupiah. Gaji = gaji pokok + tunjangan kinerja. Tunjangan = tunjangan jabatan (rinciannya di Lampiran 2), transport, kebersihan, ekskul, dan tambahan lain. Honor jam = jam mengajar, mapel agama, dan menggantikan. Potongan = sanksi ketidakhadiran. Rincian setiap guru ada di Lampiran 3.</p>
+
+<table class="d guru"><colgroup><col style="width:8mm"><col><col style="width:24mm"><col style="width:23mm"><col style="width:22mm"><col style="width:20mm"><col style="width:25mm"></colgroup><thead><tr><th>No</th><th>Nama dan Jabatan</th><th class="r">Gaji</th><th class="r">Tunjangan</th><th class="r">Honor jam</th><th class="r">Potongan</th><th class="r">Diterima</th></tr></thead><tbody>
+  ${barisGuru}
+  <tr class="jml"><td colspan="2">Jumlah (${rows.length} orang)</td><td class="r">${ang(tot.gaji)}</td><td class="r">${ang(tot.tunj)}</td><td class="r">${ang(tot.jam)}</td><td class="r">${tot.pot ? "− " + ang(tot.pot) : "–"}</td><td class="r">${ang(tot.total)}</td></tr></tbody></table>
+<table class="d" style="margin-top:3mm"><thead><tr><th>Kelompok pegawai</th><th class="r">Orang</th><th class="r">Jumlah insentif</th></tr></thead><tbody>
+  ${Object.values(perStatus).map((x) => `<tr><td>${E(x.nama)}</td><td class="r">${x.n}</td><td class="r">${rp(x.total)}</td></tr>`).join("")}</tbody></table>
+
+<h2>Lampiran 2. Rincian Tunjangan Jabatan</h2>
+<p class="cat">Setiap jabatan tambahan ditulis satu per satu. Guru yang memegang lebih dari satu jabatan diberi nomor 1, 2, 3, lalu jumlahnya.</p>
+${barisJab ? `<table class="d jab"><colgroup><col style="width:8mm"><col style="width:52mm"><col><col style="width:27mm"></colgroup><thead><tr><th>No</th><th>Nama guru</th><th>Jabatan tambahan</th><th class="r">Tunjangan</th></tr></thead><tbody>
+  ${barisJab}
+  <tr class="jml"><td colspan="3">Jumlah tunjangan jabatan (${noJ} orang)</td><td class="r">${ang(totJab)}</td></tr></tbody></table>
+${belumRinci ? `<p class="cat awas">Ada ${belumRinci} guru dengan jabatan gabungan yang nominal per jabatannya belum dibakukan. Yang tercatat baru jumlahnya.</p>` : ""}` : `<p>Tidak ada tunjangan jabatan bulan ini.</p>`}
+
+<h2>Lampiran 3. Rincian Penghasilan Setiap Guru</h2>
+<p class="cat">Asal setiap rupiah yang diterima guru, dari gaji pokok sampai potongan.</p>
+<div class="kgs">${kartuGuru}</div>
+
+${catatan ? `<h2>Lampiran 4. Catatan Perubahan Bulan Ini</h2><ul class="catat">${catatan}</ul>` : ""}
 </td></tr></tbody></table></div></body></html>`;
 }
 function pkgKeInsentif() { const el = document.querySelector('#nav-list [data-key="insentif"]'); if (el) el.click(); else if (typeof navigate === "function") navigate("insentif"); }
