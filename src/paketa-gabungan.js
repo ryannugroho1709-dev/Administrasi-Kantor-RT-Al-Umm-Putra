@@ -29,6 +29,7 @@ Object.assign(I18N.id, {
   pkgBukuJudul: "Buku kas", pkgBukuKetAtas: "tempat menyimpan lebih pembulatan", pkgBukuKetBawah: "tempat mengambil tombok", pkgTanpaBuku: "Belum ada buku kas di Kas Bendahara ruang ini.", pkgSaldoKurang: "saldo kurang",
   pkgLMasukKe: "Lebih pembulatan → masuk {0}", pkgLTombok: "Ditombok dari {0}", pkgSetelah: "Saldo {0} setelah dicatat", pkgCatatKe: "Catat ke {0}", pkgCatatDari: "Catat tombok dari {0}", pkgLTransferBawah: "Dibulatkan ke bawah per Rp 1 juta",
   pkgGanti: "Catatan kas pembulatan sebelumnya ({0}) akan dibatalkan. Lanjut?", pkgGantiJudul: "Ganti cara pembulatan", pkgLanjut: "Lanjut", pkgKurangJudul: "Saldo tidak cukup", pkgKurangPesan: "Saldo {0} hanya {1}. Tetap catat?", pkgTetap: "Tetap catat",
+  pkgCetak: "Laporan PDF untuk Yayasan", pkgPop: "Izinkan jendela baru (pop-up) untuk membuat PDF", pkgMenyusun: "Menyusun laporan…",
   pkgPakaiDari: "Pakai {0} untuk insentif", pkgKasNominal: "Nominal dari {0} (saldo {1})", pkgKasDicatat: "{0} dicatat di {1}",
 });
 Object.assign(I18N.en, {
@@ -53,6 +54,7 @@ Object.assign(I18N.en, {
   pkgBukuJudul: "Cash book", pkgBukuKetAtas: "where the rounding surplus is kept", pkgBukuKetBawah: "where the top-up is taken from", pkgTanpaBuku: "No cash book in this space's Cash Book yet.", pkgSaldoKurang: "balance too low",
   pkgLMasukKe: "Rounding surplus → into {0}", pkgLTombok: "Covered from {0}", pkgSetelah: "{0} balance after recording", pkgCatatKe: "Record in {0}", pkgCatatDari: "Record top-up from {0}", pkgLTransferBawah: "Rounded down to the Rp 1 million",
   pkgGanti: "The previous rounding cash record ({0}) will be cancelled. Continue?", pkgGantiJudul: "Change rounding method", pkgLanjut: "Continue", pkgKurangJudul: "Balance too low", pkgKurangPesan: "{0} balance is only {1}. Record anyway?", pkgTetap: "Record anyway",
+  pkgCetak: "PDF Report for the Foundation", pkgPop: "Allow pop-up windows to create the PDF", pkgMenyusun: "Preparing the report…",
   pkgPakaiDari: "Use {0} for incentives", pkgKasNominal: "Amount from {0} (balance {1})", pkgKasDicatat: "{0} recorded in {1}",
 });
 Object.assign(I18N.ar, {
@@ -77,6 +79,7 @@ Object.assign(I18N.ar, {
   pkgBukuJudul: "دفتر الصندوق", pkgBukuKetAtas: "مكان حفظ فائض التقريب", pkgBukuKetBawah: "مكان أخذ التغطية", pkgTanpaBuku: "لا يوجد دفتر صندوق في هذا القسم بعد.", pkgSaldoKurang: "الرصيد غير كافٍ",
   pkgLMasukKe: "فائض التقريب ← إلى {0}", pkgLTombok: "مغطّى من {0}", pkgSetelah: "رصيد {0} بعد التسجيل", pkgCatatKe: "سجِّل في {0}", pkgCatatDari: "سجِّل التغطية من {0}", pkgLTransferBawah: "مقرَّب إلى أسفل لكل مليون روبية",
   pkgGanti: "سيُلغى سجل التقريب السابق ({0}). هل تتابع؟", pkgGantiJudul: "تغيير طريقة التقريب", pkgLanjut: "متابعة", pkgKurangJudul: "الرصيد غير كافٍ", pkgKurangPesan: "رصيد {0} {1} فقط. هل تسجّل على أي حال؟", pkgTetap: "سجِّل على أي حال",
+  pkgCetak: "تقرير PDF للمؤسسة", pkgPop: "اسمح بالنوافذ المنبثقة لإنشاء ملف PDF", pkgMenyusun: "جارٍ إعداد التقرير…",
   pkgPakaiDari: "استخدم {0} للحوافز", pkgKasNominal: "المبلغ من {0} (الرصيد {1})", pkgKasDicatat: "سُجِّل {0} في {1}",
 });
 
@@ -94,7 +97,7 @@ async function pkgBuka() {
   if (!["ringkas", "laporan", "yayasan"].includes(PKA.tab)) PKA.tab = "ringkas";
   _rgBukaHal("pka-gabungan", t("pkgMenu"), `<div id="pka-gab">
     <div class="nh-papan pkg-papan"><div class="pkg-atas"><div><h2>${t("pkgMenu")}</h2><small>${t("pkgSub")}</small></div>
-      <input type="month" id="pka-bulan" class="input" aria-label="${t("pkgBulan")}" value="${PKA.ym}" onchange="PKA.ym=this.value;pkaGambar(true)"></div>
+      <div class="pkg-alat">      <input type="month" id="pka-bulan" class="input" aria-label="${t("pkgBulan")}" value="${PKA.ym}" onchange="PKA.ym=this.value;pkaGambar(true)"><button class="bd-t3 em" onclick="pkgCetak()">${t("pkgCetak")}</button></div></div>
       <div class="pka-tab" id="pka-tab" role="tablist"></div></div>
     <div class="pka-isi" id="pka-isi"></div></div>`);
   await pkaGambar(true);
@@ -265,6 +268,218 @@ async function pkgPakaiKas() {
   } catch (e) { toast(t("pkgGagalSimpan") + " " + (e.message || e), "err"); }
   pkaGambar();
 }
+
+// ════════════ 📄 LAPORAN UNTUK YAYASAN (PDF, 31 Des 2026) ════════════
+// Dibaca pengurus yayasan (usia lanjut): huruf besar, kontras tinggi, kalimat sederhana, angka rata kanan.
+// Isi: ringkasan dalam kalimat, sebelum & sesudah pembulatan, uang masuk, uang keluar, perhitungan bantuan yayasan,
+// rincian insentif per guru, persen bantuan yayasan 12 bulan, tanda tangan. Boleh lebih dari satu halaman:
+// jarak tepi tiap halaman memakai baris kepala/kaki tabel yang berulang (@page margin 0 → tanpa header/footer browser).
+async function pkgCetak() {
+  const w = window.open("", "_blank"); if (!w) { toast(t("pkgPop"), "err"); return; }
+  w.document.write(`<p style="font:16px sans-serif;padding:30px">${escapeHtml(t("pkgMenyusun"))}</p>`);
+  try {
+    try { await pkaSiswa(); } catch (e) {}
+    const H = await pkaHitungBulan(PKA.ym); let daftar = []; try { daftar = await pkgKasDaftar(); } catch (e) {}
+    const S = pkgKeadaan(H, daftar), D = await pkgTren(H);
+    let kepala = "", bendahara = "";
+    try { if (typeof _ktMuatStaf === "function" && typeof KT !== "undefined" && !(KT.guru || []).length) await _ktMuatStaf(); if (typeof _sbkNamaPeran === "function") { kepala = _sbkNamaPeran("kepala"); bendahara = _sbkNamaPeran("bendahara"); } } catch (e) {}
+    w.document.open(); w.document.write(pkgHtmlLaporan(H, S, D, { kepala, bendahara })); w.document.close();
+  } catch (e) { w.document.body.innerHTML = `<p style="font:16px sans-serif;padding:30px;color:#b91c1c">${escapeHtml(t("pkgGagal") + " " + (e.message || e))}</p>`; }
+}
+function pkgHtmlLaporan(H, S, D, ttd) {
+  const E = escapeHtml, rp = (n) => (n < 0 ? "− " : "") + "Rp " + Math.round(Math.abs(Number(n) || 0)).toLocaleString("id-ID");
+  const ang = (n) => (Number(n) ? Math.round(Number(n)).toLocaleString("id-ID") : "–");
+  const W = typeof _warnaDok === "function" ? _warnaDok() : { tua: "#0b2a6b", utama: "#1546a8", lembut: "#e8eefb" };
+  const K = typeof KOPAM_BAWAAN !== "undefined" ? KOPAM_BAWAAN : { lembaga: "PKBM AL UMM BARABAI", izin: "", npsn: "", alamat: "", alamat2: "" };
+  const bln = _pkaNamaBln(H.ym), [ty, tb] = H.ym.split("-").map(Number), keu = PKA.keu || {}, spp = PKA.atur.spp || 0;
+  const hari = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Makassar" });
+  const masuk = H.spp + H.masukLain, saldo = masuk - H.keluar, lainSumber = H.sumberLain - S.tombok;
+  const nmKas = S.akun ? S.akun.nama : "kas";
+  const i = D.findIndex((x) => x.ym === H.ym), lalu = i > 0 ? D[i - 1] : null;
+  const pYay = H.insentif ? (Math.max(0, S.cara === "atas" ? S.K : S.bawah) / H.insentif) * 100 : 0;
+  const pLalu = lalu ? lalu.persen : null, beda = pLalu == null ? null : pYay - pLalu, P = (x) => (Number(x) || 0).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + "%";
+  // ── insentif per guru (urut sama dengan tabel Insentif Tutor) ──
+  const rows = pkaBarisUrut().filter((r) => pkaTotal(r));
+  let no = 0, grup = "";
+  const tot = { gaji: 0, tunj: 0, jam: 0, pot: 0, total: 0 }, perStatus = {};
+  const barisGuru = rows.map((r) => {
+    const st = _pkaStatus(r.status), Sx = PKA_STATUS.find((s) => s[0] === st) || PKA_STATUS[3];
+    const gaji = (r.pokok || 0) + (r.kinerja || 0), tunj = (r.tunjJab || 0) + (r.transport || 0) + (r.bersih || 0) + (r.ekskul || 0) + (r.lain || 0);
+    const jam = (r.jam || 0) * (r.tarifJam || 0) + (r.jamAgama || 0) * (r.tarifAgama || 0) + (r.jamGanti || 0) * (r.tarifGanti || 0), pot = pkaSanksi(r), total = pkaTotal(r);
+    tot.gaji += gaji; tot.tunj += tunj; tot.jam += jam; tot.pot += pot; tot.total += total;
+    const ps = (perStatus[st] = perStatus[st] || { nama: Sx[1], n: 0, total: 0 }); ps.n++; ps.total += total;
+    const kepalaGrup = st !== grup ? ((grup = st), `<tr class="grup"><td colspan="7">${E(Sx[1])} (${E(Sx[0])})</td></tr>`) : "";
+    return kepalaGrup + `<tr><td class="no">${++no}</td><td><b>${E(r.nama || "-")}</b><small>${E(r.jab || "")}</small></td><td class="r">${ang(gaji)}</td><td class="r">${ang(tunj)}</td><td class="r">${ang(jam)}</td><td class="r">${pot ? "− " + ang(pot) : "–"}</td><td class="r b">${ang(total)}</td></tr>`;
+  }).join("");
+  // ── tunjangan per jabatan: rincian tersimpan (jabRinci) atau dipecah dari teks jabatan tambahan ──
+  const jabItem = (r) => {
+    if (Array.isArray(r.jabRinci) && r.jabRinci.some((x) => x && Number(x.n))) return r.jabRinci.filter((x) => x && x.j).map((x) => ({ j: x.j, n: Number(x.n) || null }));
+    const p = typeof pkaJrPecah === "function" ? pkaJrPecah(r.jabTambah) : String(r.jabTambah || "").split(/\s*[,/;]\s*/).filter(Boolean);
+    return p.length === 1 ? [{ j: p[0], n: r.tunjJab || 0 }] : p.map((j) => ({ j, n: null }));
+  };
+  let noJ = 0, belumRinci = 0;
+  const barisJab = rows.filter((r) => r.tunjJab || r.jabTambah).map((r) => {
+    const it = jabItem(r), gab = it.length > 1, kosong = it.some((x) => x.n == null);
+    if (gab && kosong) belumRinci++;
+    const isi = it.length ? it : [{ j: "(jabatan belum ditulis)", n: r.tunjJab || 0 }];
+    const nomor = ++noJ, span = isi.length + (gab ? 1 : 0);
+    return isi.map((x, k) => `<tr class="${k ? "lanjut" : ""}">${k ? "" : `<td class="no" rowspan="${span}">${nomor}</td><td rowspan="${span}"><b>${E(r.nama || "-")}</b><small>${E(r.jab || "")}</small></td>`}<td>${gab ? `<span class="ke-n">${k + 1}.</span> ` : ""}${E(x.j)}</td><td class="r">${x.n == null ? `<i class="blm">belum dirinci</i>` : ang(x.n)}</td></tr>`).join("")
+      + (gab ? `<tr class="sub"><td>Jumlah ${isi.length} jabatan${kosong ? `<small>nominal per jabatan belum dibakukan, yang tercatat hanya totalnya</small>` : ""}</td><td class="r b">${ang(r.tunjJab)}</td></tr>` : "");
+  }).join("");
+  const totJab = rows.reduce((s, r) => s + (r.tunjJab || 0), 0);
+  // ── rincian penghasilan per guru ──
+  const sk = (PKA.atur && PKA.atur.sanksi) || { tanpa: 30000, pribadi: 20000, sakit: 10000 };
+  const thKerja = (tmt) => { if (!tmt) return ""; const a = new Date(tmt + "T00:00:00"); if (isNaN(a)) return ""; const n = ty - a.getFullYear() - (tb - 1 < a.getMonth() ? 1 : 0); return a.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) + (n >= 1 ? ` (${n} tahun)` : " (kurang dari 1 tahun)"); };
+  let noK = 0;
+  const kartuGuru = rows.map((r) => {
+    const st = _pkaStatus(r.status), Sx = PKA_STATUS.find((s) => s[0] === st) || PKA_STATUS[3], L = [];
+    const tambah = (l, v, k) => { if (Number(v)) L.push(`<tr><td>${l}${k ? `<small>${k}</small>` : ""}</td><td class="r">${v < 0 ? "− " + ang(-v) : ang(v)}</td></tr>`); };
+    tambah("Gaji pokok", r.pokok); tambah("Tunjangan kinerja", r.kinerja);
+    if (r.tunjJab) { const it = jabItem(r); L.push(`<tr><td>Tunjangan jabatan${it.length ? `<small>${it.map((x) => E(x.j) + (x.n != null && it.length > 1 ? " " + ang(x.n) : "")).join("<br>")}</small>` : ""}</td><td class="r">${ang(r.tunjJab)}</td></tr>`); }
+    tambah("Transport", r.transport); tambah("Tambahan kebersihan", r.bersih); tambah("Tambahan ekskul", r.ekskul); tambah("Tambahan lain bulan ini", r.lain);
+    tambah("Mengajar", (r.jam || 0) * (r.tarifJam || 0), `${ang(r.jam)} jam × ${ang(r.tarifJam)}`);
+    tambah("Mapel agama", (r.jamAgama || 0) * (r.tarifAgama || 0), `${ang(r.jamAgama)} jam × ${ang(r.tarifAgama)}`);
+    tambah("Menggantikan guru lain", (r.jamGanti || 0) * (r.tarifGanti || 0), `${ang(r.jamGanti)} jam × ${ang(r.tarifGanti)}`);
+    const alasan = [[r.sTanpa, "tanpa keterangan", sk.tanpa], [r.sPribadi, "izin pribadi", sk.pribadi], [r.sSakit, "sakit", sk.sakit]].filter((x) => Number(x[0])).map((x) => `${x[0]} hari ${x[1]} × ${ang(x[2])}`).join(", ");
+    tambah("Potongan ketidakhadiran", -pkaSanksi(r), alasan);
+    return `<div class="kg"><div class="kg-h"><span class="kg-no">${++noK}</span><div><b>${E(r.nama || "-")}</b><small>${E(r.jab || "")}</small><small>${E(Sx[1])}${r.tmt && st !== "Honorer" ? " · mulai bertugas " + E(thKerja(r.tmt)) : ""}</small></div></div>
+      <table>${L.join("")}<tr class="kg-t"><td>Diterima</td><td class="r">${rp(pkaTotal(r))}</td></tr></table>${r.ket ? `<div class="kg-ket">Catatan: ${E(r.ket)}</div>` : ""}</div>`;
+  }).join("");
+  // ── catatan perubahan bulan ini ──
+  const catatan = rows.map((r) => { const kn = typeof pkaKenaikan === "function" ? pkaKenaikan(r, H.ym) : null, c = [];
+    if (kn && kn.bulanIni) c.push(`jadwal kenaikan gaji pokok berkala (${kn.th} tahun masa kerja)`);
+    if (r.tmt && r.tmt.slice(0, 7) === H.ym) c.push("mulai bertugas bulan ini");
+    if (r.ket) c.push(E(r.ket));
+    return c.length ? `<li><b>${E(r.nama)}</b>: ${c.join("; ")}</li>` : ""; }).join("");
+  // ── uang masuk & keluar ──
+  const lain = Object.values(keu.masukLain || {}).filter((x) => x && Number(x.n));
+  const keluar = Object.values(keu.keluar || {}).filter((x) => x && _pkaJml(x));
+  const langkah = [["Kebutuhan insentif guru", H.insentif, ""], ["Dikurangi saldo uang Paket A bulan ini", -saldo, "uang masuk dikurangi uang keluar"]];
+  if (H.kombel) langkah.push(["Dikurangi sisa anggaran Kombel", -H.kombel, "untuk makan siang dan snack"]);
+  if (H.honorBosp) langkah.push(["Dikurangi honor tutor dari BOSP", -H.honorBosp, ""]);
+  if (lainSumber) langkah.push(["Dikurangi bayaran dari sumber lain", -lainSumber, ""]);
+  const caraTeks = S.cara === "atas" ? "dibulatkan ke atas" : "dibulatkan ke bawah";
+  const kalimatSelisih = !S.n ? "Angkanya sudah bulat, tidak ada selisih." : S.cara === "atas" ? `Lebihnya <b>${rp(S.n)}</b> disimpan di <b>${E(nmKas)}</b>, untuk meringankan bantuan yayasan di bulan berikutnya.` : `Kurangnya <b>${rp(S.n)}</b> ditutup dari <b>${E(nmKas)}</b>.`;
+  const mx = Math.max(...D.map((x) => x.persen), 1);
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><base href="${E(new URL(".", location.href).href)}"><title>Laporan Insentif Paket A ${E(bln)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"><style>
+@page{size:A4;margin:0}*{box-sizing:border-box}html{background:#e4e8ee}
+body{margin:0;font:12.5pt/1.55 "Plus Jakarta Sans",Calibri,"Segoe UI",Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.alat{position:sticky;top:0;z-index:5;padding:10px 16px;background:#fff;border-bottom:1px solid #d5dbe5;text-align:end}.alat button{min-height:44px;padding:0 22px;border:0;border-radius:10px;background:${W.tua};color:#fff;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
+.kertas{width:210mm;margin:16px auto;background:#fff;box-shadow:0 2px 14px rgba(20,30,50,.14);padding:0 17mm}
+table.hal{width:100%;border-collapse:collapse}table.hal>thead td,table.hal>tfoot td{height:13mm;padding:0}table.hal>tbody>tr>td{padding:0}
+.kop{display:flex;align-items:center;gap:5mm;padding-bottom:3mm;border-bottom:3px double ${W.tua}}.kop img{width:21mm;height:21mm;object-fit:contain}
+.kop .s{font-size:10pt;color:#333}.kop .a{font-size:19pt;line-height:1.15;font-weight:800;letter-spacing:.06em;color:${W.tua}}.kop .b,.kop .c{font-size:9.5pt;color:#333}
+h1{font-size:17pt;text-align:center;margin:6mm 0 1mm;letter-spacing:.03em}.sub{text-align:center;font-size:13pt;margin:0 0 5mm}
+h2{font-size:14.5pt;margin:7mm 0 2.5mm;padding:2mm 3mm;background:${W.lembut};border-inline-start:5px solid ${W.tua};break-after:avoid}
+.inti{border:2px solid ${W.tua};border-radius:4mm;padding:4mm 5mm;font-size:13.5pt;line-height:1.7;break-inside:avoid}.inti p{margin:0 0 2mm}.inti b{white-space:nowrap}
+.kotak{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin-top:4mm;break-inside:avoid}.kotak div{border:1.5px solid #9aa4b2;border-radius:3mm;padding:3mm 4mm}.kotak small{display:block;font-size:11pt;color:#333}.kotak b{display:block;font-size:17pt;font-variant-numeric:tabular-nums}
+.kotak .emas{border-color:#b8860b;background:#fff8e6}.kotak .tua{border-color:${W.tua};background:${W.lembut}}
+table.d{width:100%;border-collapse:collapse;font-size:12pt;font-variant-numeric:tabular-nums}table.d th{background:${W.tua};color:#fff;font-weight:700;padding:2mm 2.5mm;text-align:start;font-size:11.5pt}
+table.d td{padding:2mm 2.5mm;border-bottom:1px solid #c9d0da;vertical-align:top}table.d tr{break-inside:avoid}table.d thead{display:table-header-group}
+table.d td.r,table.d th.r{text-align:end;white-space:nowrap}table.d td.no{color:#444;width:9mm}table.d td small{display:block;font-size:10.5pt;color:#444}
+table.d tr.jml td{font-weight:800;border-top:2px solid #111;border-bottom:2px solid #111;background:#f3f5f8}table.d tr.grup td{background:${W.lembut};font-weight:700;font-size:11.5pt}
+table.d.guru{table-layout:fixed}table.d.guru th,table.d.guru td{padding-inline:1.6mm}table.d.guru th{font-size:10.5pt}table.d.guru tr.jml td{font-size:11pt}table.d td.bln{white-space:nowrap}
+table.d tr.hasil td{font-weight:800;font-size:13pt;background:#fff1d6}table.d .b{font-weight:800}
+.banding{display:grid;grid-template-columns:1fr auto 1fr;gap:3mm;align-items:stretch;break-inside:avoid}.banding>div{border:2px solid #9aa4b2;border-radius:3mm;padding:3mm 4mm;text-align:center}.banding small{display:block;font-size:11pt}.banding b{display:block;font-size:18pt}.banding .ke{border:0;display:grid;place-items:center;font-size:22pt;color:${W.tua}}.banding .sesudah{border-color:#b8860b;background:#fff8e6}
+.cat{font-size:11.5pt;color:#333;margin:2mm 0 0}.bar{display:inline-block;height:3.2mm;background:${W.utama};border-radius:2px;vertical-align:middle}
+.turun{color:#166534;font-weight:700}.naik{color:#b91c1c;font-weight:700}
+.ttd{display:grid;grid-template-columns:1fr 1fr;gap:10mm;margin-top:10mm;text-align:center;break-inside:avoid}.ttd .tg{grid-column:2;white-space:nowrap;margin-bottom:-6mm}.ttd .nm{margin-top:22mm;font-weight:700;text-decoration:underline}
+.baca{border:1.5px dashed #9aa4b2;border-radius:3mm;padding:3mm 5mm;margin:0 0 2mm;font-size:11.5pt;break-inside:avoid}.baca p{margin:1mm 0}.baca ol{margin:1mm 0 0;padding-inline-start:6mm;columns:2;column-gap:8mm}.baca li{margin:.4mm 0}
+table.d.jab{table-layout:fixed}table.d.jab tr.lanjut td{border-top:0}table.d.jab td[rowspan]{border-bottom:1px solid #9aa4b2}table.d.jab tr.sub td{text-align:start;background:#f6f7f9;font-weight:700;border-bottom:1px solid #9aa4b2}table.d.jab tr.sub td.r{text-align:end}table.d.jab tr{break-inside:auto}
+.ke-n{display:inline-block;min-width:5mm;color:#444;font-weight:700}.blm{color:#92400e;font-size:10.5pt}.awas{color:#92400e;font-weight:600}
+.kgs{display:grid;grid-template-columns:1fr 1fr;gap:3.5mm;align-items:start}.kg{border:1.5px solid #9aa4b2;border-radius:3mm;padding:3mm 3.5mm;break-inside:avoid;font-size:11pt}
+.kg-h{display:flex;gap:2.5mm;align-items:flex-start;padding-bottom:2mm;margin-bottom:1.5mm;border-bottom:1px solid #c9d0da}.kg-h b{font-size:12.5pt;display:block}.kg-h small{display:block;font-size:9.5pt;color:#444;line-height:1.35}
+.kg-no{flex:none;width:7mm;height:7mm;border-radius:50%;background:${W.tua};color:#fff;display:grid;place-items:center;font-size:9.5pt;font-weight:700}
+.kg table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.kg td{padding:.8mm 0;vertical-align:top}.kg td.r{text-align:end;white-space:nowrap;padding-inline-start:2mm}.kg td small{display:block;font-size:9.5pt;color:#555;line-height:1.35}
+.kg tr.kg-t td{border-top:2px solid #111;padding-top:1.5mm;font-weight:800;font-size:12pt}.kg-ket{margin-top:1.5mm;font-size:9.5pt;color:#444;font-style:italic}
+.catat{margin:0;padding-inline-start:6mm}.catat li{margin:1mm 0}
+@media print{html{background:#fff}.alat{display:none}.kertas{margin:0;box-shadow:none;width:auto}}
+</style></head><body>
+<div class="alat"><button onclick="print()">Cetak / Simpan PDF</button></div>
+<div class="kertas"><table class="hal"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>
+<div class="kop"><img src="assets/logo-pkbm-256.png" alt=""><div><div class="s">Pusat Kegiatan Belajar Masyarakat</div><div class="a">${E(K.lembaga)}</div><div class="b">${E(K.izin)}${K.npsn ? " · NPSN: " + E(K.npsn) : ""}</div><div class="c">${E(K.alamat)}${K.alamat2 ? ", " + E(K.alamat2.split(" · ")[0]) : ""}</div></div></div>
+<h1>LAPORAN KEUANGAN DAN INSENTIF GURU PAKET A</h1><p class="sub">Bulan ${E(bln)}</p>
+<div class="baca"><b>Cara membaca laporan ini</b>
+  <p>Cukup baca <b>Ringkasan</b> di halaman ini untuk mengetahui besar bantuan yayasan bulan ini. Bagian berikutnya berisi rinciannya:</p>
+  <ol><li>Sebelum dan sesudah dibulatkan</li><li>Uang masuk</li><li>Uang keluar</li><li>Perhitungan bantuan yayasan</li><li>Rekap insentif guru</li><li>Rincian tunjangan jabatan</li><li>Rincian penghasilan setiap guru</li>${catatan ? "<li>Catatan perubahan bulan ini</li>" : ""}${D.length ? "<li>Persen dibantu yayasan per bulan</li>" : ""}</ol>
+</div>
+
+<h2>Ringkasan</h2>
+<div class="inti">
+  <p>Bulan ini <b>insentif guru</b> yang harus dibayar sebesar <b>${rp(H.insentif)}</b> untuk ${rows.length} orang.</p>
+  <p>Uang Paket A yang tersedia (uang masuk dikurangi uang keluar${H.kombel || H.honorBosp || lainSumber ? ", ditambah sumber lain" : ""}) dapat menutup <b>${rp(H.insentif - S.K)}</b>.</p>
+  <p>Kekurangannya <b>${rp(S.K)}</b>. Supaya mudah ditransfer, angka ini <b>${caraTeks}</b> menjadi <b>${rp(S.tf)}</b>. ${kalimatSelisih}</p>
+  <p>Jadi bantuan yayasan bulan ini <b>${P(pYay)}</b> dari kebutuhan insentif${beda == null ? "." : `, <span class="${beda <= 0 ? "turun" : "naik"}">${beda < 0 ? "turun" : beda > 0 ? "naik" : "sama dengan"} ${beda ? P(Math.abs(beda)) + " dibanding" : ""} bulan lalu (${P(pLalu)})</span>.`}</p>
+</div>
+<div class="kotak">
+  <div><small>Uang masuk</small><b>${rp(masuk)}</b></div><div><small>Uang keluar</small><b>${rp(H.keluar)}</b></div>
+  <div><small>Kebutuhan insentif guru</small><b>${rp(H.insentif)}</b></div><div class="tua"><small>Kekurangan (sebelum dibulatkan)</small><b>${rp(S.K)}</b></div>
+  <div class="emas"><small>Transfer yayasan (sesudah dibulatkan)</small><b>${rp(S.tf)}</b></div><div><small>Persen dibantu yayasan</small><b>${P(pYay)}</b></div>
+</div>
+
+<h2>1. Sebelum dan Sesudah Dibulatkan</h2>
+<div class="banding"><div><small>Sebelum dibulatkan</small><b>${rp(S.K)}</b><small>kekurangan sebenarnya</small></div><div class="ke">→</div><div class="sesudah"><small>Sesudah dibulatkan</small><b>${rp(S.tf)}</b><small>yang ditransfer yayasan</small></div></div>
+<table class="d" style="margin-top:3mm"><tbody>
+  <tr><td>Cara pembulatan</td><td class="r b">${S.cara === "atas" ? "Ke atas (per Rp 1 juta)" : "Ke bawah (per Rp 1 juta)"}</td></tr>
+  <tr><td>Selisih pembulatan</td><td class="r b">${rp(Math.abs(S.n))}</td></tr>
+  <tr><td>${S.cara === "atas" ? "Selisih disimpan di" : "Selisih diambil dari"}</td><td class="r b">${E(nmKas)}</td></tr>
+  ${S.akun && S.akun.saldo != null ? `<tr><td>Saldo ${E(nmKas)} sesudah pembulatan</td><td class="r b">${rp(S.setelah)}</td></tr>` : ""}
+  <tr><td>Status pencatatan di Kas Bendahara</td><td class="r b">${!S.n ? "Tidak perlu" : S.sudah ? "Sudah dicatat" + (S.tercatat && S.tercatat.no ? " (" + E(S.tercatat.no) + ")" : "") : "Belum dicatat"}</td></tr>
+</tbody></table>
+
+<h2>2. Uang Masuk</h2>
+<table class="d"><thead><tr><th>Keterangan</th><th class="r">Jumlah</th></tr></thead><tbody>
+  <tr><td>Iuran SPP bulan ${E(bln)}<small>${H.bayar} siswa membayar × ${rp(spp)}${H.belum > 0 ? ` · ${H.belum} siswa belum membayar` : H.belum < 0 ? ` · termasuk ${-H.belum} pembayaran tunggakan` : ""}</small></td><td class="r">${rp(H.spp)}</td></tr>
+  ${lain.map((x) => `<tr><td>${E(x.ket || "Pemasukan lain")}</td><td class="r">${rp(x.n)}</td></tr>`).join("")}
+  <tr class="jml"><td>Jumlah uang masuk</td><td class="r">${rp(masuk)}</td></tr></tbody></table>
+
+<h2>3. Uang Keluar (Operasional)</h2>
+<table class="d"><thead><tr><th>Keterangan</th><th class="r">Banyak</th><th class="r">Harga</th><th class="r">Jumlah</th></tr></thead><tbody>
+  ${keluar.length ? keluar.map((x) => `<tr><td>${E(x.ket || "-")}</td><td class="r">${Number(x.qty) ? ang(x.qty) : "–"}</td><td class="r">${Number(x.harga) ? ang(x.harga) : "–"}</td><td class="r">${rp(_pkaJml(x))}</td></tr>`).join("") : `<tr><td colspan="4">Tidak ada pengeluaran.</td></tr>`}
+  <tr class="jml"><td colspan="3">Jumlah uang keluar</td><td class="r">${rp(H.keluar)}</td></tr>
+  <tr class="jml"><td colspan="3">Saldo bulan ini (uang masuk − uang keluar)</td><td class="r">${rp(saldo)}</td></tr></tbody></table>
+
+<h2>4. Perhitungan Bantuan Yayasan</h2>
+<table class="d"><tbody>
+  ${langkah.map(([l, v, k], j) => `<tr><td>${E(l)}${k ? `<small>${E(k)}</small>` : ""}</td><td class="r">${j === 0 ? rp(v) : v <= 0 ? "− " + rp(-v) : "+ " + rp(v)}</td></tr>`).join("")}
+  <tr class="jml"><td>Kekurangan (sebelum dibulatkan)</td><td class="r">${rp(S.K)}</td></tr>
+  <tr><td>Pembulatan ${S.cara === "atas" ? "ke atas" : "ke bawah"}<small>${S.cara === "atas" ? "lebihnya masuk" : "kurangnya diambil dari"} ${E(nmKas)}</small></td><td class="r">${S.n ? (S.cara === "atas" ? "+ " : "− ") + rp(Math.abs(S.n)) : "–"}</td></tr>
+  <tr class="hasil"><td>Transfer yayasan (sesudah dibulatkan)</td><td class="r">${rp(S.tf)}</td></tr></tbody></table>
+
+<h2>5. Rekap Insentif Guru</h2>
+<p class="cat">Angka dalam Rupiah. Gaji = gaji pokok + tunjangan kinerja. Tunjangan = tunjangan jabatan (rinciannya di bagian 6), transport, kebersihan, ekskul, dan tambahan lain. Honor jam = jam mengajar, mapel agama, dan menggantikan. Potongan = sanksi ketidakhadiran. Rincian setiap guru ada di bagian 7.</p>
+
+<table class="d guru"><colgroup><col style="width:8mm"><col><col style="width:24mm"><col style="width:23mm"><col style="width:22mm"><col style="width:20mm"><col style="width:25mm"></colgroup><thead><tr><th>No</th><th>Nama dan Jabatan</th><th class="r">Gaji</th><th class="r">Tunjangan</th><th class="r">Honor jam</th><th class="r">Potongan</th><th class="r">Diterima</th></tr></thead><tbody>
+  ${barisGuru}
+  <tr class="jml"><td colspan="2">Jumlah (${rows.length} orang)</td><td class="r">${ang(tot.gaji)}</td><td class="r">${ang(tot.tunj)}</td><td class="r">${ang(tot.jam)}</td><td class="r">${tot.pot ? "− " + ang(tot.pot) : "–"}</td><td class="r">${ang(tot.total)}</td></tr></tbody></table>
+<table class="d" style="margin-top:3mm"><thead><tr><th>Kelompok pegawai</th><th class="r">Orang</th><th class="r">Jumlah insentif</th></tr></thead><tbody>
+  ${Object.values(perStatus).map((x) => `<tr><td>${E(x.nama)}</td><td class="r">${x.n}</td><td class="r">${rp(x.total)}</td></tr>`).join("")}</tbody></table>
+
+<h2>6. Rincian Tunjangan Jabatan</h2>
+<p class="cat">Setiap jabatan tambahan ditulis satu per satu. Guru yang memegang lebih dari satu jabatan diberi nomor 1, 2, 3, lalu jumlahnya.</p>
+${barisJab ? `<table class="d jab"><colgroup><col style="width:8mm"><col style="width:52mm"><col><col style="width:27mm"></colgroup><thead><tr><th>No</th><th>Nama guru</th><th>Jabatan tambahan</th><th class="r">Tunjangan</th></tr></thead><tbody>
+  ${barisJab}
+  <tr class="jml"><td colspan="3">Jumlah tunjangan jabatan (${noJ} orang)</td><td class="r">${ang(totJab)}</td></tr></tbody></table>
+${belumRinci ? `<p class="cat awas">Ada ${belumRinci} guru dengan jabatan gabungan yang nominal per jabatannya belum dibakukan. Yang tercatat baru jumlahnya.</p>` : ""}` : `<p>Tidak ada tunjangan jabatan bulan ini.</p>`}
+
+<h2>7. Rincian Penghasilan Setiap Guru</h2>
+<p class="cat">Asal setiap rupiah yang diterima guru, dari gaji pokok sampai potongan.</p>
+<div class="kgs">${kartuGuru}</div>
+
+${catatan ? `<h2>8. Catatan Perubahan Bulan Ini</h2><ul class="catat">${catatan}</ul>` : ""}
+
+${D.length ? `<h2>${catatan ? 9 : 8}. Persen Dibantu Yayasan per Bulan</h2>
+<p class="cat">Target: persen bantuan yayasan makin kecil setiap bulan dan setiap tahun.</p>
+<table class="d"><thead><tr><th>Bulan</th><th class="r">Insentif</th><th class="r">Bantuan yayasan</th><th class="r">Persen</th><th>Dibanding bulan sebelumnya</th></tr></thead><tbody>
+  ${D.slice(-12).map((x, j, A) => { const p = A[j - 1], v = x.ym === H.ym ? pYay : x.persen, d = p ? v - p.persen : null, yay = x.ym === H.ym ? Math.max(0, S.cara === "atas" ? S.K : S.bawah) : x.yayasan;
+    return `<tr><td class="bln">${E(_pkaNamaBln(x.ym))}</td><td class="r">${ang(x.insentif)}</td><td class="r">${ang(yay)}</td><td class="r b">${P(v)}</td><td><span class="bar" style="width:${Math.max(2, (v / mx) * 30)}mm"></span> ${d == null ? "" : `<span class="${d <= 0 ? "turun" : "naik"}">${d < 0 ? "▼ turun" : d > 0 ? "▲ naik" : "= sama"} ${d ? P(Math.abs(d)) : ""}</span>`}</td></tr>`; }).join("")}</tbody></table>` : ""}
+
+<div class="ttd"><div class="tg">Barabai, ${E(hari)}</div>
+  <div>Mengetahui,<br>Kepala PKBM<div class="nm">${ttd.kepala ? E(ttd.kepala) : "(.................................)"}</div></div>
+  <div>Dibuat oleh,<br>Bendahara<div class="nm">${ttd.bendahara ? E(ttd.bendahara) : "(.................................)"}</div></div></div>
+</td></tr></tbody></table></div></body></html>`;
+}
 function pkgKeInsentif() { const el = document.querySelector('#nav-list [data-key="insentif"]'); if (el) el.click(); else if (typeof navigate === "function") navigate("insentif"); }
 
 // ── menu (ruang Paket A, yang boleh membuka keuangan), pencarian, ganti bahasa ──
@@ -295,6 +510,7 @@ function pkgKeInsentif() { const el = document.querySelector('#nav-list [data-ke
   #pka-gab .pkg-atas{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
   #pka-gab .pkg-atas h2{margin:0;font-family:var(--tl-serif);font-size:21px;color:#fff}#pka-gab .pkg-atas small{display:block;font-size:12px;color:#f3dfae}
   #pka-gab .pkg-atas input[type=month]{width:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:12px;color-scheme:dark;min-height:40px}
+  #pka-gab .pkg-alat{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#pka-gab .pkg-alat .bd-t3{min-height:40px;white-space:nowrap}
   #pka-gab .pka-tab{background:none;border:0;padding:0}
   #pka-gab .pka-isi{overflow:visible;padding:0 0 90px}
   .pkg .bd-an .pkg-rp{font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -328,6 +544,6 @@ function pkgKeInsentif() { const el = document.querySelector('#nav-list [data-ke
   .pkg-tren li.ini span:first-child,.pkg-tren li.ini b{color:var(--accent);font-weight:800}
   .pkg-tren em{font-style:normal;font-size:11px}.pkg-tren em.turun{color:var(--ok)}.pkg-tren em.naik{color:var(--bad)}
   .pkg-tahun{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid var(--border-soft);font-size:12.5px;color:var(--text-secondary)}
-  @media (max-width:860px){#pka-gab .pkg-papan{padding:14px 14px 12px}#pka-gab .pkg-atas small{display:none}#pka-gab .pkg-atas input[type=month]{width:100%}.pkg .bd-an .pkg-rp{font-size:18px}.pkg-tombol .btn{min-height:44px}}`;
+  @media (max-width:860px){#pka-gab .pkg-papan{padding:14px 14px 12px}#pka-gab .pkg-atas small{display:none}#pka-gab .pkg-alat{width:100%}#pka-gab .pkg-alat>*{flex:1 1 100%;min-height:44px}#pka-gab .pkg-atas input[type=month]{width:100%}.pkg .bd-an .pkg-rp{font-size:18px}.pkg-tombol .btn{min-height:44px}}`;
   document.head.appendChild(s);
 })();

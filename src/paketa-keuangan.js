@@ -39,7 +39,7 @@ function pkaTotal(r) {
   return (r.pokok || 0) + (r.kinerja || 0) + (r.tunjJab || 0) + (r.transport || 0) + (r.bersih || 0) + (r.ekskul || 0) + (r.lain || 0) - pkaSanksi(r)
     + (r.jam || 0) * (r.tarifJam || 0) + (r.jamAgama || 0) * (r.tarifAgama || 0) + (r.jamGanti || 0) * (r.tarifGanti || 0);
 }
-const PKA_TETAP = ["nama", "jab", "tmt", "status", "pokok", "kinerja", "jabTambah", "tunjJab", "transport", "bersih", "ekskul", "tarifJam", "tarifAgama", "tarifGanti", "guru_id", "urut", "aktif"];
+const PKA_TETAP = ["nama", "jab", "tmt", "status", "pokok", "kinerja", "jabTambah", "jabRinci", "tunjJab", "transport", "bersih", "ekskul", "tarifJam", "tarifAgama", "tarifGanti", "guru_id", "urut", "aktif"];
 
 // kenaikan berkala gaji pokok (aturan per jenjang)
 function pkaKenaikan(r, ym) {
@@ -182,6 +182,10 @@ function pkaEditBaris(id) {
     </div>
     <div class="pka-bag">Gaji & Tunjangan (per bulan)</div>
     <div class="pka-grid">${f("pokok", "Pokok (TMT)")}${f("kinerja", "Tunj. Kinerja")}${f("jabTambah", "Jabatan Tambahan", "teks")}${f("tunjJab", "Tunj. Jabatan")}${f("transport", "Transport")}${f("bersih", "Tambahan Kebersihan")}${f("ekskul", "Tambahan Ekskul")}${f("lain", "Tambahan Lain (bulan ini)")}</div>
+    <div class="pka-bag">Rincian Tunjangan per Jabatan</div>
+    <div class="pka-sub">Satu baris untuk satu jabatan. Jumlahnya otomatis menjadi Tunj. Jabatan, dan tampil rinci di laporan untuk yayasan.</div>
+    <div id="pka-jr-daftar">${pkaJrAwal(r).map(pkaJrBaris).join("")}</div>
+    <button type="button" class="btn btn-ghost btn-sm" onclick="pkaJrTambah()">＋ Tambah jabatan</button>
     <div class="pka-bag">Honor per Jam</div>
     <div class="pka-grid">${f("jam", "Jam Mengajar", "n")}${f("tarifJam", "Tarif / jam")}${f("jamAgama", "Jam Mapel Agama", "n")}${f("tarifAgama", "Tarif / jam")}${f("jamGanti", "Jam Menggantikan", "n")}${f("tarifGanti", "Tarif / jam")}</div>
     <div class="pka-bag">Sanksi Administrasi (hari)</div>
@@ -190,11 +194,32 @@ function pkaEditBaris(id) {
     <label class="pka-cek"><input type="checkbox" id="pka-f-tetap" checked> Simpan juga data tetap (nama, jabatan, pokok, tunjangan, tarif) untuk bulan-bulan berikutnya</label>
     <div class="pka-tombol">${!baru ? `<button class="btn btn-outline" style="color:var(--bad)" onclick="pkaHapusBaris('${id}')">🗑️ Nonaktifkan</button>` : ""}<button class="btn btn-accent" style="flex:1" onclick="pkaSimpanForm('${id || ""}')">💾 Simpan</button></div>`, { lebar: true });
 }
+// ── rincian tunjangan per jabatan: satu baris satu jabatan ──
+function pkaJrPecah(teks) { return String(teks || "").split(/\s*[,/;]\s*/).map((s) => s.trim()).filter(Boolean); }
+function pkaJrAwal(r) {
+  if (Array.isArray(r.jabRinci) && r.jabRinci.length) return r.jabRinci;
+  const p = pkaJrPecah(r.jabTambah);
+  return p.length === 1 ? [{ j: p[0], n: r.tunjJab || 0 }] : p.map((j) => ({ j, n: 0 }));
+}
+function pkaJrBaris(x) {
+  return `<div class="pka-jr"><input class="input" placeholder="Nama jabatan" aria-label="Nama jabatan" value="${escapeHtml(x.j || "")}" oninput="pkaJrHitung()"><input class="input" inputmode="numeric" placeholder="Nominal" aria-label="Nominal" value="${x.n ? Number(x.n).toLocaleString("id-ID") : ""}" oninput="this.value=this.value.replace(/[^0-9]/g,'').replace(/\\B(?=(\\d{3})+(?!\\d))/g,'.');pkaJrHitung()"><button type="button" class="btn btn-ghost btn-sm" aria-label="Hapus jabatan" onclick="this.parentNode.remove();pkaJrHitung()">✕</button></div>`;
+}
+function pkaJrTambah() { const d = qs("pka-jr-daftar"); if (!d) return; d.insertAdjacentHTML("beforeend", pkaJrBaris({ j: "", n: 0 })); d.lastElementChild.querySelector("input").focus(); }
+function pkaJrAmbil() {
+  const d = qs("pka-jr-daftar"); if (!d) return null;
+  return [...d.querySelectorAll(".pka-jr")].map((b) => { const i = b.querySelectorAll("input"); return { j: i[0].value.trim(), n: _pkaN(i[1].value) }; }).filter((x) => x.j);
+}
+function pkaJrHitung() {
+  const jr = pkaJrAmbil() || [], s = jr.reduce((a, x) => a + x.n, 0), el = qs("pka-f-tunjJab"), tj = qs("pka-f-jabTambah");
+  if (el && jr.length && jr.every((x) => x.n)) el.value = s ? s.toLocaleString("id-ID") : "";
+  if (tj && jr.length) tj.value = jr.map((x) => x.j).join(", ");
+}
 async function pkaSimpanForm(id) {
   const ambil = (k, tipe) => { const el = qs("pka-f-" + k); if (!el) return undefined; return tipe === "teks" ? el.value.trim() : _pkaN(el.value); };
   const teks = ["nama", "jab", "jabTambah", "ket", "tmt", "status", "guru_id"];
   const nilai = {}; ["nama", "jab", "tmt", "status", "guru_id", "pokok", "kinerja", "jabTambah", "tunjJab", "transport", "bersih", "ekskul", "lain", "jam", "tarifJam", "jamAgama", "tarifAgama", "jamGanti", "tarifGanti", "sTanpa", "sPribadi", "sSakit", "ket"]
     .forEach((k) => (nilai[k] = ambil(k, teks.includes(k) ? "teks" : "n")));
+  const jr = pkaJrAmbil(); if (jr) { nilai.jabRinci = jr; if (jr.length && jr.every((x) => x.n)) nilai.tunjJab = jr.reduce((s, x) => s + x.n, 0); if (jr.length) nilai.jabTambah = jr.map((x) => x.j).join(", "); }
   if (!nilai.nama) { toast("Nama wajib diisi", "err"); return; }
   id = id || _pkaId();
   const baris = { ...(PKA.bln[id] || {}), ...nilai, aktif: true };
@@ -624,6 +649,7 @@ async function pkaSimpanAtur() {
   .pka-naik{display:inline-block;margin-top:2px;background:#dcfce7;color:#166534;border-radius:99px;padding:0 7px;font-size:10px;font-weight:700}
   .pka-kaki,.pka-sub{font-size:11.5px;color:var(--text-secondary);margin:6px 0}
   .pka-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+  .pka-jr{display:grid;grid-template-columns:1fr 140px 44px;gap:6px;margin-bottom:6px}.pka-jr .btn{min-height:40px;padding:0}
   .pka-f{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:var(--text-secondary)}.pka-f .input{font-size:13px}
   .pka-bag{font-weight:800;font-size:12.5px;margin:12px 0 6px;color:var(--accent)}.card>.pka-bag:first-child{margin-top:0}
   .pka-cek{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12px}
