@@ -14,7 +14,7 @@ Object.assign(I18N.id, {
   pkgMasuk: "Uang masuk", pkgKeluar: "Uang keluar", pkgSaldo: "Saldo bulan ini", pkgKebutuhan: "Kebutuhan insentif guru",
   pkgMasukKet: "SPP {0} siswa + pemasukan lain", pkgKeluarKet: "Operasional (makan, snack, galon, dll.)", pkgSaldoKet: "Uang masuk − uang keluar", pkgKebutuhanKet: "{0} penerima",
   pkgBantuJudul: "Bantuan Yayasan", pkgBantuSub: "Dari kebutuhan insentif sampai transfer yayasan",
-  pkgLKebutuhan: "Kebutuhan insentif guru", pkgLSaldo: "Saldo uang Paket A bulan ini", pkgLKombel: "Sisa anggaran Kombel (makan & snack)", pkgLBosp: "Honor tutor dari BOSP", pkgLLain: "Dibayar dari sumber lain / Uang Kas",
+  pkgLKebutuhan: "Kebutuhan insentif guru", pkgLSaldo: "Saldo uang Paket A bulan ini", pkgLKombel: "Sisa anggaran Kombel (makan & snack)", pkgLBosp: "Honor tutor dari BOSP", pkgBatal: "Batal", pkgSimpan: "Simpan", pkgSppTambah: "SPP dibayar yayasan", pkgSppY: "SPP {0} dibayar yayasan", pkgSppYKet: "Ikut ditransfer yayasan, di luar bantuan insentif. Hitung siswa ini sebagai sudah membayar SPP.", pkgSppNama: "Nama siswa", pkgSppN: "Nominal", pkgSppWajib: "Isi nama siswa dan nominalnya", pkgSppHapus: "Hapus", pkgSppHapusTanya: "Hapus SPP {0} ({1}) dari transfer yayasan?", pkgTfRinci: "Insentif {0} + SPP {1}", pkgBospAtur: "Atur", pkgBospAtur1: "Tahun {0}: {1} per bulan", pkgBospRkas: "Dari Draft RKAS {0}", pkgBospKosong: "Belum diisi untuk tahun {0}", pkgLLain: "Dibayar dari sumber lain / Uang Kas",
   pkgLKurang: "Kekurangan yang perlu dibantu", pkgLTransfer: "Transfer yayasan (dibulatkan)", pkgLTransferKet: "Dibulatkan ke atas per Rp 1 juta", pkgLTransferIsi: "Sesuai nominal yang diisi",
   pkgLSisa: "Sisa pembulatan → disimpan di Uang Kas", pkgLKurangTf: "Transfer kurang dari kekurangan", pkgLKas: "Saldo Uang Kas Paket A", pkgKasBelum: "Akun \"Uang Kas Paket A\" belum dibuat di Kas Bendahara",
   pkgTercatat: "Sudah tercatat", pkgCatat: "Catat sisa ke Uang Kas", pkgPerbarui: "Perbarui catatan Uang Kas", pkgUbahTf: "Ubah nominal transfer", pkgBulatkan: "Bulatkan ke {0}", pkgPakaiKas: "Pakai Uang Kas untuk insentif",
@@ -39,7 +39,7 @@ Object.assign(I18N.en, {
   pkgMasuk: "Income", pkgKeluar: "Spending", pkgSaldo: "This month's balance", pkgKebutuhan: "Teacher incentives needed",
   pkgMasukKet: "Fees from {0} students + other income", pkgKeluarKet: "Operations (meals, snacks, water, etc.)", pkgSaldoKet: "Income − spending", pkgKebutuhanKet: "{0} recipients",
   pkgBantuJudul: "Foundation Support", pkgBantuSub: "From incentive needs to the foundation transfer",
-  pkgLKebutuhan: "Teacher incentives needed", pkgLSaldo: "Paket A balance this month", pkgLKombel: "Remaining Kombel budget (meals & snacks)", pkgLBosp: "Tutor pay from BOSP", pkgLLain: "Paid from other sources / Cash Fund",
+  pkgLKebutuhan: "Teacher incentives needed", pkgLSaldo: "Paket A balance this month", pkgLKombel: "Remaining Kombel budget (meals & snacks)", pkgLBosp: "Tutor pay from BOSP", pkgBatal: "Cancel", pkgSimpan: "Save", pkgSppTambah: "Tuition paid by the foundation", pkgSppY: "{0}'s tuition paid by the foundation", pkgSppYKet: "Transferred by the foundation on top of incentive support. Count this student as having paid tuition.", pkgSppNama: "Student name", pkgSppN: "Amount", pkgSppWajib: "Fill in the student name and amount", pkgSppHapus: "Remove", pkgSppHapusTanya: "Remove {0}'s tuition ({1}) from the foundation transfer?", pkgTfRinci: "Incentives {0} + tuition {1}", pkgBospAtur: "Set", pkgBospAtur1: "Year {0}: {1} per month", pkgBospRkas: "From RKAS draft {0}", pkgBospKosong: "Not set for {0}", pkgLLain: "Paid from other sources / Cash Fund",
   pkgLKurang: "Shortfall to be covered", pkgLTransfer: "Foundation transfer (rounded)", pkgLTransferKet: "Rounded up to the next Rp 1 million", pkgLTransferIsi: "As entered",
   pkgLSisa: "Rounding surplus → kept in the Cash Fund", pkgLKurangTf: "Transfer is below the shortfall", pkgLKas: "Paket A Cash Fund balance", pkgKasBelum: "The \"Uang Kas Paket A\" account is not yet in the Treasurer's Cash Book",
   pkgTercatat: "Recorded", pkgCatat: "Record surplus in Cash Fund", pkgPerbarui: "Update Cash Fund record", pkgUbahTf: "Change transfer amount", pkgBulatkan: "Round to {0}", pkgPakaiKas: "Use Cash Fund for incentives",
@@ -64,7 +64,7 @@ Object.assign(I18N.ar, {
   pkgMasuk: "الدخل", pkgKeluar: "المصروفات", pkgSaldo: "رصيد هذا الشهر", pkgKebutuhan: "احتياج حوافز المعلمين",
   pkgMasukKet: "رسوم {0} طالبًا + دخل آخر", pkgKeluarKet: "التشغيل (وجبات، وجبات خفيفة، ماء، إلخ)", pkgSaldoKet: "الدخل − المصروفات", pkgKebutuhanKet: "{0} مستفيدًا",
   pkgBantuJudul: "دعم المؤسسة", pkgBantuSub: "من احتياج الحوافز إلى تحويل المؤسسة",
-  pkgLKebutuhan: "احتياج حوافز المعلمين", pkgLSaldo: "رصيد الباقة أ هذا الشهر", pkgLKombel: "باقي ميزانية Kombel (الوجبات)", pkgLBosp: "أجور المعلمين من BOSP", pkgLLain: "مدفوع من مصادر أخرى / الصندوق النقدي",
+  pkgLKebutuhan: "احتياج حوافز المعلمين", pkgLSaldo: "رصيد الباقة أ هذا الشهر", pkgLKombel: "باقي ميزانية Kombel (الوجبات)", pkgLBosp: "أجور المعلمين من BOSP", pkgBatal: "إلغاء", pkgSimpan: "حفظ", pkgSppTambah: "رسوم دراسية تدفعها المؤسسة", pkgSppY: "رسوم {0} تدفعها المؤسسة", pkgSppYKet: "تحوّلها المؤسسة إضافةً إلى دعم الحوافز. احسب هذا الطالب ممن دفعوا الرسوم.", pkgSppNama: "اسم الطالب", pkgSppN: "المبلغ", pkgSppWajib: "اكتب اسم الطالب والمبلغ", pkgSppHapus: "حذف", pkgSppHapusTanya: "حذف رسوم {0} ({1}) من تحويل المؤسسة؟", pkgTfRinci: "الحوافز {0} + الرسوم {1}", pkgBospAtur: "تحديد", pkgBospAtur1: "سنة {0}: {1} شهريًا", pkgBospRkas: "من مسودة RKAS {0}", pkgBospKosong: "غير محدد لسنة {0}", pkgLLain: "مدفوع من مصادر أخرى / الصندوق النقدي",
   pkgLKurang: "العجز المطلوب تغطيته", pkgLTransfer: "تحويل المؤسسة (مقرَّب)", pkgLTransferKet: "مقرَّب إلى أعلى لكل مليون روبية", pkgLTransferIsi: "حسب المبلغ المُدخل",
   pkgLSisa: "فائض التقريب ← يُحفظ في الصندوق النقدي", pkgLKurangTf: "التحويل أقل من العجز", pkgLKas: "رصيد الصندوق النقدي للباقة أ", pkgKasBelum: "حساب \"Uang Kas Paket A\" غير موجود بعد في دفتر الصندوق",
   pkgTercatat: "مسجَّل", pkgCatat: "سجِّل الفائض في الصندوق", pkgPerbarui: "حدِّث سجل الصندوق", pkgUbahTf: "غيِّر مبلغ التحويل", pkgBulatkan: "قرِّب إلى {0}", pkgPakaiKas: "استخدم الصندوق للحوافز",
@@ -137,7 +137,7 @@ async function pkgHtmlRingkas() {
       ${baris(t("pkgLKebutuhan"), _pkaRp(H.insentif))}
       ${baris(t("pkgLSaldo"), tanda(saldo))}
       ${H.kombel ? baris(t("pkgLKombel"), tanda(H.kombel)) : ""}
-      ${H.honorBosp ? baris(t("pkgLBosp"), tanda(H.honorBosp)) : ""}
+      ${baris(t("pkgLBosp") + (boleh ? ` <button class="bd-tx pkg-bosp" onclick="pkaAturHonorBosp('${th}')">${t("pkgBospAtur")}</button>` : ""), H.honorBosp ? tanda(H.honorBosp) : "–", H.honorBospSumber === "atur" ? brT("pkgBospAtur1", th, _pkaRp(H.honorBosp)) : H.honorBospSumber === "rkas" ? brT("pkgBospRkas", th) : brT("pkgBospKosong", th))}
       ${H.sumberLain - S.tombok ? baris(t("pkgLLain"), tanda(H.sumberLain - S.tombok)) : ""}
       ${baris(t("pkgLKurang"), _pkaRp(S.K), t("pkgLKurangAwal"), "pkg-kurang")}
       ${S.K ? pkgHtmlBulat(H, S, daftar, galatKas, boleh) : ""}
@@ -182,7 +182,11 @@ async function pkgKasDaftar() {
 function pkgKeadaan(H, daftar) {
   const keu = PKA.keu || {}, tombokE = Object.entries(keu.sumberLain || {}).filter(([, x]) => x && x.tombok);
   const tombok = tombokE.reduce((s, [, x]) => s + (Number(x.n) || 0), 0);
-  const K = H.yayasan + tombok, atas = _pkgBulat(K), bawah = Math.floor(K / 1e6) * 1e6, cara = keu.bulat === "bawah" ? "bawah" : "atas";
+  // dibulatkan per Rp 1 juta SEBELUM dipotong honor tutor BOSP (cara Bendahara: 15.837.100 → 16.000.000, lalu − 1.800.000 = 14.200.000)
+  const B = Number(H.honorBosp) || 0, K = H.yayasan + tombok, cara = keu.bulat === "bawah" ? "bawah" : "atas";
+  const atas = K > 0 ? Math.max(0, _pkgBulat(K + B) - B) : 0, bawah = K > 0 ? Math.max(0, Math.floor((K + B) / 1e6) * 1e6 - B) : 0;
+  // SPP siswa yang dibayar yayasan ikut dalam transfer, di luar bantuan insentif
+  const sppY = Object.entries(keu.sppYayasan || {}).filter(([, x]) => x && Number(x.n)), sppYn = sppY.reduce((s, [, x]) => s + (Number(x.n) || 0), 0);
   const bawaan = (daftar.find((x) => x.nama === PKA_KAS) || daftar[0] || {}).id;
   const akun = daftar.find((x) => x.id === keu.kasAkun) || daftar.find((x) => x.id === bawaan) || null;
   const km = keu.kasMasuk || null, tf = cara === "atas" ? Number(keu.transfer) || atas : bawah, n = cara === "atas" ? tf - K : K - bawah;
@@ -192,7 +196,7 @@ function pkgKeadaan(H, daftar) {
   // saldo buku terpilih setelah dicatat (catatan lama yang sudah masuk saldo diperhitungkan)
   const lama = tercatat && akun && tercatat.akun === akun.id ? tercatat.n * (cara === "atas" ? 1 : -1) : 0;
   const setelah = akun && akun.saldo != null ? akun.saldo - lama + (cara === "atas" ? n : -n) : null;
-  return { K, atas, bawah, cara, akun, tf, n, tercatat, sudah, tombok, tombokE, setelah };
+  return { K, B, atas, bawah, cara, akun, tf, n, tercatat, sudah, tombok, tombokE, setelah, sppY, sppYn, total: tf + sppYn };
 }
 function pkgHtmlBulat(H, S, daftar, galat, boleh) {
   const rp = (v) => (v < 0 ? "−" : "") + "Rp " + Math.round(Math.abs(v || 0)).toLocaleString("id-ID");
@@ -212,10 +216,34 @@ function pkgHtmlBulat(H, S, daftar, galat, boleh) {
     ${S.akun && S.n ? `${_pkgBaris(S.cara === "atas" ? brT("pkgLMasukKe", nm) : brT("pkgLTombok", nm), `${_pkaRp(Math.abs(S.n))}${S.sudah ? `<small class="pkg-ok">✓ ${t("pkgTercatat")}${S.tercatat.no ? " · " + escapeHtml(S.tercatat.no) : ""}</small>` : ""}`, "", S.n < 0 ? "pkg-merah" : "")}
       ${S.setelah != null ? _pkgBaris(brT("pkgSetelah", nm), rp(S.setelah), "", S.setelah < 0 ? "pkg-merah" : "") : ""}
       ${boleh && !S.sudah && S.n > 0 ? `<div class="pkg-tombol"><button class="btn btn-sm btn-accent" onclick="pkgCatat(this)">${S.tercatat ? t("pkgPerbarui") : S.cara === "atas" ? brT("pkgCatatKe", nm) : brT("pkgCatatDari", nm)}</button></div>` : ""}` : ""}
-    ${_pkgBaris(t("pkgLTransfer"), `${_pkaRp(S.tf)}<small>${_pkgP(pYay)} ${t("pkgDariIns")}</small>`, S.cara === "atas" ? (Number(PKA.keu.transfer) && Number(PKA.keu.transfer) !== S.atas ? t("pkgLTransferIsi") : t("pkgLTransferKet")) : t("pkgLTransferBawah"), "pkg-emas")}
+    ${S.sppY.map(([id, x]) => _pkgBaris(brT("pkgSppY", escapeHtml(x.nama || "-")) + (boleh ? ` <button class="bd-tx pkg-hapus" aria-label="${t("pkgSppHapus")}" onclick="pkgSppHapus('${id}')">✕</button>` : ""), "+ " + _pkaRp(x.n), t("pkgSppYKet"))).join("")}
+    ${boleh ? `<div class="pkg-tombol"><button class="btn btn-sm btn-ghost" onclick="pkgSppTambah()">＋ ${t("pkgSppTambah")}</button></div>` : ""}
+    ${_pkgBaris(t("pkgLTransfer"), `${_pkaRp(S.total)}<small>${S.sppYn ? brT("pkgTfRinci", _pkaRp(S.tf), _pkaRp(S.sppYn)) + " · " : ""}${_pkgP(pYay)} ${t("pkgDariIns")}</small>`, S.cara === "atas" ? (Number(PKA.keu.transfer) && Number(PKA.keu.transfer) !== S.atas ? t("pkgLTransferIsi") : t("pkgLTransferKet")) : t("pkgLTransferBawah"), "pkg-emas")}
     ${boleh ? `<div class="pkg-tombol">${S.cara === "atas" && Number(PKA.keu.transfer) && Number(PKA.keu.transfer) !== S.atas ? `<button class="btn btn-sm btn-outline" onclick="pkgTransfer(${S.atas})">${brT("pkgBulatkan", _pkaRp(S.atas))}</button>` : ""}
       ${S.cara === "atas" ? `<button class="btn btn-sm btn-ghost" onclick="pkgUbahTransfer(${S.tf})">${t("pkgUbahTf")}</button>` : ""}
       ${S.akun && S.akun.saldo > 0 ? `<button class="btn btn-sm btn-ghost" onclick="pkgPakaiKas()">${brT("pkgPakaiDari", nm)}</button>` : ""}</div>` : ""}`;
+}
+// SPP siswa yang dibayar yayasan (ikut ditransfer bersama bantuan insentif)
+function pkgSppTambah() {
+  openModal(`<h3>${t("pkgSppTambah")}</h3><p class="pkg-sub">${t("pkgSppYKet")}</p>
+    <label class="pka-f"><span>${t("pkgSppNama")}</span><input class="input" id="pkg-spp-nama" autocomplete="off"></label>
+    <label class="pka-f"><span>${t("pkgSppN")}</span><input class="input" id="pkg-spp-n" inputmode="numeric" value="${(PKA.atur.spp || 0).toLocaleString("id-ID")}" oninput="this.value=this.value.replace(/[^0-9]/g,'').replace(/\\B(?=(\\d{3})+(?!\\d))/g,'.')"></label>
+    <div class="pka-tombol"><button class="btn btn-ghost" onclick="closeModal()">${t("pkgBatal")}</button><button class="btn btn-accent" style="flex:1" onclick="pkgSppSimpan(this)">${t("pkgSimpan")}</button></div>`);
+  setTimeout(() => qs("pkg-spp-nama")?.focus(), 50);
+}
+async function pkgSppSimpan(btn) {
+  const nama = (qs("pkg-spp-nama")?.value || "").trim(), n = _pkaN(qs("pkg-spp-n")?.value);
+  if (!nama || !n) { toast(t("pkgSppWajib"), "warn"); return; }
+  btn.disabled = true;
+  try { const id = "s" + Date.now().toString(36); await pkaSimpanKeu({ sppYayasan: { ...(PKA.keu.sppYayasan || {}), [id]: { nama, n } } }); closeModal(); toast(t("pkgTersimpan"), "ok"); }
+  catch (e) { btn.disabled = false; toast(t("pkgGagalSimpan") + " " + (e.message || e), "err"); return; }
+  pkaGambar();
+}
+async function pkgSppHapus(id) {
+  const x = (PKA.keu.sppYayasan || {})[id]; if (!x) return;
+  if (!(await konfirmasiTema(brT("pkgSppHapusTanya", x.nama, _pkaRp(x.n)), { judul: t("pkgSppHapus"), teksYa: t("pkgSppHapus") }))) return;
+  try { const s = { ...(PKA.keu.sppYayasan || {}) }; delete s[id]; await pkaSimpanKeu({ sppYayasan: s }); } catch (e) { toast(t("pkgGagalSimpan") + " " + (e.message || e), "err"); }
+  pkaGambar();
 }
 const _pkgBaris = (l, v, k, kelas = "") => `<div class="pkg-lb ${kelas}"><span>${l}${k ? `<small>${k}</small>` : ""}</span><b>${v}</b></div>`;
 async function _pkgKeadaanBaru() { const H = await pkaHitungBulan(PKA.ym); return pkgKeadaan(H, await pkgKasDaftar()); }
@@ -359,9 +387,12 @@ function pkgHtmlLaporan(H, S, D, ttd) {
   const keluar = Object.values(keu.keluar || {}).filter((x) => x && _pkaJml(x));
   const langkah = [["Kebutuhan insentif guru", H.insentif, ""], ["Dikurangi saldo uang Paket A bulan ini", -saldo, "uang masuk dikurangi uang keluar"]];
   if (H.kombel) langkah.push(["Dikurangi sisa anggaran Kombel", -H.kombel, "untuk makan siang dan snack"]);
-  if (H.honorBosp) langkah.push(["Dikurangi honor tutor dari BOSP", -H.honorBosp, ""]);
+  if (H.honorBosp) langkah.push(["Dikurangi honor tutor dari BOSP", -H.honorBosp, `dana BOSP tahun ${ty} untuk honor tutor, ${rp(H.honorBosp)} per bulan`]);
   if (lainSumber) langkah.push(["Dikurangi bayaran dari sumber lain", -lainSumber, ""]);
   const caraTeks = S.cara === "atas" ? "dibulatkan ke atas" : "dibulatkan ke bawah";
+  const kalimatBosp = S.B && S.K ? ` Pembulatan dihitung sebelum dipotong honor BOSP: ${rp(S.K + S.B)} ${caraTeks} menjadi ${rp((S.cara === "atas" ? S.atas : S.bawah) + S.B)}, lalu dikurangi ${rp(S.B)}.` : "";
+  const sppTeks = S.sppY.map(([, x]) => `SPP ${E(x.nama || "-")} ${rp(x.n)}`).join(", ");
+  const kalimatSpp = S.sppYn ? `<p>Yayasan juga membayar ${sppTeks}. Jadi <b>jumlah transfer yayasan ${rp(S.total)}</b>.</p>` : "";
   const kalimatSelisih = !S.n ? "Angkanya sudah bulat, tidak ada selisih." : S.cara === "atas" ? `Lebihnya <b>${rp(S.n)}</b> disimpan di <b>${E(nmKas)}</b>, untuk meringankan bantuan yayasan di bulan berikutnya.` : `Kurangnya <b>${rp(S.n)}</b> ditutup dari <b>${E(nmKas)}</b>.`;
   const mx = Math.max(...D.map((x) => x.persen), 1);
   return `<!doctype html><html lang="id"><head><meta charset="utf-8"><base href="${E(new URL(".", location.href).href)}"><title>Laporan Insentif Paket A ${E(bln)}</title>
@@ -414,14 +445,16 @@ table.d.jab{table-layout:fixed}table.d.jab tr.lanjut td{border-top:0}table.d.jab
 <h2>Ringkasan</h2>
 <div class="inti">
   <p>Bulan ini <b>insentif guru</b> yang harus dibayar sebesar <b>${rp(H.insentif)}</b> untuk ${rows.length} orang.</p>
-  <p>Uang Paket A yang tersedia (uang masuk dikurangi uang keluar${H.kombel || H.honorBosp || lainSumber ? ", ditambah sumber lain" : ""}) dapat menutup <b>${rp(H.insentif - S.K)}</b>.</p>
-  <p>Kekurangannya <b>${rp(S.K)}</b>. Supaya mudah ditransfer, angka ini <b>${caraTeks}</b> menjadi <b>${rp(S.tf)}</b>. ${kalimatSelisih}</p>
+  <p>Uang Paket A bulan ini (uang masuk dikurangi uang keluar) sebesar <b>${rp(saldo)}</b>${H.honorBosp ? `, ditambah <b>honor tutor dari BOSP</b> sebesar <b>${rp(H.honorBosp)}</b>` : ""}${H.kombel ? `, ditambah sisa anggaran Kombel <b>${rp(H.kombel)}</b>` : ""}${lainSumber ? `, ditambah sumber lain <b>${rp(lainSumber)}</b>` : ""}. Semuanya dapat menutup <b>${rp(H.insentif - S.K)}</b>.</p>
+  <p>Kekurangannya <b>${rp(S.K)}</b>. Supaya mudah ditransfer, angka ini <b>${caraTeks}</b> menjadi <b>${rp(S.tf)}</b>.${kalimatBosp} ${kalimatSelisih}</p>
+  ${kalimatSpp}
   <p>Jadi bantuan yayasan bulan ini <b>${P(pYay)}</b> dari kebutuhan insentif${beda == null ? "." : `, <span class="${beda <= 0 ? "turun" : "naik"}">${beda < 0 ? "turun" : beda > 0 ? "naik" : "sama dengan"} ${beda ? P(Math.abs(beda)) + " dibanding" : ""} bulan lalu (${P(pLalu)})</span>.`}</p>
 </div>
 <div class="kotak">
   <div><small>Uang masuk</small><b>${rp(masuk)}</b></div><div><small>Uang keluar</small><b>${rp(H.keluar)}</b></div>
   <div><small>Kebutuhan insentif guru</small><b>${rp(H.insentif)}</b></div><div class="tua"><small>Kekurangan (sebelum dibulatkan)</small><b>${rp(S.K)}</b></div>
-  <div class="emas"><small>Transfer yayasan (sesudah dibulatkan)</small><b>${rp(S.tf)}</b></div><div><small>Persen dibantu yayasan</small><b>${P(pYay)}</b></div>
+  ${H.honorBosp ? `<div><small>Saldo uang Paket A</small><b>${rp(saldo)}</b></div><div><small>Honor tutor dari BOSP</small><b>${rp(H.honorBosp)}</b></div>` : ""}
+  <div class="emas"><small>${S.sppYn ? "Jumlah transfer yayasan (insentif + SPP)" : "Transfer yayasan (sesudah dibulatkan)"}</small><b>${rp(S.total)}</b></div><div><small>Persen dibantu yayasan</small><b>${P(pYay)}</b></div>
 </div>
 
 <h2>1. Sebelum dan Sesudah Dibulatkan</h2>
@@ -431,6 +464,7 @@ table.d.jab{table-layout:fixed}table.d.jab tr.lanjut td{border-top:0}table.d.jab
   <tr><td>Selisih pembulatan</td><td class="r b">${rp(Math.abs(S.n))}</td></tr>
   <tr><td>${S.cara === "atas" ? "Selisih disimpan di" : "Selisih diambil dari"}</td><td class="r b">${E(nmKas)}</td></tr>
   ${S.akun && S.akun.saldo != null ? `<tr><td>Saldo ${E(nmKas)} sesudah pembulatan</td><td class="r b">${rp(S.setelah)}</td></tr>` : ""}
+  ${S.B && S.K ? `<tr><td>Dibulatkan sebelum dipotong honor BOSP<small>${rp(S.K + S.B)} → ${rp((S.cara === "atas" ? S.atas : S.bawah) + S.B)}, lalu − ${rp(S.B)}</small></td><td class="r b">${rp(S.tf)}</td></tr>` : ""}
   <tr><td>Status pencatatan di Kas Bendahara</td><td class="r b">${!S.n ? "Tidak perlu" : S.sudah ? "Sudah dicatat" + (S.tercatat && S.tercatat.no ? " (" + E(S.tercatat.no) + ")" : "") : "Belum dicatat"}</td></tr>
 </tbody></table>
 
@@ -451,7 +485,9 @@ table.d.jab{table-layout:fixed}table.d.jab tr.lanjut td{border-top:0}table.d.jab
   ${langkah.map(([l, v, k], j) => `<tr><td>${E(l)}${k ? `<small>${E(k)}</small>` : ""}</td><td class="r">${j === 0 ? rp(v) : v <= 0 ? "− " + rp(-v) : "+ " + rp(v)}</td></tr>`).join("")}
   <tr class="jml"><td>Kekurangan (sebelum dibulatkan)</td><td class="r">${rp(S.K)}</td></tr>
   <tr><td>Pembulatan ${S.cara === "atas" ? "ke atas" : "ke bawah"}<small>${S.cara === "atas" ? "lebihnya masuk" : "kurangnya diambil dari"} ${E(nmKas)}</small></td><td class="r">${S.n ? (S.cara === "atas" ? "+ " : "− ") + rp(Math.abs(S.n)) : "–"}</td></tr>
-  <tr class="hasil"><td>Transfer yayasan (sesudah dibulatkan)</td><td class="r">${rp(S.tf)}</td></tr></tbody></table>
+  <tr class="${S.sppYn ? "jml" : "hasil"}"><td>Transfer yayasan untuk insentif (sesudah dibulatkan)</td><td class="r">${rp(S.tf)}</td></tr>
+  ${S.sppY.map(([, x]) => `<tr><td>Ditambah SPP ${E(x.nama || "-")} dibayar yayasan<small>di luar bantuan insentif</small></td><td class="r">+ ${rp(x.n)}</td></tr>`).join("")}
+  ${S.sppYn ? `<tr class="hasil"><td>Jumlah transfer yayasan</td><td class="r">${rp(S.total)}</td></tr>` : ""}</tbody></table>
 
 ${D.length ? `<h2>5. Persen Dibantu Yayasan per Bulan</h2>
 <p class="cat">Target: persen bantuan yayasan makin kecil setiap bulan dan setiap tahun.</p>

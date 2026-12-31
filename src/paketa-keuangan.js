@@ -4,7 +4,7 @@
 //  Penyimpanan (kv per ruang, selalu DIGABUNG per entri, tidak ditimpa):
 //    pka:pegawai            { id: data tetap pegawai (nama, jabatan, TMT, status, pokok, tunjangan, tarif per jam, guru_id) }
 //    pka:insentif:YYYY-MM   { id: baris bulan itu (salinan data tetap + jam, sanksi, tambahan, keterangan) }
-//    pka:aturan             { sanksi{tanpa,pribadi,sakit}, tarifJam, tarifAgama, tarifGanti, spp, kombel{snack,nasi} }
+//    pka:aturan             { sanksi{tanpa,pribadi,sakit}, tarifJam, tarifAgama, tarifGanti, spp, kombel{snack,nasi}, honorBosp{tahun: Rp per bulan} }
 //    pka:keu:YYYY-MM        { belumBayar:[siswaId], masukLain:{id:{ket,n}}, keluar:{id:{ket,qty,harga,kombel}} }
 //    pka:tutorBosp:<tahun>  { id:{ nama } }  — nama tutor yang honornya dari BOSP (jumlah & nominal ikut Draft RKAS)
 //    insentif:aturanPokok   { awal, naik, tiap } — kenaikan berkala gaji pokok per jenjang (SD: Rp 50.000 tiap 2 tahun)
@@ -104,11 +104,12 @@ async function pkaGambar(muat) {
   if (muat) { isi.innerHTML = loadingHTML(); try { await pkaMuat(PKA.ym); } catch (e) { isi.innerHTML = `<div class="card empty-state">Gagal memuat: ${escapeHtml(e.message || e)}</div>`; return; } }
   // Paket A punya dua menu keuangan: Insentif Guru (tabel, SPP, pengaturan) dan Insentif & Yayasan (src/paketa-gabungan.js)
   const T = PKA.mode === "gab" ? [["ringkas", "📊 " + t("pkgTabRingkas")], ["laporan", "📒 " + t("pkgTabUang")], ["yayasan", "🏛️ " + t("pkgTabTren")]]
-    : PKA.mode === "guru" ? [["insentif", "💵 Insentif Tutor"], ["spp", "🎓 SPP"], ["atur", "⚙️ Pengaturan"]]
-    : [["insentif", "💵 Insentif Tutor"], ["spp", "🎓 SPP"], ["laporan", "📒 Laporan Bulanan"], ["yayasan", "🏛️ Beban Yayasan"], ["atur", "⚙️ Pengaturan"]];
+    : PKA.mode === "guru" ? [["insentif", "💵 Insentif Tutor"], ["slip", "🧾 " + t("pksTab")], ["spp", "🎓 SPP"], ["atur", "⚙️ Pengaturan"]]
+    : [["insentif", "💵 Insentif Tutor"], ["slip", "🧾 " + t("pksTab")], ["spp", "🎓 SPP"], ["laporan", "📒 Laporan Bulanan"], ["yayasan", "🏛️ Beban Yayasan"], ["atur", "⚙️ Pengaturan"]];
   if (!T.some(([k]) => k === PKA.tab)) PKA.tab = T[0][0];
   qs("pka-tab").innerHTML = T.map(([k, l]) => `<button class="${PKA.tab === k ? "on" : ""}" onclick="PKA.tab='${k}';pkaGambar()">${l}</button>`).join("");
   if (PKA.tab === "insentif") isi.innerHTML = pkaHtmlInsentif();
+  else if (PKA.tab === "slip") { if (!isi.innerHTML.trim()) isi.innerHTML = loadingHTML(); isi.setAttribute("aria-busy", "true"); const h = await pksHtmlDaftar(); isi.removeAttribute("aria-busy"); isi.innerHTML = h; }
   else if (PKA.tab === "spp") isi.innerHTML = await pkaHtmlSpp();
   else if (PKA.tab === "laporan") isi.innerHTML = await pkaHtmlLaporan();
   else if (PKA.tab === "ringkas") isi.innerHTML = await pkgHtmlRingkas();
@@ -410,9 +411,12 @@ async function pkaHitungBulan(ym, data) {
   const sumberLain = Object.values(keu.sumberLain || {}).reduce((s, x) => s + (Number(x?.n) || 0), 0);
   let honorBosp = 0, kombel = 0;
   try { const R = await pkaRkas(String(t)); honorBosp = R.tutor.reduce((s, i) => s + R.bulanan(i, m), 0); kombel = Math.min(makan, pkaKombelSisa(R, m)); } catch (e) {}
+  // Honor Tutor BOSP per bulan yang diatur per tahun anggaran (pka:aturan.honorBosp[tahun]) didahulukan; bila kosong ikut Draft RKAS
+  const bospAtur = (PKA.atur.honorBosp || {})[String(t)]; let honorBospSumber = honorBosp ? "rkas" : "";
+  if (bospAtur != null && bospAtur !== "") { honorBosp = Number(bospAtur) || 0; honorBospSumber = "atur"; }
   const sisaUntukInsentif = spp + masukLain - keluar + kombel;
   const yayasan = Math.max(0, insentif - honorBosp - sumberLain - sisaUntukInsentif);
-  return { ym, insentif, spp, bayar, sumberLain, belum, masukLain, keluar, makan, honorBosp, kombel, sisaUntukInsentif, yayasan, persen: insentif ? (yayasan / insentif) * 100 : 0 };
+  return { ym, insentif, spp, bayar, sumberLain, belum, masukLain, keluar, makan, honorBosp, honorBospSumber, kombel, sisaUntukInsentif, yayasan, persen: insentif ? (yayasan / insentif) * 100 : 0 };
 }
 async function pkaHtmlLaporan() {
   try { await pkaSiswa(); } catch (e) {}
@@ -574,6 +578,10 @@ function pkaHtmlAtur() {
       <div class="pka-grid"><label class="pka-f"><span>SPP per siswa / bulan</span>${rp("pka-a-spp", A.spp)}</label><label class="pka-f"><span>Harga asli snack box</span>${rp("pka-a-snack", A.kombel.snack)}</label><label class="pka-f"><span>Harga asli nasi kotak</span>${rp("pka-a-nasi", A.kombel.nasi)}</label></div>
       <div class="pka-sub">Harga anggaran diambil dari Draft RKAS (kelompok Kombel). Sisa = harga anggaran − harga asli, dipakai menutup makan siang & snack yang dicentang "Kombel" di Laporan Bulanan.</div></div>
     <button class="btn btn-accent" onclick="pkaSimpanAtur()">💾 Simpan Pengaturan</button>
+    <div class="card"><div class="pka-bag">🏛️ ${brT("pkaBospJudulTh", th)}</div>
+      <div class="pka-lb"><span>${t("pkaBospPerBulan")} <small>${(A.honorBosp || {})[th] != null ? brT("pkaBospDariAtur", th) : t("pkaBospDariRkas")}</small></span><b>${(A.honorBosp || {})[th] != null ? _pkaRp(A.honorBosp[th]) : "–"}</b></div>
+      <div class="pka-sub">${t("pkaBospKet")}</div>
+      <button class="btn btn-sm btn-outline" onclick="pkaAturHonorBosp('${th}')">${t("pkaBospUbah")}</button></div>
     <div class="card"><div class="pka-bag">👥 Tutor yang Honornya dari BOSP · ${th}</div>
       <div class="pka-sub" id="pka-tutor-info">Memuat Draft RKAS ${th}…</div>
       <div class="pka-tutor">${tutor.map(([id, x], i) => `<div><span>${i + 1}.</span><input class="input" value="${escapeHtml(x.nama || "")}" onchange="pkaUbahTutor('${id}',this.value)"><button class="pka-x" onclick="pkaUbahTutor('${id}',null)">✕</button></div>`).join("")}</div>
@@ -587,6 +595,19 @@ async function pkaInfoTutor() {
     el.innerHTML = R.tutor.length ? `Di Draft RKAS ${th}: <b>${R.volTutor} orang</b> × ${R.hargaTutor.map((h) => (h ? _pkaRp(h) : `<b style="color:#b45309">Rp 0 (belum diisi)</b>`)).join(" / ")} per bulan. Nama terisi: <b>${n}</b> dari ${R.volTutor}. Bila jumlah atau nominal di Draft RKAS diubah, perhitungan ikut berubah.`
       : `<b style="color:#b45309">⚠️ Belum ada baris Honor Tutor di Draft RKAS ${th}.</b>`;
   } catch (e) { el.textContent = "Draft RKAS belum bisa dibaca."; }
+}
+// Honor Tutor BOSP per bulan untuk satu tahun anggaran; dikosongkan = kembali ikut Draft RKAS
+async function pkaAturHonorBosp(th) {
+  th = String(th || PKA.ym.slice(0, 4));
+  const lama = (PKA.atur.honorBosp || {})[th];
+  const isi = await promptTema(brT("pkaBospTanya", th), lama ? Number(lama).toLocaleString("id-ID") : "", { judul: t("pkaBospJudul"), teksOk: t("pkaBospSimpan") });
+  if (isi == null) return;
+  const n = _pkaN(isi), baru = { ...(PKA.atur.honorBosp || {}), [th]: String(isi).trim() === "" ? null : n };
+  try {
+    await _kvGabung("pka:aturan", { honorBosp: baru });
+    PKA.atur.honorBosp = baru; PKA._pkgTren = null;
+    toast(baru[th] == null ? brT("pkaBospKembali", th) : brT("pkaBospTersimpan", th, _pkaRp(n)), "ok"); pkaGambar();
+  } catch (e) { toast(t("pkaBospGagal") + " " + (e.message || e), "err"); }
 }
 async function pkaUbahTutor(id, nama) {
   try { await _kvGabung("pka:tutorBosp:" + PKA.ym.slice(0, 4), { [id]: nama === null ? null : { nama } }); PKA.tutor = { ...PKA.tutor, [id]: nama === null ? undefined : { nama } }; if (nama === null || nama === "") pkaGambar(); }
@@ -673,3 +694,26 @@ async function pkaSimpanAtur() {
   @media (max-width:640px){.pka-isi{padding:10px 10px 40px}.pka-ringkas>div{min-width:calc(50% - 5px)}.card .pka-lb:has(input),.pka-lb.kepala{grid-template-columns:1fr 50px 90px;}.card .pka-lb:has(input) b,.pka-lb.kepala span:nth-child(n+4){display:none}}`;
   document.head.appendChild(s);
 })();
+
+// ── kamus Honor Tutor BOSP per tahun (tiga bahasa) ──
+Object.assign(I18N.id, {
+  pkaBospJudul: "Honor Tutor dari BOSP", pkaBospJudulTh: "Honor Tutor dari BOSP · Tahun {0}", pkaBospPerBulan: "Honor tutor BOSP per bulan",
+  pkaBospTanya: "Honor tutor dari BOSP per bulan untuk tahun {0} (kosongkan untuk ikut Draft RKAS)", pkaBospSimpan: "Simpan",
+  pkaBospDariAtur: "diatur untuk tahun {0}", pkaBospDariRkas: "belum diatur, ikut Draft RKAS", pkaBospUbah: "Atur honor BOSP",
+  pkaBospKet: "Honor tutor yang dibayar dari BOSP ikut meringankan bantuan yayasan. Nominalnya berubah per tahun anggaran, berlaku untuk setiap bulan di tahun itu.",
+  pkaBospTersimpan: "Honor BOSP tahun {0}: {1} per bulan", pkaBospKembali: "Honor BOSP tahun {0} kembali ikut Draft RKAS", pkaBospGagal: "Gagal menyimpan:",
+});
+Object.assign(I18N.en, {
+  pkaBospJudul: "Tutor Pay from BOSP", pkaBospJudulTh: "Tutor Pay from BOSP · Year {0}", pkaBospPerBulan: "BOSP tutor pay per month",
+  pkaBospTanya: "Tutor pay from BOSP per month for {0} (leave empty to follow the RKAS draft)", pkaBospSimpan: "Save",
+  pkaBospDariAtur: "set for {0}", pkaBospDariRkas: "not set, follows the RKAS draft", pkaBospUbah: "Set BOSP pay",
+  pkaBospKet: "Tutor pay funded by BOSP reduces the foundation's support. The amount changes each budget year and applies to every month of that year.",
+  pkaBospTersimpan: "BOSP pay {0}: {1} per month", pkaBospKembali: "BOSP pay {0} follows the RKAS draft again", pkaBospGagal: "Could not save:",
+});
+Object.assign(I18N.ar, {
+  pkaBospJudul: "أجور المعلمين من BOSP", pkaBospJudulTh: "أجور المعلمين من BOSP · سنة {0}", pkaBospPerBulan: "أجور BOSP الشهرية للمعلمين",
+  pkaBospTanya: "أجور المعلمين من BOSP شهريًا لسنة {0} (اتركه فارغًا ليتبع مسودة RKAS)", pkaBospSimpan: "حفظ",
+  pkaBospDariAtur: "محدد لسنة {0}", pkaBospDariRkas: "غير محدد، يتبع مسودة RKAS", pkaBospUbah: "تحديد أجور BOSP",
+  pkaBospKet: "أجور المعلمين الممولة من BOSP تخفف دعم المؤسسة. يتغير المبلغ كل سنة مالية ويسري على كل شهر فيها.",
+  pkaBospTersimpan: "أجور BOSP لسنة {0}: {1} شهريًا", pkaBospKembali: "أجور BOSP لسنة {0} تتبع مسودة RKAS مجددًا", pkaBospGagal: "تعذر الحفظ:",
+});
