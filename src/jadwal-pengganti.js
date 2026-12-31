@@ -126,7 +126,7 @@ async function _gpSimpan() {
       const isi = { guru_pengaju_id: g, jadwal_asal_id: j.id, tanggal_asal: tgl, jenis: "tukar", guru_tujuan_id: mau[x.k], jadwal_tujuan_id: null, tanggal_tujuan: tgl, status: "disetujui", catatan_kepsek: "Guru Pengganti (Admin)", diproses_at: kini }, lama = x.tunggu.find((y) => y.jadwal_asal_id === j.id);
       _gpCek(lama ? await supa.from("tukar_jadwal").update({ ...isi, jam_mulai_baru: null, jam_selesai_baru: null }).eq("id", lama.id).select() : await supa.from("tukar_jadwal").insert(isi).select());
     }
-    GP.pilih = {}; await _gpMuat(true); if (typeof refreshKepsekBadge === "function") refreshKepsekBadge(); _gpWa(J.map((x) => mau[x.k]));
+    GP.pilih = {}; await _gpMuat(true); if (typeof rgpSegar === "function") rgpSegar(); if (typeof refreshKepsekBadge === "function") refreshKepsekBadge(); _gpWa(J.map((x) => mau[x.k]));
   } catch (e) { console.error(e); toast(brT("gpGagal", e.message || e), "err"); GP.pilih = mau; await _gpMuat(true); _gpSarankan(); if (njAda("gpJ")) _gpLukis(); }
   finally { _gpSibukSimpan = false; setGlobalLoading(false); }
 }
@@ -136,7 +136,7 @@ async function _gpBatal(k) {
   try {
     const S = _gpCek(await supa.from("absensi_sesi").select("id,jam_masuk,jadwal_id").eq("guru_id", g).eq("tanggal", GP.tgl).in("jadwal_id", x.L.map((j) => j.id)));
     if (S.some((s) => s.jam_masuk)) toast(brT("gpBtAbs", _gpNama(g)), "warn");
-    else { for (const y of x.beres) _gpCek(await supa.from("tukar_jadwal").update({ status: "ditolak", catatan_kepsek: "Pengganti dibatalkan (Admin)", diproses_at: new Date().toISOString() }).eq("id", y.id).select()); toast(t("gpBtOk"), "ok"); }
+    else { for (const y of x.beres) _gpCek(await supa.from("tukar_jadwal").update({ status: "ditolak", catatan_kepsek: "Pengganti dibatalkan (Admin)", diproses_at: new Date().toISOString() }).eq("id", y.id).select()); toast(t("gpBtOk"), "ok"); if (typeof rgpSegar === "function") rgpSegar(); }
   } catch (e) { console.error(e); toast(brT("gpGagal", e.message || e), "err"); }
   _gpSegar();
 }

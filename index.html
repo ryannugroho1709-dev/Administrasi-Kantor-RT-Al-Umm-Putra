@@ -3881,7 +3881,7 @@ async function renderDashboard() {
 }
 
 // ── Beranda sesuai peran: jalan pintas keuangan untuk Bendahara dan catatan perbaikan untuk Admin.
-// Daftar "Perlu keputusan" Admin/Kepala Sekolah ada di src/beranda-baru.js.
+// Daftar keputusan Admin/Kepala Sekolah ada di Ringkasan Pagi (src/ringkasan-pagi.js).
 function _keLupaJurnalKepsek() {
   showPage("kepsek", "page-kepsek", "menuKepsek");
   setTimeout(() => qs("kepsek-lupa-jurnal")?.closest(".card")?.scrollIntoView({ behavior: "smooth", block: "start" }), 700);
@@ -16091,7 +16091,8 @@ async function handleImportSiswa(evt) {
 <script src="src/nilai-quran.js?v=5"></script>
 <script src="src/rapor-paket-a.js?v=3"></script>
 <link rel="stylesheet" href="src/beranda-baru.css?v=3">
-<script src="src/beranda-baru.js?v=3"></script>
+<script src="src/beranda-baru.js?v=4"></script>
+<script src="src/ringkasan-pagi.js?v=1"></script>
 <link rel="stylesheet" href="src/dinas.css?v=2">
 <script src="src/pajak-makanan.js?v=3"></script>
 <script src="src/honda.js?v=5"></script>
@@ -16108,7 +16109,7 @@ async function handleImportSiswa(evt) {
 <script src="src/awas-baru.js?v=1"></script>
 <link rel="stylesheet" href="src/jadwal-baru.css?v=2">
 <script src="src/jadwal-baru.js?v=4"></script>
-<script src="src/jadwal-pengganti.js?v=1"></script>
+<script src="src/jadwal-pengganti.js?v=2"></script>
 <script src="src/jadwal-cetak.js?v=1"></script>
 <link rel="stylesheet" href="src/data-baru.css?v=1">
 <script src="src/data-baru.js?v=2"></script>
@@ -16127,6 +16128,7 @@ async function handleImportSiswa(evt) {
 <link rel="stylesheet" href="src/susun-baru.css?v=2"/>
 <link rel="stylesheet" href="src/susun-cerdas.css?v=1"/>
 <link rel="stylesheet" href="src/jadwal-pengganti.css?v=1"/>
+<link rel="stylesheet" href="src/ringkasan-pagi.css?v=1"/>
 <link rel="stylesheet" href="src/video-panduan.css?v=1"/>
 <link rel="stylesheet" href="src/pantau-guru.css?v=1"/>
 <script src="src/jendela-absen.js?v=1"></script>

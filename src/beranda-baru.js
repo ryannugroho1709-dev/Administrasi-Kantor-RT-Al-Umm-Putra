@@ -82,6 +82,7 @@ async function _brnAmbil() {
       const t = d.belajar ? hari : d.berikut; d.petaTgl = t;
       d.peta = t && _brnAda("monitor") ? await apiGetMonitorHarian(t, hariIniIndo(_brnTgl(t))) : [];
     })().catch((e) => { console.warn("Beranda, peta kelas:", e); d.peta = null; }));
+    if (typeof rgpAmbil === "function") tugas.push(rgpAmbil(d, d.belajar ? hari : d.berikut)); // Ringkasan Pagi: src/ringkasan-pagi.js
     tugas.push((async () => { // kehadiran guru 28 hari & siswa pada 6 hari belajar terakhir
       // hari-hari yang sudah lewat jarang berubah: dibaca paling sering 30 menit sekali
       const kunci = [STATE.ruang, hari].join("|"), L = BRN.lampau && BRN.lampau.kunci === kunci && Date.now() - BRN.lampau.t < 1800000 ? BRN.lampau : { kunci, t: Date.now() };
@@ -97,10 +98,11 @@ async function _brnAmbil() {
       const bacaRekap = (a, b) => _brnHalaman(() => supa.from("rekap_kehadiran_harian_siswa").select("siswa_id,tanggal,status_harian").gte("tanggal", a).lte("tanggal", b).order("tanggal").order("siswa_id"));
       const [lewat, kiniRekap, murid] = await Promise.all([
         L.rekap || (mulai < hari ? bacaRekap(mulai, _brnGeser(hari, -1)) : []), d.belajar ? bacaRekap(hari, hari) : [],
-        L.murid || _brnHalaman(() => supa.from("siswa").select("id,kelas_id").eq("status_aktif", true).order("id")),
+        L.murid || _brnHalaman(() => supa.from("siswa").select("id,nama,kelas_id").eq("status_aktif", true).order("id")),
       ]);
       Object.assign(L, { rekap: lewat, murid }); BRN.lampau = L;
       const rekap = lewat.concat(kiniRekap);
+      if (typeof rgpSiswa === "function") rgpSiswa(d, rekap, murid);
       const kelasDari = new Map(murid.map((s) => [s.id, s.kelas_id])), per = {}, kini = { n: 0, hadir: 0, izin: 0, sakit: 0 }, lalu = { n: 0, hadir: 0 };
       rekap.forEach((r) => {
         const k = kelasDari.get(r.siswa_id); if (!k) return;
@@ -114,10 +116,11 @@ async function _brnAmbil() {
       const dari14 = _brnGeser(hari, -14), kosong = () => { d.tungguGalat = true; return []; };
       const [izin, tukar, ajuan, lalu, profil] = await Promise.all([
         apiGetAntrianHariIni().catch(kosong), apiGetTukarJadwalMenunggu().catch(kosong), apiGetPengajuanJurnalMenunggu().catch(kosong),
-        supa.from("absensi_sesi").select("id,jurnal_id,hadir_bersyarat,status_kehadiran").gte("tanggal", dari14).lt("tanggal", hari).not("jam_masuk", "is", null).or("jurnal_id.is.null,jam_pulang.is.null").or("dihapus.is.null,dihapus.eq.false").then((r) => (r.error ? kosong() : r.data || []), kosong),
+        supa.from("absensi_sesi").select("id,guru_id,tanggal,jurnal_id,jam_pulang,hadir_bersyarat,status_kehadiran").gte("tanggal", dari14).lt("tanggal", hari).not("jam_masuk", "is", null).or("jurnal_id.is.null,jam_pulang.is.null").or("dihapus.is.null,dihapus.eq.false").then((r) => (r.error ? Object.assign(kosong(), { gagal: true }) : r.data || []), () => Object.assign(kosong(), { gagal: true })),
         isAdmin() && typeof jumlahPerubahanProfilBaru === "function" ? jumlahPerubahanProfilBaru().catch(() => 0) : 0,
       ]);
       const l = lalu.filter((s) => !["izin", "sakit"].includes(s.status_kehadiran));
+      if (typeof rgpJurnal === "function" && !lalu.gagal) rgpJurnal(d, l);
       d.tunggu = { izin: izin.length, tukar: tukar.length, ajuan: (ajuan || []).length, profil: Number(profil) || 0, lupa: l.filter((s) => !s.hadir_bersyarat).length, tertunda: l.filter((s) => s.hadir_bersyarat && !s.jurnal_id).length };
     })().catch((e) => { console.warn("Beranda, antrean:", e); d.tunggu = {}; d.tungguGalat = true; }));
   }
@@ -226,8 +229,9 @@ function _brnTugas(d) {
   if (kepsek && w.izin) a.push(["amplop", brT("brIzinN", w.izin), t("brSetuju"), t("brPeriksa"), "no", t("brMendesak"), keKepsek]);
   if (kepsek && w.tukar) a.push(["tukar", brT("brTukarN", w.tukar), t("brSetuju"), t("brPeriksa"), "no", t("brMendesak"), keKepsek]);
   if (kepsek && w.ajuan) a.push(["soal", brT("brAjuanN", w.ajuan), t("brAjuanKet"), t("brPeriksa"), "jr", t("brMenunggu"), keKepsek]);
-  if (kepsek && w.lupa) a.push(["jam", brT("brLupaN", w.lupa), t("brLupaKet"), t("brBantu"), "", t("brPekanIni"), () => _keLupaJurnalKepsek()]);
-  if (d.kelola && _brnAda("jurnal-guru") && w.tertunda) a.push(["jurnal", brT("brDitungguN", w.tertunda), t("brDitungguKet"), t("brLihat"), "", t("brDipantau"), () => bukaKedisiplinan("bulan")]);
+  const pagi = d.kelola && typeof rgpBaris === "function"; if (pagi) a.unshift(...rgpBaris(d)); // Ringkasan Pagi sudah memuat dua baris berikut
+  if (!pagi && kepsek && w.lupa) a.push(["jam", brT("brLupaN", w.lupa), t("brLupaKet"), t("brBantu"), "", t("brPekanIni"), () => _keLupaJurnalKepsek()]);
+  if (!pagi && d.kelola && _brnAda("jurnal-guru") && w.tertunda) a.push(["jurnal", brT("brDitungguN", w.tertunda), t("brDitungguKet"), t("brLihat"), "", t("brDipantau"), () => bukaKedisiplinan("bulan")]);
   const bosp = document.querySelector("#page-dashboard>.brl-banner"), pg = document.querySelector("#page-dashboard>#pg-ingat");
   if (bosp) a.push(["nota", t("brBospJudul"), _brnBosp(bosp), t("brLaporkan"), bosp.classList.contains("merah") ? "no" : "jr", bosp.classList.contains("merah") ? t("brTerlambat") : t("brBulanIni"), () => document.querySelector("#page-dashboard>.brl-banner")?.click()]);
   if (pg) a.push(["megafon", brT("brPgN", parseInt(pg.querySelector("b")?.textContent, 10) || ""), t("brPgKet"), t("brBuka"), "jr", t("brTempo"), () => document.querySelector("#page-dashboard>#pg-ingat button")?.click()]);
@@ -305,7 +309,8 @@ function brnGambar() {
     _brnTulis("bd", `<div class="bd-kt3 bd-k7">${_brnRangka}${_brnRangka}</div><div class="bd-kt3 bd-k5">${_brnRangka}${_brnRangka}</div>`); return;
   }
   const punya = _brnJadwalSaya().length > 0 || (!d.belajar && (d.jadwalBerikut || []).length > 0);
-  const atas = _brnAngka(d), bawah = d.kelola
+  const atas = _brnAngka(d), bawah = d.kelola && typeof rgpKartu === "function"
+    ? rgpKartu(d, "bd-k12") + _brnKemajuan(d, "bd-k4") + _brnGrafik(d, "bd-k4") + _brnSiswa(d, "bd-k4 bd-pj") + _brnPeta(d, "bd-k7") + _brnAgenda(d, "bd-k5") + (punya ? _brnJadwal(d, "bd-k7") + _brnAkses(d, "bd-k5") : _brnAkses(d, "bd-k12")) : d.kelola
     ? _brnKemajuan(d, "bd-k4") + _brnGrafik(d, "bd-k4") + _brnSiswa(d, "bd-k4 bd-pj") + _brnPerlu(d, "bd-k5") + _brnPeta(d, "bd-k7") + (punya ? _brnJadwal(d, "bd-k7") + _brnAgenda(d, "bd-k5") + _brnAkses(d, "bd-k12") : _brnAkses(d, "bd-k7") + _brnAgenda(d, "bd-k5"))
     : _brnJadwal(d, "bd-k7") + _brnKemajuan(d, "bd-k5") + _brnPerlu(d, "bd-k7") + _brnAgenda(d, "bd-k5") + _brnAkses(d, "bd-k12");
   const gerak = BRN.gerak !== BRN.kunci; BRN.gerak = BRN.kunci;
