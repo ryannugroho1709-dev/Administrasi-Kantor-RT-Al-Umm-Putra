@@ -32,7 +32,7 @@ Object.assign(I18N.id, {
   asrFormat: "Format nomor baku", asrUnduh: "Unduh Buku Agenda (Excel)", asrUnduhK: "Surat keluar dan surat masuk dalam dua lembar",
   asrFolder: "Folder pindaian di Drive", asrSumberBank: "Surat bank", asrSumberPindahan: "Siswa pindahan", asrSumberManual: "Surat lain",
   asrHapusYa: "Surat {0} dari arsip", asrBankHapus: "Surat bank dihapus dari halaman Surat Menyurat.", asrSiswa: "Siswa",
-  asrJenis_pindahan: "Penerimaan siswa pindahan", asrJenis_buka: "Pembukaan rekening bank", asrJenis_spes: "Perubahan spesimen bank", asrJenis_wifi: "Balik nama IndiHome", asrJenis_manual: "Surat keluar lain",
+  asrJenis_pindahan: "Penerimaan siswa pindahan", asrJenis_pindahKeluar: "Siswa pindah keluar", asrJenis_buka: "Pembukaan rekening bank", asrJenis_spes: "Perubahan spesimen bank", asrJenis_wifi: "Balik nama IndiHome", asrJenis_manual: "Surat keluar lain",
 });
 Object.assign(I18N.en, {
   asrJudul: "Letter Archive", asrKeluar: "Outgoing", asrMasuk: "Incoming", asrCari: "Search number, subject, name, sender, month…",
@@ -59,7 +59,7 @@ Object.assign(I18N.en, {
   asrFormat: "Standard number format", asrUnduh: "Download Agenda Book (Excel)", asrUnduhK: "Outgoing and incoming letters in two sheets",
   asrFolder: "Scan folder in Drive", asrSumberBank: "Bank letter", asrSumberPindahan: "Transfer student", asrSumberManual: "Other letter",
   asrHapusYa: "Letter {0} from the archive", asrBankHapus: "Bank letters are removed on the Correspondence page.", asrSiswa: "Student",
-  asrJenis_pindahan: "Transfer student acceptance", asrJenis_buka: "Bank account opening", asrJenis_spes: "Bank specimen change", asrJenis_wifi: "IndiHome ownership", asrJenis_manual: "Other outgoing letter",
+  asrJenis_pindahan: "Transfer student acceptance", asrJenis_pindahKeluar: "Student transferring out", asrJenis_buka: "Bank account opening", asrJenis_spes: "Bank specimen change", asrJenis_wifi: "IndiHome ownership", asrJenis_manual: "Other outgoing letter",
 });
 Object.assign(I18N.ar, {
   asrJudul: "أرشيف الرسائل", asrKeluar: "الصادرة", asrMasuk: "الواردة", asrCari: "ابحث بالرقم أو الموضوع أو الاسم أو المرسل أو الشهر…",
@@ -86,7 +86,7 @@ Object.assign(I18N.ar, {
   asrFormat: "صيغة الرقم القياسية", asrUnduh: "تنزيل دفتر القيد (Excel)", asrUnduhK: "الصادرة والواردة في ورقتين",
   asrFolder: "مجلد النسخ في Drive", asrSumberBank: "رسالة بنك", asrSumberPindahan: "طالب منقول", asrSumberManual: "رسالة أخرى",
   asrHapusYa: "الرسالة {0} من الأرشيف", asrBankHapus: "تُحذف رسائل البنك من صفحة المراسلات.", asrSiswa: "الطالب",
-  asrJenis_pindahan: "قبول طالب منقول", asrJenis_buka: "فتح حساب بنكي", asrJenis_spes: "تغيير نموذج توقيع البنك", asrJenis_wifi: "نقل ملكية IndiHome", asrJenis_manual: "رسالة صادرة أخرى",
+  asrJenis_pindahan: "قبول طالب منقول", asrJenis_pindahKeluar: "انتقال طالب إلى مدرسة أخرى", asrJenis_buka: "فتح حساب بنكي", asrJenis_spes: "تغيير نموذج توقيع البنك", asrJenis_wifi: "نقل ملكية IndiHome", asrJenis_manual: "رسالة صادرة أخرى",
 });
 
 const ASR_KUNCI = "surat:agenda";
@@ -159,7 +159,7 @@ async function asrSimpanKeluar(id, entri) {
 }
 
 function asrKeluarList() {
-  const ag = Object.entries(((ASR.d || {}).keluar) || {}).filter(([, v]) => v).map(([id, v]) => ({ id, sumber: v.jenis === "pindahan" ? "pindahan" : "manual", ...v }));
+  const ag = Object.entries(((ASR.d || {}).keluar) || {}).filter(([, v]) => v).map(([id, v]) => ({ id, sumber: v.jenis === "pindahan" || v.jenis === "pindahKeluar" ? "pindahan" : "manual", ...v }));
   const bb = ((ASR.d || {}).berkasBank) || {};
   const bk = Object.entries(((ASR.bank || {}).arsip) || {}).filter(([, v]) => v).map(([id, v]) => ({
     id, sumber: "bank", jenis: v.jenis, nomor: v.nomor, tgl: v.tgl, perihal: v.perihal, oleh: v.oleh, t: v.t, diubah: v.diubah,
@@ -403,7 +403,7 @@ async function asrTandaiBatal(src, id) {
 function asrCetakUlang(src, id) {
   if (src === "bank") { if (typeof sbkCetakUlang === "function") { SBK.d = ASR.bank; sbkCetakUlang(id); } return; }
   const x = ((ASR.d || {}).keluar || {})[id];
-  if (x && x.jenis === "pindahan" && typeof spdCetakArsip === "function") spdCetakArsip(id);
+  if (x && (x.jenis === "pindahan" || x.jenis === "pindahKeluar") && typeof spdCetakArsip === "function") spdCetakArsip(id);
 }
 async function asrHapus(arah, id) {
   const x = ((ASR.d || {})[arah] || {})[id]; if (!x) return;

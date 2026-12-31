@@ -85,6 +85,7 @@
   ["smM_pg-juknis", "Juknis BOSP", "BOSP Guidelines", "الدليل الفني لـ BOSP"],
   ["smM_pg-surat", "Surat Menyurat", "Correspondence", "المراسلات"],
   ["smM_pg-arsip-surat", "Arsip Surat", "Letter Archive", "أرشيف الرسائل"],
+  ["smM_pg-mutasi", "Mutasi Siswa", "Student Transfers", "انتقال الطلاب"],
   ["smM_pg-khonda", "Kebijakan Honda", "Honda Policy", "سياسة الحافز المحلي"],
   ["smM_pg-struktur", "Struktur Organisasi", "Organization Chart", "الهيكل التنظيمي"],
   ["smM_pg-sarpras", "Sarpras", "Facilities", "المرافق"],

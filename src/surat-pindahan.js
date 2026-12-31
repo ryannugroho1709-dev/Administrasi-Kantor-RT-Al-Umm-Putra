@@ -17,6 +17,7 @@ Object.assign(I18N.id, {
   spdKetik: "Ketik sendiri", spdPilihData: "Pilih dari Data Siswa", spdCariSiswa: "Ketik nama siswa…", spdMemuatSiswa: "Memuat data siswa…", spdTakAdaSiswa: "Siswa tidak ditemukan",
   spdNama: "Nama lengkap", spdKelasN: "Kelas {0}", spdKelas: "Kelas tujuan", spdPilihKelas: "— pilih kelas —", spdNisn: "NISN", spdTempat: "Tempat lahir", spdTgl: "Tanggal lahir",
   spdJk: "Jenis kelamin", spdL: "Laki-laki", spdP: "Perempuan", spdAyah: "Nama ayah", spdIbu: "Nama ibu kandung", spdAlamat: "Alamat",
+  spdJudulKeluar: "Surat Keterangan Pindah Sekolah", spdTujuan: "Sekolah tujuan", spdNpsnTujuan: "NPSN sekolah tujuan", spdAlasan: "Alasan pindah",
   spdAsal: "Sekolah asal", spdNpsnAsal: "NPSN sekolah asal", spdInfoSiswa: "Hanya nama dan kelas yang wajib. Isian yang kosong tidak muncul di surat.",
   spdPratinjau: "Pratinjau", spdCetak: "Cetak & Simpan ke Arsip", spdCetakUbah: "Simpan Perbaikan & Cetak", spdPopup: "Izinkan jendela baru (pop-up) untuk mencetak",
   spdWajib: "Isi dulu: {0}", spdTersimpan: "Surat {0} tersimpan di Arsip Surat", spdMenyiapkan: "Menyiapkan surat…", spdGagal: "Surat gagal disimpan",
@@ -31,6 +32,7 @@ Object.assign(I18N.en, {
   spdKetik: "Type manually", spdPilihData: "Pick from Student Data", spdCariSiswa: "Type a student name…", spdMemuatSiswa: "Loading students…", spdTakAdaSiswa: "No student found",
   spdNama: "Full name", spdKelasN: "Grade {0}", spdKelas: "Destination class", spdPilihKelas: "— choose class —", spdNisn: "NISN", spdTempat: "Place of birth", spdTgl: "Date of birth",
   spdJk: "Gender", spdL: "Male", spdP: "Female", spdAyah: "Father's name", spdIbu: "Mother's name", spdAlamat: "Address",
+  spdJudulKeluar: "School Transfer Certificate", spdTujuan: "Destination school", spdNpsnTujuan: "Destination school NPSN", spdAlasan: "Reason for transfer",
   spdAsal: "Previous school", spdNpsnAsal: "Previous school NPSN", spdInfoSiswa: "Only name and class are required. Empty fields do not appear on the letter.",
   spdPratinjau: "Preview", spdCetak: "Print & Save to Archive", spdCetakUbah: "Save Correction & Print", spdPopup: "Allow pop-up windows to print",
   spdWajib: "Please fill in: {0}", spdTersimpan: "Letter {0} saved to the Letter Archive", spdMenyiapkan: "Preparing the letter…", spdGagal: "The letter could not be saved",
@@ -45,6 +47,7 @@ Object.assign(I18N.ar, {
   spdKetik: "كتابة يدوية", spdPilihData: "اختيار من بيانات الطلاب", spdCariSiswa: "اكتب اسم الطالب…", spdMemuatSiswa: "جارٍ تحميل الطلاب…", spdTakAdaSiswa: "لم يُعثر على الطالب",
   spdNama: "الاسم الكامل", spdKelasN: "الصف {0}", spdKelas: "الصف المقصود", spdPilihKelas: "— اختر الصف —", spdNisn: "الرقم الوطني NISN", spdTempat: "مكان الميلاد", spdTgl: "تاريخ الميلاد",
   spdJk: "الجنس", spdL: "ذكر", spdP: "أنثى", spdAyah: "اسم الأب", spdIbu: "اسم الأم", spdAlamat: "العنوان",
+  spdJudulKeluar: "شهادة الانتقال من المدرسة", spdTujuan: "المدرسة المنتقَل إليها", spdNpsnTujuan: "رقم NPSN للمدرسة المنتقَل إليها", spdAlasan: "سبب الانتقال",
   spdAsal: "المدرسة السابقة", spdNpsnAsal: "رقم NPSN للمدرسة السابقة", spdInfoSiswa: "الاسم والصف فقط إلزاميان. الحقول الفارغة لا تظهر في الرسالة.",
   spdPratinjau: "معاينة", spdCetak: "طباعة وحفظ في الأرشيف", spdCetakUbah: "حفظ التصحيح والطباعة", spdPopup: "اسمح بالنوافذ المنبثقة للطباعة",
   spdWajib: "يرجى تعبئة: {0}", spdTersimpan: "حُفظت الرسالة {0} في أرشيف الرسائل", spdMenyiapkan: "جارٍ تجهيز الرسالة…", spdGagal: "تعذّر حفظ الرسالة",
@@ -55,6 +58,7 @@ Object.assign(I18N.ar, {
 const SPD = { dpk: null, siswa: null, kelas: null, id: null, nomor: "", sumber: "ketik", ttdData: null };
 const SPD_ROMAWI = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 const SPD_PERIHAL = "Surat Keterangan Bersedia Menerima Siswa Pindahan";
+const SPD_PERIHAL_KELUAR = "Surat Keterangan Pindah Sekolah";
 const SPD_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const _spdE = (s) => escapeHtml(s == null ? "" : String(s));
 const _spdPaketDok = (k) => (k <= 6 ? "Program Paket A setara SD" : k <= 9 ? "Program Paket B setara SMP" : "Program Paket C setara SMA");
@@ -86,17 +90,18 @@ function _spdPenandaBawaan() {
 }
 
 // ── Formulir ──
-async function spdForm(id) {
+async function spdForm(id, awal) { // awal: isian dari Mutasi Siswa (mutasiId, jenisSurat "masuk"|"keluar", data siswa)
   if (typeof asrBoleh === "function" && !asrBoleh()) { toast(t("asrHanya"), "warn"); return; }
   try {
     await Promise.all([ASR.d ? null : asrMuat(), typeof _sbkMuatPengurus === "function" ? _sbkMuatPengurus() : null, _spdMuatDpk()]);
   } catch (e) { toast(t("asrGagal") + ": " + (e.message || e), "err"); return; }
   const ar = id ? ((ASR.d || {}).keluar || {})[id] : null, hari = typeof tanggalISO === "function" ? tanggalISO() : new Date().toISOString().slice(0, 10);
-  const d = ar && ar.d ? { ...ar.d } : { ..._spdPenandaBawaan(), tgl: hari, kertas: "A4", tapel: _spdTapel(hari) };
+  const d = ar && ar.d ? { ...ar.d } : { ..._spdPenandaBawaan(), tgl: hari, kertas: "A4", tapel: _spdTapel(hari), ...(awal || {}) };
+  SPD.mutasi = d.mutasiId || null; SPD.jenisSurat = d.jenisSurat === "keluar" ? "keluar" : "masuk"; const keluar = SPD.jenisSurat === "keluar";
   SPD.id = ar ? id : null; SPD.nomor = ar ? ar.nomor : ""; SPD.sumber = "ketik";
   const f = (k, l, opsi = "", penuh) => `<label class="field${penuh ? " spd-penuh" : ""}"><span class="form-label">${_spdE(t(l))}</span><input class="input" id="spd-${k}" value="${_spdE(d[k] || "")}" ${opsi} oninput="spdGambar()"></label>`;
   const kelasOpsi = `<option value="">${_spdE(t("spdPilihKelas"))}</option>` + SPD_ROMAWI.map((r, i) => `<option value="${i + 1}" ${+d.sKelas === i + 1 ? "selected" : ""}>${_spdE(brT("spdKelasN", r))} · ${_spdE(_spdPaketLayar(i + 1))}</option>`).join("");
-  openModal(`<h3>${_spdE(t("spdJudul"))}</h3>
+  openModal(`<h3>${_spdE(t(keluar ? "spdJudulKeluar" : "spdJudul"))}</h3>
   <div class="spd-tata"><div class="spd-form">
     <section class="spd-k"><h4><span>1</span>${_spdE(t("spdSurat"))}</h4><div class="spd-kisi">
       <div class="field spd-penuh"><span class="form-label">${_spdE(t("spdNomor"))}</span><div class="asr-nomor-besar asr-mono" id="spd-nomor"></div><small class="asr-ket">${_spdE(t(ar ? "spdNomorTetap" : "spdNomorOto"))}</small></div>
@@ -118,7 +123,7 @@ async function spdForm(id) {
       <label class="field"><span class="form-label">${_spdE(t("spdTgl"))}</span><input class="input" type="date" id="spd-sTgl" value="${_spdE(d.sTgl || "")}" oninput="spdGambar()"></label>
       <label class="field"><span class="form-label">${_spdE(t("spdJk"))}</span><select class="input" id="spd-sJk" onchange="spdGambar()"><option value="">—</option>${[["Laki-laki", "spdL"], ["Perempuan", "spdP"]].map(([v, l]) => `<option value="${v}" ${d.sJk === v ? "selected" : ""}>${_spdE(t(l))}</option>`).join("")}</select></label>
       ${f("sAyah", "spdAyah", 'maxlength="120"')}${f("sIbu", "spdIbu", 'maxlength="120"', true)}${f("sAlamat", "spdAlamat", 'maxlength="200"', true)}
-      ${f("sAsal", "spdAsal", 'maxlength="120"')}${f("sNpsnAsal", "spdNpsnAsal", 'inputmode="numeric" maxlength="12"')}</div>
+      ${f("sAsal", keluar ? "spdTujuan" : "spdAsal", 'maxlength="120"')}${f("sNpsnAsal", keluar ? "spdNpsnTujuan" : "spdNpsnAsal", 'inputmode="numeric" maxlength="12"')}${keluar ? f("sAlasan", "spdAlasan", 'maxlength="200"', true) : ""}</div>
       <div class="spd-tampil" id="spd-tampil" aria-label="${_spdE(t("spdTampil"))}"></div>
       <p class="spd-info">ℹ️ ${_spdE(t("spdInfoSiswa"))}</p></section>
   </div>
@@ -131,7 +136,8 @@ async function spdForm(id) {
 function _spdBaca() {
   const v = (k) => ((qs("spd-" + k) || {}).value || "").trim();
   const d = {};
-  ["tgl", "kertas", "tapel", "kpNama", "kpNuptk", "kpStatus", "kpJabatan", "sNama", "sNisn", "sTempat", "sTgl", "sJk", "sAyah", "sIbu", "sAlamat", "sAsal", "sNpsnAsal"].forEach((k) => { d[k] = v(k); });
+  ["tgl", "kertas", "tapel", "kpNama", "kpNuptk", "kpStatus", "kpJabatan", "sNama", "sNisn", "sTempat", "sTgl", "sJk", "sAyah", "sIbu", "sAlamat", "sAsal", "sNpsnAsal", "sAlasan"].forEach((k) => { d[k] = v(k); });
+  d.jenisSurat = SPD.jenisSurat || "masuk"; if (SPD.mutasi) d.mutasiId = SPD.mutasi;
   d.sKelas = +v("sKelas") || ""; d.sKelasTeks = _spdKelasTeks(d.sKelas); d.kpTampilStatus = !!(qs("spd-kpTampilStatus") || {}).checked; d.pakaiTtd = !!(qs("spd-pakaiTtd") || {}).checked;
   return d;
 }
@@ -156,7 +162,7 @@ function _spdBarisSiswa(d) {
   const E = _spdE, ttl = [d.sTempat, _spdTglDok(d.sTgl)].filter(Boolean).join(", ");
   const asal = d.sAsal ? E(d.sAsal) + (d.sNpsnAsal ? ` (NPSN ${E(d.sNpsnAsal)})` : "") : "";
   return [["Nama", d.sNama ? `<b>${E(d.sNama.toUpperCase())}</b>` : "<span class=\"kosong\"></span>"], ["NISN", E(d.sNisn)], ["Tempat, Tanggal Lahir", E(ttl)], ["Jenis Kelamin", E(d.sJk)],
-    ["Nama Ayah", E(d.sAyah)], ["Nama Ibu Kandung", E(d.sIbu)], ["Alamat", E(d.sAlamat)], ["Sekolah Asal", asal], ["Kelas", d.sKelasTeks ? E(d.sKelasTeks) : "<span class=\"kosong\"></span>"]];
+    ["Nama Ayah", E(d.sAyah)], ["Nama Ibu Kandung", E(d.sIbu)], ["Alamat", E(d.sAlamat)], [d.jenisSurat === "keluar" ? "Sekolah Tujuan" : "Sekolah Asal", asal], ["Kelas",d.sKelasTeks ? E(d.sKelasTeks) : "<span class=\"kosong\"></span>"]];
 }
 function _spdIsi(d, nomor, ttd) {
   const tt = d.pakaiTtd && ttd ? ttd : {};
@@ -167,10 +173,12 @@ function _spdIsi(d, nomor, ttd) {
   return `<div class="kop"><img src="${E(_spdLogo())}" alt=""><div class="tx"><div class="s">Pusat Kegiatan Belajar Masyarakat</div><div class="a">${E(K.lembaga || "PKBM AL UMM BARABAI")}</div>
       ${K.izin || K.npsn ? `<div class="b">${E(K.izin || "")}${K.npsn ? ` &nbsp;·&nbsp; NPSN : ${E(K.npsn)}` : ""}</div>` : ""}<div class="c">${E(K.alamat || "")}</div>${K.alamat2 ? `<div class="c">${E(K.alamat2)}</div>` : ""}</div></div>
     <div class="garis"></div>
-    <div class="jdl"><u>SURAT KETERANGAN BERSEDIA MENERIMA SISWA PINDAHAN</u><div>Nomor : ${E(nomor)}</div></div>
+    <div class="jdl"><u>${d.jenisSurat === "keluar" ? "SURAT KETERANGAN PINDAH SEKOLAH" : "SURAT KETERANGAN BERSEDIA MENERIMA SISWA PINDAHAN"}</u><div>Nomor : ${E(nomor)}</div></div>
     <p>Yang bertanda tangan di bawah ini :</p>${penanda}
     <p>Dengan ini menerangkan bahwa :</p>${baris(_spdBarisSiswa(d))}
-    <p class="rata">Telah mengajukan pindah${dari} ke <b>PKBM Al Umm Barabai</b>, Kecamatan Barabai, Kabupaten Hulu Sungai Tengah, Provinsi Kalimantan Selatan, dan kami <b>bersedia menerima</b> siswa yang namanya tersebut di atas pada Kelas ${d.sKelasTeks ? E(d.sKelasTeks) : "<span class=\"kosong\"></span>"}${tapel}.</p>
+    ${d.jenisSurat === "keluar"
+      ? `<p class="rata">Adalah benar siswa <b>PKBM Al Umm Barabai</b> pada Kelas ${d.sKelasTeks ? E(d.sKelasTeks) : "<span class=\"kosong\"></span>"}${tapel}, dan atas permohonan orang tua/wali telah <b>pindah sekolah</b>${d.sAsal ? ` ke <b>${E(d.sAsal)}</b>` : ""}${d.sAlasan ? ` dengan alasan ${E(d.sAlasan)}` : ""}. Segala hak dan kewajiban siswa tersebut di PKBM Al Umm Barabai berakhir sejak tanggal surat ini.</p>`
+      : `<p class="rata">Telah mengajukan pindah${dari} ke <b>PKBM Al Umm Barabai</b>, Kecamatan Barabai, Kabupaten Hulu Sungai Tengah, Provinsi Kalimantan Selatan, dan kami <b>bersedia menerima</b> siswa yang namanya tersebut di atas pada Kelas ${d.sKelasTeks ? E(d.sKelasTeks) : "<span class=\"kosong\"></span>"}${tapel}.</p>`}
     <p class="rata">Demikian surat keterangan ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
     <div class="ttd"><div class="tgl">Barabai, ${E(_spdTglDok(d.tgl))}</div><div>Kepala PKBM Al Umm Barabai,</div><div class="ruang">${tt.cap ? `<img class="cap" src="${E(tt.cap)}" alt="">` : ""}${tt.ttd ? `<img class="tt" src="${E(tt.ttd)}" alt="">` : ""}</div>
       <b><u>${d.kpNama ? E(_spdNamaTtd(d.kpNama)) : "<span class=\"kosong\"></span>"}</u></b>${d.kpNuptk ? `<div>NUPTK. ${E(d.kpNuptk)}</div>` : ""}</div>`;
@@ -244,7 +252,8 @@ async function spdCetak() {
   const w = window.open("", "_blank"); if (!w) { toast(t("spdPopup"), "err"); return; }
   w.document.write(`<p style="font:16px sans-serif;padding:24px">${_spdE(t("spdMenyiapkan"))}</p>`);
   const id = SPD.id || "p" + Date.now().toString(36), kode = SPD.id ? (((ASR.d || {}).keluar || {})[SPD.id] || {}).kode || asrKodeJenis("pindahan") : asrKodeJenis("pindahan");
-  const entri = { jenis: "pindahan", kode, tgl: d.tgl, nomor: _spdNomorKini(d), perihal: SPD_PERIHAL, tujuan: d.sAsal || "Yang berkepentingan",
+  const klr = d.jenisSurat === "keluar";
+  const entri = { jenis: klr ? "pindahKeluar" : "pindahan", kode, tgl: d.tgl, nomor: _spdNomorKini(d), perihal: klr ? SPD_PERIHAL_KELUAR : SPD_PERIHAL, tujuan: d.sAsal || "Yang berkepentingan",
     ringkas: [d.sNama, d.sKelasTeks ? "Kelas " + d.sKelasTeks : "", d.tapel ? "TP " + d.tapel : ""].filter(Boolean).join(" · "), d };
   const s = await asrSimpanKeluar(id, entri);
   if (!s) { w.close(); toast(t("spdGagal"), "err"); return; }
@@ -258,6 +267,7 @@ async function spdCetak() {
   w.document.open(); w.document.write(_spdHtml(d, s.nomor, ttd)); w.document.close();
   closeModal(); toast(brT("spdTersimpan", s.nomor), "ok");
   if (typeof asrSegarkan === "function") asrSegarkan();
+  if (d.mutasiId && typeof mtsSuratJadi === "function") mtsSuratJadi(d.mutasiId, id, s.nomor); // kembali ke proses Mutasi Siswa
 }
 async function spdCetakArsip(id) {
   const x = ((ASR.d || {}).keluar || {})[id]; if (!x || !x.d) return;
