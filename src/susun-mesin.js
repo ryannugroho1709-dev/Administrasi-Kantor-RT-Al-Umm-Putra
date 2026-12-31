@@ -4,10 +4,12 @@
 //  lalu dicari tempat baru, diulang sampai semua terpasang atau waktunya habis. Setelah itu susunannya dirapikan.
 //  Syarat mutlak: satu kelas satu pelajaran, guru tidak mengajar di dua tempat, waktu guru, dan sel terkunci.
 //  Masukan : slot { kelas: [{sid,h,u,m,s}] }, tugas [{K:[kelas],m,g,n}], isi { kelas: {sid:mapel} } (tetap), sibuk { guru: [{h,m,s}] },
-//            libur(g,h,m,s), aturan { maks, pagi:Set }. Jam dalam menit. Hasil: { pasang:[{k,sid,m}], sisa:[{K,m,g,n}], jp }
+//            libur(g,h,m,s,mapel), aturan { maks, pagi:Set, padat, batas(g)→{maks JP sehari, hari datang} }. Jam dalam menit. Hasil: { pasang:[{k,sid,m}], sisa:[{K,m,g,n}], jp }
 // ============================================================
 async function sjMesin({ slot, tugas, isi, sibuk, libur, aturan }, { waktu = 6000, maju, berhenti } = {}) {
   const t0 = performance.now(), acak = Math.random, kini = () => performance.now() - t0, B = [], maks0 = Math.max(1, aturan.maks || 2);
+  const HR = [...new Set(Object.values(slot).flatMap((L) => L.map((s) => s.h)))], batas = {}, lim = (g) => (batas[g] ??= aturan.batas?.(g) || { maks: 99, hari: 9 }), tg = {};
+  const tetapG = (g, h) => { const a = (tg[g] ??= (() => { const o = {}, ada = new Set(); (sibuk[g] || []).forEach((x) => { if (ada.has(x.h + x.m)) return; ada.add(x.h + x.m); o[x.h] = (o[x.h] || 0) + (x.n || 1); }); return o; })()); return a[h] || 0; };
   const hariKelas = (k) => new Set(slot[k].map((s) => s.h)).size, tetap = (k, h, m) => slot[k].filter((s) => s.h === h && isi[k]?.[s.sid] === m).length;
   // tempat yang mungkin untuk satu pelajaran sepanjang n jam berurutan
   const calon = (b) => {
@@ -15,7 +17,8 @@ async function sjMesin({ slot, tugas, isi, sibuk, libur, aturan }, { waktu = 600
     L.forEach((s, i) => {
       const D = L.slice(i, i + b.n); if (D.length < b.n || D.some((x, j) => x.h !== s.h || (j && x.m !== D[j - 1].s))) return; const sel = [];
       for (const d of D) for (const k of b.K) { const x = k === k0 ? d : slot[k].find((y) => y.h === d.h && y.m === d.m && y.s === d.s); if (!x || isi[k]?.[x.sid] !== undefined) return; sel.push(k + "|" + x.sid); }
-      const m = s.m, e = D[D.length - 1].s; if (b.g && ((sibuk[b.g] || []).some((x) => x.h === s.h && x.m < e && x.s > m) || D.some((d) => libur(b.g, s.h, d.m, d.s)))) return;
+      const m = s.m, e = D[D.length - 1].s; if (D.some((d) => libur(b.g, s.h, d.m, d.s, b.m)) || (b.g && (sibuk[b.g] || []).some((x) => x.h === s.h && x.m < e && x.s > m))) return;
+      if (b.g && (tetapG(b.g, s.h) + b.n > lim(b.g).maks || (!tetapG(b.g, s.h) && HR.filter((h) => tetapG(b.g, h)).length >= lim(b.g).hari))) return;
       if (b.K.some((k) => tetap(k, s.h, b.m) + b.n > b.maks)) return;
       out.push({ h: s.h, u: s.u, m, s: e, sel });
     });
@@ -30,13 +33,17 @@ async function sjMesin({ slot, tugas, isi, sibuk, libur, aturan }, { waktu = 600
   const angkat = (b) => { const p = b.p; p.sel.forEach((c) => sel.delete(c)); if (b.g) gr.get(b.g + p.h).delete(b); b.K.forEach((k) => hr.get(k + p.h + b.m).delete(b)); b.p = null; };
   const halang = (b, p) => {
     const X = new Set(); p.sel.forEach((c) => { const y = sel.get(c); if (y && y !== b) X.add(y); }); if (b.g) (gr.get(b.g + p.h) || []).forEach((y) => y !== b && y.p.m < p.s && y.p.s > p.m && X.add(y));
-    b.K.forEach((k) => { const D = [...(hr.get(k + p.h + b.m) || [])].filter((y) => y !== b); if (D.reduce((a, y) => a + y.n, tetap0(k, p.h, b.m)) + b.n > b.maks) D.forEach((y) => X.add(y)); }); return X;
+    b.K.forEach((k) => { const D = [...(hr.get(k + p.h + b.m) || [])].filter((y) => y !== b); if (D.reduce((a, y) => a + y.n, tetap0(k, p.h, b.m)) + b.n > b.maks) D.forEach((y) => X.add(y)); });
+    const L = b.g && lim(b.g), pada = (h) => [...(gr.get(b.g + h) || [])].filter((y) => y !== b && !X.has(y)), jml = (D) => D.reduce((a, y) => a + y.n, 0);
+    if (L && L.maks < 99) { const D = pada(p.h).sort((x, y) => x.berat - y.berat); let n = tetapG(b.g, p.h) + b.n + jml(D); while (n > L.maks && D.length) { const y = D.shift(); X.add(y); n -= y.n; } }
+    if (L && L.hari < 9 && !tetapG(b.g, p.h)) { let n = 0; const D = []; HR.forEach((h) => { if (h === p.h) return; const q = pada(h); if (tetapG(b.g, h)) n++; else if (q.length) { n++; D.push(q); } }); D.sort((x, y) => jml(x) - jml(y)); while (n >= L.hari && D.length) { D.shift().forEach((y) => X.add(y)); n--; } }
+    return X;
   };
   const ingat = {}, tetap0 = (k, h, m) => (ingat[k + h + m] ??= tetap(k, h, m));
   // nilai halus: makin kecil makin baik
   const nilai = (b, p) => {
-    let c = p.u * 0.25; if (aturan.pagi?.has(b.m)) c += p.u * 1.6; b.K.forEach((k) => { if (tetap0(k, p.h, b.m) || [...(hr.get(k + p.h + b.m) || [])].some((y) => y !== b)) c += 4; });
-    if (b.g) { const L = [...(gr.get(b.g + p.h) || [])].filter((y) => y !== b).map((y) => y.p).concat((sibuk[b.g] || []).filter((y) => y.h === p.h)); c += L.length ? Math.min(3, Math.min(...L.map((y) => Math.max(p.m - y.s, y.m - p.s, 0))) / 45) : 1; } return c;
+    let c = p.u * 0.25; if (aturan.pagi?.has(b.m)) c += p.u * 1.6; b.K.forEach((k) => { if (tetap0(k, p.h, b.m) || [...(hr.get(k + p.h + b.m) || [])].some((y) => y !== b)) c += 4; const i = HR.indexOf(p.h); [HR[i - 1], HR[i + 1]].forEach((h) => { if (h && [...(hr.get(k + h + b.m) || [])].some((y) => y !== b)) c += 0.8; }); });
+    if (b.g) { const L = [...(gr.get(b.g + p.h) || [])].filter((y) => y !== b).map((y) => y.p).concat((sibuk[b.g] || []).filter((y) => y.h === p.h)); c += L.length ? Math.min(3, Math.min(...L.map((y) => Math.max(p.m - y.s, y.m - p.s, 0))) / 45) : aturan.padat ? 5 : 1; } return c;
   };
   let antre = B.slice(), pecahan = 0, terbaik = null, nBaik = -1, istirahat = performance.now(), putar = 0; const total = B.reduce((a, b) => a + b.n * b.K.length, 0), hitung = () => B.reduce((a, b) => a + (b.p ? b.n * b.K.length : 0), 0);
   const simpan = () => { const n = hitung(); if (n > nBaik) { nBaik = n; terbaik = B.map((b) => ({ b, p: b.p })); maju?.(n, total); } }, napas = async () => { if (performance.now() - istirahat > 24) { await new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); }); istirahat = performance.now(); } };
@@ -61,5 +68,7 @@ async function sjMesin({ slot, tugas, isi, sibuk, libur, aturan }, { waktu = 600
     if (!jadi || baru >= lama - 0.01) { if (a.p) angkat(a); if (y?.p) angkat(y); taruh(a, pa); if (y) taruh(y, py); }
   }
   const pasang = [], sisa = []; B.forEach((b) => { if (b.p) b.p.sel.forEach((c) => { const [k, sid] = c.split("|"); pasang.push({ k, sid, m: b.m }); }); else { const x = sisa.find((y) => y.m === b.m && y.K.join() === b.K.join()); x ? (x.n += b.n) : sisa.push({ K: b.K, m: b.m, g: b.g, n: b.n, tanpa: !b.C.length }); } });
-  return { pasang, sisa, jp: pasang.length, total, ms: Math.round(kini()) };
+  // mutu: jam kosong guru di sela mengajar dan jumlah hari datang
+  let lubang = 0, hadir = 0; const GR = new Set(B.filter((b) => b.g && b.p).map((b) => b.g)); GR.forEach((g) => HR.forEach((h) => { const D = [...(gr.get(g + h) || [])], L = D.map((b) => b.p).concat((sibuk[g] || []).filter((x) => x.h === h)).sort((a, b) => a.m - b.m); if (!L.length) return; hadir++; if (!D.length) return; const S = slot[D[0].K[0]].filter((s) => s.h === h); let e = L[0].s; L.slice(1).forEach((x) => { lubang += S.filter((s) => s.m >= e && s.s <= x.m).length; e = Math.max(e, x.s); }); }));
+  return { lubang, hadir, nGuru: GR.size, pasang, sisa, jp: pasang.length, total, ms: Math.round(kini()) };
 }
