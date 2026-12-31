@@ -179,7 +179,7 @@ function _jsuBentrok(idx = _jsuIndeks()) {
     const tumpuk = l.filter((b) => b !== a && b.hari === a.hari && b.m < a.s && b.s > a.m && !(b.k === a.k && b.sid === a.sid) && _jsuPekanBentrok(a, b));
     const gb = tumpuk.filter((b) => sekelas(a, b)), lawan = tumpuk.filter((b) => !sekelas(a, b));
     if (gb.length) gabung[a.k + "|" + a.sid + "|" + a.i] = gb.map((b) => _jsuNamaKelas(b.k));
-    if (lawan.length) { hasil[a.k + "|" + a.sid + "|" + a.i] = lawan.map((b) => b.luar ? `${({ A: "Paket A", Pa: "Putra", Pi: "Putri" })[b.luar] || b.luar} ${b.kn || ""} ${b.m}–${b.s}` : `${_jsuNamaKelas(b.k)} ${b.m}–${b.s}`); n++; }
+    if (lawan.length) { hasil[a.k + "|" + a.sid + "|" + a.i] = lawan.map((b) => b.luar ? `${({ A: "Paket A", Pa: "Putra", Pi: "Putri" })[b.luar] || b.luar} ${brKelasNama(b.kn)} ${_abPukul(b.m)}–${_abPukul(b.s)}` : `${brKelasNama(_jsuNamaKelas(b.k))} ${_abPukul(b.m)}–${_abPukul(b.s)}`); n++; }
   }));
   return { peta: hasil, n, gabung };
 }

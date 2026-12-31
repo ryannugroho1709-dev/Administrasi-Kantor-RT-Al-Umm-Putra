@@ -403,7 +403,7 @@ const brLokal = () => ({ en: "en-GB", ar: "ar-u-nu-latn" }[STATE.lang] || "id-ID
 const _brNanti = (n, satuan, id) => (brLokal() === "id-ID" ? id : new Intl.RelativeTimeFormat(brLokal(), { numeric: "always" }).format(n, satuan));
 const brHariLagi = (n) => _brNanti(n, "day", n + " hari lagi"), brMenitLagi = (n) => _brNanti(n, "minute", n + " menit lagi");
 // "KELAS 7" → "Kelas 7" / "Class 7" / "الصف 7"
-const brKelasNama = (n) => t("brKelas") + " " + formatKelasLabel(String(n || "-")).replace(/^kelas\s*/i, "");
+const brKelasNama = (n) => t("brKelas") + " " + formatKelasLabel(String(n || "-")).replace(/^kelas\s*/i, "").replace(/\s*\bPKBM\b/i, "").trim(); // "7 PKBM" cukup "Kelas 7"
 // Tanggal lengkap hari ini (Masehi · Hijriah) untuk sambutan
 function brTanggalPanjang() {
   if (!STATE.lang || STATE.lang === "id") return formatTanggalPanjang() + (tanggalHijriahHariIni() ? " · " + tanggalHijriahHariIni() : "");

@@ -37,3 +37,5 @@ html[dir=rtl] #jp-akar{& .bd-hd h2{font-size:19px}& :is(.jp-ktk b,.jp-pekan h3){
   .jp-pekan{display:block}.jp-pekan .jp-w,.jp-kol,.jp-pekan .jp-tiada{display:none}.jp-pekan h3{display:flex;align-items:center;gap:9px;text-align:start;padding:16px 0 7px;font-size:16px}.jp-pekan h3:first-of-type{padding-top:0}.jp-pekan h3::after{content:"";flex:1;height:1px;background:var(--border-soft)}.jp-pekan h3 small{padding:2px 9px;border-radius:8px;background:color-mix(in srgb,var(--emas) 22%,var(--surface));color:var(--text-primary)!important}
   .jp-sel{margin-bottom:8px}.jp-pekan .jp-ktk time{display:block}.jp-jam>div{grid-template-columns:1fr}
   .jp-form>:first-child{grid-column:1/-1}.jp-form>:nth-child(2),.jp-form>:nth-child(3){grid-column:span 3}.jp-form>:nth-child(n+4){grid-column:1/-1}}
+/* per hari di komputer: kolom = kelas */
+.jp-klsk{overflow-x:auto;padding-bottom:8px}.jp-klsk .jp-w{position:sticky;inset-inline-start:0;z-index:2;background:var(--surface)}.jp-klsk .jp-w.jp-ini{color:var(--accent)}
