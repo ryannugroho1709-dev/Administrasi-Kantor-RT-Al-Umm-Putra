@@ -329,7 +329,7 @@ function kbGambar() {
     <div class="kb-daftar" id="kb-daftar">${KB.baris.map(_kbHtmlBaris).join("")}</div>
     <button type="button" class="kb-tambah" onclick="kbTambahBaris()">＋ Tambah baris</button>
     <label class="kas-imp-opsi" id="kb-setuju" hidden><input type="checkbox" ${KB.setuju ? "checked" : ""} onchange="KB.setuju=this.checked;_kbSegarkan()"><span>Saya sudah memeriksa selisih saldo dan tetap ingin menyimpan<small>Sebaiknya perbaiki angka yang ditandai merah dulu supaya saldo aplikasi sama persis dengan catatan.</small></span></label>
-    <div class="kb-kaki"><div id="kb-total"></div><button class="btn btn-accent" id="kb-simpan" onclick="kbSimpan()">💾 Simpan</button></div>
+    <div class="kb-kaki"><div id="kb-total"></div><button class="btn btn-accent" id="kb-simpan" onclick="kbSimpanKas()">💾 Simpan</button></div>
   </div>`, { lebar: true });
   _kbSegarkan();
 }
@@ -391,7 +391,7 @@ function _kbSegarkan() {
   if (tb) { tb.disabled = !c.boleh; tb.innerHTML = c.kurang ? `Lengkapi ${c.kurang} baris dulu` : !c.cocok && !KB.setuju ? "Periksa selisih saldo dulu" : `💾 Simpan ${c.pilih.length} transaksi`; }
 }
 let _KB_SEDANG = false;
-async function kbSimpan() {
+async function kbSimpanKas() {
   if (_KB_SEDANG) return;
   const c = _kbCek(); if (!c.boleh) return;
   const akun = _kasAkun(KB.akunId);
