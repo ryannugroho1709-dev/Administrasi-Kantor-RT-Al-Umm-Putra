@@ -50,6 +50,7 @@ const CF_FITUR = [
   { j: "Unduh PDF Jadwal Semester", i: "📄", l: "Susun Jadwal › Satu layar › PDF", k: "unduh download pdf jadwal rincian per guru semua kelas semester draf susun", m: "jadwal", s: () => _jsuBoleh(), a: async () => { await jsuBuka(); if (JSU.d) { JSU.tab = "susun"; jsuGambar(); sylBuka(); syuBuka(); } } },
   { j: "Klarifikasi Alpha", i: "❗", l: "Riwayat Absen › Klarifikasi", k: "alpha klarifikasi alasan tidak absen", m: "riwayat-absen" },
   { j: "Slip Gaji", i: "🧾", l: "Insentif › Slip Gaji", k: "slip gaji honor cetak slip insentif bulan", m: "insentif" },
+  { j: "Simulasi Insentif Semester", i: "🧮", l: "Insentif Guru › Kelola › Simulasi semester", k: "simulasi insentif naik kenaikan tarif guru dalam luar usulan laporan yayasan perkiraan honor semester januari", m: "insentif", s: () => isAdmin(), a: () => sigBuka() },
   { j: "Kenaikan Kelas & Catatan Wali", i: "🎓", l: "Rapor Wali Kelas", k: "naik kelas kenaikan catatan wali kelas sikap", m: "rapor" },
   { j: "Nilai Tambahan Rapor (Keterampilan, Pemberdayaan, Mulok)", i: "✍️", l: "Rapor Wali Kelas › ✍️ Nilai Tambahan Rapor", k: "nilai tambahan keterampilan pemberdayaan mulok muatan lokal mapel tidak diujikan cp capaian wali kelas isi nilai manual ambil nilai mapel lain", m: "rapor", a: async () => { await _cfTunggu(() => typeof RAPOR_WK_CACHE !== "undefined" && RAPOR_WK_CACHE); bukaNilaiTambahan("rw"); } },
   { j: "Kalender Akademik & Libur", i: "📅", l: "Kalender Akademik", k: "libur agenda tanggal merah ujian kegiatan desain kalender", m: "kaldik" },

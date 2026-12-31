@@ -87,7 +87,7 @@ function _gjGuru() {
   w.innerHTML = `<div class="bd">${G.gagal ? `<div class="nh-pitas">${_nhPita("warn", brT("gjGh", G.gagal), `<button type="button" class="btn btn-outline" onclick="sinkronSlipDiamDiam()">${t("gjUlang")}</button>`)}</div>` : ""}
     <section class="bd-k12 nh-papan ku-sl gj-sl"><div class="ku-sl-t"><small>${brT("gjTotG", _gjBln(G.ym))}</small><b class="bd-a">${_gjRp(tot)}</b><p>${t("gjOto")}</p></div><div class="gj-tf"><small>${t("gjPerJp")}</small><div class="ku-rek" id="tarif-list">${_gjTarif()}</div></div></section>
     <section class="bd-kt3 bd-k12 ku-ans gj-ans">${an(t("gjTerima"), dpt.length, nol ? brT("gjNol", nol) : t("gjNol0"))}${an(t("gjTotJp"), jm("jumlah_jp"), aw ? brT("gjAwas", aw) : t("gjAwas0"))}${an(t("gjRata"), _gjRp(dpt.length ? Math.round(tot / dpt.length) : 0), brT("gjOrg", dpt.length))}</section>
-    <section class="bd-kt3 bd-k12"><div class="bd-hd"><h2>${t("gjDaftar")}</h2>${isAdmin() ? `<button type="button" class="bd-tx" onclick="ins2BukaTren()">${t("gjNaik")}</button>` : ""}</div>
+    <section class="bd-kt3 bd-k12"><div class="bd-hd"><h2>${t("gjDaftar")}</h2>${isAdmin() ? `<span class="sg-lk"><button type="button" class="bd-tx" onclick="sigBuka()">${t("sigJ")}</button><button type="button" class="bd-tx" onclick="ins2BukaTren()">${t("gjNaik")}</button></span>` : ""}</div>
       <div class="ku-sr"><input type="search" class="input" id="gj-cg" value="${_gjE(GJ.cari)}" placeholder="${t("gjCari")}" aria-label="${t("gjCari")}" oninput="GJ.cari=this.value;qs('gj-df').innerHTML=_gjDaftar()">${jn.has("dalam") && jn.has("luar") ? `<div class="bd-pl" data-gk-isi="#gj-df">${[["", "gjSm"], ["dalam", "gjDl"], ["luar", "gjLr"]].map(([v, l]) => `<button type="button" aria-pressed="${GJ.jn === v}" onclick="gjSaring('${v}')">${t(l)}</button>`).join("")}</div>` : ""}</div><div id="gj-df">${_gjDaftar()}</div></section></div>`;
 }
 function gjSaring(v) { GJ.jn = v; const d = qs("gj-df"); d.closest("section").querySelectorAll(".bd-pl button").forEach((b, i) => b.setAttribute("aria-pressed", String(["", "dalam", "luar"][i] === v))); d.innerHTML = _gjDaftar(); }
@@ -108,7 +108,7 @@ function gjSlip(id) {
 }
 function gjKelola(h) {
   const T = (img, a, k, f) => _kuTile(img, t(a), t(k), f), kop = T("amplop", "gjKop", "gjKopK", "openPengaturanKopSurat()"), n = h === "m" ? imrDataKenaikan(_gjAcuan()).jatuh.length : 0;
-  njLukis("gjkelola", `${njKp("koin", `${t("gjKelola")} · ${t(h === "g" ? "menuInsentif" : "menuInsentifMusyrif")}`, t(h === "g" ? "gjKlG" : "gjKlM"))}<div class="tq ku gj"><div class="hr-plh nh-2">${h === "g" ? T("koin", "gjTarif", "gjTarifK", "openEditTarif()") + T("tukar", "gjNaik", "gjNaikK", "ins2BukaTren()") + kop
+  njLukis("gjkelola", `${njKp("koin", `${t("gjKelola")} · ${t(h === "g" ? "menuInsentif" : "menuInsentifMusyrif")}`, t(h === "g" ? "gjKlG" : "gjKlM"))}<div class="tq ku gj"><div class="hr-plh nh-2">${h === "g" ? T("koin", "gjTarif", "gjTarifK", "openEditTarif()") + T("papan", "sigJ", "sigMenuK", "sigBuka()") + T("tukar", "gjNaik", "gjNaikK", "ins2BukaTren()") + kop
     : T("topi", "gjJbT", "gjJbTK", "imrDaftarJabatan()") + T("koin", "gjNom", "gjNomK", "bukaSettingJabatanMusyrif()") + _kuTile("tukar", t("gjRkK") + (n ? `<em class="ku-lc">${n}</em>` : ""), t("gjRkKK"), "ims2BukaTren()") + _kuTile("nota", t("gjUnduh"), "Word", "eksporRekapMusyrif()") + kop}</div></div>`);
 }
 const _gjUang = (id, v, x = "") => `<input type="text" inputmode="numeric" id="${id}" class="input" value="${v}" oninput="this.value=formatRibuan(this.value)" ${x}>`;
