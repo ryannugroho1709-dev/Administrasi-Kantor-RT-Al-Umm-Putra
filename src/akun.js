@@ -2,7 +2,7 @@
 //  AKUN GURU — Tahap 2
 //  • Masuk dengan email + sandi (diperiksa fungsi server "akun").
 //  • Lupa sandi → tautan atur ulang dikirim ke email terdaftar.
-//  • Maksimal 4 perangkat per akun (admin tidak dibatasi); perangkat bisa dikeluarkan.
+//  • Jumlah perangkat per akun tidak dibatasi (sejak 31 Des 2026); perangkat bisa dikeluarkan.
 //  • Admin (Ryan Nugroho) membuat akun tiap guru di Pengaturan Ruang → Akun Guru, lalu menyalakan
 //    "Wajib Masuk Dengan Akun". Sebelum itu aplikasi tetap memakai cara lama (pilih nama).
 //  • Setelah wajib: guru tidak bisa lagi memilih nama guru lain; "Ganti Akun" hanya untuk admin.
@@ -16,7 +16,6 @@ const AK = {
   wajib: (() => { try { return localStorage.getItem("akunWajib") === "1"; } catch (e) { return false; } })(),
   guru: (() => { try { return JSON.parse(localStorage.getItem("akunGuru") || "null"); } catch (e) { return null; } })(),
   pinAdmin: null,
-  BATAS: 4,
 };
 const _akLS = {
   set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} },
@@ -297,7 +296,7 @@ async function akPerangkatSaya() {
   try {
     const r = await akPanggil("perangkat_daftar");
     const ini = akPerangkat().id, d = r.perangkat || [];
-    qs("ak-alat").innerHTML = `<div style="font-size:12px;color:var(--text-secondary);margin:-4px 0 10px;">${d.length} dari ${AK.guru?.admin ? "tanpa batas" : AK.BATAS} perangkat. Keluarkan perangkat yang sudah tidak dipakai.</div>
+    qs("ak-alat").innerHTML = `<div style="font-size:12px;color:var(--text-secondary);margin:-4px 0 10px;">${d.length} perangkat terdaftar (tanpa batas). Keluarkan perangkat yang sudah tidak dipakai.</div>
       ${d.map((p) => `<div class="ak-alat-baris"><div><b>${escapeHtml(_akNamaAlat(p.nama))}${p.perangkat_id === ini ? ' <em class="ak-ini">Perangkat Ini</em>' : ""}</b>
         <small>Terakhir dipakai ${new Date(p.terakhir).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}</small></div>
         ${p.perangkat_id === ini ? "" : `<button class="btn btn-sm btn-outline" onclick="akHapusPerangkat('${p.id}')">Keluarkan</button>`}</div>`).join("") || "<p>Belum ada perangkat.</p>"}`;
@@ -426,7 +425,7 @@ async function akIsiTabAkun() {
       <div><b>Wajib Masuk Dengan Akun</b><small>${AK.wajib ? "Menyala — semua guru masuk dengan akun. Pilihan nama guru hanya untuk admin." : "Mati — guru masih memilih nama seperti biasa. Nyalakan setelah semua guru punya akun."}</small>
       <small>${punya} dari ${AK_ATUR.guru.length} guru sudah punya akun.</small></div>
       <button class="rg-saklar ${AK.wajib ? "on" : ""}" onclick="akUbahWajib(${!AK.wajib})" aria-label="Nyalakan/matikan"></button></div>
-    <p class="rg-ket">Akun memakai nama guru di Data Guru; guru masuk dengan <b>nama pengguna (atau email) + sandi</b>. ${_AK_ATURAN_SANDI}. Sandi awal dibagikan ke guru lewat WA; guru bisa menggantinya sendiri di menu akun. Lupa sandi dikirim ke email yang terdaftar. Maksimal ${AK.BATAS} perangkat per guru.</p>
+    <p class="rg-ket">Akun memakai nama guru di Data Guru; guru masuk dengan <b>nama pengguna (atau email) + sandi</b>. ${_AK_ATURAN_SANDI}. Sandi awal dibagikan ke guru lewat WA; guru bisa menggantinya sendiri di menu akun. Lupa sandi dikirim ke email yang terdaftar. Jumlah perangkat tidak dibatasi.</p>
     ${_akTabelAkun(jmlAlat)}`;
 }
 // Tabel akun bertema Buku Induk: kolom tetap & sejajar, nama tidak bertabrakan, saringan berwarna, cari nama
@@ -447,7 +446,7 @@ function _akTabelAkun(jmlAlat) {
         <td class="nama"><span class="bi2-nm"><i class="bk2-av">${escapeHtml(ini(g.nama))}</i><span><b>${escapeHtml(g.nama)}</b></span></span></td>
         <td>${g.auth_user_id ? `<span class="ak2-akun"><b>${escapeHtml(g.username || "—")}</b>${g.email ? `<small>${escapeHtml(g.email)}</small>` : ""}</span>${g.akun_menunggu ? ' <em class="bk2-st" style="background:#ede9fe;color:#6d28d9">Menunggu</em>' : ""}`
           : `<span class="ak2-akun"><em class="bk2-st belum">Belum Punya Akun</em>${g.email ? `<small>${escapeHtml(g.email)}</small>` : ""}</span>`}</td>
-        <td class="c">${g.auth_user_id ? `<button class="ak2-alat ${(jmlAlat[g.id] || 0) ? "" : "nol"}" onclick="akPerangkatGuru('${g.id}')">📱 ${jmlAlat[g.id] || 0}/${AK.BATAS}</button>` : '<span class="redup">—</span>'}</td>
+        <td class="c">${g.auth_user_id ? `<button class="ak2-alat ${(jmlAlat[g.id] || 0) ? "" : "nol"}" onclick="akPerangkatGuru('${g.id}')">📱 ${jmlAlat[g.id] || 0}</button>` : '<span class="redup">—</span>'}</td>
         <td><div class="ak2-aksi">${g.auth_user_id
           ? `<button class="bk2-btn" onclick="akFormAkun('${g.id}','ubah')">✉️ Ubah Email</button><button class="bk2-btn" onclick="akResetSandi('${g.id}')">🔑 Reset Sandi</button><button class="bk2-btn" onclick="akTautkanAkun('${g.id}')">🔗 Tautkan</button><button class="bk2-btn ak2-hapus" onclick="akHapusAkun('${g.id}')">Hapus</button>`
           : `${adaEmail(g) ? `<button class="bk2-btn" onclick="akUndang('${g.id}')">✉️ Undang</button>` : ""}<button class="bk2-btn utama" onclick="akFormAkun('${g.id}','buat')">＋ Buat Akun</button>`}</div></td></tr>`).join("") || `<tr><td colspan="5" class="c redup" style="padding:24px">Tidak ada guru.</td></tr>`}
