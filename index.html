@@ -13654,6 +13654,7 @@ async function renderKepsekAntrian() {
       <div class="tj-blok"><div class="tj-blok-judul">Alasan</div><div style="font-size:12.5px;font-weight:600;margin-top:2px;">${escapeHtml(r.alasan || "-")}</div></div>
       ${r.tugas ? `<div class="tj-alasan" style="font-style:normal;"><b data-i18n="tugasKelasLabel">Tugas untuk Kelas</b>: ${escapeHtml(r.tugas)}</div>` : ""}
       <div class="tj-aksi">
+        ${r.tanggal >= tanggalISO() ? `<button class="btn btn-outline" onclick="gpBuka({g:'${r.guru_id}',tgl:'${r.tanggal}'})">${t("gpJ")}</button>` : ""}
         <button class="btn btn-outline" onclick="this.disabled=true;prosesPengajuanKepsek('${r.id}', false)">✕ ${t("tolak")}</button>
         <button class="btn btn-accent" onclick="this.disabled=true;prosesPengajuanKepsek('${r.id}', true)">✓ ${t("terima")}</button>
       </div>
@@ -13710,6 +13711,7 @@ async function renderKepsekRiwayat() {
         </div>
         <div class="tj-blok"><div class="tj-blok-judul">Alasan</div><div style="font-size:12px;font-weight:600;margin-top:2px;">${escapeHtml(r.alasan || "-")}</div></div>
         ${r.tugas ? `<div class="tj-alasan" style="font-style:normal;"><b>Tugas:</b> ${escapeHtml(r.tugas)}</div>` : ""}
+        ${isTerima && r.tanggal >= tanggalISO() ? `<div class="tj-aksi"><button class="btn btn-outline" onclick="gpBuka({g:'${r.guru_id}',tgl:'${r.tanggal}'})">${t("gpJ")}</button></div>` : ""}
       </div>`;
     }).join("")}</div>`;
   } catch (e) { console.error(e); target.innerHTML = `<div class="empty-state">Gagal memuat riwayat.</div>`; }
@@ -16060,7 +16062,7 @@ async function handleImportSiswa(evt) {
 <script src="src/jadwal-susun.js?v=3"></script>
 <script src="src/impor-data.js?v=5"></script>
 <script src="src/nilai-cp.js?v=10"></script>
-<script src="src/cari-fitur.js?v=17"></script>
+<script src="src/cari-fitur.js?v=18"></script>
 <script src="src/sop-data.js?v=1"></script>
 <script src="src/sop.js?v=3"></script>
 <script src="src/kosp.js?v=4"></script>
@@ -16105,7 +16107,9 @@ async function handleImportSiswa(evt) {
 <link rel="stylesheet" href="src/awas-baru.css?v=1">
 <script src="src/awas-baru.js?v=1"></script>
 <link rel="stylesheet" href="src/jadwal-baru.css?v=2">
-<script src="src/jadwal-baru.js?v=3"></script>
+<script src="src/jadwal-baru.js?v=4"></script>
+<script src="src/jadwal-pengganti.js?v=1"></script>
+<script src="src/jadwal-cetak.js?v=1"></script>
 <link rel="stylesheet" href="src/data-baru.css?v=1">
 <script src="src/data-baru.js?v=2"></script>
 <script src="src/guru-ganda.js?v=2"></script>
@@ -16122,6 +16126,7 @@ async function handleImportSiswa(evt) {
 <link rel="stylesheet" href="src/insentif-baru.css?v=1"/>
 <link rel="stylesheet" href="src/susun-baru.css?v=2"/>
 <link rel="stylesheet" href="src/susun-cerdas.css?v=1"/>
+<link rel="stylesheet" href="src/jadwal-pengganti.css?v=1"/>
 <link rel="stylesheet" href="src/video-panduan.css?v=1"/>
 <link rel="stylesheet" href="src/pantau-guru.css?v=1"/>
 <script src="src/jendela-absen.js?v=1"></script>
