@@ -63,7 +63,7 @@ function _logoAwal(){try{return localStorage.getItem("logoSekolahUrl")||"assets/
 <script>/* tautan Lupa Sandi dari email: simpan dulu, jangan sampai dibaca klien data */try{var _ph=location.hash,_pq=location.search;if(/type=(recovery|invite|signup)|error_code=/.test(_ph)||/[?&](code|token_hash)=/.test(_pq)){sessionStorage.setItem("pulihSandi",(_pq?_pq.slice(1)+"&":"")+_ph.slice(1));history.replaceState(null,"",location.pathname);}}catch(e){}</script>
 <script>try{var _rg=localStorage.getItem("ruangAktif")||"Pa";var _pw=localStorage.getItem(_rg==="Pa"?"paletWarna":"paletWarna:"+_rg)||{A:"hijau",Pa:"biru",Pi:"pink",Pg:"kuning"}[_rg]||"biru";if(_pw!=="klasik"){document.documentElement.classList.add("tema-elegan");document.documentElement.setAttribute("data-palet",_pw);}var _tc=document.querySelector('meta[name="theme-color"]');if(_tc)_tc.setAttribute("content",{klasik:"#1F8A5F",hijau:"#0b4a3c",biru:"#0b2a6b",maroon:"#5c1222",ungu:"#3b2566",pink:"#8f1f55",kuning:"#8a4b06"}[_pw]||"#0b2a6b");}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.106.2"></script>
-<script src="src/config.js?v=19"></script>
+<script src="src/config.js?v=20"></script>
 <script src="src/bahasa-beranda.js?v=7"></script>
 <script src="src/hemat-baca.js?v=2"></script>
 <script src="src/akun-token.js?v=1"></script>

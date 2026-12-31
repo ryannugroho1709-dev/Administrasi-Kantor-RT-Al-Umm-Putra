@@ -1,6 +1,13 @@
 // Alat bersama Portal Wali Santri (/wali) & Survei (/survei). Berkas berawalan "_" bukan alamat halaman.
-export const SB = "https://izvsypocfpaerahfpgrk.supabase.co";
-export const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml6dnN5cG9jZnBhZXJhaGZwZ3JrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc0MjI2ODQsImV4cCI6MjEwMjk5ODY4NH0.bU2mSuh0S0rbcgp6xQ4A5ZZzb2o4T-p1ylbl9DlVqJ0";
+export let SB = "https://izvsypocfpaerahfpgrk.supabase.co";
+export let ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml6dnN5cG9jZnBhZXJhaGZwZ3JrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc0MjI2ODQsImV4cCI6MjEwMjk5ODY4NH0.bU2mSuh0S0rbcgp6xQ4A5ZZzb2o4T-p1ylbl9DlVqJ0";
+// DEMO: proyek Cloudflare Pages terpisah dengan variabel DEMO=1 memakai database demo (data karangan).
+// Dipilih dari setelan proyek, bukan dari alamat, supaya permintaan demo dan asli tidak pernah tertukar.
+// Dipanggil oleh functions/api/_middleware.js dan functions/media. Tanpa DEMO=1: database asli seperti biasa.
+export const SB_DEMO = "https://mzssbpcofqnvfqjqkojm.supabase.co";
+export const ANON_DEMO = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im16c3NicGNvZnFudmZxanFrb2ptIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYxNzkxMDYsImV4cCI6MjEwMTc1NTEwNn0.JZe6sBB6u5ucFm-hLEPbom9HG0KmPZBttZESiglw_hA";
+export const modeDemo = (env) => String((env && env.DEMO) || "") === "1";
+export function pasangDatabase(env) { if (modeDemo(env)) { SB = SB_DEMO; ANON = ANON_DEMO; } }
 export const RUANG = "Pa";
 // Portal Wali untuk semua jenjang: setiap permintaan membawa ruang (A / Pa / Pi); token sesi menyimpan ruangnya.
 export const NAMA_RUANG = { A: "Paket A", Pa: "Paket B & C Putra", Pi: "Paket B & C Putri" };

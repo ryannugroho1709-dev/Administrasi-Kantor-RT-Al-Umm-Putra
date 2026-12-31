@@ -6,6 +6,14 @@
 window.SUPABASE_URL = "https://izvsypocfpaerahfpgrk.supabase.co";
 window.SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml6dnN5cG9jZnBhZXJhaGZwZ3JrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc0MjI2ODQsImV4cCI6MjEwMjk5ODY4NH0.bU2mSuh0S0rbcgp6xQ4A5ZZzb2o4T-p1ylbl9DlVqJ0";
 
+// DEMO: kode sama, database lain. Alamat yang diawali "demo." atau berakhiran "-demo.pages.dev" memakai database
+// demo (data karangan, bersama website kajian parenting). Jangan membuat tampilan khusus demo: cukup di sini.
+window.MODE_DEMO = /^demo\.|-demo\.pages\.dev$/.test(location.hostname);
+if (window.MODE_DEMO) {
+  window.SUPABASE_URL = "https://mzssbpcofqnvfqjqkojm.supabase.co";
+  window.SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im16c3NicGNvZnFudmZxanFrb2ptIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYxNzkxMDYsImV4cCI6MjEwMTc1NTEwNn0.JZe6sBB6u5ucFm-hLEPbom9HG0KmPZBttZESiglw_hA";
+}
+
 // (Opsional) EmailJS — untuk kirim slip gaji otomatis via email.
 // Daftar gratis di emailjs.com -> buat Email Service & Email Template -> isi 3 nilai ini.
 // Kosongkan (biarkan string kosong) jika belum ingin memakai fitur kirim email otomatis;

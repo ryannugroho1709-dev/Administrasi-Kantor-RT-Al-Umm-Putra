@@ -6,11 +6,13 @@
 //  walaupun ratusan santri membuka soal bergambar/beraudio bersamaan.
 //  Nama berkas selalu unik (ada stempel waktu), jadi aman disimpan lama (1 tahun).
 // ============================================================
-const SUPABASE = "https://izvsypocfpaerahfpgrk.supabase.co/storage/v1/object/public/foto/";
+import { SB, SB_DEMO, modeDemo } from "../_wali.js";
 const BOLEH = /^(masmu|hiwar|ujian-soal|ujian-audio|ujian-jawab|siswa|guru|logo)\/[\w\-./%]+$/;
 const SETAHUN = 31536000;
 
-export async function onRequestGet({ params, request, waitUntil }) {
+export async function onRequestGet({ params, request, waitUntil, env }) {
+  // proyek demo (DEMO=1) mengambil berkas dari wadah "foto" database demo; cache terpisah karena alamatnya beda
+  const SUPABASE = (modeDemo(env) ? SB_DEMO : SB) + "/storage/v1/object/public/foto/";
   const bagian = Array.isArray(params.path) ? params.path : [params.path];
   const path = bagian.map((p) => encodeURIComponent(decodeURIComponent(p))).join("/");
   if (!BOLEH.test(path) || path.includes("..")) return new Response("Tidak diizinkan", { status: 403 });

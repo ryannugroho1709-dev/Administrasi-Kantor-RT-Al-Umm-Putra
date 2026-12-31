@@ -11,8 +11,7 @@
 //  Hanya akun Telegram yang sudah disambungkan dari aplikasi (Kas → Atur → Catat Lewat Telegram,
 //  khusus Admin & Bendahara) yang boleh mencatat. Data sambungan di kuliah_pengaturan "kas:telegram".
 // ============================================================
-const SB = "https://izvsypocfpaerahfpgrk.supabase.co";
-const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml6dnN5cG9jZnBhZXJhaGZwZ3JrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc0MjI2ODQsImV4cCI6MjEwMjk5ODY4NH0.bU2mSuh0S0rbcgp6xQ4A5ZZzb2o4T-p1ylbl9DlVqJ0"; // kunci publik aplikasi (sama dengan src/config.js)
+import { SB, ANON } from "../_wali.js"; // alamat & kunci publik database (demo bila DEMO=1, lihat _wali.js)
 // Satu kode untuk semua lembaga: tiap lembaga punya bot (TG_TOKEN), kunci AI (GEMINI_KEY), dan alamat sendiri.
 export function buatBotKas(CFG) {
 const RUANG = CFG.ruang;
