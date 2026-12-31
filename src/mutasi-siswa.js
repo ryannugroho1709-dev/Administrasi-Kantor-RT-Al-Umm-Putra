@@ -11,7 +11,7 @@
 //  • Berkas pindaian ke Arsip Drive: "15 Mutasi Siswa" › Siswa Masuk / Siswa Keluar › tahun.
 // ============================================================
 Object.assign(I18N.id, {
-  mtsJudul: "Mutasi Siswa", mtsMemuat: "Memuat mutasi siswa…", mtsGagal: "Gagal", mtsHanya: "Hanya pengelola Kantor PKBM yang bisa membuka Mutasi Siswa",
+  mtsTakBerubah: "Data siswa tidak berubah. Mungkin tidak ada izin untuk jenjang ini, atau siswa sudah tidak ada.", mtsJudul: "Mutasi Siswa", mtsMemuat: "Memuat mutasi siswa…", mtsGagal: "Gagal", mtsHanya: "Hanya pengelola Kantor PKBM yang bisa membuka Mutasi Siswa",
   mtsMasuk: "Masuk", mtsKeluar: "Keluar", mtsCari: "Cari nama, NISN, sekolah, kelas…", mtsKelola: "Kelola", mtsBaruMasuk: "+ Siswa Pindahan Masuk", mtsBaruKeluar: "+ Catat Siswa Keluar",
   mtsNMasuk: "Masuk bulan ini", mtsNKeluar: "Keluar bulan ini", mtsNProses: "Masih diproses", mtsNProsesK: "Belum sampai tahap akhir", mtsNSelesai: "Selesai tahun {0}", mtsNSemua: "Semua beres",
   mtsTahapN: "Tahap {0} dari {1}", mtsSelesai: "Selesai", mtsBerikut: "Berikutnya: {0}", mtsLanjut: "Lanjutkan", mtsLihat: "Lihat", mtsSekarang: "Sekarang", mtsMenunggu: "Menunggu tahap sebelumnya.",
@@ -46,7 +46,7 @@ Object.assign(I18N.id, {
   mtsAkses: "Yang bisa memproses: Kepala PKBM, Sekretaris, Admin Dapodik, dan pengelola Kantor PKBM.", mtsKelasN: "Kelas {0}", mtsJenjangA: "Paket A", mtsJenjangPa: "Paket B & C Putra", mtsJenjangPi: "Paket B & C Putri",
 });
 Object.assign(I18N.en, {
-  mtsJudul: "Student Transfers", mtsMemuat: "Loading student transfers…", mtsGagal: "Failed", mtsHanya: "Only PKBM office managers can open Student Transfers",
+  mtsTakBerubah: "Student data was not changed. You may lack permission for this level, or the student no longer exists.", mtsJudul: "Student Transfers", mtsMemuat: "Loading student transfers…", mtsGagal: "Failed", mtsHanya: "Only PKBM office managers can open Student Transfers",
   mtsMasuk: "Incoming", mtsKeluar: "Outgoing", mtsCari: "Search name, NISN, school, class…", mtsKelola: "Manage", mtsBaruMasuk: "+ Incoming Transfer", mtsBaruKeluar: "+ Record Student Leaving",
   mtsNMasuk: "In this month", mtsNKeluar: "Out this month", mtsNProses: "In progress", mtsNProsesK: "Not at the final step yet", mtsNSelesai: "Completed in {0}", mtsNSemua: "All done",
   mtsTahapN: "Step {0} of {1}", mtsSelesai: "Done", mtsBerikut: "Next: {0}", mtsLanjut: "Continue", mtsLihat: "View", mtsSekarang: "Now", mtsMenunggu: "Waiting for the previous step.",
@@ -81,7 +81,7 @@ Object.assign(I18N.en, {
   mtsAkses: "Who can process: PKBM Head, Secretary, Dapodik admin, and PKBM office managers.", mtsKelasN: "Grade {0}", mtsJenjangA: "Package A", mtsJenjangPa: "Package B & C Boys", mtsJenjangPi: "Package B & C Girls",
 });
 Object.assign(I18N.ar, {
-  mtsJudul: "انتقال الطلاب", mtsMemuat: "جارٍ تحميل انتقالات الطلاب…", mtsGagal: "تعذّر", mtsHanya: "يفتح انتقال الطلاب مديرو مكتب المركز فقط",
+  mtsTakBerubah: "لم تتغير بيانات الطالب؛ ربما لا توجد صلاحية لهذه المرحلة، أو أن الطالب لم يعد موجودًا.", mtsJudul: "انتقال الطلاب", mtsMemuat: "جارٍ تحميل انتقالات الطلاب…", mtsGagal: "تعذّر", mtsHanya: "يفتح انتقال الطلاب مديرو مكتب المركز فقط",
   mtsMasuk: "الوافدون", mtsKeluar: "المغادرون", mtsCari: "ابحث بالاسم أو NISN أو المدرسة أو الصف…", mtsKelola: "إدارة", mtsBaruMasuk: "+ طالب منقول وافد", mtsBaruKeluar: "+ تسجيل طالب مغادر",
   mtsNMasuk: "الوافدون هذا الشهر", mtsNKeluar: "المغادرون هذا الشهر", mtsNProses: "قيد المعالجة", mtsNProsesK: "لم تصل إلى المرحلة الأخيرة", mtsNSelesai: "اكتملت في {0}", mtsNSemua: "كلها مكتملة",
   mtsTahapN: "المرحلة {0} من {1}", mtsSelesai: "مكتمل", mtsBerikut: "التالي: {0}", mtsLanjut: "متابعة", mtsLihat: "عرض", mtsSekarang: "الآن", mtsMenunggu: "بانتظار المرحلة السابقة.",
@@ -146,7 +146,7 @@ function mtsList() {
   Object.entries(((ASR.d || {}).keluar) || {}).forEach(([aid, v]) => {
     if (!v || pakai.has(aid) || btl[aid] || (v.jenis !== "pindahan" && v.jenis !== "pindahKeluar")) return;
     const d = v.d || {};
-    K.push({ id: "a-" + aid, maya: true, arah: v.jenis === "pindahKeluar" ? "keluar" : "masuk", nama: d.sNama || "", nisn: d.sNisn || "", jk: d.sJk || "", tingkat: +d.sKelas || 0,
+    K.push({ id: "a-" + aid, maya: true, arah: v.jenis === "pindahKeluar" ? "keluar" : "masuk", nama: d.sNama || "", nisn: d.sNisn || "", jk: d.sJk || "", tingkat: +d.sKelas || 0, ruang: !+d.sKelas ? "" : +d.sKelas <= 6 ? "A" : d.sJk === "Laki-laki" ? "Pa" : d.sJk === "Perempuan" ? "Pi" : "",
       sekolah: d.sAsal || "", alasan: d.sAlasan || "", tempat: d.sTempat || "", tglLahir: d.sTgl || "", ayah: d.sAyah || "", ibu: d.sIbu || "", alamat: d.sAlamat || "",
       tgl: v.tgl || "", tahap: 2, suratId: aid, suratNomor: v.nomor, berkas: {} });
   });
@@ -169,7 +169,7 @@ async function mtsUbah(id, pot) { const n = await _mtsNyata(id); if (!n) return 
 async function mtsBuka() {
   if (typeof asrBoleh === "function" && !asrBoleh()) { toast(t("mtsHanya"), "warn"); return; }
   const sec = _rgBukaHal("pg-mutasi", t("mtsJudul"), typeof loadingHTML === "function" ? loadingHTML(t("mtsMemuat")) : `<div class="card">${_mtsE(t("mtsMemuat"))}</div>`);
-  try { await Promise.all([mtsMuat(), typeof asrMuat === "function" ? asrMuat() : null]); }
+  try { await Promise.all([mtsMuat(), typeof asrMuat === "function" ? asrMuat() : null, _mtsMuatKelas().catch(() => null)]); }
   catch (e) { sec.innerHTML = `<div class="card empty-state">${_mtsE(t("mtsGagal"))}: ${_mtsE(e.message || e)}<br><button class="btn btn-accent btn-sm" onclick="mtsBuka()">↻</button></div>`; return; }
   _mtsGaya(); mtsGambar();
 }
@@ -289,8 +289,9 @@ function _mtsKotak(k, i, ok, kini) {
       if (ok) return E(brT("mtsTerdaftar", _mtsKelasTeks(k)));
       if (!kini) return tunggu;
       const kelas = (MTS.kelas || []).filter((x) => ["A", "Pa", "Pi"].includes(x.ruang_id));
-      const og = ["A", "Pa", "Pi"].map((r) => { const kk = kelas.filter((x) => x.ruang_id === r); return kk.length ? `<optgroup label="${E(_mtsJenjang(r))}">${kk.map((x) => `<option value="${E(x.id)}" ${String(x.id) === String(k.kelasId) || (!k.kelasId && k.tingkat && x.tingkat === k.tingkat && r === (k.ruang || r)) ? "selected" : ""}>${E(x.nama_kelas)}</option>`).join("")}</optgroup>` : ""; }).join("");
-      return `${E(t("mtsMasukK"))}<label class="field mts-kls"><span class="form-label">${E(t("mtsKelasTujuan"))}</span><select class="input" id="mts-kelas" onfocus="_mtsMuatKelas()"><option value="">${E(t("mtsPilihKelas"))}</option>${og}</select></label>
+      const pilih = _mtsKelasAwal(k, kelas);
+      const og = ["A", "Pa", "Pi"].map((r) => { const kk = kelas.filter((x) => x.ruang_id === r); return kk.length ? `<optgroup label="${E(_mtsJenjang(r))}">${kk.map((x) => `<option value="${E(x.id)}" ${pilih && String(x.id) === String(pilih.id) ? "selected" : ""}>${E(x.nama_kelas)}</option>`).join("")}</optgroup>` : ""; }).join("");
+      return `${E(t("mtsMasukK"))}<label class="field mts-kls"><span class="form-label">${E(t("mtsKelasTujuan"))}</span><select class="input" id="mts-kelas"><option value="">${E(t("mtsPilihKelas"))}</option>${og}</select></label>
         <div class="mts-tb"><button class="btn btn-accent btn-sm" onclick="mtsMasukData('${id}')">${E(t("mtsMasukkan"))}</button></div>`;
     }
     if (ok) return E(brT("mtsTakAktifSejak", _mtsTgl(k.tgl), k.alasan || t("mtsT_suratK")));
@@ -301,6 +302,17 @@ function _mtsKotak(k, i, ok, kini) {
   if (!kini) return tunggu;
   return `${E(k.arah === "masuk" ? brT("mtsDapodikM", k.nisn || "–") : t("mtsDapodikK2"))}<div class="mts-tb"><button class="btn btn-accent btn-sm" onclick="mtsDapodik('${id}')">${E(t("mtsDapodikTandai"))}</button></div>`;
 }
+
+// kelas tujuan bawaan: yang sudah dipilih, atau kelas pertama yang tingkatnya cocok
+// (tingkat 1–6 Paket A; 7 ke atas Putra/Putri menurut jenis kelamin)
+function _mtsKelasAwal(k, kelas) {
+  if (k.kelasId) { const x = kelas.find((y) => String(y.id) === String(k.kelasId)); if (x) return x; }
+  if (!k.tingkat) return null;
+  const r = k.ruang || (k.tingkat <= 6 ? "A" : k.jk === "Laki-laki" ? "Pa" : k.jk === "Perempuan" ? "Pi" : "");
+  return kelas.find((x) => x.tingkat === k.tingkat && (!r || x.ruang_id === r)) || null;
+}
+// tulis ke tabel siswa sebagai ruang jenjangnya (sama seperti menambah siswa dari Data Siswa jenjang itu)
+const _mtsSiswaDb = (q, ruang) => (ruang ? q.setHeader("x-ruang", ruang) : q);
 
 // ── Aksi tiap tahap ──
 async function mtsMaju(id, ke, pesan) {
@@ -355,13 +367,13 @@ async function mtsMasukData(id) {
   try {
     let siswaId = null;
     if (k.nisn) { // NISN sudah ada di jenjang itu → sambungkan, jangan ganda
-      const c = await supaSemua.from("siswa").select("id,nama").eq("nisn", k.nisn).eq("ruang_id", kl.ruang_id).limit(1);
+      const c = await _mtsSiswaDb(supa.from("siswa").select("id,nama").eq("nisn", k.nisn).eq("ruang_id", kl.ruang_id).eq("status_aktif", true).limit(1), kl.ruang_id);
       if (c.error) throw c.error; if (c.data && c.data[0]) { siswaId = c.data[0].id; toast(brT("mtsSudahAda", c.data[0].nama), "info"); }
     }
     if (!siswaId) {
       const row = { nama: k.nama, nisn: k.nisn || null, kelas_id: kl.id, sekolah_asal: k.sekolah || null, tempat_lahir: k.tempat || null, tanggal_lahir: k.tglLahir || null,
         nama_ayah: k.ayah || null, nama_ibu: k.ibu || null, alamat_asal: k.alamat || null, status_aktif: true, ruang_id: kl.ruang_id };
-      const r = await supaSemua.from("siswa").insert(row).select("id").single();
+      const r = await _mtsSiswaDb(supa.from("siswa").insert(row).select("id").single(), kl.ruang_id);
       if (r.error) throw r.error; siswaId = r.data.id;
     }
     const n = await mtsUbah(id, { siswaId, ruang: kl.ruang_id, kelasId: kl.id, kelasNama: kl.nama_kelas, tingkat: kl.tingkat, tahap: Math.max(k.tahap || 0, 4) });
@@ -373,8 +385,9 @@ async function mtsNonaktif(id) {
   if (!(await konfirmasiTema(brT("mtsNonaktifYa", k.nama), { judul: t("mtsT_nonaktif"), teksYa: t("mtsNonaktifkan") }))) return;
   try {
     const alasan = ["Pindah sekolah", k.sekolah ? "ke " + k.sekolah : "", k.alasan ? "(" + k.alasan + ")" : ""].filter(Boolean).join(" ").slice(0, 250);
-    const r = await supaSemua.from("siswa").update({ status_aktif: false, tanggal_mutasi: k.tgl || _mtsHari(), alasan_mutasi: alasan }).eq("id", k.siswaId);
+    const r = await _mtsSiswaDb(supa.from("siswa").update({ status_aktif: false, tanggal_mutasi: k.tgl || _mtsHari(), alasan_mutasi: alasan }).eq("id", k.siswaId).select("id"), k.ruang);
     if (r.error) throw r.error;
+    if (!r.data || !r.data.length) throw new Error(t("mtsTakBerubah")); // ditolak diam-diam (0 baris): jangan bilang berhasil
     const n = await mtsUbah(id, { tahap: Math.max(k.tahap || 0, 4) });
     if (n) { toast(brT("mtsNonaktifJadi", k.nama), "ok"); MTS.buka = n; _mtsProsesUlang(); }
   } catch (e) { toast(t("mtsGagal") + ": " + (e.message || e), "err"); }
@@ -519,8 +532,8 @@ function _mtsGaya() {
 .mts-kls{display:block;margin-top:8px;max-width:320px}
 .mts-form{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:6px}.mts-penuh{grid-column:1/-1}
 .mts-hasil{display:flex;flex-direction:column;gap:4px;margin-top:6px}.mts-op{display:flex;flex-direction:column;align-items:flex-start;text-align:start;border:1px solid var(--border-soft);background:var(--surface);border-radius:10px;padding:8px 10px;cursor:pointer;color:inherit;font:inherit;min-height:44px}
-.mts-op small{color:var(--text-secondary)}.mts-pilih{margin-top:6px}.mts-info{margin-top:10px}
-@media (max-width:860px){.mts-cari{order:3;flex-basis:100%}.mts-alat .btn{min-height:44px}.mts-rk{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mts-op small{color:var(--text-secondary)}.mts-pilih{margin-top:6px}.mts-info{margin-top:10px}.asr-ket+.field{margin-top:8px}
+@media (max-width:860px){.mts{padding-bottom:76px}.mts-cari{order:3;flex-basis:100%}.mts-alat .btn{min-height:44px}.mts-rk{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mts-k{grid-template-columns:44px minmax(0,1fr)}.mts-av{width:44px;height:44px}.mts-lj{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center;text-align:start}
   .mts-bks,.mts-form{grid-template-columns:1fr}}`;
   document.head.appendChild(s);
