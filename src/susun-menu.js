@@ -12,7 +12,7 @@
 // Nama kelompok, bagian, dan menu ada di kamus 3 bahasa: src/bahasa-beranda.js (awalan sm; nama menu: smM_ + kode menu).
 // [id, kunci nama, warna ikon, ikon garis, daftar menu, bagian besar]; id "" = selalu tampil tanpa judul
 const SM_JENJANG = [
-  ["", "", "", "", ["dashboard", "absensi-guru", "jurnal-guru", "jadwal", "sop", "kantor"]],
+  ["", "", "", "", ["dashboard", "absensi-guru", "jurnal-guru", "jadwal", "sop", "video-panduan", "kantor"]],
   ["ajar", "smAjar", "#86efac", '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>', ["kosp", "kurikulum", "silabus", "modul-ajar", "kaldik"], "smBgAkademik"],
   ["ujian", "smUjian", "#fdba74", '<path d="M9 3h6v3H9z"/><path d="M9 4.5H6V21h12V4.5h-3"/><path d="m9 13 2 2 4-4"/>', ["bank-soal", "kop-soal", "jadwal-ujian", "ujian", "ujian-tahfizh", "rg-santri"], "smBgAkademik"],
   ["nilai", "smNilai", "#fde047", '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/>', ["input-nilai", "rapor-umum", "rapor-diniyyah", "rapor", "rapor-paket-a", "nilai-quran", "rapor-pend"], "smBgAkademik"],
@@ -25,7 +25,7 @@ const SM_JENJANG = [
   ["pribadi", "smPribadi", "#f9a8d4", '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>', ["kuliah"], "smPribadi"],
 ];
 const SM_PENGELOLA = [
-  ["", "", "", "", ["pg-beranda", "kantor"]],
+  ["", "", "", "", ["pg-beranda", "video-panduan", "kantor"]],
   ["data", "smData", "#7dd3fc", '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>', ["pg-induk", "pg-klaper", "pg-induk-guru", "pg-alumni", "honda", "umk"]],
   ["uang", "smBosp", "#fcd34d", '<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M6.5 15h4"/>', ["pg-bosp", "pg-rkas", "pg-real", "pg-khonda", "pg-rkas-real", "pg-ssh", "pajak-makan", "rg-cekbarang", "pg-rek", "pg-juknis"]],
   ["kelola", "smMutu", "#86efac", '<path d="M12 3 4.5 6v5.5c0 4.5 3 7.8 7.5 9.5 4.5-1.7 7.5-5 7.5-9.5V6z"/><path d="m9 11.8 2.2 2.2 4-4.3"/>', ["pg-sop", "pg-kosp", "pg-cp", "pg-rapor-pend"]],
