@@ -439,9 +439,10 @@ async function _pkaKasSaldo(a) {
   return (r.data || []).reduce((s, x) => s + (x.jenis === "masuk" ? 1 : x.jenis === "keluar" ? -1 : x.akun_tujuan_id === a.id ? 1 : -1) * Number(x.nominal || 0), Number(a.saldo_awal) || 0);
 }
 const _pkaTglBulan = (ym) => { const hari = typeof tanggalISO === "function" ? tanggalISO() : new Date().toISOString().slice(0, 10); if (hari.slice(0, 7) === ym) return hari; const [t, m] = ym.split("-").map(Number); return `${ym}-${String(new Date(t, m, 0).getDate()).padStart(2, "0")}`; };
-async function _pkaKasTulis(lama, jenis, nominal, katNama, ket) {
-  const a = await _pkaKasAkun(); if (!a) throw new Error(`Akun "${PKA_KAS}" belum ada di Kas Bendahara`);
-  if (lama && lama.id) { const r = await supa.from("kas_transaksi").update({ nominal, keterangan: ket, diubah_at: new Date().toISOString() }).eq("id", lama.id).select("id,nomor_bukti"); if (r.error) throw r.error; return r.data[0]; }
+// akunId (boleh kosong) = buku kas tujuan; tanpa akunId memakai "Uang Kas Paket A"
+async function _pkaKasTulis(lama, jenis, nominal, katNama, ket, akunId) {
+  const a = akunId ? { id: akunId } : await _pkaKasAkun(); if (!a) throw new Error(`Akun "${PKA_KAS}" belum ada di Kas Bendahara`);
+  if (lama && lama.id) { const r = await supa.from("kas_transaksi").update({ nominal, keterangan: ket, akun_id: a.id, diubah_at: new Date().toISOString() }).eq("id", lama.id).select("id,nomor_bukti"); if (r.error) throw r.error; return r.data[0]; }
   const tanggal = _pkaTglBulan(PKA.ym), ym = tanggal.slice(0, 7), [t, m] = ym.split("-").map(Number);
   const c = await supa.from("kas_transaksi").select("id", { count: "exact", head: true }).eq("jenis", jenis).gte("tanggal", ym + "-01").lte("tanggal", `${ym}-${new Date(t, m, 0).getDate()}`);
   const row = { jenis, tanggal, nominal, akun_id: a.id, akun_tujuan_id: null, kategori_id: await _pkaKasKat(katNama, jenis), pihak: null, keterangan: ket, metode: "Tunai", dicatat_oleh: STATE.guruId || null, dihapus: false,
