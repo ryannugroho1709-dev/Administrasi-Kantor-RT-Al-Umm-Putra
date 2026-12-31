@@ -47,6 +47,7 @@ const CF_FITUR = [
   { j: "Tukar Jam Mengajar", i: "🔁", l: "Jadwal Pelajaran › Tukar/Pindah Jam", k: "tukar jam pindah jam mengajar ganti jadwal", m: "jadwal" },
   { j: "Guru Pengganti", i: "🙋", l: "Jadwal Pelajaran › Kelola › Guru Pengganti", k: "guru pengganti badal inval menggantikan guru izin sakit kosong berhalangan", m: "jadwal", s: () => _gpBoleh(), a: () => gpBuka() },
   { j: "Cetak Jadwal Pelajaran", i: "🖨️", l: "Jadwal Pelajaran › Cetak", k: "cetak jadwal pdf print jadwal kelas guru satu sekolah roster", m: "jadwal", a: () => cjBuka() },
+  { j: "Unduh PDF Jadwal Semester", i: "📄", l: "Susun Jadwal › Satu layar › PDF", k: "unduh download pdf jadwal rincian per guru semua kelas semester draf susun", m: "jadwal", s: () => _jsuBoleh(), a: async () => { await jsuBuka(); if (JSU.d) { JSU.tab = "susun"; jsuGambar(); sylBuka(); syuBuka(); } } },
   { j: "Klarifikasi Alpha", i: "❗", l: "Riwayat Absen › Klarifikasi", k: "alpha klarifikasi alasan tidak absen", m: "riwayat-absen" },
   { j: "Slip Gaji", i: "🧾", l: "Insentif › Slip Gaji", k: "slip gaji honor cetak slip insentif bulan", m: "insentif" },
   { j: "Kenaikan Kelas & Catatan Wali", i: "🎓", l: "Rapor Wali Kelas", k: "naik kelas kenaikan catatan wali kelas sikap", m: "rapor" },
