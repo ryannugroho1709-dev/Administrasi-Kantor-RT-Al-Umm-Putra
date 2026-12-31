@@ -1,0 +1,22 @@
+# Ping mingguan database demo (Supabase gratis dijeda bila 7 hari tidak dipakai).
+# Hanya membaca 1 baris dari tabel ruang di database DEMO, memakai kunci anon publik (sama dengan src/config.js).
+name: Ping database demo
+
+on:
+  schedule:
+    - cron: "0 1 * * 1,4" # Senin & Kamis 09.00 WITA
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Baca 1 baris dari database demo
+        env:
+          URL: https://mzssbpcofqnvfqjqkojm.supabase.co
+          ANON: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im16c3NicGNvZnFudmZxanFrb2ptIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYxNzkxMDYsImV4cCI6MjEwMTc1NTEwNn0.JZe6sBB6u5ucFm-hLEPbom9HG0KmPZBttZESiglw_hA
+        run: |
+          kode=$(curl -s -o hasil.txt -w "%{http_code}" "$URL/rest/v1/guru?select=id&limit=1" -H "apikey: $ANON" -H "Authorization: Bearer $ANON")
+          echo "Status: $kode"; head -c 200 hasil.txt; echo
+          [ "$kode" = "200" ]

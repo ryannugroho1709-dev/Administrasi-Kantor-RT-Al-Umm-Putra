@@ -32,6 +32,16 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages project create pkbm-alumm-demo --production-branch=main
+      - name: Kode rahasia demo (portal siswa & wali; khusus demo, bukan milik aplikasi asli)
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          K1: ${{ secrets.DEMO_KUNCI_SERVER }}
+          K2: ${{ secrets.DEMO_WALI_KUNCI }}
+        run: |
+          if [ -n "$K1" ]; then printf '%s' "$K1" | npx -y wrangler@3 pages secret put SUPABASE_KUNCI_SERVER --project-name=pkbm-alumm-demo; fi
+          if [ -n "$K2" ]; then printf '%s' "$K2" | npx -y wrangler@3 pages secret put WALI_KUNCI --project-name=pkbm-alumm-demo; fi
       - name: Setelan demo (DEMO=1 → fungsi memakai database demo)
         run: |
           printf 'name = "pkbm-alumm-demo"\npages_build_output_dir = "."\ncompatibility_date = "2024-09-23"\n\n[vars]\nDEMO = "1"\n' > wrangler.toml
