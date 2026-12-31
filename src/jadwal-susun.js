@@ -105,7 +105,11 @@ async function jsuMulai(salinIsi) {
     (batas[p] = batas[p] || new Set()).add(a).add(b);
     const kh = p + "|" + r.hari; (batasHari[kh] = batasHari[kh] || new Set()).add(a).add(b);
   });
-  const lama = Object.fromEntries(Object.entries(dur).map(([p, d]) => [p, Number(Object.entries(d).sort((x, y) => y[1] - x[1])[0][0])]));
+  const lama = Object.fromEntries(Object.entries(dur).map(([p, d]) => {
+    // JP berurutan disimpan jadi satu blok; bila blok 2 JP lebih sering muncul daripada 1 JP, ambil pecahannya
+    const L = Object.entries(d).map(([a, n]) => [Number(a), n]).sort((x, y) => y[1] - x[1]), M = L[0][0], jml = L.reduce((a, x) => a + x[1], 0);
+    const c = L.filter(([a, n]) => a >= 20 && a < M && M % a === 0 && n >= jml * 0.1).map((x) => x[0]); return [p, c.length ? Math.min(...c) : M];
+  }));
   // 2. Pecah blok panjang (mis. 10:30–12:00) menjadi potongan satu JP
   const pecah = (r) => {
     const p = prog(r.kelas_id), a = _jsuMnt(r.jam_mulai), b = _jsuMnt(r.jam_selesai), L = lama[p] || 45;
