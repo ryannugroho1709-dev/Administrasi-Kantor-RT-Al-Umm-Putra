@@ -26,7 +26,9 @@ const _jsuPola = (k) => ((JSU.d && JSU.d.pola) || {})[_jsuProg(k)] || {};
 const _jsuIsi = (k, sid) => ((JSU.d.isi || {})[k + "|" + sid] || []).filter(Boolean);
 const _jsuTugas = (k) => Object.entries(JSU.d.tugas || {}).filter(([kk, v]) => v && kk.startsWith(k + "|")).map(([kk, v]) => ({ k, m: kk.split("|")[1], g: v.g || null, jp: Number(v.jp) || 0 }));
 const _jsuGuru = (k, e) => e.g || ((JSU.d.tugas || {})[k + "|" + e.m] || {}).g || null;
-const _jsuBobot = (e) => (e.tm === "ganjil" || e.tm === "genap" ? 0.5 : 1);
+// Pekan ke-n: di draf teks "2,4", di database daftar angka [2,4]; kosong = setiap pekan
+const _jsuPekan = (pb) => [...new Set(String(pb || "").split(",").map(Number).filter((n) => n >= 1 && n <= 5))].sort();
+const _jsuBobot = (e) => { const n = _jsuPekan(e.pb).length; return e.tm === "ganjil" || e.tm === "genap" || (n && n < 4) ? 0.5 : 1; };
 const _jsuAngka = (n) => (Math.round(n * 2) / 2).toString().replace(".", ",");
 const _jsuWarna = (id) => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 62% 38%)`; };
 const _jsuKelasUrut = () => JSU.kls.slice().sort((a, b) => _jsuNoKelas(a.nama_kelas) - _jsuNoKelas(b.nama_kelas) || a.nama_kelas.localeCompare(b.nama_kelas, "id"));
@@ -129,7 +131,7 @@ async function jsuMulai(salinIsi) {
   JSU.kls.forEach((k) => { const p = k.program || "Umum"; if (!pola[p]) pola[p] = JSON.parse(JSON.stringify(Object.values(pola)[0] || {})); });
   // 3. Penugasan: JP = jumlah potongan; guru = yang paling sering mengajar mapel itu di kelas itu
   const hit = {};
-  potong.forEach(({ r, p }) => { if (!r.mapel_id) return; const kk = r.kelas_id + "|" + r.mapel_id, h = (hit[kk] = hit[kk] || { jp: 0, g: {} }); h.jp += p.length * _jsuBobot({ tm: r.tipe_minggu }); if (r.guru_id) h.g[r.guru_id] = (h.g[r.guru_id] || 0) + p.length; });
+  potong.forEach(({ r, p }) => { if (!r.mapel_id) return; const kk = r.kelas_id + "|" + r.mapel_id, h = (hit[kk] = hit[kk] || { jp: 0, g: {} }); h.jp += p.length * _jsuBobot({ tm: r.tipe_minggu, pb: r.pekan_bulan }); if (r.guru_id) h.g[r.guru_id] = (h.g[r.guru_id] || 0) + p.length; });
   const tugas = Object.fromEntries(Object.entries(hit).map(([kk, h]) => [kk, { g: (Object.entries(h.g).sort((a, b) => b[1] - a[1])[0] || [null])[0], jp: Math.max(1, Math.round(h.jp * 2) / 2) }]));
   // 4. Isi sel (bila diminta)
   const isi = {};
@@ -139,7 +141,7 @@ async function jsuMulai(salinIsi) {
     p.forEach(([a, b]) => {
       const s = hr.find((x) => x.m === _jsuJam(a) && x.s === _jsuJam(b)); if (!s) return;
       const e = { m: r.mapel_id }; if (r.guru_id && r.guru_id !== gt) e.g = r.guru_id;
-      if (r.tipe_minggu && r.tipe_minggu !== "setiap_minggu") e.tm = r.tipe_minggu; if (r.pekan_bulan) e.pb = String(r.pekan_bulan);
+      if (r.tipe_minggu && r.tipe_minggu !== "setiap_minggu") e.tm = r.tipe_minggu; if (_jsuPekan(r.pekan_bulan).length) e.pb = _jsuPekan(r.pekan_bulan).join(",");
       const key = r.kelas_id + "|" + s.id; (isi[key] = isi[key] || []).push(e);
     });
   });
@@ -160,7 +162,7 @@ async function jsuMulai(salinIsi) {
 // ── Bentrok guru: di draf sendiri & dengan jadwal aktif jenjang lain ──
 function _jsuPekanBentrok(a, b) {
   if ((a.tm === "ganjil" && b.tm === "genap") || (a.tm === "genap" && b.tm === "ganjil")) return false;
-  if (a.pb && b.pb) { const x = String(a.pb).split(","); return String(b.pb).split(",").some((p) => x.includes(p)); }
+  const x = _jsuPekan(a.pb), y = _jsuPekan(b.pb); if (x.length && y.length) return x.some((p) => y.includes(p));
   return true;
 }
 function _jsuIndeks() {
@@ -510,7 +512,7 @@ function _jsuBarisDB() {
       const l = _jsuIsi(k.id, ss[i].id); if (!l.length) { i++; continue; }
       const t = sig(k.id, l); let j = i;
       while (j + 1 < ss.length && ss[j + 1].m === ss[j].s && sig(k.id, _jsuIsi(k.id, ss[j + 1].id)) === t) j++;
-      l.forEach((e) => out.push({ hari: h, jam_mulai: ss[i].m + ":00", jam_selesai: ss[j].s + ":00", kelas_id: k.id, mapel_id: e.m, guru_id: _jsuGuru(k.id, e), tipe_minggu: e.tm || "setiap_minggu", pekan_bulan: e.pb || null }));
+      l.forEach((e) => out.push({ hari: h, jam_mulai: ss[i].m + ":00", jam_selesai: ss[j].s + ":00", kelas_id: k.id, mapel_id: e.m, guru_id: _jsuGuru(k.id, e), tipe_minggu: e.tm || "setiap_minggu", pekan_bulan: _jsuPekan(e.pb).length ? _jsuPekan(e.pb) : null }));
       i = j + 1;
     }
   }); });
@@ -545,7 +547,7 @@ function _jsuHtmlTerap() {
 function jsuUnduh() {
   if (typeof XLSX === "undefined") return toast("Pustaka Excel belum termuat", "err");
   const rows = _jsuBarisDB().sort((a, b) => _jsuNoKelas(_jsuNamaKelas(a.kelas_id)) - _jsuNoKelas(_jsuNamaKelas(b.kelas_id)) || JS_HARI.indexOf(a.hari) - JS_HARI.indexOf(b.hari) || (a.jam_mulai < b.jam_mulai ? -1 : 1));
-  const ws = XLSX.utils.json_to_sheet(rows.map((r) => ({ Kelas: _jsuNamaKelas(r.kelas_id), Hari: r.hari, Mulai: r.jam_mulai.slice(0, 5), Selesai: r.jam_selesai.slice(0, 5), Mapel: _jsuMapel(r.mapel_id), Guru: _jsuNamaGuru(r.guru_id), Pekan: JS_MINGGU[r.tipe_minggu] || r.tipe_minggu, "Pekan Ke-": r.pekan_bulan || "" })));
+  const ws = XLSX.utils.json_to_sheet(rows.map((r) => ({ Kelas: _jsuNamaKelas(r.kelas_id), Hari: r.hari, Mulai: r.jam_mulai.slice(0, 5), Selesai: r.jam_selesai.slice(0, 5), Mapel: _jsuMapel(r.mapel_id), Guru: _jsuNamaGuru(r.guru_id), Pekan: JS_MINGGU[r.tipe_minggu] || r.tipe_minggu, "Pekan Ke-": (r.pekan_bulan || []).join(", ") })));
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Jadwal"); XLSX.writeFile(wb, `${JSU.d.nama}.xlsx`);
 }
 // Cadangkan jadwal aktif yang belum bertemplate, lalu aktifkan template tujuan (yang baru dulu, baru yang lama dimatikan)
