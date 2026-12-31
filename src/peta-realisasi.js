@@ -105,8 +105,8 @@ async function _prlTulis(k, isi) {
   if (PA.pengelola || STATE.modeLihat || STATE.ruang !== PA.ruang) throw new Error(t("prlRuang"));
   const baru = await _kvGabung(_prlKunci(k), isi); PA.real[k] = baru && Object.keys(baru).length ? baru : _kvTerapkan(PA.real[k], isi);
 }
-const _prlPemeriksa = () => !PA.pengelola && !STATE.modeLihat && (_paPeny() || _paKepala());
-const _prlKepala = () => !PA.pengelola && !STATE.modeLihat && _paKepala();
+const _prlPemeriksa = () => !_paLuar() && !STATE.modeLihat && (_paPeny() || _paKepala());
+const _prlKepala = () => !_paLuar() && !STATE.modeLihat && _paKepala();
 const _prlTingkatAkhir = (k) => PA.sem === "genap" && [6, 9, 12].includes(_paTingkat(_paKelas(k).nama_kelas));
 
 // ── Langkah 4: realisasi satu mapel ──
@@ -191,13 +191,11 @@ async function prlSahkan() {
 }
 
 // ── Pantauan penyelenggara & Kepala PKBM ──
-function prlTampil(v) { const isi = () => [document.querySelector(".prl-pantau")]; if (PA.pantau === v) return; const jalan = () => { PA.pantau = v; _paGambar(); }; if (typeof gkGeser === "function") gkGeser(isi, jalan, v === "rencana" ? 1 : -1); else jalan(); }
-const prlPantauMode = () => PA.pantau || (Object.values(PA.peta).some((x) => Object.values(x || {}).some((p) => p && (p.tp || []).length)) ? "realisasi" : "rencana");
+const prlPantauMode = () => PA.pantau || "guru"; // tampilan Guru: pantau-guru.js
 function prlHtmlSaring() {
   const md = prlPantauMode();
-  return `<div class="pa-saring"><button class="${md === "realisasi" ? "on" : ""}" aria-pressed="${md === "realisasi"}" onclick="prlTampil('realisasi')">${t("prlTab")}</button><button class="${md === "rencana" ? "on" : ""}" aria-pressed="${md === "rencana"}" onclick="prlTampil('rencana')">${t("prlRencana")}</button>
-    <select class="input prl-kls" aria-label="${t("prlKelas")}" onchange="paPilih('kls',this.value)"><option value="">${t("prlSemuaKelas")}</option>${PA.kelas.map((k) => `<option value="${k.id}" ${k.id === PA.kls ? "selected" : ""}>${_paE(k.nama_kelas)}</option>`).join("")}</select>
-    ${md === "realisasi" ? `<button class="pa-kanan" onclick="prlCetak('${PA.kls}')">${t("prlCetak")}</button>` : `<button class="pa-kanan" onclick="paCetak('${PA.kls}')">🖨️ Buku Kurikulum</button>`}</div>`;
+  return `<div class="pa-saring"><select class="input prl-kls" aria-label="${t("prlKelas")}" onchange="paPilih('kls',this.value)"><option value="">${t("prlSemuaKelas")}</option>${PA.kelas.map((k) => `<option value="${k.id}" ${k.id === PA.kls ? "selected" : ""}>${_paE(k.nama_kelas)}</option>`).join("")}</select>
+    ${md === "realisasi" ? `<button class="pa-kanan" onclick="prlCetak('${PA.kls}')">${t("prlCetak")}</button>` : `<button class="pa-kanan" onclick="paCetak('${PA.kls}')">${t("pguCetak")}</button>`}</div>`;
 }
 function prlHtmlPantau(d) {
   const U = ["perhatian", "tinggal", "atur", "sesuai", "mulai", "kosong"], b = d.map((x) => ({ ...x, h: prlHitung(x.k, x.m, x.p, x.jr, x.r) })).sort((a, c) => U.indexOf(a.h.pos) - U.indexOf(c.h.pos) || c.h.lag - a.h.lag), n = (s) => b.filter((x) => x.h.pos === s).length;
@@ -205,7 +203,7 @@ function prlHtmlPantau(d) {
   const kotak = (jd, isi) => `<div class="pa-kotak"><h4>${t(jd)}</h4>${isi.slice(0, 10).join("") || `<p>${t("prlNihil")}</p>`}</div>`, item = ({ x, z }, ket) => `<p>${mp(x)} · ${_paE(z.x.j)} <small>${kls(x)}, ${_paE(ket)}</small></p>`;
   const lama = semua.filter(({ z }) => z.ren.length && z.nyata.length > z.ren.length).sort((a, c) => c.z.nyata.length - c.z.ren.length - (a.z.nyata.length - a.z.ren.length)), sulit = semua.filter(({ z }) => z.cek && z.cek.pct < PA_BATAS).sort((a, c) => a.z.cek.pct - c.z.cek.pct), geser = semua.filter(({ z }) => ["pindah", "ringkas"].includes(z.st));
   return `<div class="pa-ubin">${[["prlPerhatian", n("perhatian"), "--bad"], ["prlTinggal", n("tinggal"), "--warn"], ["prlAtur", n("atur"), "--emas-tua"], ["prlSesuai", n("sesuai"), "--ok"], ["prlTunggu", aju.length, "--accent"], ["prlKosong", n("kosong"), "--text-secondary"]].map(([l, v, w]) => `<div style="--sw:var(${w})"><b>${v}</b><span>${t(l)}</span></div>`).join("")}</div>
-    ${aju.length ? `<div class="pa-kotak prl-aju"><h4>${t("prlAju")}</h4>${PA.pengelola ? `<p>${t("prlRuang")}</p>` : ""}<ul class="prl-daftar">${aju.map(({ x, z }) => `<li class="prl-br dua"><div class="prl-jd"><b>${_paE(z.x.j)}</b><small>${mp(x)} · ${kls(x)} · ${_paE(_prlNama(z.v.oleh))}</small></div><div class="prl-st">${_prlCatat(z).map((c) => `<small>${_paE(c)}</small>`).join("")}${_prlPemeriksa() ? _prlTombolPutus(x.k, x.m, z.x.id) : ""}</div></li>`).join("")}</ul></div>` : ""}
+    ${aju.length ? `<div class="pa-kotak prl-aju"><h4>${t("prlAju")}</h4>${_paLuar() ? `<p>${t("prlRuang")}</p>` : ""}<ul class="prl-daftar">${aju.map(({ x, z }) => `<li class="prl-br dua"><div class="prl-jd"><b>${_paE(z.x.j)}</b><small>${mp(x)} · ${kls(x)} · ${_paE(_prlNama(z.v.oleh))}</small></div><div class="prl-st">${_prlCatat(z).map((c) => `<small>${_paE(c)}</small>`).join("")}${_prlPemeriksa() ? _prlTombolPutus(x.k, x.m, z.x.id) : ""}</div></li>`).join("")}</ul></div>` : ""}
     <div class="pa-tabel prl-tabel"><table><thead><tr><th>${t("prlKelas")}</th><th>${t("prlMapel")}</th><th>${t("prlPosisi")}</th><th>${t("prlNyata")}</th><th>${t("prlPaham")}</th><th>${t("prlSisaJ")}</th><th></th></tr></thead><tbody>${b.map((x) => { const h = x.h, sisa = h.tp.filter((z) => z.st === "belum");
       return `<tr><td>${kls(x)}</td><td><b>${mp(x)}</b><small>${_paE([...x.g].map(_paGuru).filter(Boolean).join(", ") || "–")}</small></td><td>${_prlCp(h.pos, PRL_POS)}${h.lag ? `<small>${brT("prlTertinggal", h.lag)}</small>` : ""}</td>
         <td class="${h.tp.length ? "" : "nol"}" data-l="${t("prlNyata")}">${h.tp.length ? `<i class="bd-tr"><i style="width:${Math.round((h.diajar / h.tp.length) * 100)}%"></i></i>${h.diajar}/${h.tp.length}` : "–"}</td><td class="${x.paham == null ? "nol" : ""}" data-l="${t("prlPaham")}">${x.paham == null ? "–" : `<b class="${x.paham < PA_BATAS ? "merah" : "hijau"}">${x.paham}%</b>`}</td>

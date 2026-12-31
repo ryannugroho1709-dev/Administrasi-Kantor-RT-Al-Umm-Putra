@@ -122,7 +122,7 @@ async function _paMuat() {
     if (urut !== PA.urut) return;
     Object.assign(PA, { kelas: _paData(kls).sort((x, y) => _paTingkat(x.nama_kelas) - _paTingkat(y.nama_kelas) || x.nama_kelas.localeCompare(y.nama_kelas)), mapel: _paData(mp), guru: _paData(gr), jadwal: _paData(jd).filter((x) => x.aktif !== false), kaldik: k, atur: a, pinjam });
     PA.peta = Object.fromEntries(_paData(pt).map((x) => [x.kunci.split(":")[3], x.nilai || {}]));
-    if (PA.mode === "pantau") await _paMuatPantau();
+    if (PA.mode === "pantau") { if (typeof pguMuat === "function") await pguMuat().catch((e) => { console.error(e); PGU.galat = true; }); if (urut === PA.urut) { const dalam = prlPantauMode() !== "guru"; if (dalam) await _paMuatPantau(); if (typeof PGU !== "undefined") PGU.dalam = dalam ? `${PA.ruang}|${_pguKunci()}` : ""; } }
   } catch (e) { console.error(e); if (urut === PA.urut) toast("Gagal memuat Peta Mengajar: " + (e.message || e), "err"); }
   if (urut === PA.urut) { PA.memuat = false; _paGambar(); }
 }
@@ -195,7 +195,8 @@ const _paPeny = () => _paAdmin() || _atpPeny();
 const _paKepala = () => _atpKepala();
 const _paPimpinan = () => PA.pengelola || _paPeny() || _paKepala() || _spBoleh();
 const _paGuruMapel = (k, m) => PA.jadwal.some((j) => j.kelas_id === k && j.mapel_id === m && j.guru_id === STATE.guruId);
-const _paBolehSusun = (k, m) => !PA.pengelola && !STATE.modeLihat && (_spBoleh() || _paGuruMapel(k, m));
+const _paLuar = () => PA.pengelola || PA.ruang !== STATE.ruang; // melihat jenjang lain: hanya memantau
+const _paBolehSusun = (k, m) => !_paLuar() && !STATE.modeLihat && (_spBoleh() || _paGuruMapel(k, m));
 
 // ── Buka ──
 function paBuka(wadah, opsi = {}) {
@@ -217,19 +218,20 @@ async function paPilih(apa, nilai) {
   PA.ed = null;
   if (apa === "kls" || apa === "saring") { PA[apa] = nilai; return _paGambar(); }
   PA[apa] = nilai; if (apa === "ruang") PA.kls = "";
+  if (apa === "mode" && nilai === "daftar" && _paLuar()) { PA.ruang = STATE.ruang; PA.kls = ""; } // menyusun selalu di ruang sendiri
   _paMuat();
 }
 
 // ── Gambar ──
 function _paGambar() {
-  const w = PA.wadah; if (!w || !w.isConnected) return; const R = PA_RUANG[PA.ruang] || PA_RUANG.Pa, [y1] = PA.th.split("/").map(Number);
+  const w = PA.wadah; if (!w || !w.isConnected) return; if (PA.mode === "pantau" && !PA.ed && typeof pguGambar === "function") return pguGambar(w); const R = PA_RUANG[PA.ruang] || PA_RUANG.Pa, [y1] = PA.th.split("/").map(Number);
   const isi = PA.memuat ? `<div class="pa-muat">⏳ Memuat jadwal, kalender, dan peta…</div>` : PA.ed ? _paHtmlSunting() : PA.mode === "pantau" ? _paHtmlPantau() : _paHtmlDaftar();
   w.innerHTML = `<div class="pa pa-${PA.ruang}" style="--pw:${R.warna};--pt:${R.tua}">
     <div class="pa-hero"><div><small>${_paE(R.nama)} · Kurikulum Baku</small><h2>Peta Mengajar</h2><p>${_paE(R.ket)} Guru memilih materi, penyelenggara memeriksa, Kepala PKBM mengesahkan.</p></div>
       <div class="pa-atur">${PA.pengelola ? `<label>Jenjang<select onchange="paPilih('ruang',this.value)">${Object.entries(PA_RUANG).map(([k, r]) => `<option value="${k}" ${k === PA.ruang ? "selected" : ""}>${r.nama}</option>`).join("")}</select></label>` : ""}
         <label>Tahun Pelajaran<select onchange="paPilih('th',this.value)">${[y1 - 1, y1, y1 + 1].map((y) => `<option ${y === y1 ? "selected" : ""}>${y}/${y + 1}</option>`).join("")}</select></label>
         <div class="pa-seg">${["ganjil", "genap"].map((s) => `<button class="${s === PA.sem ? "on" : ""}" onclick="paPilih('sem','${s}')">${_paSemNm(s)}</button>`).join("")}</div></div></div>
-    ${PA.pengelola || PA.ed || !_paPimpinan() ? "" : `<div class="pa-mode"><button class="${PA.mode === "daftar" ? "on" : ""}" onclick="paPilih('mode','daftar')">🗺️ Susun Peta</button><button class="${PA.mode === "pantau" ? "on" : ""}" onclick="paPilih('mode','pantau')">📊 Pantauan Kepala PKBM</button></div>`}
+    ${PA.pengelola || PA.ed || !_paPimpinan() ? "" : `<div class="pa-mode"><button class="${PA.mode === "daftar" ? "on" : ""}" onclick="paPilih('mode','daftar')">🗺️ Susun Peta</button><button class="${PA.mode === "pantau" ? "on" : ""}" onclick="paPilih('mode','pantau')">${t("pguPantau")}</button></div>`}
     ${isi}</div>`;
 }
 function _paInfoSem() {
@@ -391,7 +393,7 @@ function _paHtmlAjukan(r, boleh, p, stK) {
   const E = PA.ed, tanpaAlasan = r.lewati.filter((x) => !String(x.als || "").trim()), masalah = [];
   if (!r.pakai.length) masalah.push("Belum ada TP yang dipakai."); if (r.belumTaruh.length) masalah.push(`${r.belumTaruh.length} TP belum punya pertemuan.`);
   if (r.kosong) masalah.push(`${r.kosong} pertemuan belum diisi.`); if (tanpaAlasan.length) masalah.push(`Alasan belum diisi untuk ${tanpaAlasan.map((x) => x.no).join(", ")}.`);
-  const kunci = PA.kotor || E.baru, pimpin = !PA.pengelola && !STATE.modeLihat, bolehPeriksa = pimpin && !kunci && stK === "usulan" && _paPeny();
+  const kunci = PA.kotor || E.baru, pimpin = !_paLuar() && !STATE.modeLihat, bolehPeriksa = pimpin && !kunci && stK === "usulan" && _paPeny();
   const bolehSah = pimpin && !kunci && _paKepala() && (stK === "diperiksa" || (stK === "usulan" && !(RG.penyelenggara || []).length));
   return `<div class="pa-ajukan"><div class="pa-kotak"><h4>Ringkasan</h4><ul><li><b>${r.pakai.length}</b> TP dipakai dalam <b>${r.s.slot.length}</b> pertemuan</li>${r.elSemua ? `<li><b>${r.elPakai} dari ${r.elSemua}</b> elemen CP dalam draf tersentuh</li>` : ""}<li><b>${r.lewati.length}</b> TP dilewati${r.lewati.length ? `: ${r.lewati.map((x) => _paE(x.j)).join(", ")}` : ""}</li></ul>
       ${masalah.length ? `<div class="pa-info kurang">${masalah.map(_paE).join("<br>")}</div>` : `<div class="pa-info baik">✓ Peta lengkap dan siap diajukan.</div>`}
