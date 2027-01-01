@@ -88,7 +88,7 @@ function _logoAwal(){try{return localStorage.getItem("logoSekolahUrl")||"assets/
 <!-- pdf.js — hanya dipakai fitur "Ambil sampul dari halaman pertama PDF" di Modul Ajar (render page 1 ke canvas) -->
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script>if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";</script>
-<script src="src/api.js?v=41"></script>
+<script src="src/api.js?v=42"></script>
 <script>
 // ── Override apiPerbaikanAbsenAdmin: pakai RPC SECURITY DEFINER (bypass RLS) ──
 // Blok ini di index.html mengoverride versi dari api.js agar pasti termuat,
@@ -16158,6 +16158,6 @@ async function handleImportSiswa(evt) {
 <script src="src/jadwal-berkas.js?v=1"></script>
 <script src="src/susun-layar.js?v=2"></script>
 <script src="src/susun-unduh.js?v=1"></script>
-<script src="src/insentif-simulasi.js?v=8"></script>
+<script src="src/insentif-simulasi.js?v=9"></script>
 </body>
 </html>

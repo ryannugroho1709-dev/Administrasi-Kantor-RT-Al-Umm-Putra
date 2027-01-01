@@ -1421,7 +1421,7 @@ async function apiHitungJPPaketGuruBulan(guruId, bulan, tahun) {
     const sesi = unwrap(
       await supa
         .from("absensi_sesi")
-        .select("id,status_kehadiran,jam_masuk,jam_pulang,jurnal_id,kelas(nama_kelas)")
+        .select("id,status_kehadiran,jam_masuk,jam_pulang,jurnal_id,kelas(nama_kelas),jadwal_pelajaran(jam_mulai,jam_selesai)")
         .eq("guru_id", guruId)
         .gte("tanggal", dari)
         .lte("tanggal", sampai)
@@ -1448,6 +1448,17 @@ async function apiHitungJPPaketGuruBulan(guruId, bulan, tahun) {
       } else {
         // Fallback default jika nama paket kelas tidak terdeteksi spesifik
         jpB++;
+      }
+    }
+
+    // Mulai 2027 sesi 90 menit = 2 JP (SQL_PKBM_21). Ditambahkan hanya bila slip resminya memang sudah dihitung begitu.
+    if (Number(tahun) >= 2027) {
+      const mnt = (w) => { const [x, y] = String(w || "0:0").split(":").map(Number); return x * 60 + y; };
+      let xB = 0, xC = 0;
+      selesai.forEach((s) => { const j = s.jadwal_pelajaran, n = j ? Math.max(0, Math.round((mnt(j.jam_selesai) - mnt(j.jam_mulai)) / 45) - 1) : 0; if (paketDariNamaKelas(s.kelas?.nama_kelas) === "C") xC += n; else xB += n; });
+      if (xB + xC) {
+        const slip = unwrap(await supa.from("slip_gaji").select("jumlah_jp,jp_mengawas").eq("guru_id", guruId).eq("bulan", bulan).eq("tahun", tahun).limit(1))[0];
+        if (slip && Number(slip.jumlah_jp || 0) - Number(slip.jp_mengawas || 0) === selesai.length + xB + xC) { jpB += xB; jpC += xC; }
       }
     }
 
