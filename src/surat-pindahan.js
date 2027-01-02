@@ -142,7 +142,7 @@ async function spdForm(id, awal) { // awal: isian dari Mutasi Siswa (mutasiId, j
       ${f("tapel", keluar ? "spdTahunAk" : "spdTapel", 'maxlength="20"', true)}
       ${keluar ? `<label class="field spd-penuh"><span class="form-label">${_spdE(t("spdTembusan"))}</span><textarea class="input" id="spd-tembusan" rows="2" maxlength="400" oninput="spdGambar()">${_spdE(d.tembusan || "")}</textarea></label>` : ""}</div></section>
     <section class="spd-k"><h4><span>2</span>${_spdE(t("spdPenanda"))}<em class="bd-cp bd-ok">✓ ${_spdE(t("spdDariData"))}</em></h4><div class="spd-kisi">
-      ${f("kpNama", "spdKpNama", 'maxlength="120"', true)}<div class="spd-kisi spd-penuh" ${keluar ? "hidden" : ""}>${f("kpNuptk", "spdNuptk", 'inputmode="numeric" maxlength="20"')}${f("kpStatus", "spdStatus", 'maxlength="40"')}</div>${f("kpJabatan", "spdJabatan", 'maxlength="120"', true)}</div>
+      ${f("kpNama", "spdKpNama", 'maxlength="120"', true)}<div class="spd-kisi spd-penuh">${f("kpNuptk", "spdNuptk", 'inputmode="numeric" maxlength="20"')}${keluar ? `<div hidden>${f("kpStatus", "spdStatus", 'maxlength="40"')}</div>` : f("kpStatus", "spdStatus", 'maxlength="40"')}</div>${f("kpJabatan", "spdJabatan", 'maxlength="120"', true)}</div>
       <label class="spd-cek" ${keluar ? "hidden" : ""}><input type="checkbox" id="spd-kpTampilStatus" ${d.kpTampilStatus !== false ? "checked" : ""} onchange="spdGambar()"> ${_spdE(t("spdTampilStatus"))}</label>
       <label class="spd-cek spd-ttd"><input type="checkbox" id="spd-pakaiTtd" ${d.pakaiTtd ? "checked" : ""} onchange="spdTtdUbah()"> <span><b>${_spdE(t("spdTtd"))}</b><small>${_spdE(t("spdTtdK"))}</small></span></label>
       ${keluar ? "" : `<p class="spd-info">ℹ️ ${_spdE(t("spdInfoPenanda"))}</p>`}</section>
@@ -224,7 +224,7 @@ function _spdIsiKeluar(d, nomor, ttd) {
     <p class="rata sela">Telah mengajukan pindah sekolah dari ${lembaga} ke ${d.sAsal ? E(d.sAsal) : kos}.</p>
     <p class="rata">Demikian surat keterangan pindah ini dibuat untuk dipergunakan sebagaimana mestinya.</p>
     <div class="ttd"><div class="tgl">Hulu Sungai Tengah, ${E(_spdTgl2(d.tgl))}</div><div>${E(d.kpJabatan || "Kepala PKBM Al Umm Barabai")}</div><div class="ruang">${tt.cap ? `<img class="cap" src="${E(tt.cap)}" alt="">` : ""}${tt.ttd ? `<img class="tt" src="${E(tt.ttd)}" alt="">` : ""}</div>
-      <b>${d.kpNama ? E(d.kpNama) : kos}</b></div>
+      <div class="nm"><b><u>${d.kpNama ? E(d.kpNama) : kos}</u></b></div>${d.kpNuptk ? `<div class="nip">NUPTK. ${E(d.kpNuptk)}</div>` : ""}</div>
     ${tb.length ? `<div class="tembusan">Tembusan disampaikan dengan hormat kepada :<ol>${tb.map((x) => `<li>${E(x)}</li>`).join("")}</ol></div>` : ""}`;
 }
 function _spdIsi(d, nomor, ttd) {
@@ -254,7 +254,7 @@ const SPD_CSS = `.spdL{width:210mm;min-height:297mm;background:#fff;color:#000;f
 .spdL .jdl{text-align:center;margin-bottom:6mm}.spdL .jdl u{font-weight:bold;font-size:12.5pt;letter-spacing:.3pt}.spdL .jdl div{margin-top:.5mm}
 .spdL p{margin:0 0 2.4mm}.spdL .rata{text-align:justify}
 .spdL table.d{border-collapse:collapse;margin:1mm 0 4mm 6mm}.spdL table.d td{vertical-align:top;padding:.25mm 0;font-size:12pt}.spdL table.d .l{width:46mm}.spdL table.d .t{width:5mm}
-.spdL .ttd{margin:10mm 0 0 auto;width:80mm;break-inside:avoid;page-break-inside:avoid}.spdL .ttd .tgl{white-space:nowrap}.spdL .ttd .ruang{height:24mm;position:relative}.spdL .ttd .cap{position:absolute;left:-4mm;top:-5mm;height:30mm;opacity:.9}.spdL .ttd .tt{position:absolute;left:50%;top:0;transform:translateX(-40%);height:23mm;max-width:62mm}
+.spdL .ttd{margin:9mm 0 0 auto;width:78mm;text-align:center;line-height:1.35;break-inside:avoid;page-break-inside:avoid}.spdL .ttd .tgl{white-space:nowrap}.spdL .ttd .ruang{height:23mm;position:relative}.spdL .ttd .cap{position:absolute;left:1mm;top:-8mm;height:33mm;opacity:.88;mix-blend-mode:multiply;transform:rotate(-6deg)}.spdL .ttd .tt{position:absolute;left:50%;top:0;transform:translateX(-28%);height:22mm;max-width:46mm;mix-blend-mode:multiply}.spdL .ttd .nm,.spdL .ttd .nip{position:relative;white-space:nowrap}.spdL .ttd .nip{font-size:.95em}
 .spdL .sela{margin-top:5mm}.spdL .tembusan{margin-top:14mm;font-size:11pt;line-height:1.35}.spdL .tembusan ol{margin:1mm 0 0;padding-left:7mm}
 .spdL .kosong{display:inline-block;min-width:40mm;border-bottom:1px dotted #000;height:1.05em;vertical-align:bottom}`;
 function _spdHtml(d, nomor, ttd) {
