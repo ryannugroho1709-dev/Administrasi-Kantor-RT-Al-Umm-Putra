@@ -35,6 +35,7 @@ Object.assign(I18N.id, {
   mtsTanpaSiswa: "Siswa ini belum tersambung ke Data Siswa. Ubah data lalu pilih siswanya.",
   mtsDapodikM: "Tugas Admin Dapodik: tarik data siswa dari sekolah asal (NISN {0}).", mtsDapodikK2: "Tugas Admin Dapodik: keluarkan siswa dengan jenis mutasi keluar.", mtsDapodikTandai: "Tandai selesai di Dapodik",
   mtsDapodikJadi: "Selesai di Dapodik ({0}).", mtsProsesSelesai: "Proses {0} selesai",
+  mtsUbahSurat: "Ubah surat (nomor tetap)", mtsHapus: "Hapus", mtsHapusYa: "Hapus proses {0} beserta suratnya ({1})?", mtsHapusHanya: "Hanya Admin utama yang bisa menghapus",
   mtsBatalkan: "Batalkan proses", mtsBatalYa: "Batalkan proses {0}? Surat yang sudah dibuat ditandai Batal di Arsip Surat. Data Siswa tidak diubah.", mtsDibatalkan: "Proses {0} dibatalkan", mtsTutup: "Tutup",
   mtsFormMasuk: "Siswa Pindahan Masuk", mtsFormKeluar: "Catat Siswa Keluar", mtsFormSub: "Tahap 1 · Permohonan",
   mtsNama: "Nama lengkap", mtsNisn: "NISN", mtsJk: "Jenis kelamin", mtsL: "Laki-laki", mtsP: "Perempuan", mtsAsal: "Sekolah asal", mtsTujuan: "Sekolah tujuan", mtsAlasan: "Alasan pindah",
@@ -70,6 +71,7 @@ Object.assign(I18N.en, {
   mtsTanpaSiswa: "This student is not linked to Student Data yet. Edit details and choose the student.",
   mtsDapodikM: "Dapodik admin task: pull the student record from the previous school (NISN {0}).", mtsDapodikK2: "Dapodik admin task: remove the student as an outgoing transfer.", mtsDapodikTandai: "Mark done in Dapodik",
   mtsDapodikJadi: "Done in Dapodik ({0}).", mtsProsesSelesai: "{0}'s process is complete",
+  mtsUbahSurat: "Edit letter (same number)", mtsHapus: "Delete", mtsHapusYa: "Delete the process for {0} and its letter ({1})?", mtsHapusHanya: "Only the main Admin can delete",
   mtsBatalkan: "Cancel process", mtsBatalYa: "Cancel {0}'s process? Letters already made are marked Void in the Letter Archive. Student Data is not changed.", mtsDibatalkan: "{0}'s process cancelled", mtsTutup: "Close",
   mtsFormMasuk: "Incoming Transfer Student", mtsFormKeluar: "Record Student Leaving", mtsFormSub: "Step 1 · Request",
   mtsNama: "Full name", mtsNisn: "NISN", mtsJk: "Gender", mtsL: "Male", mtsP: "Female", mtsAsal: "Previous school", mtsTujuan: "Destination school", mtsAlasan: "Reason for transfer",
@@ -105,6 +107,7 @@ Object.assign(I18N.ar, {
   mtsTanpaSiswa: "هذا الطالب غير مرتبط ببيانات الطلاب بعد. عدّل البيانات واختر الطالب.",
   mtsDapodikM: "مهمة مسؤول داپوديك: سحب بيانات الطالب من المدرسة السابقة (NISN {0}).", mtsDapodikK2: "مهمة مسؤول داپوديك: إخراج الطالب بنوع انتقال إلى الخارج.", mtsDapodikTandai: "تعليم الإنجاز في داپوديك",
   mtsDapodikJadi: "أُنجز في داپوديك ({0}).", mtsProsesSelesai: "اكتملت معاملة {0}",
+  mtsUbahSurat: "تعديل الرسالة (بالرقم نفسه)", mtsHapus: "حذف", mtsHapusYa: "حذف معاملة {0} مع رسالتها ({1})؟", mtsHapusHanya: "الحذف متاح للمشرف الرئيسي فقط",
   mtsBatalkan: "إلغاء المعاملة", mtsBatalYa: "إلغاء معاملة {0}؟ تُعلَّم الرسائل المنشأة بالإلغاء في أرشيف الرسائل، ولا تتغير بيانات الطلاب.", mtsDibatalkan: "أُلغيت معاملة {0}", mtsTutup: "إغلاق",
   mtsFormMasuk: "طالب منقول وافد", mtsFormKeluar: "تسجيل طالب مغادر", mtsFormSub: "المرحلة 1 · الطلب",
   mtsNama: "الاسم الكامل", mtsNisn: "رقم NISN", mtsJk: "الجنس", mtsL: "ذكر", mtsP: "أنثى", mtsAsal: "المدرسة السابقة", mtsTujuan: "المدرسة المنتقَل إليها", mtsAlasan: "سبب الانتقال",
@@ -139,16 +142,25 @@ async function mtsTulis(pot) {
   try { const n = await _kvGabung(MTS_KUNCI, pot); MTS.d = n && Object.keys(n).length ? n : { ...(MTS.d || {}), ...pot }; return true; }
   catch (e) { toast(t("mtsGagal") + ": " + (e.message || e), "err"); return false; }
 }
+// isian proses dari surat pindah di Arsip (untuk proses maya, dan memulihkan proses yang datanya terhapus)
+function _mtsDariArsip(aid, v) {
+  const d = v.d || {}, kl = +d.sKelas || 0;
+  return { arah: v.jenis === "pindahKeluar" ? "keluar" : "masuk", nama: d.sNama || "", nisn: d.sNisn || "", jk: d.sJk || "", tingkat: kl,
+    ruang: d.sRuang || (!kl ? "" : kl <= 6 ? "A" : d.sJk === "Laki-laki" ? "Pa" : d.sJk === "Perempuan" ? "Pi" : ""), siswaId: d.siswaId || "",
+    sekolah: d.sAsal || "", alasan: d.sAlasan || "", tempat: d.sTempat || "", tglLahir: d.sTgl || "", ayah: d.sAyah || "", ibu: d.sIbu || "", alamat: d.sAlamat || "",
+    wali: d.wNama || "", tgl: v.tgl || "", suratId: aid, suratNomor: v.nomor };
+}
 // proses tersimpan + surat pindahan di Arsip yang belum punya proses (maya, id "a-<id arsip>")
 function mtsList() {
-  const K = Object.entries(((MTS.d || {}).kasus) || {}).filter(([, v]) => v && !v.batal).map(([id, v]) => ({ id, ...v }));
+  const ak = ((ASR.d || {}).keluar) || {};
+  const K = Object.entries(((MTS.d || {}).kasus) || {}).filter(([, v]) => v && !v.batal).map(([id, v]) => {
+    const s = v.suratId && ak[v.suratId];
+    return !v.arah && s ? { id, ..._mtsDariArsip(v.suratId, s), ...v, pulih: true } : { id, ...v }; // data lama yang terhapus diambil lagi dari suratnya
+  }).filter((k) => k.arah);
   const pakai = new Set(Object.values(((MTS.d || {}).kasus) || {}).filter(Boolean).map((k) => k.suratId).filter(Boolean)), btl = ((ASR.d || {}).batal) || {};
-  Object.entries(((ASR.d || {}).keluar) || {}).forEach(([aid, v]) => {
+  Object.entries(ak).forEach(([aid, v]) => {
     if (!v || pakai.has(aid) || btl[aid] || (v.jenis !== "pindahan" && v.jenis !== "pindahKeluar")) return;
-    const d = v.d || {};
-    K.push({ id: "a-" + aid, maya: true, arah: v.jenis === "pindahKeluar" ? "keluar" : "masuk", nama: d.sNama || "", nisn: d.sNisn || "", jk: d.sJk || "", tingkat: +d.sKelas || 0, ruang: !+d.sKelas ? "" : +d.sKelas <= 6 ? "A" : d.sJk === "Laki-laki" ? "Pa" : d.sJk === "Perempuan" ? "Pi" : "",
-      sekolah: d.sAsal || "", alasan: d.sAlasan || "", tempat: d.sTempat || "", tglLahir: d.sTgl || "", ayah: d.sAyah || "", ibu: d.sIbu || "", alamat: d.sAlamat || "",
-      tgl: v.tgl || "", tahap: 2, suratId: aid, suratNomor: v.nomor, berkas: {} });
+    K.push({ id: "a-" + aid, maya: true, ..._mtsDariArsip(aid, v), tahap: 2, berkas: {} });
   });
   return K;
 }
@@ -163,7 +175,16 @@ async function _mtsNyata(id) {
   if (MTS.buka === id) MTS.buka = baru;
   return baru;
 }
-async function mtsUbah(id, pot) { const n = await _mtsNyata(id); if (!n) return null; return (await mtsTulis({ kasus: { [n]: pot } })) ? n : null; }
+// Simpan perubahan satu proses. Penyimpanan mengganti seluruh isi satu proses, jadi isi lama digabung dulu di sini
+// (dulu hanya potongannya yang dikirim, sehingga nama dan arah proses ikut terhapus).
+async function _mtsSimpanKasus(id, pot) {
+  try { await mtsMuat(); } catch (e) { toast(t("mtsGagal") + ": " + (e.message || e), "err"); return false; }
+  if (pot === null) return mtsTulis({ kasus: { [id]: null } });
+  const k = mtsCari1(id) || {}, lama = { ...k }; delete lama.id; delete lama.maya; delete lama.pulih;
+  const isi = { ...lama, ...pot, berkas: { ...(lama.berkas || {}), ...(pot.berkas || {}) } };
+  return mtsTulis({ kasus: { [id]: isi } });
+}
+async function mtsUbah(id, pot) { const n = await _mtsNyata(id); if (!n) return null; return (await _mtsSimpanKasus(n, pot)) ? n : null; }
 
 // ── Halaman ──
 async function mtsBuka() {
@@ -229,6 +250,7 @@ function _mtsKartu(k) {
 }
 function mtsTab(v) {
   if (v === MTS.tab) return; MTS.tab = v;
+  document.querySelectorAll(".mts-alat .bd-pl button").forEach((b, i) => b.setAttribute("aria-pressed", String((i ? "keluar" : "masuk") === v)));
   const u = qs("mts-utama"); if (u) u.textContent = t(v === "masuk" ? "mtsBaruMasuk" : "mtsBaruKeluar");
   const w = qs("mts-daftar"); if (w) w.innerHTML = _mtsDaftar(); // penanda & geser isi: otomatis dari gerak.js (bd-pl + data-gk-isi)
 }
@@ -261,7 +283,7 @@ function _mtsProsesIsi(k) {
   return `<div class="mts-jh nh-papan"><span class="mts-av ${k.arah === "keluar" ? "kel" : ""}" aria-hidden="true">${_mtsE((k.nama || "?").trim()[0] || "?")}</span>
       <div><h3>${_mtsE(k.nama || "–")}</h3><small>${_mtsE([t(k.arah === "masuk" ? "mtsMasuk" : "mtsKeluar"), _mtsKelasTeks(k)].filter(Boolean).join(" · "))}</small></div></div>
     <div class="mts-tahap">${tahap}</div>
-    <div class="asr-tombol"><button class="btn btn-ghost asr-bahaya" onclick="mtsBatalkan('${id}')">${_mtsE(t("mtsBatalkan"))}</button><button class="btn btn-outline" onclick="closeModal()">${_mtsE(t("mtsTutup"))}</button></div>`;
+    <div class="asr-tombol">${typeof isAdmin === "function" && isAdmin() ? `<button class="btn btn-ghost asr-bahaya" onclick="mtsHapus('${id}')">${_mtsE(t("mtsHapus"))}</button>` : ""}<button class="btn btn-ghost asr-bahaya" onclick="mtsBatalkan('${id}')">${_mtsE(t("mtsBatalkan"))}</button><button class="btn btn-outline" onclick="closeModal()">${_mtsE(t("mtsTutup"))}</button></div>`;
 }
 function _mtsKotak(k, i, ok, kini) {
   const id = _mtsE(k.id), E = _mtsE, tunggu = `<span class="mts-redup">${E(t("mtsMenunggu"))}</span>`;
@@ -274,7 +296,7 @@ function _mtsKotak(k, i, ok, kini) {
   }
   if (i === 1) {
     if (k.suratId) return `${E(t("mtsNomor"))} <b class="asr-mono mts-no">${E(k.suratNomor || "")}</b> · ${E(t("mtsDiArsip"))}
-      <div class="mts-tb"><button class="btn btn-outline btn-sm" onclick="asrCetakUlang('pindahan','${E(k.suratId)}')">${E(t("mtsCetakUlang"))}</button><button class="btn btn-ghost btn-sm" onclick="closeModal();rgBukaPengelola('pg-arsip-surat')">${E(t("mtsBukaArsip"))}</button></div>`;
+      <div class="mts-tb"><button class="btn btn-outline btn-sm" onclick="asrCetakUlang('pindahan','${E(k.suratId)}')">${E(t("mtsCetakUlang"))}</button><button class="btn btn-outline btn-sm" onclick="closeModal();spdForm('${E(k.suratId)}')">✎ ${E(t("mtsUbahSurat"))}</button><button class="btn btn-ghost btn-sm" onclick="closeModal();rgBukaPengelola('pg-arsip-surat')">${E(t("mtsBukaArsip"))}</button></div>`;
     return kini ? `${E(t("mtsSuratK"))}<div class="mts-tb"><button class="btn btn-accent btn-sm" onclick="mtsBuatSurat('${id}')">${E(t(k.arah === "masuk" ? "mtsBuatSuratM" : "mtsBuatSuratK"))}</button></div>` : tunggu;
   }
   if (i === 2) {
@@ -330,7 +352,7 @@ async function mtsBuatSurat(id) {
 async function mtsSuratJadi(mutasiId, arsipId, nomor) {
   try { if (!MTS.d) await mtsMuat(); } catch (e) { return; }
   const k = mtsCari1(mutasiId); if (!k) return;
-  if (!(await mtsTulis({ kasus: { [mutasiId]: { suratId: arsipId, suratNomor: nomor, tahap: Math.max(k.tahap || 0, 2) } } }))) return;
+  if (!(await _mtsSimpanKasus(mutasiId, { suratId: arsipId, suratNomor: nomor, tahap: Math.max(k.tahap || 0, 2) }))) return;
   if (STATE.currentPage === "pg-mutasi") { mtsSegarkan(); mtsProses(mutasiId); }
 }
 async function mtsCentang(id, j, v) {
@@ -401,10 +423,25 @@ async function mtsBatalkan(id) {
   const k = mtsCari1(id); if (!k) return;
   if (!(await konfirmasiTema(brT("mtsBatalYa", k.nama), { judul: t("mtsBatalkan"), teksYa: t("mtsBatalkan") }))) return;
   if (k.suratId && typeof asrTulis === "function") await asrTulis({ batal: { [k.suratId]: { t: new Date().toISOString(), oleh: STATE.guruNama || "", alasan: "Proses mutasi dibatalkan" } } });
-  if (!k.maya && !(await mtsTulis({ kasus: { [id]: { batal: { t: new Date().toISOString(), oleh: STATE.guruNama || "" } } } }))) return;
+  if (!k.maya && !(await _mtsSimpanKasus(id, { batal: { t: new Date().toISOString(), oleh: STATE.guruNama || "" } }))) return;
   closeModal(); toast(brT("mtsDibatalkan", k.nama), "ok"); mtsSegarkan();
 }
 
+// Hapus proses beserta suratnya (misalnya uji coba) — khusus Admin utama, ada tombol Batalkan
+async function mtsHapus(id) {
+  if (!(typeof isAdmin === "function" && isAdmin())) { toast(t("mtsHapusHanya"), "warn"); return; }
+  const k = mtsCari1(id); if (!k) return;
+  closeModal();
+  hapusDenganBatal({
+    pesan: _mtsE(brT("mtsHapusYa", k.nama || "–", k.suratNomor || "–")),
+    jalankan: async () => {
+      if (!k.maya) await _mtsSimpanKasus(id, null);
+      if (k.suratId && typeof asrTulis === "function") await asrTulis({ keluar: { [k.suratId]: null } });
+      mtsSegarkan();
+    },
+    setelah: () => {},
+  });
+}
 // ── Formulir permohonan ──
 async function mtsForm(arah, id) {
   const k = id ? mtsCari1(id) : null, m = arah === "masuk", hari = _mtsHari();
@@ -532,7 +569,7 @@ function _mtsGaya() {
 .mts-kls{display:block;margin-top:8px;max-width:320px}
 .mts-form{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:6px}.mts-penuh{grid-column:1/-1}
 .mts-hasil{display:flex;flex-direction:column;gap:4px;margin-top:6px}.mts-op{display:flex;flex-direction:column;align-items:flex-start;text-align:start;border:1px solid var(--border-soft);background:var(--surface);border-radius:10px;padding:8px 10px;cursor:pointer;color:inherit;font:inherit;min-height:44px}
-.mts-op small{color:var(--text-secondary)}.mts-pilih{margin-top:6px}.mts-info{margin:14px 0 16px;line-height:1.5}.asr-ket+.field{margin-top:8px}
+.mts-op small{color:var(--text-secondary)}.mts-pilih{margin-top:6px}.mts-info{margin:14px 0 16px;line-height:1.5}.mts-ubah{justify-content:flex-start;margin-top:10px}.asr-ket+.field{margin-top:8px}
 @media (max-width:860px){.mts{padding-bottom:76px}.mts-cari{order:3;flex-basis:100%}.mts-alat .btn{min-height:44px}.mts-rk{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mts-k{grid-template-columns:44px minmax(0,1fr)}.mts-av{width:44px;height:44px}.mts-lj{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center;text-align:start}
   .mts-bks,.mts-form{grid-template-columns:1fr}}`;

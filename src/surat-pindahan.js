@@ -12,6 +12,7 @@
 //  • Surat resmi selalu berbahasa Indonesia; tampilan formulir tiga bahasa.
 // ============================================================
 Object.assign(I18N.id, {
+  spdNamaKunci: "Nama siswa tidak bisa diganti saat mengubah surat. Nomor surat tetap sama.",
   spdJudul: "Surat Penerimaan Siswa Pindahan", spdSurat: "Surat", spdPenanda: "Penandatangan", spdSiswa: "Calon Siswa",
   spdDariData: "Dari data Pengelola & Dapodik", spdNomor: "Nomor surat", spdTanggal: "Tanggal surat", spdKertas: "Kertas", spdTapel: "Tahun pelajaran",
   spdKpNama: "Nama Kepala PKBM (dengan gelar)", spdNuptk: "NUPTK", spdStatus: "Status kepegawaian", spdJabatan: "Jabatan", spdTampilStatus: "Tampilkan status kepegawaian di surat", spdTtd: "Pakai tanda tangan & stempel dari aplikasi", spdTtdK: "Matikan bila surat akan ditandatangani dan distempel langsung (basah).", spdTtdBelum: "Tanda tangan atau stempel Kepala PKBM belum tersedia. Atur di Pengelola › Struktur Organisasi.", spdTtdMemuat: "Memuat tanda tangan dan stempel…",
@@ -31,6 +32,7 @@ Object.assign(I18N.id, {
   spdTampil: "Baris yang tampil di surat", spdKosongkan: "Kosongkan", spdPaketA: "Paket A setara SD", spdPaketB: "Paket B setara SMP", spdPaketC: "Paket C setara SMA",
 });
 Object.assign(I18N.en, {
+  spdNamaKunci: "The student name cannot be changed when editing a letter. The letter number stays the same.",
   spdJudul: "Transfer Student Acceptance Letter", spdSurat: "Letter", spdPenanda: "Signatory", spdSiswa: "Incoming Student",
   spdDariData: "From management & Dapodik data", spdNomor: "Letter number", spdTanggal: "Letter date", spdKertas: "Paper", spdTapel: "Academic year",
   spdKpNama: "PKBM Head name (with degree)", spdNuptk: "NUPTK", spdStatus: "Employment status", spdJabatan: "Position", spdTampilStatus: "Show employment status on the letter", spdTtd: "Use the signature & stamp saved in the app", spdTtdK: "Turn off if the letter will be signed and stamped by hand.", spdTtdBelum: "The PKBM Head signature or stamp is not available yet. Set it in Management › Organisation Structure.", spdTtdMemuat: "Loading signature and stamp…",
@@ -50,6 +52,7 @@ Object.assign(I18N.en, {
   spdTampil: "Rows shown on the letter", spdKosongkan: "Clear", spdPaketA: "Package A (primary equivalent)", spdPaketB: "Package B (junior secondary equivalent)", spdPaketC: "Package C (senior secondary equivalent)",
 });
 Object.assign(I18N.ar, {
+  spdNamaKunci: "لا يمكن تغيير اسم الطالب عند تعديل الرسالة، ويبقى رقم الرسالة كما هو.",
   spdJudul: "إفادة قبول طالب منقول", spdSurat: "الرسالة", spdPenanda: "الموقِّع", spdSiswa: "الطالب المنقول",
   spdDariData: "من بيانات الإدارة وDapodik", spdNomor: "رقم الرسالة", spdTanggal: "تاريخ الرسالة", spdKertas: "الورق", spdTapel: "العام الدراسي",
   spdKpNama: "اسم رئيس المركز (مع اللقب العلمي)", spdNuptk: "رقم NUPTK", spdStatus: "الحالة الوظيفية", spdJabatan: "المنصب", spdTampilStatus: "إظهار الحالة الوظيفية في الرسالة", spdTtd: "استخدام التوقيع والختم المحفوظين في التطبيق", spdTtdK: "أوقفه إن كانت الرسالة ستوقَّع وتُختم يدويًا.", spdTtdBelum: "توقيع رئيس المركز أو ختمه غير متوفر بعد. اضبطه في الإدارة › الهيكل التنظيمي.", spdTtdMemuat: "جارٍ تحميل التوقيع والختم…",
@@ -150,7 +153,7 @@ async function spdForm(id, awal) { // awal: isian dari Mutasi Siswa (mutasiId, j
       ${ar ? "" : `<span class="bd-pl spd-pl" role="group" aria-label="${_spdE(t("spdSiswa"))}"><button type="button" aria-pressed="true" onclick="spdSumber('ketik')">${_spdE(t("spdKetik"))}</button><button type="button" aria-pressed="false" onclick="spdSumber('data')">${_spdE(t("spdPilihData"))}</button></span>
       <div id="spd-cari-w" class="spd-cari-w" hidden><input class="input" id="spd-cari" type="search" placeholder="${_spdE(t("spdCariSiswa"))}" aria-label="${_spdE(t("spdCariSiswa"))}" oninput="spdCariSiswa(this.value)"><div id="spd-hasil" class="spd-hasil" role="listbox"></div></div>`}
       <div class="spd-kisi">
-      ${f("sNama", "spdNama", 'maxlength="120"', true)}
+      ${f("sNama", "spdNama", ar ? 'maxlength="120" readonly aria-readonly="true"' : 'maxlength="120"', true)}${ar ? `<small class="asr-ket">${_spdE(t("spdNamaKunci"))}</small>` : ""}
       <label class="field"><span class="form-label">${_spdE(t(keluar ? "spdKelasKini" : "spdKelas"))}</span><select class="input" id="spd-sKelas" onchange="spdGambar()">${kelasOpsi}</select></label>
       ${f("sNisn", "spdNisn", 'inputmode="numeric" maxlength="12"')}${f("sTempat", "spdTempat", 'maxlength="60"')}
       <label class="field"><span class="form-label">${_spdE(t("spdTgl"))}</span><input class="input" type="date" id="spd-sTgl" value="${_spdE(d.sTgl || "")}" oninput="spdGambar()"></label>
@@ -298,6 +301,7 @@ function spdCariSiswa(q) {
 }
 function spdPakaiSiswa(id) {
   const x = (SPD.siswa || []).find((s) => String(s.id) === String(id)); if (!x) return;
+  if (SPD.id && (qs("spd-sNama") || {}).value && String(x.nama).trim().toLowerCase() !== String(qs("spd-sNama").value).trim().toLowerCase()) { toast(t("spdNamaKunci"), "warn"); return; }
   const set = (k, v) => { const el = qs("spd-" + k); if (el) el.value = v || ""; };
   const nk = parseInt(String(x.kelas || "").match(/\d+/)?.[0] || "0", 10);
   set("sNama", x.nama); set("sNisn", x.nisn); set("sTempat", x.tempat_lahir); set("sTgl", x.tanggal_lahir); set("sAyah", x.nama_ayah); set("sIbu", x.nama_ibu);

@@ -483,7 +483,7 @@ function asrMenuKeluar(src, id) {
   openModal(`<h3 class="asr-mono">${_asrE(x.nomor || "")}</h3><p class="asr-ket">${_asrE(x.perihal || "")}</p><div class="asr-menu">
     ${x.batal ? "" : ubah}${x.berkas && !x.batal ? b(`asrUnggahBerkas('keluar','${_asrE(src)}','${_asrE(id)}')`, "asrGantiBerkas") : ""}
     ${b(`asrTandaiBatal('${_asrE(src)}','${_asrE(id)}')`, x.batal ? "asrBatalkanTanda" : "asrTandaiBatal", x.batal ? "btn-accent" : "btn-outline")}<p class="asr-ket">${_asrE(t("asrBatalK"))}</p>
-    ${src === "bank" ? `<p class="asr-ket">${_asrE(t("asrBankHapus"))}</p>` : b(`asrHapus('keluar','${_asrE(id)}')`, "asrHapus", "btn-ghost asr-bahaya")}</div>`);
+    ${src === "bank" ? `<p class="asr-ket">${_asrE(t("asrBankHapus"))}</p>` : !(typeof isAdmin === "function" && isAdmin()) ? "" : b(`asrHapus('keluar','${_asrE(id)}')`, "asrHapus", "btn-ghost asr-bahaya")}</div>`);
 }
 // Tandai batal: surat percobaan/duplikat. Nomornya tetap tercatat (tidak dipakai ulang), tapi tidak dihitung sebagai surat keluar.
 // Disimpan di kv surat:agenda → batal { "bank:<id>" | "<id agenda>": { t, oleh } }; null = dipulihkan.
