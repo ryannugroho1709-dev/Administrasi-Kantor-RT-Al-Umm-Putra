@@ -11,14 +11,14 @@
 //  • Berkas pindaian ke Arsip Drive: "15 Mutasi Siswa" › Siswa Masuk / Siswa Keluar › tahun.
 // ============================================================
 Object.assign(I18N.id, {
-  mtsTakBerubah: "Data siswa tidak berubah. Mungkin tidak ada izin untuk jenjang ini, atau siswa sudah tidak ada.", mtsJudul: "Mutasi Siswa", mtsMemuat: "Memuat mutasi siswa…", mtsGagal: "Gagal", mtsHanya: "Hanya pengelola Kantor PKBM yang bisa membuka Mutasi Siswa",
+  mtsTakBerubah: "Data siswa tidak berubah. Mungkin tidak ada izin untuk jenjang ini, atau siswa sudah tidak ada.", mtsJudul: "Mutasi Siswa", mtsMemuat: "Memuat mutasi siswa…", mtsGagal: "Gagal", mtsHanya: "Mutasi Siswa hanya untuk Kepala PKBM, Sekretaris PKBM, dan Admin Dapodik yang terdaftar di ruang Kantor PKBM",
   mtsMasuk: "Masuk", mtsKeluar: "Keluar", mtsCari: "Cari nama, NISN, sekolah, kelas…", mtsKelola: "Kelola", mtsBaruMasuk: "+ Siswa Pindahan Masuk", mtsBaruKeluar: "+ Catat Siswa Keluar",
   mtsNMasuk: "Masuk bulan ini", mtsNKeluar: "Keluar bulan ini", mtsNProses: "Masih diproses", mtsNProsesK: "Belum sampai tahap akhir", mtsNSelesai: "Selesai tahun {0}", mtsNSemua: "Semua beres",
   mtsTahapN: "Tahap {0} dari {1}", mtsSelesai: "Selesai", mtsBerikut: "Berikutnya: {0}", mtsLanjut: "Lanjutkan", mtsLihat: "Lihat", mtsSekarang: "Sekarang", mtsMenunggu: "Menunggu tahap sebelumnya.",
   mtsDari: "dari {0}", mtsKe: "ke {0}", mtsDariArsip: "dari Arsip Surat",
   mtsKosongMasuk: "Belum ada siswa pindahan masuk.", mtsKosongKeluar: "Belum ada siswa yang keluar.", mtsTakAda: "Tidak ada yang cocok dengan “{0}”.", mtsHapusCari: "Hapus pencarian",
   mtsT_mohon: "Permohonan", mtsT_surat: "Surat Bersedia Menerima", mtsT_berkas: "Berkas", mtsT_data: "Masuk Data Siswa", mtsT_dapodik: "Dapodik",
-  mtsT_suratK: "Surat Keterangan Pindah", mtsT_berkasK: "Rapor & Berkas", mtsT_nonaktif: "Nonaktifkan di Data Siswa", mtsT_dapodikK: "Dapodik",
+  mtsT_suratK: "Surat Pindah Sekolah", mtsT_berkasK: "Rapor & Berkas", mtsT_nonaktif: "Nonaktifkan di Data Siswa", mtsT_dapodikK: "Dapodik",
   mtsK_mohon: "Data calon siswa dan wali dicatat.", mtsK_surat: "Surat untuk sekolah asal, nomor baku tercatat di Arsip Surat.", mtsK_berkas: "Kelengkapan dari sekolah asal dan wali. Tidak semua wajib.",
   mtsK_data: "Siswa terdaftar di jenjang dan kelasnya, lalu ikut Buku Induk.", mtsK_dapodik: "Admin Dapodik menarik data siswa dari sekolah asal.",
   mtsK_mohonK: "Wali mengajukan pindah; sekolah tujuan dan alasan dicatat.", mtsK_suratK: "Surat keluar berkop PKBM, nomor baku tercatat di Arsip Surat.", mtsK_berkasK: "Rapor dan berkas siswa diserahkan ke wali.",
@@ -26,7 +26,7 @@ Object.assign(I18N.id, {
   mtsB_pindah: "Surat pindah dari sekolah asal", mtsB_rapor: "Rapor terakhir", mtsB_kk: "Kartu Keluarga", mtsB_akta: "Akta kelahiran", mtsB_nisn: "Surat keterangan NISN / Dapodik", mtsB_foto: "Pas foto",
   mtsB_raporAsli: "Rapor asli", mtsB_ijazah: "Ijazah / STTB (bila ada)", mtsB_terima: "Tanda terima dari wali",
   mtsUbahData: "Ubah data", mtsWali: "Wali", mtsBelumDiisi: "belum diisi", mtsNomor: "Nomor", mtsDiArsip: "tercatat di Arsip Surat", mtsCetakUlang: "Cetak ulang", mtsBukaArsip: "Buka di Arsip Surat",
-  mtsBuatSuratM: "Buat Surat Bersedia Menerima", mtsBuatSuratK: "Buat Surat Keterangan Pindah", mtsSuratK: "Isian dari Permohonan langsung terbawa ke surat. Tanda tangan dan stempel bisa dari aplikasi.",
+  mtsBuatSuratM: "Buat Surat Bersedia Menerima", mtsBuatSuratK: "Buat Surat Pindah Sekolah", mtsSuratK: "Isian dari Permohonan langsung terbawa ke surat. Tanda tangan dan stempel bisa dari aplikasi.",
   mtsUnggah: "Unggah", mtsUnggahL: "Unggah pindaian {0}", mtsLihatB: "Lihat {0}", mtsBerkasLanjut: "Lanjut ke tahap berikutnya", mtsMengunggah: "Mengunggah…", mtsTerunggah: "Berkas tersimpan di Arsip Drive",
   mtsKelasTujuan: "Kelas tujuan", mtsPilihKelas: "— pilih kelas —", mtsPilihKelasDulu: "Pilih dulu kelas tujuannya", mtsMasukkan: "Masukkan ke Data Siswa",
   mtsMasukK: "Satu tombol: siswa dibuat di Data Siswa dengan data dari Permohonan.", mtsMasukYa: "Masukkan {0} ke Data Siswa {1}?", mtsMasukJadi: "{0} sudah masuk Data Siswa",
@@ -43,17 +43,17 @@ Object.assign(I18N.id, {
   mtsWajib: "Isi dulu: {0}", mtsInfoMasuk: "Hanya nama dan kelas tujuan yang wajib. Data lain bisa dilengkapi nanti.", mtsInfoKeluar: "Siswa tidak dihapus. Di tahap 4 statusnya menjadi tidak aktif dan tercatat di Buku Induk.",
   mtsBatal: "Batal", mtsSimpan: "Simpan & lanjut", mtsTersimpan: "Tersimpan",
   mtsKelolaJudul: "Kelola Mutasi Siswa", mtsUnduh: "Unduh rekap mutasi (Excel)", mtsUnduhK: "Siswa masuk dan keluar beserta tahapnya, untuk laporan Dapodik dan BOSP.", mtsFolder: "Folder berkas di Drive",
-  mtsAkses: "Yang bisa memproses: Kepala PKBM, Sekretaris, Admin Dapodik, dan pengelola Kantor PKBM.", mtsKelasN: "Kelas {0}", mtsJenjangA: "Paket A", mtsJenjangPa: "Paket B & C Putra", mtsJenjangPi: "Paket B & C Putri",
+  mtsAkses: "Yang bisa memproses: Kepala PKBM, Sekretaris PKBM, dan Admin Dapodik (diatur di Kantor PKBM › Atur Petugas), serta Admin.", mtsKelasN: "Kelas {0}", mtsJenjangA: "Paket A", mtsJenjangPa: "Paket B & C Putra", mtsJenjangPi: "Paket B & C Putri",
 });
 Object.assign(I18N.en, {
-  mtsTakBerubah: "Student data was not changed. You may lack permission for this level, or the student no longer exists.", mtsJudul: "Student Transfers", mtsMemuat: "Loading student transfers…", mtsGagal: "Failed", mtsHanya: "Only PKBM office managers can open Student Transfers",
+  mtsTakBerubah: "Student data was not changed. You may lack permission for this level, or the student no longer exists.", mtsJudul: "Student Transfers", mtsMemuat: "Loading student transfers…", mtsGagal: "Failed", mtsHanya: "Student Transfers are only for the PKBM Head, PKBM Secretary, and Dapodik admin registered in the PKBM Office room",
   mtsMasuk: "Incoming", mtsKeluar: "Outgoing", mtsCari: "Search name, NISN, school, class…", mtsKelola: "Manage", mtsBaruMasuk: "+ Incoming Transfer", mtsBaruKeluar: "+ Record Student Leaving",
   mtsNMasuk: "In this month", mtsNKeluar: "Out this month", mtsNProses: "In progress", mtsNProsesK: "Not at the final step yet", mtsNSelesai: "Completed in {0}", mtsNSemua: "All done",
   mtsTahapN: "Step {0} of {1}", mtsSelesai: "Done", mtsBerikut: "Next: {0}", mtsLanjut: "Continue", mtsLihat: "View", mtsSekarang: "Now", mtsMenunggu: "Waiting for the previous step.",
   mtsDari: "from {0}", mtsKe: "to {0}", mtsDariArsip: "from Letter Archive",
   mtsKosongMasuk: "No incoming transfer students yet.", mtsKosongKeluar: "No students have left yet.", mtsTakAda: "Nothing matches “{0}”.", mtsHapusCari: "Clear search",
   mtsT_mohon: "Request", mtsT_surat: "Acceptance Letter", mtsT_berkas: "Documents", mtsT_data: "Add to Student Data", mtsT_dapodik: "Dapodik",
-  mtsT_suratK: "Transfer Certificate", mtsT_berkasK: "Report & Documents", mtsT_nonaktif: "Deactivate in Student Data", mtsT_dapodikK: "Dapodik",
+  mtsT_suratK: "School Transfer Letter", mtsT_berkasK: "Report & Documents", mtsT_nonaktif: "Deactivate in Student Data", mtsT_dapodikK: "Dapodik",
   mtsK_mohon: "Student and guardian details are recorded.", mtsK_surat: "Letter to the previous school; the standard number is recorded in the Letter Archive.", mtsK_berkas: "Documents from the previous school and guardian. Not all are required.",
   mtsK_data: "The student is enrolled in the level and class, then appears in the Master Register.", mtsK_dapodik: "The Dapodik admin pulls the student record from the previous school.",
   mtsK_mohonK: "The guardian requests a transfer; destination school and reason are recorded.", mtsK_suratK: "Outgoing letter with the PKBM letterhead; the standard number is recorded in the Letter Archive.", mtsK_berkasK: "Report and documents are handed to the guardian.",
@@ -61,7 +61,7 @@ Object.assign(I18N.en, {
   mtsB_pindah: "Transfer letter from previous school", mtsB_rapor: "Latest report card", mtsB_kk: "Family card (KK)", mtsB_akta: "Birth certificate", mtsB_nisn: "NISN / Dapodik statement", mtsB_foto: "Passport photo",
   mtsB_raporAsli: "Original report card", mtsB_ijazah: "Certificate (if any)", mtsB_terima: "Guardian's receipt",
   mtsUbahData: "Edit details", mtsWali: "Guardian", mtsBelumDiisi: "not filled in", mtsNomor: "Number", mtsDiArsip: "recorded in the Letter Archive", mtsCetakUlang: "Reprint", mtsBukaArsip: "Open in Letter Archive",
-  mtsBuatSuratM: "Create Acceptance Letter", mtsBuatSuratK: "Create Transfer Certificate", mtsSuratK: "Request details carry over to the letter. Signature and stamp can come from the app.",
+  mtsBuatSuratM: "Create Acceptance Letter", mtsBuatSuratK: "Create School Transfer Letter", mtsSuratK: "Request details carry over to the letter. Signature and stamp can come from the app.",
   mtsUnggah: "Upload", mtsUnggahL: "Upload scan of {0}", mtsLihatB: "View {0}", mtsBerkasLanjut: "Go to the next step", mtsMengunggah: "Uploading…", mtsTerunggah: "File saved to Drive archive",
   mtsKelasTujuan: "Destination class", mtsPilihKelas: "— choose class —", mtsPilihKelasDulu: "Choose the destination class first", mtsMasukkan: "Add to Student Data",
   mtsMasukK: "One button: the student is created in Student Data with the request details.", mtsMasukYa: "Add {0} to Student Data {1}?", mtsMasukJadi: "{0} added to Student Data",
@@ -78,10 +78,10 @@ Object.assign(I18N.en, {
   mtsWajib: "Please fill in: {0}", mtsInfoMasuk: "Only name and destination class are required. Other details can be added later.", mtsInfoKeluar: "The student is never deleted. At step 4 they become inactive and are recorded in the Master Register.",
   mtsBatal: "Cancel", mtsSimpan: "Save & continue", mtsTersimpan: "Saved",
   mtsKelolaJudul: "Manage Student Transfers", mtsUnduh: "Download transfer summary (Excel)", mtsUnduhK: "Incoming and outgoing students with their steps, for Dapodik and BOSP reports.", mtsFolder: "Documents folder in Drive",
-  mtsAkses: "Who can process: PKBM Head, Secretary, Dapodik admin, and PKBM office managers.", mtsKelasN: "Grade {0}", mtsJenjangA: "Package A", mtsJenjangPa: "Package B & C Boys", mtsJenjangPi: "Package B & C Girls",
+  mtsAkses: "Who can process: PKBM Head, PKBM Secretary, and Dapodik admin (set in PKBM Office › Staff settings), plus Admin.", mtsKelasN: "Grade {0}", mtsJenjangA: "Package A", mtsJenjangPa: "Package B & C Boys", mtsJenjangPi: "Package B & C Girls",
 });
 Object.assign(I18N.ar, {
-  mtsTakBerubah: "لم تتغير بيانات الطالب؛ ربما لا توجد صلاحية لهذه المرحلة، أو أن الطالب لم يعد موجودًا.", mtsJudul: "انتقال الطلاب", mtsMemuat: "جارٍ تحميل انتقالات الطلاب…", mtsGagal: "تعذّر", mtsHanya: "يفتح انتقال الطلاب مديرو مكتب المركز فقط",
+  mtsTakBerubah: "لم تتغير بيانات الطالب؛ ربما لا توجد صلاحية لهذه المرحلة، أو أن الطالب لم يعد موجودًا.", mtsJudul: "انتقال الطلاب", mtsMemuat: "جارٍ تحميل انتقالات الطلاب…", mtsGagal: "تعذّر", mtsHanya: "انتقال الطلاب متاح لرئيس المركز وسكرتيره ومسؤول داپوديك المسجَّلين في مكتب المركز فقط",
   mtsMasuk: "الوافدون", mtsKeluar: "المغادرون", mtsCari: "ابحث بالاسم أو NISN أو المدرسة أو الصف…", mtsKelola: "إدارة", mtsBaruMasuk: "+ طالب منقول وافد", mtsBaruKeluar: "+ تسجيل طالب مغادر",
   mtsNMasuk: "الوافدون هذا الشهر", mtsNKeluar: "المغادرون هذا الشهر", mtsNProses: "قيد المعالجة", mtsNProsesK: "لم تصل إلى المرحلة الأخيرة", mtsNSelesai: "اكتملت في {0}", mtsNSemua: "كلها مكتملة",
   mtsTahapN: "المرحلة {0} من {1}", mtsSelesai: "مكتمل", mtsBerikut: "التالي: {0}", mtsLanjut: "متابعة", mtsLihat: "عرض", mtsSekarang: "الآن", mtsMenunggu: "بانتظار المرحلة السابقة.",
@@ -113,7 +113,7 @@ Object.assign(I18N.ar, {
   mtsWajib: "يرجى تعبئة: {0}", mtsInfoMasuk: "الاسم والصف المقصود فقط إلزاميان، ويمكن إكمال البقية لاحقًا.", mtsInfoKeluar: "لا يُحذف الطالب أبدًا؛ في المرحلة 4 يصبح غير نشط ويُسجَّل في سجل القيد.",
   mtsBatal: "إلغاء", mtsSimpan: "حفظ ومتابعة", mtsTersimpan: "تم الحفظ",
   mtsKelolaJudul: "إدارة انتقال الطلاب", mtsUnduh: "تنزيل ملخص الانتقالات (Excel)", mtsUnduhK: "الطلاب الوافدون والمغادرون مع مراحلهم، لتقارير داپوديك وBOSP.", mtsFolder: "مجلد الوثائق في Drive",
-  mtsAkses: "يعالجها: رئيس المركز، والسكرتير، ومسؤول داپوديك، ومديرو مكتب المركز.", mtsKelasN: "الصف {0}", mtsJenjangA: "الحزمة أ", mtsJenjangPa: "الحزمة ب وج (بنين)", mtsJenjangPi: "الحزمة ب وج (بنات)",
+  mtsAkses: "يعالجها: رئيس المركز وسكرتيره ومسؤول داپوديك (يُحدَّدون في مكتب المركز › إعداد الموظفين)، والمشرف العام.", mtsKelasN: "الصف {0}", mtsJenjangA: "الحزمة أ", mtsJenjangPa: "الحزمة ب وج (بنين)", mtsJenjangPi: "الحزمة ب وج (بنات)",
 });
 
 const MTS_KUNCI = "mutasi:siswa";
@@ -167,7 +167,7 @@ async function mtsUbah(id, pot) { const n = await _mtsNyata(id); if (!n) return 
 
 // ── Halaman ──
 async function mtsBuka() {
-  if (typeof asrBoleh === "function" && !asrBoleh()) { toast(t("mtsHanya"), "warn"); return; }
+  if (typeof asrCekAkses === "function" && !(await asrCekAkses())) { toast(t("mtsHanya"), "warn"); return; }
   const sec = _rgBukaHal("pg-mutasi", t("mtsJudul"), typeof loadingHTML === "function" ? loadingHTML(t("mtsMemuat")) : `<div class="card">${_mtsE(t("mtsMemuat"))}</div>`);
   try { await Promise.all([mtsMuat(), typeof asrMuat === "function" ? asrMuat() : null, _mtsMuatKelas().catch(() => null)]); }
   catch (e) { sec.innerHTML = `<div class="card empty-state">${_mtsE(t("mtsGagal"))}: ${_mtsE(e.message || e)}<br><button class="btn btn-accent btn-sm" onclick="mtsBuka()">↻</button></div>`; return; }
@@ -323,7 +323,7 @@ async function mtsMaju(id, ke, pesan) {
 async function mtsBuatSurat(id) {
   const n = await _mtsNyata(id); if (!n) return; const k = mtsCari1(n); if (!k) return;
   closeModal();
-  spdForm(null, { mutasiId: n, jenisSurat: k.arah, sNama: k.nama || "", sNisn: k.nisn || "", sJk: k.jk || "", sKelas: k.tingkat || "", sTempat: k.tempat || "", sTgl: k.tglLahir || "",
+  spdForm(null, { mutasiId: n, jenisSurat: k.arah, siswaId: k.arah === "keluar" ? k.siswaId || null : null, sRuang: k.ruang || null, sNama: k.nama || "", sNisn: k.nisn || "", sJk: k.jk || "", sKelas: k.tingkat || "", sTempat: k.tempat || "", sTgl: k.tglLahir || "",
     sAyah: k.ayah || "", sIbu: k.ibu || "", sAlamat: k.alamat || "", sAsal: k.sekolah || "", sAlasan: k.alasan || "" });
 }
 // dipanggil surat-pindahan.js setelah surat tersimpan di Arsip

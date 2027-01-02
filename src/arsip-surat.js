@@ -10,7 +10,7 @@
 Object.assign(I18N.id, {
   asrJudul: "Arsip Surat", asrKeluar: "Surat Keluar", asrMasuk: "Surat Masuk", asrCari: "Cari nomor, perihal, nama, pengirim, bulan…",
   asrKelola: "Kelola", asrBuat: "Buat Surat", asrCatatMasuk: "Catat Surat Masuk", asrMemuat: "Memuat arsip surat…", asrGagal: "Arsip surat gagal dimuat",
-  asrHanya: "Hanya pengelola PKBM yang bisa membuka arsip surat", asrNoBerikut: "Nomor berikutnya", asrNSurat: "surat",
+  asrHanya: "Surat-menyurat hanya untuk Kepala PKBM, Sekretaris PKBM, dan Admin Dapodik yang terdaftar di ruang Kantor PKBM", asrNoBerikut: "Nomor berikutnya", asrNSurat: "surat",
   asrNKeluar: "Surat keluar", asrNMasuk: "Surat masuk", asrNBelum: "Belum dipindai", asrNBelumK: "Unggah pindaian yang sudah ditandatangani",
   asrNTahun: "Tahun {0}", asrNSemua: "Semua sudah dipindai", asrHasil: "{0} surat ditemukan", asrTakAda: "Tidak ada surat yang cocok dengan \"{0}\".",
   asrHapusCari: "Hapus pencarian", asrKosongKeluar: "Belum ada surat keluar. Surat yang dibuat dari aplikasi tercatat di sini otomatis, lengkap dengan nomornya.",
@@ -25,7 +25,7 @@ Object.assign(I18N.id, {
   asrTersimpan: "Surat tersimpan di arsip", asrTerhapus: "Surat dihapus dari arsip", asrMengunggah: "Mengunggah berkas…", asrTerunggah: "Pindaian tersimpan",
   asrWajib: "Isi dulu: {0}", asrNomorGanti: "Nomor {0} sudah dipakai surat lain, diganti menjadi {1}",
   asrNomorOto: "Nomor dibuat otomatis dan tidak akan kembar.", asrNomorTetap: "Nomor tetap karena surat ini sudah tercatat.",
-  asrPilihJenis: "Surat apa yang dibuat?", asrJPindahan: "Penerimaan Siswa Pindahan", asrJPindahanK: "Surat keterangan bersedia menerima siswa pindahan, berkop dan bernomor",
+  asrPilihJenis: "Surat apa yang dibuat?", asrJPindahK: "Surat Pindah Sekolah", asrJPindahKK: "Untuk siswa yang keluar, dibuat sebelum mutasi di Dapodik; data dari Data Siswa", asrJPindahan: "Penerimaan Siswa Pindahan", asrJPindahanK: "Surat keterangan bersedia menerima siswa pindahan, berkop dan bernomor",
   asrJBank: "Surat ke Bank / IndiHome", asrJBankK: "Pembukaan rekening, perubahan spesimen, balik nama IndiHome",
   asrJManual: "Catat surat keluar lain", asrJManualK: "Surat yang diketik di Word: ambil nomor baku lalu unggah pindaiannya",
   asrKelolaJudul: "Kelola Arsip Surat", asrFormatK: "Nomor urut · PKBM-AU · bulan (angka Romawi) · tahun. Urutan berlanjut untuk semua surat keluar dan mulai dari 001 lagi setiap tahun.",
@@ -37,7 +37,7 @@ Object.assign(I18N.id, {
 Object.assign(I18N.en, {
   asrJudul: "Letter Archive", asrKeluar: "Outgoing", asrMasuk: "Incoming", asrCari: "Search number, subject, name, sender, month…",
   asrKelola: "Manage", asrBuat: "New Letter", asrCatatMasuk: "Record Incoming Letter", asrMemuat: "Loading letter archive…", asrGagal: "The letter archive failed to load",
-  asrHanya: "Only PKBM managers can open the letter archive", asrNoBerikut: "Next number", asrNSurat: "letters",
+  asrHanya: "Letters are only for the PKBM Head, PKBM Secretary, and Dapodik admin registered in the PKBM Office room", asrNoBerikut: "Next number", asrNSurat: "letters",
   asrNKeluar: "Outgoing letters", asrNMasuk: "Incoming letters", asrNBelum: "Not scanned", asrNBelumK: "Upload the signed scan",
   asrNTahun: "Year {0}", asrNSemua: "All scanned", asrHasil: "{0} letters found", asrTakAda: "No letters match \"{0}\".",
   asrHapusCari: "Clear search", asrKosongKeluar: "No outgoing letters yet. Letters made in the app are recorded here automatically, with their numbers.",
@@ -52,7 +52,7 @@ Object.assign(I18N.en, {
   asrTersimpan: "Letter saved to the archive", asrTerhapus: "Letter removed from the archive", asrMengunggah: "Uploading file…", asrTerunggah: "Scan saved",
   asrWajib: "Please fill in: {0}", asrNomorGanti: "Number {0} is already used, changed to {1}",
   asrNomorOto: "The number is generated automatically and never repeats.", asrNomorTetap: "The number stays because this letter is already recorded.",
-  asrPilihJenis: "Which letter?", asrJPindahan: "Transfer Student Acceptance", asrJPindahanK: "Statement of willingness to accept a transfer student, with letterhead and number",
+  asrPilihJenis: "Which letter?", asrJPindahK: "School Transfer Letter", asrJPindahKK: "For a student leaving, made before the Dapodik transfer; details from Student Data", asrJPindahan: "Transfer Student Acceptance", asrJPindahanK: "Statement of willingness to accept a transfer student, with letterhead and number",
   asrJBank: "Letter to Bank / IndiHome", asrJBankK: "Account opening, signature specimen change, IndiHome ownership",
   asrJManual: "Record another outgoing letter", asrJManualK: "For letters typed in Word: take a standard number, then upload the scan",
   asrKelolaJudul: "Manage Letter Archive", asrFormatK: "Sequence number · PKBM-AU · month (Roman numeral) · year. The sequence continues across all outgoing letters and restarts at 001 each year.",
@@ -64,7 +64,7 @@ Object.assign(I18N.en, {
 Object.assign(I18N.ar, {
   asrJudul: "أرشيف الرسائل", asrKeluar: "الصادرة", asrMasuk: "الواردة", asrCari: "ابحث بالرقم أو الموضوع أو الاسم أو المرسل أو الشهر…",
   asrKelola: "إدارة", asrBuat: "رسالة جديدة", asrCatatMasuk: "تسجيل رسالة واردة", asrMemuat: "جارٍ تحميل أرشيف الرسائل…", asrGagal: "تعذّر تحميل أرشيف الرسائل",
-  asrHanya: "أرشيف الرسائل متاح لإدارة المركز فقط", asrNoBerikut: "الرقم التالي", asrNSurat: "رسالة",
+  asrHanya: "المراسلات متاحة لرئيس المركز وسكرتيره ومسؤول داپوديك المسجَّلين في مكتب المركز فقط", asrNoBerikut: "الرقم التالي", asrNSurat: "رسالة",
   asrNKeluar: "الرسائل الصادرة", asrNMasuk: "الرسائل الواردة", asrNBelum: "غير ممسوحة", asrNBelumK: "ارفع النسخة الموقّعة الممسوحة",
   asrNTahun: "سنة {0}", asrNSemua: "كلها ممسوحة", asrHasil: "عُثر على {0} رسالة", asrTakAda: "لا توجد رسائل تطابق \"{0}\".",
   asrHapusCari: "مسح البحث", asrKosongKeluar: "لا توجد رسائل صادرة بعد. الرسائل المنشأة في التطبيق تُسجَّل هنا تلقائيًا مع أرقامها.",
@@ -79,7 +79,7 @@ Object.assign(I18N.ar, {
   asrTersimpan: "حُفظت الرسالة في الأرشيف", asrTerhapus: "حُذفت الرسالة من الأرشيف", asrMengunggah: "جارٍ رفع الملف…", asrTerunggah: "حُفظت النسخة الممسوحة",
   asrWajib: "يرجى تعبئة: {0}", asrNomorGanti: "الرقم {0} مستخدم، فغُيِّر إلى {1}",
   asrNomorOto: "يُنشأ الرقم تلقائيًا ولا يتكرر.", asrNomorTetap: "يبقى الرقم ثابتًا لأن الرسالة مسجّلة.",
-  asrPilihJenis: "أي رسالة تريد؟", asrJPindahan: "قبول طالب منقول", asrJPindahanK: "إفادة بالاستعداد لقبول طالب منقول، بترويسة ورقم",
+  asrPilihJenis: "أي رسالة تريد؟", asrJPindahK: "رسالة الانتقال من المدرسة", asrJPindahKK: "للطالب المغادر، تُعدّ قبل تسجيل الانتقال في داپوديك؛ البيانات من بيانات الطلاب", asrJPindahan: "قبول طالب منقول", asrJPindahanK: "إفادة بالاستعداد لقبول طالب منقول، بترويسة ورقم",
   asrJBank: "رسالة إلى البنك / IndiHome", asrJBankK: "فتح حساب، تغيير نموذج التوقيع، نقل ملكية IndiHome",
   asrJManual: "تسجيل رسالة صادرة أخرى", asrJManualK: "لرسالة مكتوبة في Word: خذ رقمًا قياسيًا ثم ارفع نسختها الممسوحة",
   asrKelolaJudul: "إدارة أرشيف الرسائل", asrFormatK: "الرقم التسلسلي · PKBM-AU · الشهر (بالأرقام الرومانية) · السنة. يستمر التسلسل لكل الرسائل الصادرة ويبدأ من 001 كل سنة.",
@@ -99,7 +99,26 @@ const ASR_DISPO = ["Kepala PKBM", "Sekretaris", "Bendahara", "Admin Dapodik"];
 const ASR = { d: null, bank: null, tab: "keluar", cari: "", bhs: null };
 const _asrE = (s) => escapeHtml(s == null ? "" : String(s));
 const _asrHariIni = () => (typeof tanggalISO === "function" ? tanggalISO() : new Date().toISOString().slice(0, 10));
-const asrBoleh = () => (typeof isAdmin === "function" && isAdmin()) || (typeof rgAkses === "function" && rgAkses("Pg") === "U");
+// Surat-menyurat: Admin, atau Kepala PKBM / Sekretaris PKBM / Admin Dapodik yang terdaftar di ruang Kantor PKBM (Pg).
+// Pemegang jabatan diambil dari "Atur Petugas Kantor" (bosp:kantor:atur), cadangannya jabatan di Data Guru — sama dengan Kantor PKBM.
+const ASR_AKSES = { ids: null };
+async function asrMuatAkses() {
+  if (ASR_AKSES.ids) return ASR_AKSES.ids;
+  try {
+    const [jm, gj, at] = await Promise.all([
+      supaSemua.from("jabatan_master").select("id,kode,nama"), supaSemua.from("guru_jabatan").select("guru_id,jabatan_id"),
+      supaSemua.from("kuliah_pengaturan").select("nilai").eq("kunci", "bosp:kantor:atur").eq("ruang_id", "*").maybeSingle(),
+    ]);
+    const jab = jm.data || [], pegang = gj.data || [], atur = ((at.data && at.data.nilai) || {}).peran || {};
+    const oleh = (rx) => pegang.filter((p) => { const j = jab.find((x) => x.id === p.jabatan_id); return j && rx.test(j.kode + " " + j.nama); }).map((p) => p.guru_id);
+    const peran = { kepala: /kepala_pkbm|kepala pkbm/i, sekretaris: /sekretaris|^tu\b|tata usaha/i, dapodik: /dapodik|operator/i };
+    ASR_AKSES.ids = [...new Set(Object.entries(peran).flatMap(([k, rx]) => (Array.isArray(atur[k]) && atur[k].length ? atur[k] : oleh(rx))))];
+  } catch (e) { ASR_AKSES.ids = []; }
+  return ASR_AKSES.ids;
+}
+const asrBoleh = () => (typeof isAdmin === "function" && isAdmin())
+  || (!!ASR_AKSES.ids && ASR_AKSES.ids.includes(STATE.guruId) && (typeof rgAkses !== "function" || rgAkses("Pg") === "U"));
+async function asrCekAkses() { if (typeof isAdmin === "function" && isAdmin()) return true; await asrMuatAkses(); return asrBoleh(); }
 const _asrTgl = (iso) => { if (!iso) return "–"; const x = new Date(iso + "T00:00:00"); return isNaN(x) ? iso : x.toLocaleDateString(typeof brLokal === "function" ? brLokal() : "id-ID", { day: "numeric", month: "long", year: "numeric" }); };
 const _asrBulan = (iso) => { const x = new Date((iso || "").slice(0, 7) + "-01T00:00:00"); return isNaN(x) ? "–" : x.toLocaleDateString(typeof brLokal === "function" ? brLokal() : "id-ID", { month: "long", year: "numeric" }); };
 
@@ -186,7 +205,7 @@ function asrSaring(L) {
 
 // ── Halaman ──
 async function asrBuka() {
-  if (!asrBoleh()) { toast(t("asrHanya"), "warn"); return; }
+  if (!(await asrCekAkses())) { toast(t("asrHanya"), "warn"); return; }
   const sec = _rgBukaHal("pg-arsip-surat", t("asrJudul"), typeof loadingHTML === "function" ? loadingHTML(t("asrMemuat")) : `<div class="card">${_asrE(t("asrMemuat"))}</div>`);
   try { await asrMuat(); }
   catch (e) { sec.innerHTML = `<div class="card empty-state">${_asrE(t("asrGagal"))}: ${_asrE(e.message || e)}<br><button class="btn btn-accent btn-sm" onclick="asrBuka()">↻</button></div>`; return; }
@@ -289,6 +308,7 @@ function asrPilihBuat() {
   const o = (fn, img, j, k) => `<button class="asr-opsi" onclick="closeModal();${fn}"><span class="bd-ik3"><img src="assets/beranda/${img}.webp" alt=""></span><span><b>${_asrE(t(j))}</b><small>${_asrE(t(k))}</small></span></button>`;
   openModal(`<h3>${_asrE(t("asrPilihJenis"))}</h3><div class="asr-opsi-l">
     ${o("spdForm()", "topi", "asrJPindahan", "asrJPindahanK")}
+    ${o("spdForm(null,{jenisSurat:'keluar'})", "tukar", "asrJPindahK", "asrJPindahKK")}
     ${o("rgBukaPengelola('pg-surat')", "kartu", "asrJBank", "asrJBankK")}
     ${o("asrFormKeluar()", "jurnal", "asrJManual", "asrJManualK")}</div>`);
 }
