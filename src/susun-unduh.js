@@ -61,10 +61,10 @@ function _syuKop(A, W, judul, sub, I) { // kembali: y mulai isi
 // ── Bentuk 1: semua kelas (A4 mendatar) ──
 function _syuKelas(A, I) {
   const { doc, D } = A, W = 297, T = 210, semua = _jsuKelasUrut().map((k) => k.id), bag = Math.ceil(semua.length / Math.ceil(semua.length / 9));
-  const sel = (k, h, j) => { const s = (_jsuPola(k)[h] || []).find((x) => x.m === j); if (!s) return null; const M = {}; _jsuIsi(k, s.id).forEach((e) => { const p = _syuPk(e), q = e.m + "|" + p, g = _jsuGuru(k, e); M[q] = M[q] || { m: e.m, p, G: [] }; M[q].G.push(g ? _sylNm(g) : "(belum ada guru)"); }); return Object.values(M); };
+  const sel = (k, h, j) => { const s = (_jsuPola(k)[h] || []).find((x) => j.ada(x.m, x.s)); if (!s) return null; const bd = s.m !== j.m || s.s !== j.s ? _abPukul(s.m) + "-" + _abPukul(s.s) : ""; const M = {}; _jsuIsi(k, s.id).forEach((e) => { const p = [bd, _syuPk(e)].filter(Boolean).join(", "), q = e.m + "|" + p, g = _jsuGuru(k, e); M[q] = M[q] || { m: e.m, p, G: [] }; M[q].G.push(g ? _sylNm(g) : "(belum ada guru)"); }); return Object.values(M); };
   for (let a = 0; a < semua.length; a += bag) {
     const K = semua.slice(a, a + bag), lebar = (W - 20 - 26) / K.length, tumpuk = lebar < 40, akhirK = a + bag >= semua.length;
-    const H = JS_HARI.map((h) => ({ h, R: [...new Set(K.flatMap((k) => (_jsuPola(k)[h] || []).map((s) => s.m)))].sort().map((j) => { const S = K.map((k) => sel(k, h, j)), s = K.flatMap((k) => (_jsuPola(k)[h] || []).filter((x) => x.m === j).map((x) => x.s)).sort()[0]; return { j, s, S, n: Math.max(1, ...S.map((x) => (x || []).length)) }; }) })).filter((x) => x.R.length && x.R.some((r) => r.S.some((s) => s && s.length)));
+    const H = JS_HARI.map((h) => ({ h, R: _jpBaris(K.flatMap((k) => (_jsuPola(k)[h] || []).map((s) => [s.m, s.s]))).map((j) => { const S = K.map((k) => sel(k, h, j)); return { j: j.m, s: j.s, S, n: Math.max(1, ...S.map((x) => (x || []).length)) }; }) })).filter((x) => x.R.length && x.R.some((r) => r.S.some((s) => s && s.length)));
     const tg = (r) => Math.max(tumpuk ? 6.8 : 4.9, r.n * (tumpuk ? 6 : 3.7) + 0.6), tH = (x) => x.R.reduce((n, r) => n + tg(r), 0) + 1.2, ruang = T - 39 - 7 - 9;
     const P = [[]]; let n = 0; H.forEach((x) => { if (n && n + tH(x) > ruang) { P.push([]); n = 0; } P[P.length - 1].push(x); n += tH(x); });
     P.forEach((L, pi) => {

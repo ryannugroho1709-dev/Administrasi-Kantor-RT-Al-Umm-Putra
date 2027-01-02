@@ -268,7 +268,9 @@ const _gkJenis = (t) => ({ ok: "ok", success: "ok", err: "err", error: "err", wa
 // opsi: { ms, lafaz, batal(), habis() }. Penghitung waktu berhenti selama tetikus / jari di atas pesan.
 function gkPesan(isi, jenis, opsi = {}) {
   const w = document.getElementById("toast-wrap"), j = _gkJenis(jenis), [warna, lafaz, gambar] = _GK_PS[j], tenang = gkKurangi();
-  const e = document.createElement("div"); e.className = "gk-ps"; e.setAttribute("role", j === "err" ? "alert" : "status"); e.style.setProperty("--w", warna);
+  // pesan yang sama persis tidak ditumpuk: yang sudah tampil diperpanjang
+  const kembar = !opsi.batal && !opsi.habis && [...w.querySelectorAll(".gk-ps")].find((x) => x._isi === j + isi && !x.dataset.tutup); if (kembar) { kembar._lagi(); return kembar; }
+  const e = document.createElement("div"); e._isi = j + isi; e.className = "gk-ps"; e.setAttribute("role", j === "err" ? "alert" : "status"); e.style.setProperty("--w", warna);
   e.innerHTML = `<div><span class="gk-ps-ik"><svg class="cincin" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="23.5" stroke-width="2.5" pathLength="100" stroke-dasharray="100"/></svg><svg class="gb" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="${gambar}"/></svg></span><span class="gk-ps-tx"><small>${opsi.lafaz || lafaz}</small><span>${isi}</span></span>${opsi.batal ? `<button type="button" class="gk-ps-batal">Batalkan</button>` : `<button type="button" class="gk-ps-x" aria-label="Tutup pesan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}</div>`;
   const semua = () => [...w.querySelectorAll(".gk-ps")];
   const geser = (els, ubah) => { const a = els.map((x) => x.getBoundingClientRect().top); ubah(); if (!tenang) els.forEach((x, i) => { const d = a[i] - x.getBoundingClientRect().top; if (Math.abs(d) > 0.5) gkGerak(x, [{ transform: `translateY(${d}px)` }, { transform: "none" }], 420); }); };
@@ -290,6 +292,7 @@ function gkPesan(isi, jenis, opsi = {}) {
   const jalan = () => { if (jam || e.dataset.tutup) return; sejak = Date.now(); cincin.play(); jam = setTimeout(() => { e._tutup(); if (opsi.habis) opsi.habis(); }, sisa); };
   const jeda = () => { if (!jam) return; clearTimeout(jam); jam = null; sisa = Math.max(700, sisa - (Date.now() - sejak)); cincin.pause(); };
   e.addEventListener("pointerenter", jeda); e.addEventListener("pointerleave", jalan); e.addEventListener("pointercancel", jalan); jalan();
+  e._lagi = () => { clearTimeout(jam); jam = null; sisa = ms; cincin.currentTime = 0; jalan(); if (!tenang) gkGerak(e, [{ transform: "none" }, { transform: "scale(1.035)" }, { transform: "none" }], 300, GK_PEGAS); };
   e._tutup = () => {
     if (e.dataset.tutup) return; e.dataset.tutup = 1; clearTimeout(jam); jam = null; cincin.cancel(); e.style.pointerEvents = "none";
     if (tenang) { e.remove(); return; }

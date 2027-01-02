@@ -37,39 +37,64 @@ const _jpSaya = () => (STATE.guruId ? JADWAL_CACHE.filter((j) => j.guru_id === S
 const _jpKelas = () => [...new Set(JADWAL_CACHE.map((j) => j.kelas?.nama_kelas).filter(Boolean))].sort((a, b) => _jpAngka(a) - _jpAngka(b) || a.localeCompare(b));
 const _jpKini = (j) => { const w = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date()); return j.hari === hariIniIndo() && w >= _jpJam(j.jam_mulai) && w < _jpJam(j.jam_selesai); };
 
+// Isian jam 24 jam (bukan AM/PM, supaya siang dan malam tidak tertukar). Boleh diketik 1140, 11.40, atau 11:40.
+function jamBaca(s) { const a = String(s).trim().split(/\D+/).filter(Boolean); let h, m; if (a.length === 1) { const d = a[0]; if (d.length > 4) return ""; h = d.length < 3 ? d : d.slice(0, -2); m = d.length < 3 ? "0" : d.slice(-2); } else if (a.length === 2) [h, m] = a; else return ""; return +h < 24 && +m < 60 ? `${h.padStart(2, "0")}:${m.padStart(2, "0")}` : ""; }
+const jam24 = (id, v, x = "") => `<input type="text" inputmode="numeric" maxlength="5" autocomplete="off" dir="ltr" class="input" id="${id}" value="${v || ""}" data-lama="${v || ""}" placeholder="07:30" onfocus="this.select()" onchange="this.value=this.value.trim()?jamBaca(this.value)||this.dataset.lama:'';this.dataset.lama=this.value" ${x}>`;
+// Jam berurutan di database disimpan satu baris (10.30–12.00); di layar dipisah lagi per jam pelajaran. Titik belahnya mengikuti batas jam kelas atau hari itu yang terdekat.
+const _jpMnt = (w) => { const [a, b] = _jpJam(w).split(":").map(Number); return a * 60 + b; }, _jpTulis = (n) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+function _jpPecah(rows) {
+  const L = {}, B = {}; JADWAL_CACHE.forEach((j) => { if (!j.jam_mulai || !j.jam_selesai) return; const a = _jpMnt(j.jam_mulai), b = _jpMnt(j.jam_selesai); if (b - a >= 25) L[j.kelas_id] = Math.min(L[j.kelas_id] || 999, b - a); [j.hari, j.kelas_id].forEach((k) => (B[k] = B[k] || new Set()).add(a).add(b)); });
+  return rows.flatMap((j) => {
+    if (!j.jam_mulai || !j.jam_selesai) return [j]; const a = _jpMnt(j.jam_mulai), b = _jpMnt(j.jam_selesai), n = Math.round((b - a) / (L[j.kelas_id] || 45)); if (n < 2) return [j]; const T = [a];
+    for (let i = 1; i < n; i++) { const p = a + ((b - a) * i) / n, dekat = (S) => [...(S || [])].filter((x) => x > a && x < b && Math.abs(x - p) <= 7).sort((x, y) => Math.abs(x - p) - Math.abs(y - p))[0]; T.push(dekat([...(B[j.kelas_id] || []), ...(B[j.hari] || [])]) ?? Math.round(p)); }
+    T.push(b); return T.slice(1).map((v, i) => ({ ...j, jam_mulai: _jpTulis(T[i]), jam_selesai: _jpTulis(v) }));
+  });
+}
+// Baris tabel = jam pelajaran, bukan setiap perbedaan menit: jam yang sebagian besar berimpit (10.15–11.00 dan 10.30–11.15) sebaris.
+// S: [[mulai, selesai]] → [{ m, s, ada(m, s) }]; m dan s = jam yang paling banyak dipakai di baris itu
+function _jpBaris(S) {
+  const H = {}; S.forEach(([m, s]) => { const k = _jpJam(m) + "|" + _jpJam(s); H[k] = (H[k] || 0) + 1; }); const R = [];
+  Object.keys(H).sort().forEach((k) => { const [a, b] = k.split("|").map(_jpMnt), r = R.find((x) => (Math.min(b, x.b) - Math.max(a, x.a)) / Math.max(b - a, x.b - x.a) > 0.5); r ? r.K.push(k) : R.push({ a, b, K: [k] }); });
+  let u = ""; return R.map((r) => { const urut = r.K.slice().sort((x, y) => H[y] - H[x]), [m, s] = (urut.find((k) => k.slice(0, 5) >= u) || urut[0]).split("|"); u = s; return { m, s, ada: (x, y) => r.K.includes(_jpJam(x) + "|" + _jpJam(y)) }; });
+}
+// Guru yang sama di jam yang sama: bentrok, juga bila mapelnya sama. Hanya terlihat oleh admin.
+function _jpBentrok() {
+  const P = {}, G = {}; if (!isAdmin()) return P; const pk = (j) => ({ tm: j.tipe_minggu, pb: (j.pekan_bulan || []).join(",") }); JADWAL_CACHE.forEach((j) => j.guru_id && (G[j.guru_id + j.hari] = G[j.guru_id + j.hari] || []).push(j));
+  Object.values(G).forEach((L) => L.forEach((a) => L.forEach((b) => { if (a !== b && a.kelas_id !== b.kelas_id && a.jam_mulai < b.jam_selesai && b.jam_mulai < a.jam_selesai && _jsuPekanBentrok(pk(a), pk(b))) (P[a.id] = P[a.id] || []).push(b); }))); return P;
+}
+
 // Satu kotak pelajaran. Admin mengetuknya untuk mengubah atau menghapus.
-function _jpKotak(j, isi) {
+function _jpKotak(j, isi, beda) { // beda: jamnya tidak sama dengan jam di awal baris, jadi ditulis di kotaknya
   const saya = STATE.guruId && j.guru_id === STATE.guruId, tipe = j.tipe_minggu && j.tipe_minggu !== "setiap_minggu" ? j.tipe_minggu : "", ini = tipe && tipeMingguPadaTanggal(tanggalISO()), kini = _jpKini(j);
-  const guru = j.guru?.nama ? `<bdi>${_abE(j.guru.nama)}</bdi>` : j.guru_asal ? `<span class="jp-warn">${t("jpTanpa")}: <bdi>${_abE(j.guru_asal)}</bdi></span>` : `<span class="jp-warn">${t("jpTanpaGuru")}</span>`, kelas = _abE(brKelasNama(j.kelas?.nama_kelas));
-  const tanda = [kini && isi !== "hari" && `<i class="jp-kini">${t("abKini")}</i>`, tipe && `<i>${t(tipe === "ganjil" ? "jpGanjil" : "jpGenap")}</i>`, j.pekan_bulan?.length && `<i>${brT("jpPekanN", j.pekan_bulan.slice().sort().join(", "))}</i>`, saya && isi !== "saya" && `<i class="jp-milik">${t("jpMilik")}</i>`].filter(Boolean).join("");
+  const guru = j.guru?.nama ? `<bdi>${_abE(j.guru.nama)}</bdi>` : j.guru_asal ? `<span class="jp-warn">${t("jpTanpa")}: <bdi>${_abE(j.guru_asal)}</bdi></span>` : `<span class="jp-warn">${t("jpTanpaGuru")}</span>`, kelas = _abE(brKelasNama(j.kelas?.nama_kelas)), btk = (JPJ.btk?.[j.id] || []).filter((b) => b.jam_mulai.slice(0, 5) < _jpJam(j.jam_selesai) && b.jam_selesai.slice(0, 5) > _jpJam(j.jam_mulai));
+  const tanda = [btk.length && `<i class="jp-btk">${brT("sjBtk", _abE([...new Set(btk.map((b) => brKelasNama(b.kelas?.nama_kelas)))].join(", ")))}</i>`, kini && isi !== "hari" && `<i class="jp-kini">${t("abKini")}</i>`, tipe && `<i>${t(tipe === "ganjil" ? "jpGanjil" : "jpGenap")}</i>`, j.pekan_bulan?.length && `<i>${brT("jpPekanN", j.pekan_bulan.slice().sort().join(", "))}</i>`, saya && isi !== "saya" && `<i class="jp-milik">${t("jpMilik")}</i>`].filter(Boolean).join("");
   const el = isAdmin() ? "button" : "div";
-  return `<${el} class="jp-ktk ${saya && isi !== "saya" ? "jp-saya" : ""} ${kini && isi !== "hari" ? "jp-jalan" : ""} ${ini && ini !== tipe ? "jp-redup" : ""}" style="--h:${_jpRona(j.mapel?.nama_mapel)}"${isAdmin() ? ` type="button" onclick="jpUbah('${_abE(j.id)}')" aria-label="${t("jpUbah")}: ${_abE(j.mapel?.nama_mapel)}, ${kelas}, ${_abPukul(j.jam_mulai)}"` : ""}>
+  return `<${el} class="jp-ktk ${saya && isi !== "saya" ? "jp-saya" : ""} ${kini && isi !== "hari" ? "jp-jalan" : ""} ${ini && ini !== tipe ? "jp-redup" : ""} ${beda ? "jp-beda" : ""} ${btk.length ? "jp-tbr" : ""}" style="--h:${_jpRona(j.mapel?.nama_mapel)}"${isAdmin() ? ` type="button" onclick="jpUbah('${_abE(j.id)}')" aria-label="${t("jpUbah")}: ${_abE(j.mapel?.nama_mapel)}, ${kelas}, ${_abPukul(j.jam_mulai)}"` : ""}>
     <time>${_abAngka(_abPukul(j.jam_mulai) + "–" + _abPukul(j.jam_selesai))}</time><b><bdi>${_abE(j.mapel?.nama_mapel || "-")}</bdi></b><small>${isi === "saya" ? kelas : isi === "kelas" ? guru : `${kelas}<br>${guru}`}</small>${tanda ? `<span>${tanda}</span>` : ""}</${el}>`;
 }
-// Tabel sepekan: baris = jam mulai, kolom = hari. Di HP kotak yang sama tersusun per hari.
+// Tabel sepekan: baris = jam pelajaran, kolom = hari. Di HP kotak yang sama tersusun per hari.
 // Per Hari di komputer: kolom = kelas, supaya kelas selalu di tempat yang sama
 function _jpPekan(rows, isi, kls) {
-  const W = [...new Set(rows.map((j) => _jpJam(j.jam_mulai)).filter(Boolean))].sort(), H = kls || HARI_URUT.filter((h) => h !== "Minggu" || rows.some((j) => j.hari === h)), ini = kls ? "" : hariIniIndo(), kini = kls && rows.filter(_jpKini).map((j) => _jpJam(j.jam_mulai));
-  const jam = W.map((w, i) => { const s = rows.filter((j) => _jpJam(j.jam_mulai) === w).map((j) => _jpJam(j.jam_selesai)).concat(W[i + 1] || []).sort()[0]; return `<span class="jp-w ${kini && kini.includes(w) ? "jp-ini" : ""}" style="grid-area:${i + 2}/1">${_abPukul(w)}<small>${_abPukul(s)}</small></span>`; }).join("");
+  const P = _jpPecah(rows.filter((j) => j.jam_mulai && j.jam_selesai)), R = _jpBaris(P.map((j) => [j.jam_mulai, j.jam_selesai])), ke = (j) => R.findIndex((r) => r.ada(j.jam_mulai, j.jam_selesai)), H = kls || HARI_URUT.filter((h) => h !== "Minggu" || rows.some((j) => j.hari === h)), ini = kls ? "" : hariIniIndo(), kini = new Set(kls ? P.filter(_jpKini).map(ke) : []);
+  const jam = R.map((r, i) => `<span class="jp-w ${kini.has(i) ? "jp-ini" : ""}" style="grid-area:${i + 2}/1">${_abPukul(r.m)}<small>${_abPukul(r.s)}</small></span>`).join("");
   const kolom = H.map((h, c) => {
-    const L = rows.filter((j) => (kls ? j.kelas?.nama_kelas : j.hari) === h).sort(_jpUrut), sel = [];
-    L.forEach((j) => { const a = W.indexOf(_jpJam(j.jam_mulai)), b = Math.max(a + 1, W.filter((w) => w < _jpJam(j.jam_selesai)).length), z = sel[sel.length - 1]; if (z && a < z.b) { z.b = Math.max(z.b, b); z.L.push(j); } else sel.push({ a, b, L: [j] }); });
-    return `<div class="jp-kol ${h === ini ? "jp-ini" : ""} ${L.length ? "" : "jp-tiada"}" style="grid-area:1/${c + 2}/${W.length + 2}/${c + 3}"></div><h3 class="${h === ini ? "jp-ini" : ""} ${L.length ? "" : "jp-tiada"}" style="grid-area:1/${c + 2}">${kls ? _abE(brKelasNama(h)) : t("hari_" + h)}${h === ini ? `<small>${t("jpHariIni")}</small>` : ""}</h3>`
-      + sel.map((s) => `<div class="jp-sel" style="grid-area:${s.a + 2}/${c + 2}/${s.b + 2}/${c + 3}">${s.L.map((j) => _jpKotak(j, isi)).join("")}</div>`).join("");
+    const L = P.filter((j) => (kls ? j.kelas?.nama_kelas : j.hari) === h).sort(_jpUrut), sel = []; L.forEach((j) => { const a = ke(j); (sel[a] = sel[a] || []).push(j); });
+    return `<div class="jp-kol ${h === ini ? "jp-ini" : ""} ${L.length ? "" : "jp-tiada"}" style="grid-area:1/${c + 2}/${R.length + 2}/${c + 3}"></div><h3 class="${h === ini ? "jp-ini" : ""} ${L.length ? "" : "jp-tiada"}" style="grid-area:1/${c + 2}">${kls ? _abE(brKelasNama(h)) : t("hari_" + h)}${h === ini ? `<small>${t("jpHariIni")}</small>` : ""}</h3>`
+      + sel.map((s, a) => `<div class="jp-sel" style="grid-area:${a + 2}/${c + 2}">${s.map((j) => _jpKotak(j, isi, _jpJam(j.jam_mulai) !== R[a].m || _jpJam(j.jam_selesai) !== R[a].s)).join("")}</div>`).join("");
   }).join("");
   return `<div class="jp-gulir ${kls ? "jp-klsk" : ""}"><div class="jp-pekan" style="--n:${H.length}">${jam}${kolom}</div></div>`;
 }
 function _jpDaftarHari() {
-  const q = JPJ.cari.trim().toLowerCase(), L = JADWAL_CACHE.filter((j) => j.hari === JPJ.hari && (!q || [j.mapel?.nama_mapel, j.guru?.nama, j.guru_asal, brKelasNama(j.kelas?.nama_kelas)].join(" ").toLowerCase().includes(q))).sort(_jpUrut), G = {};
-  L.forEach((j) => { const k = _jpJam(j.jam_mulai); (G[k] = G[k] || []).push(j); });
+  const q = JPJ.cari.trim().toLowerCase(), L = JADWAL_CACHE.filter((j) => j.hari === JPJ.hari && (!q || [j.mapel?.nama_mapel, j.guru?.nama, j.guru_asal, brKelasNama(j.kelas?.nama_kelas)].join(" ").toLowerCase().includes(q))).sort(_jpUrut);
   if (L.length && !matchMedia("(max-width:860px)").matches && L.every((j) => j.kelas?.nama_kelas)) return _jpPekan(L, "kelas", q ? _jpKelas().filter((k) => L.some((j) => j.kelas.nama_kelas === k)) : _jpKelas());
-  return L.length ? Object.keys(G).sort().map((k) => `<div class="jp-jam ${G[k].some(_jpKini) ? "jp-ini" : ""}"><span class="jp-w">${_abPukul(k)}<small>${_abPukul(G[k].map((j) => _jpJam(j.jam_selesai)).sort()[0])}</small>${G[k].some(_jpKini) ? `<em>${t("abSekarang")}</em>` : ""}</span><div>${G[k].map((j) => _jpKotak(j, "hari")).join("")}</div></div>`).join("") : _abKosong("kalender", t(q ? "jpTakAda" : "jpHariKosong"), t(q ? "jpTakAdaKet" : "jpHariKosongKet"));
+  const P = _jpPecah(L), R = _jpBaris(P.map((j) => [j.jam_mulai, j.jam_selesai]));
+  return L.length ? R.map((r) => { const G = P.filter((j) => r.ada(j.jam_mulai, j.jam_selesai)).sort((a, b) => _jpAngka(a.kelas?.nama_kelas) - _jpAngka(b.kelas?.nama_kelas)), on = G.some(_jpKini); return `<div class="jp-jam ${on ? "jp-ini" : ""}"><span class="jp-w">${_abPukul(r.m)}<small>${_abPukul(r.s)}</small>${on ? `<em>${t("abSekarang")}</em>` : ""}</span><div>${G.map((j) => _jpKotak(j, "hari", _jpJam(j.jam_mulai) !== r.m || _jpJam(j.jam_selesai) !== r.s)).join("")}</div></div>`; }).join("") : _abKosong("kalender", t(q ? "jpTakAda" : "jpHariKosong"), t(q ? "jpTakAdaKet" : "jpHariKosongKet"));
 }
 function _jpIsi() {
   if (JPJ.v === "saya") {
     const L = _jpSaya(); if (!L.length) return `<section class="bd-kt3 bd-k12">${_abKosong("kalender", t("jpSayaKosong"), t("jpSayaKosongKet"))}</section>`;
     const u = (f) => new Set(L.map(f)).size, an = (img, l, a, k) => `<div class="bd-kt3 bd-an bd-k3"><span class="bd-ik3">${_abImg(img)}</span><span><span class="bd-l">${l}</span><span class="bd-a">${a}</span>${k ? `<span class="bd-k">${k}</span>` : ""}</span></div>`, nama = (f) => { const s = [...new Set(L.map(f).filter(Boolean))]; return s.length > 3 ? s.slice(0, 3).join(", ") + "…" : s.join(", "); };
-    return an("jam", t("jpNJam"), L.length, t("jpNJamKet")) + an("kalender", t("jpNHari"), u((j) => j.hari), brT("jpNHariKet", L.filter((j) => j.hari === hariIniIndo()).length)) + an("papan", t("jpNKelas"), u((j) => j.kelas_id), _abE([...new Set(L.map((j) => j.kelas?.nama_kelas).filter(Boolean))].sort((a, b) => _jpAngka(a) - _jpAngka(b)).map((k, i) => (i ? brKelasNama(k).replace(t("brKelas") + " ", "") : brKelasNama(k))).join(", "))) + an("topi", t("jpNMapel"), u((j) => j.mapel_id), `<bdi>${_abE(nama((j) => j.mapel?.nama_mapel))}</bdi>`)
+    return an("jam", t("jpNJam"), _jpPecah(L).length, t("jpNJamKet")) + an("kalender", t("jpNHari"), u((j) => j.hari), brT("jpNHariKet", L.filter((j) => j.hari === hariIniIndo()).length)) + an("papan", t("jpNKelas"), u((j) => j.kelas_id), _abE([...new Set(L.map((j) => j.kelas?.nama_kelas).filter(Boolean))].sort((a, b) => _jpAngka(a) - _jpAngka(b)).map((k, i) => (i ? brKelasNama(k).replace(t("brKelas") + " ", "") : brKelasNama(k))).join(", "))) + an("topi", t("jpNMapel"), u((j) => j.mapel_id), `<bdi>${_abE(nama((j) => j.mapel?.nama_mapel))}</bdi>`)
       + `<section class="bd-kt3 bd-k12"><div class="bd-hd"><h2>${t("jpJudulSaya")}</h2></div>${_jpPekan(L, "saya")}</section>`;
   }
   if (JPJ.v === "kelas") {
@@ -81,7 +106,7 @@ function _jpIsi() {
     <input type="search" class="input jp-cari" placeholder="${t("jpCari")}" aria-label="${t("jpCari")}" value="${_abE(JPJ.cari)}" oninput="JPJ.cari=this.value;qs('jp-daftar').innerHTML=_jpDaftarHari()"></div><div id="jp-daftar">${_jpDaftarHari()}</div></section>`;
 }
 function _jpGambar() {
-  const akar = _jpKerangka(), susun = JB_MODE !== "list", adm = isAdmin(); qs("jadwal-builder").style.display = susun ? "" : "none";
+  JPJ.btk = _jpBentrok(); const akar = _jpKerangka(), susun = JB_MODE !== "list", adm = isAdmin(); qs("jadwal-builder").style.display = susun ? "" : "none";
   if (susun) return void (akar.innerHTML = `<div class="bd-k12"><button type="button" class="btn btn-outline" onclick="toggleJadwalMode()">${t("jpKembali")}</button></div>`);
   if (!JADWAL_CACHE.length) return void (akar.innerHTML = `<section class="bd-kt3 bd-k12">${_abKosong("kalender", t("jpKosong"), t(adm ? "jpKosongAdm" : "jpKosongGuru"), adm ? `<span class="jp-aksi"><button type="button" class="btn btn-accent" onclick="openEditJadwal(null)">${t("jpTambah")}</button><button type="button" class="btn btn-outline" onclick="jpKelola()">${t("jpKelola")}</button></span>` : "")}</section>`);
   if (!JPJ.v) JPJ.v = _jpSaya().length ? "saya" : "hari";
@@ -114,7 +139,7 @@ window.openEditJadwal = function (row) {
   const o = (v, n, on) => `<option value="${_abE(v)}" ${on ? "selected" : ""}>${_abE(n)}</option>`, f = (id, n, isi) => `<div class="field"><label class="form-label" for="${id}">${t(n)}</label>${isi}</div>`, tipe = row?.tipe_minggu || "setiap_minggu", semua = (k, n) => [...new Set(JADWAL_CACHE.map((j) => j[k]?.[n]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "id", { numeric: true })).map((x) => `<option value="${_abE(x)}">`).join("");
   openModal(`<h3>${t(row ? "jpUbah" : "jpTambah")}</h3><div class="jp-form">
     ${f("jf-hari", "jpFHari", `<select id="jf-hari" class="input">${HARI_URUT.map((h) => o(h, t("hari_" + h), (row?.hari || JPJ.hari) === h)).join("")}</select>`)}
-    ${f("jf-mulai", "jpFMulai", `<input type="time" id="jf-mulai" class="input" value="${_jpJam(row?.jam_mulai) || "07:00"}">`)}${f("jf-selesai", "jpFSelesai", `<input type="time" id="jf-selesai" class="input" value="${_jpJam(row?.jam_selesai) || "07:45"}">`)}
+    ${f("jf-mulai", "jpFMulai", jam24("jf-mulai", _jpJam(row?.jam_mulai) || "07:00"))}${f("jf-selesai", "jpFSelesai", jam24("jf-selesai", _jpJam(row?.jam_selesai) || "07:45"))}
     ${f("jf-mapel", "jpFMapel", `<input id="jf-mapel" class="input" list="jp-lm" placeholder="${t("jpFMapelPh")}" value="${_abE(row?.mapel?.nama_mapel)}"><datalist id="jp-lm">${semua("mapel", "nama_mapel")}</datalist>`)}${f("jf-kelas", "jpFKelas", `<input id="jf-kelas" class="input" list="jp-lk" placeholder="${t("jpFKelasPh")}" value="${_abE(row?.kelas?.nama_kelas)}"><datalist id="jp-lk">${semua("kelas", "nama_kelas")}</datalist>`)}
     ${f("jf-guru", "jpFGuru", `<select id="jf-guru" class="input"><option value="">-</option>${STATE.daftarGuru.map((g) => o(g.id, g.nama, row?.guru_id === g.id)).join("")}</select>`)}${f("jf-tipe-minggu", "jpFUlang", `<select id="jf-tipe-minggu" class="input">${o("setiap_minggu", t("jpFTiap"), tipe === "setiap_minggu")}${o("ganjil", t("jpFGanjil"), tipe === "ganjil")}${o("genap", t("jpFGenap"), tipe === "genap")}</select>`)}
     <fieldset class="field"><legend class="form-label">${t("jpFPekan")}</legend><div class="jp-pk">${[1, 2, 3, 4, 5].map((p) => `<label><input type="checkbox" class="jf-pekan-cb" value="${p}" ${(row?.pekan_bulan || []).includes(p) ? "checked" : ""}><span>${p}</span></label>`).join("")}</div><small>${t("jpFPekanKet")}</small></fieldset></div>

@@ -173,10 +173,11 @@ function _jsuIndeks() {
   JSU.lain.forEach((r) => (idx[r.guru_id] = idx[r.guru_id] || []).push({ hari: r.hari, m: r.jam_mulai.slice(0, 5), s: r.jam_selesai.slice(0, 5), luar: r.ruang_id, kn: r.kelas?.nama_kelas, tm: r.tipe_minggu, pb: r.pekan_bulan }));
   return idx;
 }
+const _jsuBersama = (k1, m1, k2, m2) => { const T = (JSU.d && JSU.d.tugas) || {}, x = T[k1 + "|" + m1], y = T[k2 + "|" + m2]; return m1 === m2 && k1 !== k2 && !!(x && y && x.gb && x.gb === y.gb); };
 function _jsuBentrok(idx = _jsuIndeks()) {
   const hasil = {}, gabung = {}; let n = 0;
-  // Guru yang sama, mapel sama, jam persis sama di dua kelas = KELAS GABUNGAN (bukan bentrok)
-  const sekelas = (a, b) => !b.luar && b.mp === a.mp && b.m === a.m && b.s === a.s;
+  // Guru yang sama di jam yang sama = BENTROK, juga bila mapelnya sama. Kecuali kelasnya memang ditandai "belajar bersama".
+  const sekelas = (a, b) => !b.luar && b.m === a.m && b.s === a.s && _jsuBersama(a.k, a.mp, b.k, b.mp);
   Object.values(idx).forEach((l) => l.forEach((a) => { if (a.luar) return;
     const tumpuk = l.filter((b) => b !== a && b.hari === a.hari && b.m < a.s && b.s > a.m && !(b.k === a.k && b.sid === a.sid) && _jsuPekanBentrok(a, b));
     const gb = tumpuk.filter((b) => sekelas(a, b)), lawan = tumpuk.filter((b) => !sekelas(a, b));
