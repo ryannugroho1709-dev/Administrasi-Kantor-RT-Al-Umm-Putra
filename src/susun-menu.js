@@ -21,7 +21,7 @@ const SM_JENJANG = [
   ["guru", "smGuru", "#5eead4", '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.5-1.5 1.6-2.2 3-2.2s2.5.7 3 2.2"/><path d="M14.5 10h4M14.5 13.5h4"/>', ["data-guru", "honda", "monitor", "riwayat-absen", "kepsek", "murojaah-guru"], "smBgManajemen"],
   ["uang", "smUang", "#fcd34d", '<path d="M4 7a2 2 0 0 1 2-2h11v3"/><path d="M4 7v10a2 2 0 0 0 2 2h14V8H5"/><path d="M16 13.5h.01"/>', ["kas", "bayar-wali", "insentif", "pka-gabungan", "insentif-musyrif", "laporan-kinerja", "umk"], "smBgManajemen"],
   ["bosp", "smBosp", "#fca5a5", '<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M16 3.6A9 9 0 0 1 20.4 8H16z"/>', ["bsp-rkas", "bsp-kk", "bop-data", "bop-laporan", "pajak-makan", "rg-cekbarang"], "smBgManajemen"],
-  ["lembaga", "smLembaga", "#cbd5e1", '<path d="M3 21h18M4.5 10h15M12 3l8 5v2H4V8z"/><path d="M7 10v8M12 10v8M17 10v8M4.5 18h15"/>', ["rg-profil", "bel-sekolah", "pengaturan", "rg-atur", "riwayat-terhapus"], "smBgManajemen"],
+  ["lembaga", "smLembaga", "#cbd5e1", '<path d="M3 21h18M4.5 10h15M12 3l8 5v2H4V8z"/><path d="M7 10v8M12 10v8M17 10v8M4.5 18h15"/>', ["rg-profil", "pg-arsip-surat", "bel-sekolah", "pengaturan", "rg-atur", "riwayat-terhapus"], "smBgManajemen"],
   ["pribadi", "smPribadi", "#f9a8d4", '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>', ["kuliah"], "smPribadi"],
 ];
 const SM_PENGELOLA = [

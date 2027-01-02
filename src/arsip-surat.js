@@ -27,6 +27,7 @@ Object.assign(I18N.id, {
   asrNomorOto: "Nomor dibuat otomatis dan tidak akan kembar.", asrNomorTetap: "Nomor tetap karena surat ini sudah tercatat.",
   asrPilihJenis: "Surat apa yang dibuat?", asrJPindahK: "Surat Pindah Sekolah", asrJPindahKK: "Untuk siswa yang keluar, dibuat sebelum mutasi di Dapodik; data dari Data Siswa", asrJPindahan: "Penerimaan Siswa Pindahan", asrJPindahanK: "Surat keterangan bersedia menerima siswa pindahan, berkop dan bernomor",
   asrJBank: "Surat ke Bank / IndiHome", asrJBankK: "Pembukaan rekening, perubahan spesimen, balik nama IndiHome",
+  asrJenisS: "Jenis surat", asrJenisPh: "Misal: SP I, Surat Tugas", asrJenisK: "Ketik jenis baru bila belum ada, nanti tersimpan untuk surat berikutnya", asrSNama: "Nama siswa (bila surat untuk siswa)", asrTtd: "Ditandatangani oleh", asrTtdK: "Nama yang memegang dua jabatan hanya ditulis dengan jabatan tertingginya", asrTtdKepala: "Kepala PKBM", asrTtdAam: "Mudir 'Aam", asrTtdTanfidz: "Mudir Tanfidz", asrSpRiwayat: "Sudah menerima: {0}", asrSpBelum: "Belum pernah menerima SP", asrSpSaran: "Disarankan: {0}", asrSpPakai: "Pakai", asrSpHabis: "Sudah sampai SP III: {0}", asrHanyaJ: "Arsip surat jenjang hanya untuk Mudir Tanfidz, Tata Usaha, Kepala PKBM, dan Admin",
   asrJManual: "Catat surat keluar lain", asrJManualK: "Surat yang diketik di Word: ambil nomor baku lalu unggah pindaiannya",
   asrKelolaJudul: "Kelola Arsip Surat", asrFormatK: "Nomor urut · PKBM-AU · bulan (angka Romawi) · tahun. Urutan berlanjut untuk semua surat keluar dan mulai dari 001 lagi setiap tahun.",
   asrFormat: "Format nomor baku", asrUnduh: "Unduh Buku Agenda (Excel)", asrUnduhK: "Surat keluar dan surat masuk dalam dua lembar",
@@ -54,6 +55,7 @@ Object.assign(I18N.en, {
   asrNomorOto: "The number is generated automatically and never repeats.", asrNomorTetap: "The number stays because this letter is already recorded.",
   asrPilihJenis: "Which letter?", asrJPindahK: "School Transfer Letter", asrJPindahKK: "For a student leaving, made before the Dapodik transfer; details from Student Data", asrJPindahan: "Transfer Student Acceptance", asrJPindahanK: "Statement of willingness to accept a transfer student, with letterhead and number",
   asrJBank: "Letter to Bank / IndiHome", asrJBankK: "Account opening, signature specimen change, IndiHome ownership",
+  asrJenisS: "Letter type", asrJenisPh: "E.g. SP I, Assignment Letter", asrJenisK: "Type a new type if missing; it is saved for the next letter", asrSNama: "Student name (if the letter is for a student)", asrTtd: "Signed by", asrTtdK: "A person holding two positions is listed only with the highest one", asrTtdKepala: "PKBM Head", asrTtdAam: "General Director (Mudir 'Aam)", asrTtdTanfidz: "Executive Director (Mudir Tanfidz)", asrSpRiwayat: "Already received: {0}", asrSpBelum: "No warning letter yet", asrSpSaran: "Suggested: {0}", asrSpPakai: "Use", asrSpHabis: "Already at SP III: {0}", asrHanyaJ: "The level letter archive is only for the Mudir Tanfidz, administration staff, PKBM Head, and Admin",
   asrJManual: "Record another outgoing letter", asrJManualK: "For letters typed in Word: take a standard number, then upload the scan",
   asrKelolaJudul: "Manage Letter Archive", asrFormatK: "Sequence number · PKBM-AU · month (Roman numeral) · year. The sequence continues across all outgoing letters and restarts at 001 each year.",
   asrFormat: "Standard number format", asrUnduh: "Download Agenda Book (Excel)", asrUnduhK: "Outgoing and incoming letters in two sheets",
@@ -81,6 +83,7 @@ Object.assign(I18N.ar, {
   asrNomorOto: "يُنشأ الرقم تلقائيًا ولا يتكرر.", asrNomorTetap: "يبقى الرقم ثابتًا لأن الرسالة مسجّلة.",
   asrPilihJenis: "أي رسالة تريد؟", asrJPindahK: "رسالة الانتقال من المدرسة", asrJPindahKK: "للطالب المغادر، تُعدّ قبل تسجيل الانتقال في داپوديك؛ البيانات من بيانات الطلاب", asrJPindahan: "قبول طالب منقول", asrJPindahanK: "إفادة بالاستعداد لقبول طالب منقول، بترويسة ورقم",
   asrJBank: "رسالة إلى البنك / IndiHome", asrJBankK: "فتح حساب، تغيير نموذج التوقيع، نقل ملكية IndiHome",
+  asrJenisS: "نوع الرسالة", asrJenisPh: "مثال: إنذار 1، رسالة تكليف", asrJenisK: "اكتب نوعًا جديدًا إن لم يوجد، ويُحفظ للرسائل القادمة", asrSNama: "اسم الطالب (إن كانت الرسالة لطالب)", asrTtd: "الموقِّع", asrTtdK: "من يشغل منصبين يُذكر بأعلاهما فقط", asrTtdKepala: "رئيس المركز", asrTtdAam: "المدير العام", asrTtdTanfidz: "المدير التنفيذي", asrSpRiwayat: "استلم سابقًا: {0}", asrSpBelum: "لم يستلم إنذارًا بعد", asrSpSaran: "المقترح: {0}", asrSpPakai: "استخدم", asrSpHabis: "وصل إلى الإنذار الثالث: {0}", asrHanyaJ: "أرشيف رسائل المرحلة متاح للمدير التنفيذي والإدارة ورئيس المركز والمشرف فقط",
   asrJManual: "تسجيل رسالة صادرة أخرى", asrJManualK: "لرسالة مكتوبة في Word: خذ رقمًا قياسيًا ثم ارفع نسختها الممسوحة",
   asrKelolaJudul: "إدارة أرشيف الرسائل", asrFormatK: "الرقم التسلسلي · PKBM-AU · الشهر (بالأرقام الرومانية) · السنة. يستمر التسلسل لكل الرسائل الصادرة ويبدأ من 001 كل سنة.",
   asrFormat: "صيغة الرقم القياسية", asrUnduh: "تنزيل دفتر القيد (Excel)", asrUnduhK: "الصادرة والواردة في ورقتين",
@@ -90,7 +93,9 @@ Object.assign(I18N.ar, {
 });
 
 const ASR_KUNCI = "surat:agenda";
-const ASR_UNIT = "PKBM-AU";
+const ASR_KODE_RUANG = { Pg: "PKBM-AU", A: "PA-AU", Pa: "RTPA-AU", Pi: "RTPI-AU" };
+const asrUnit = () => ASR_KODE_RUANG[STATE.ruang] || "PKBM-AU";
+const asrDiPkbm = () => !STATE.ruang || STATE.ruang === "Pg";
 const ASR_ROMAWI = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 
 
@@ -117,7 +122,8 @@ async function asrMuatAkses() {
   return ASR_AKSES.ids;
 }
 const asrBoleh = () => (typeof isAdmin === "function" && isAdmin())
-  || (!!ASR_AKSES.ids && ASR_AKSES.ids.includes(STATE.guruId) && (typeof rgAkses !== "function" || rgAkses("Pg") === "U"));
+  || (!asrDiPkbm() && typeof isKepsekOrTU === "function" && isKepsekOrTU())
+  || (!!ASR_AKSES.ids && ASR_AKSES.ids.includes(STATE.guruId) && (typeof rgAkses !== "function" || rgAkses(asrDiPkbm() ? "Pg" : STATE.ruang) === "U"));
 async function asrCekAkses() { if (typeof isAdmin === "function" && isAdmin()) return true; await asrMuatAkses(); return asrBoleh(); }
 const _asrTgl = (iso) => { if (!iso) return "–"; const x = new Date(iso + "T00:00:00"); return isNaN(x) ? iso : x.toLocaleDateString(typeof brLokal === "function" ? brLokal() : "id-ID", { day: "numeric", month: "long", year: "numeric" }); };
 const _asrBulan = (iso) => { const x = new Date((iso || "").slice(0, 7) + "-01T00:00:00"); return isNaN(x) ? "–" : x.toLocaleDateString(typeof brLokal === "function" ? brLokal() : "id-ID", { month: "long", year: "numeric" }); };
@@ -126,11 +132,11 @@ const _asrBulan = (iso) => { const x = new Date((iso || "").slice(0, 7) + "-01T0
 // ── Nomor baku ──
 // format baku sama dengan arsip: tanpa kode klasifikasi di depan (dipertahankan sebagai fungsi supaya pemanggil tetap sama)
 const asrKodeJenis = () => "";
-function asrUrutDari(nomor) { const p = String(nomor || "").split("/").map((s) => s.trim()), i = p.indexOf(ASR_UNIT), v = parseInt(i > 0 ? p[i - 1] : p[0], 10); return isNaN(v) ? 0 : v; }
+function asrUrutDari(nomor) { const p = String(nomor || "").split("/").map((s) => s.trim()), i = p.indexOf(asrUnit()), v = parseInt(i > 0 ? p[i - 1] : p[0], 10); return isNaN(v) ? 0 : v; }
 const asrTahunDari = (nomor) => (String(nomor || "").match(/(\d{4})\s*$/) || [])[1] || "";
 function asrSusunNomor(kode, urut, iso) {
   const d = iso || _asrHariIni(), bl = +d.slice(5, 7) || 1;
-  return `${kode ? kode + "/" : ""}${String(urut).padStart(3, "0")}/${ASR_UNIT}/${ASR_ROMAWI[bl - 1]}/${d.slice(0, 4)}`;
+  return `${kode ? kode + "/" : ""}${String(urut).padStart(3, "0")}/${asrUnit()}/${ASR_ROMAWI[bl - 1]}/${d.slice(0, 4)}`;
 }
 // semua nomor surat keluar yang sudah terpakai (surat bank + buku agenda), kecuali milik id tertentu
 function _asrNomorTerpakai(kecuali) {
@@ -194,7 +200,7 @@ const asrMasukList = () => Object.entries(((ASR.d || {}).masuk) || {}).filter(([
 // pencarian: semua kata harus ada (nomor, perihal, tujuan/pengirim, nama siswa, tanggal & bulan dalam huruf)
 function _asrTeksCari(x) {
   const d = x.d || {};
-  return [x.nomor, x.agenda, x.perihal, x.tujuan, x.pengirim, x.ringkas, x.oleh, x.dispo, x.dispoCatatan, x.sifat, d.sNama, d.sNisn, d.sAsal, d.sKelasTeks,
+  return [x.nomor, x.agenda, x.jenisNama, x.sNama, x.ttdNama, x.ttdJab, x.perihal, x.tujuan, x.pengirim, x.ringkas, x.oleh, x.dispo, x.dispoCatatan, x.sifat, d.sNama, d.sNisn, d.sAsal, d.sKelasTeks,
     x.tgl, x.tglTerima, x.tglSurat, _asrTgl(x.tgl || x.tglTerima), _asrTgl(x.tglSurat), t("asrJenis_" + (x.jenis || "manual")), x.batal ? "batal " + t("asrTandaBatal") : ""]
     .filter(Boolean).join(" ").toLowerCase();
 }
@@ -205,7 +211,7 @@ function asrSaring(L) {
 
 // ── Halaman ──
 async function asrBuka() {
-  if (!(await asrCekAkses())) { toast(t("asrHanya"), "warn"); return; }
+  if (!(await asrCekAkses())) { toast(t(asrDiPkbm() ? "asrHanya" : "asrHanyaJ"), "warn"); return; }
   const sec = _rgBukaHal("pg-arsip-surat", t("asrJudul"), typeof loadingHTML === "function" ? loadingHTML(t("asrMemuat")) : `<div class="card">${_asrE(t("asrMemuat"))}</div>`);
   try { await asrMuat(); }
   catch (e) { sec.innerHTML = `<div class="card empty-state">${_asrE(t("asrGagal"))}: ${_asrE(e.message || e)}<br><button class="btn btn-accent btn-sm" onclick="asrBuka()">↻</button></div>`; return; }
@@ -260,8 +266,8 @@ function _asrBarisKeluar(x) {
   return `<article class="asr-b${x.batal ? " asr-batal" : ""}">
     <div class="asr-no" aria-hidden="true"><b data-angka-diam>${_asrE(String(asrUrutDari(x.nomor) || "–").padStart(3, "0"))}</b><small>${_asrE(p.slice(-2).join("/"))}</small></div>
     <div class="asr-isi"><div class="asr-nomor asr-mono">${_asrE(x.nomor || "–")}</div>
-      <b>${_asrE(x.perihal || "")}</b>${d.sNama ? ` <span class="asr-siswa">· ${_asrE(d.sNama)}${d.sKelasTeks ? ", " + _asrE(d.sKelasTeks) : ""}</span>` : ""}
-      <small>${_asrE(t("asrKepada"))}: ${_asrE(x.tujuan || "–")} · ${_asrE(_asrTgl(x.tgl))}${x.oleh ? ` · ${_asrE(x.oleh)}` : ""}</small></div>
+      ${x.jenisNama ? `<span class="bd-cp asr-jn">${_asrE(x.jenisNama)}</span> ` : ""}<b>${_asrE(x.perihal || "")}</b>${x.sNama ? ` <span class="asr-siswa">· ${_asrE(x.sNama)}</span>` : ""}${d.sNama ? ` <span class="asr-siswa">· ${_asrE(d.sNama)}${d.sKelasTeks ? ", " + _asrE(d.sKelasTeks) : ""}</span>` : ""}
+      <small>${_asrE(t("asrKepada"))}: ${_asrE(x.tujuan || "–")} · ${_asrE(_asrTgl(x.tgl))}${x.ttdNama ? ` · ✍ ${_asrE(x.ttdNama)} (${_asrE(x.ttdJab || "")})` : ""}${x.oleh ? ` · ${_asrE(x.oleh)}` : ""}</small></div>
     <div class="asr-st"><span class="bd-cp">${_asrE(label)}</span>${x.batal ? `<span class="bd-cp bd-no">✕ ${_asrE(t("asrTandaBatal"))}</span>` : _asrChipBerkas(x)}</div>
     <div class="asr-tb">
       ${x.batal ? "" : x.sumber === "manual" ? "" : `<button class="btn btn-outline btn-sm" onclick="asrCetakUlang('${src}','${id}')">${_asrE(t("asrCetakUlang"))}</button>`}
@@ -307,23 +313,87 @@ function asrSegarkan() {
 function asrPilihBuat() {
   const o = (fn, img, j, k) => `<button class="asr-opsi" onclick="closeModal();${fn}"><span class="bd-ik3"><img src="assets/beranda/${img}.webp" alt=""></span><span><b>${_asrE(t(j))}</b><small>${_asrE(t(k))}</small></span></button>`;
   openModal(`<h3>${_asrE(t("asrPilihJenis"))}</h3><div class="asr-opsi-l">
-    ${o("spdForm()", "topi", "asrJPindahan", "asrJPindahanK")}
-    ${o("spdForm(null,{jenisSurat:'keluar'})", "tukar", "asrJPindahK", "asrJPindahKK")}
-    ${o("rgBukaPengelola('pg-surat')", "kartu", "asrJBank", "asrJBankK")}
+    ${asrDiPkbm() ? o("spdForm()", "topi", "asrJPindahan", "asrJPindahanK") : ""}
+    ${asrDiPkbm() ? o("spdForm(null,{jenisSurat:'keluar'})", "tukar", "asrJPindahK", "asrJPindahKK") : ""}
+    ${asrDiPkbm() ? o("rgBukaPengelola('pg-surat')", "kartu", "asrJBank", "asrJBankK") : ""}
     ${o("asrFormKeluar()", "jurnal", "asrJManual", "asrJManualK")}</div>`);
 }
 const _asrF = (id, lbl, val, opsi = "", penuh) => `<label class="field${penuh ? " asr-penuh" : ""}"><span class="form-label">${_asrE(t(lbl))}</span><input class="input" id="${id}" value="${_asrE(val || "")}" ${opsi}></label>`;
 
-function asrFormKeluar(id) {
+// Jenis surat: bawaan + yang ditambah sendiri (tersimpan per ruang di buku agenda)
+const ASR_JENIS_BAWAAN = ["SP I", "SP II", "SP III", "Surat Keterangan", "Surat Tugas", "Surat Undangan", "Surat Pemberitahuan", "Surat Permohonan"];
+const asrDaftarJenis = () => [...new Set([...ASR_JENIS_BAWAAN, ...((((ASR.d || {}).jenisSurat) || []).filter(Boolean))])];
+const _asrSpLevel = (j) => { const m = String(j || "").match(/\bSP\s*(III|II|I|[123])\b/i); return m ? ({ I: 1, II: 2, III: 3, 1: 1, 2: 2, 3: 3 })[m[1].toUpperCase()] : 0; };
+// Riwayat SP siswa di ruang ini → { riwayat: "SP I (3 Jan 2027)", saran: "SP II" }
+function asrSpSaran(nama) {
+  const n = String(nama || "").trim().toLowerCase(); if (!n) return null;
+  const L = asrKeluarList().filter((x) => !x.batal && String(x.sNama || "").trim().toLowerCase() === n && _asrSpLevel(x.jenisNama))
+    .sort((a, b) => _asrSpLevel(a.jenisNama) - _asrSpLevel(b.jenisNama));
+  const max = L.length ? _asrSpLevel(L[L.length - 1].jenisNama) : 0;
+  return { riwayat: L.map((x) => `${x.jenisNama} (${_asrTgl(x.tgl)})`).join(", "), saran: max >= 3 ? "" : ["SP I", "SP II", "SP III"][max] };
+}
+// Penanda tangan: Kepala PKBM > Mudir 'Aam > Mudir Tanfidz (Kepala Sekolah jenjang). Nama yang sama → jabatan tertinggi saja.
+const ASR_TTD = {};
+async function asrMuatTtd() {
+  const r = STATE.ruang || "Pg"; if (ASR_TTD[r]) return ASR_TTD[r];
+  const L = [];
+  try {
+    const [jm, gj] = await Promise.all([supaSemua.from("jabatan_master").select("id,kode,nama"), supaSemua.from("guru_jabatan").select("guru_id,jabatan_id,ruang_id")]);
+    const jab = jm.data || [], peg = gj.data || [];
+    const aturan = [
+      [1, "asrTtdKepala", (j) => /kepala_pkbm|kepala pkbm/i.test(j.kode + " " + j.nama), () => true],
+      [2, "asrTtdAam", (j) => /mudir\s*['’`]?\s*a?am|mudir\s*umum/i.test(j.nama), () => true],
+      [3, "asrTtdTanfidz", (j) => /kepala_sekolah|kepala sekolah|mudir\s*tanfi|penyelenggara/i.test(j.kode + " " + j.nama), (p) => r !== "Pg" && p.ruang_id === r],
+    ];
+    const pegang = {};
+    aturan.forEach(([rank, kunci, cocok, diRuang]) => peg.forEach((p) => {
+      const j = jab.find((x) => x.id === p.jabatan_id); if (!j || !cocok(j) || !diRuang(p)) return;
+      if (!pegang[p.guru_id] || pegang[p.guru_id].rank > rank) pegang[p.guru_id] = { rank, kunci };
+    }));
+    const ids = Object.keys(pegang);
+    if (ids.length) {
+      const g = await supaSemua.from("guru").select("id,nama").in("id", ids);
+      (g.data || []).forEach((x) => L.push({ id: x.id, nama: x.nama, ...pegang[x.id] }));
+    }
+  } catch (e) { console.warn("Penanda tangan surat:", e); }
+  ASR_TTD[r] = L.sort((a, b) => a.rank - b.rank || String(a.nama).localeCompare(String(b.nama)));
+  return ASR_TTD[r];
+}
+async function asrFormKeluar(id) {
   const x = id ? ((ASR.d || {}).keluar || {})[id] : null, tgl = (x && x.tgl) || _asrHariIni(), kode = "";
+  const ttd = await asrMuatTtd();
+  let siswa = [];
+  try { const s = await supa.from("siswa").select("nama").eq("status_aktif", true).order("nama"); siswa = (s.data || []).map((v) => v.nama); } catch (e) { /* daftar nama hanya bantuan */ }
+  const ttdPilih = x ? x.ttdId : (ttd[0] || {}).id;
   openModal(`<h3>${_asrE(t("asrJManual"))}</h3><div class="asr-form">
     <label class="field"><span class="form-label">${_asrE(t("asrTglSurat"))}</span><input class="input" type="date" id="asrk-tgl" value="${_asrE(tgl)}" ${x ? "" : 'onchange="asrNomorPratinjau()"'}></label>
     <div class="field asr-penuh"><span class="form-label">${_asrE(t("asrNomor"))}</span><div class="asr-nomor-besar asr-mono" id="asrk-nomor">${_asrE(x ? x.nomor : asrNomorBaru(kode, tgl))}</div><small class="asr-ket">${_asrE(t(x ? "asrNomorTetap" : "asrNomorOto"))}</small></div>
+    <label class="field"><span class="form-label">${_asrE(t("asrJenisS"))}</span><input class="input" id="asrk-jenis" list="asrk-jenis-l" maxlength="80" value="${_asrE((x && x.jenisNama) || "")}" oninput="asrSpCek()" placeholder="${_asrE(t("asrJenisPh"))}">
+      <datalist id="asrk-jenis-l">${asrDaftarJenis().map((j) => `<option value="${_asrE(j)}">`).join("")}</datalist><small class="asr-ket">${_asrE(t("asrJenisK"))}</small></label>
+    <label class="field"><span class="form-label">${_asrE(t("asrSNama"))}</span><input class="input" id="asrk-snama" list="asrk-snama-l" maxlength="120" value="${_asrE((x && x.sNama) || "")}" oninput="asrSpCek()">
+      <datalist id="asrk-snama-l">${siswa.map((n) => `<option value="${_asrE(n)}">`).join("")}</datalist></label>
+    <div class="asr-penuh asr-sp" id="asrk-sp" hidden></div>
     ${_asrF("asrk-perihal", "asrPerihal", x && x.perihal, 'maxlength="200"', true)}
     ${_asrF("asrk-tujuan", "asrTujuan", x && x.tujuan, 'maxlength="200"', true)}
+    <label class="field asr-penuh"><span class="form-label">${_asrE(t("asrTtd"))}</span><select class="input" id="asrk-ttd">
+      ${ttd.map((p) => `<option value="${_asrE(p.id)}"${String(p.id) === String(ttdPilih) ? " selected" : ""}>${_asrE(p.nama)} — ${_asrE(t(p.kunci))}</option>`).join("")}
+      ${x && x.ttdId && !ttd.some((p) => String(p.id) === String(x.ttdId)) ? `<option value="${_asrE(x.ttdId)}" selected>${_asrE(x.ttdNama)} — ${_asrE(x.ttdJab || "")}</option>` : ""}</select>
+      <small class="asr-ket">${_asrE(t("asrTtdK"))}</small></label>
     <label class="field asr-penuh"><span class="form-label">${_asrE(t("asrRingkas"))}</span><textarea class="input" id="asrk-ringkas" rows="2" maxlength="500">${_asrE((x && x.ringkas) || "")}</textarea></label>
     ${x ? "" : `<label class="field asr-penuh"><span class="form-label">${_asrE(t("asrBerkas"))}</span><input class="input" type="file" id="asrk-berkas" accept="image/*,application/pdf"></label>`}
   </div><div class="asr-tombol"><button class="btn btn-ghost" onclick="closeModal()">${_asrE(t("asrBatal"))}</button><button class="btn btn-accent" onclick="asrSimpanFormKeluar(${x ? `'${_asrE(id)}'` : ""})">${_asrE(t("asrSimpan"))}</button></div>`);
+  asrSpCek();
+}
+// Surat peringatan: tunjukkan riwayat siswa dan pilih tingkat berikutnya otomatis
+function asrSpCek() {
+  const j = qs("asrk-jenis"), n = qs("asrk-snama"), box = qs("asrk-sp"); if (!j || !n || !box) return;
+  if (!(_asrSpLevel(j.value) || /peringatan/i.test(j.value)) || !n.value.trim()) { box.hidden = true; return; }
+  const s = asrSpSaran(n.value); if (!s) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = s.saran
+    ? `<span class="bd-cp ${s.riwayat ? "bd-jr" : "bd-ok"}">${_asrE(s.riwayat ? brT("asrSpRiwayat", s.riwayat) : t("asrSpBelum"))}</span> <b>${_asrE(brT("asrSpSaran", s.saran))}</b>${j.value !== s.saran ? ` <button type="button" class="btn btn-outline btn-sm" onclick="qs('asrk-jenis').value='${s.saran}';asrSpCek()">${_asrE(t("asrSpPakai"))}</button>` : ""}`
+    : `<span class="bd-cp bd-no">⚠ ${_asrE(brT("asrSpHabis", s.riwayat))}</span>`;
+  const p = qs("asrk-perihal"); if (p && (!p.value.trim() || /^Surat Peringatan (I|II|III)$/.test(p.value.trim())) && _asrSpLevel(j.value)) p.value = "Surat Peringatan " + ["I", "II", "III"][_asrSpLevel(j.value) - 1];
 }
 function asrNomorPratinjau() { const n = qs("asrk-nomor"); if (n) n.textContent = asrNomorBaru("", qs("asrk-tgl").value); }
 async function asrSimpanFormKeluar(id) {
@@ -331,10 +401,14 @@ async function asrSimpanFormKeluar(id) {
   if (!v("perihal")) kurang.push(t("asrPerihal")); if (!v("tujuan")) kurang.push(t("asrTujuan"));
   if (kurang.length) { toast(brT("asrWajib", kurang.join(", ")), "warn"); return; }
   const lama = id ? ((ASR.d || {}).keluar || {})[id] : null, kode = "", tgl = lama ? lama.tgl : v("tgl") || _asrHariIni();
-  const entri = { jenis: (lama && lama.jenis) || "manual", kode, tgl, nomor: lama ? lama.nomor : asrNomorBaru(kode, tgl), perihal: v("perihal"), tujuan: v("tujuan"), ringkas: v("ringkas") };
+  const p = (ASR_TTD[STATE.ruang || "Pg"] || []).find((q) => String(q.id) === v("ttd"));
+  const entri = { jenis: (lama && lama.jenis) || "manual", kode, tgl, nomor: lama ? lama.nomor : asrNomorBaru(kode, tgl), perihal: v("perihal"), tujuan: v("tujuan"), ringkas: v("ringkas"),
+    jenisNama: v("jenis"), sNama: v("snama"),
+    ttdId: p ? p.id : (lama && lama.ttdId) || "", ttdNama: p ? p.nama : (lama && lama.ttdNama) || "", ttdJab: p ? I18N.id[p.kunci] : (lama && lama.ttdJab) || "" };
   const file = (qs("asrk-berkas") || {}).files && qs("asrk-berkas").files[0];
   const baru = id || "k" + Date.now().toString(36);
   const s = await asrSimpanKeluar(baru, entri); if (!s) return;
+  if (entri.jenisNama && !asrDaftarJenis().includes(entri.jenisNama)) await asrTulis({ jenisSurat: [...(((ASR.d || {}).jenisSurat) || []), entri.jenisNama] });
   closeModal(); toast(t("asrTersimpan") + " · " + s.nomor, "ok");
   if (file) await _asrUnggahFile(file, "keluar", "manual", baru);
   asrSegarkan();
@@ -438,7 +512,7 @@ async function asrHapus(arah, id) {
 function asrKelola() {
   openModal(`<h3>${_asrE(t("asrKelolaJudul"))}</h3>
     <div class="asr-kelola"><div class="asr-sub">${_asrE(t("asrFormat"))}</div>
-      <div class="asr-format asr-mono"><span>001</span>/${ASR_UNIT}/<span>XII</span>/<span>2026</span></div><p class="asr-ket">${_asrE(t("asrFormatK"))}</p>
+      <div class="asr-format asr-mono"><span>001</span>/${asrUnit()}/<span>XII</span>/<span>2026</span></div><p class="asr-ket">${_asrE(t("asrFormatK"))}</p>
       <div class="asr-sub">${_asrE(t("asrUnduh"))}</div><p class="asr-ket">${_asrE(t("asrUnduhK"))}</p>
       <div class="asr-tombol asr-kiri"><button class="btn btn-outline" onclick="asrUnduhExcel()">${_asrE(t("asrUnduh"))}</button>
         ${typeof isAdmin === "function" && isAdmin() && typeof ARSIP_DRIVE_ROOT !== "undefined" ? `<a class="btn btn-ghost" href="${ARSIP_DRIVE_ROOT}" target="_blank" rel="noopener">${_asrE(t("asrFolder"))}</a>` : ""}</div></div>`);
@@ -476,6 +550,8 @@ function _asrGaya() {
 .asr-opsi:hover{border-color:var(--accent)}.asr-opsi .bd-ik3 img{width:46px;height:46px}.asr-opsi b{display:block;font-size:14px}.asr-opsi small{color:var(--text-secondary);font-size:12px}
 .asr-form{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}.asr-penuh{grid-column:1/-1}.asr-form textarea{resize:vertical}
 .asr-nomor-besar{font:800 16px "Plus Jakarta Sans",sans-serif;color:var(--accent);background:var(--accent-soft);border:1px dashed rgba(var(--accent-rgb),.4);border-radius:10px;padding:8px 12px}
+.asr-sp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 7%,var(--surface));border:1px solid var(--border-soft);font-size:13px}
+.asr-jn{margin-inline-end:4px;font-weight:700}
 .asr-ket{font-size:12px;color:var(--text-secondary);margin:4px 0 0}.asr-tombol{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}.asr-tombol.asr-kiri{justify-content:flex-start;margin-top:6px}
 .asr-menu{display:grid;gap:8px;margin-top:10px}.asr-bahaya{color:var(--bad)!important}
 .asr-sub{font:700 14px var(--tl-serif);margin:14px 0 4px}.asr-sub:first-child{margin-top:0}
@@ -494,6 +570,21 @@ function _asrGaya() {
   if (typeof rgBukaPengelola === "function") {
     const asli = rgBukaPengelola;
     rgBukaPengelola = async function (key) { if (key === "pg-arsip-surat") return asrBuka(); return asli.apply(this, arguments); }; // eslint-disable-line no-global-assign
+  }
+  if (typeof renderSidebar === "function") {
+    const asliSb = renderSidebar;
+    renderSidebar = function () { // eslint-disable-line no-global-assign
+      const h = asliSb.apply(this, arguments);
+      try {
+        if (typeof RG === "undefined" || !RG.siap || asrDiPkbm() || !asrBoleh()) return h;
+        const nav = qs("nav-list"); if (!nav || nav.querySelector("[data-key=\"pg-arsip-surat\"]")) return h;
+        const el = document.createElement("div");
+        el.className = "nav-item" + (STATE.currentPage === "pg-arsip-surat" ? " active" : ""); el.dataset.key = "pg-arsip-surat";
+        el.innerHTML = `${typeof rgSvg === "function" ? rgSvg("pg-arsip-surat") : ""}<span>${_asrE(t("smM_pg-arsip-surat"))}</span>`; el.onclick = () => asrBuka();
+        const balik = nav.querySelector(".rg-balik"); if (balik) balik.before(el); else nav.appendChild(el);
+      } catch (e) { console.warn("Menu Arsip Surat:", e); }
+      return h;
+    };
   }
   if (typeof refreshCurrentPage === "function") {
     const segar = refreshCurrentPage;
